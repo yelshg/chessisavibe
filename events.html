@@ -25,7 +25,8 @@
   .btn{display:inline-block;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none;padding:10px 18px;border-radius:999px;border:0;cursor:pointer;font-size:.95rem;font-family:inherit}
   .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
   .links .btn{color:var(--accent-ink)}
-  @media (max-width:760px){.links a:not(.btn){display:none}}
+  @media (max-width:760px){.links a:not(.btn):not([data-auth-link]){display:none}.hide-sm{display:none}}
+  .links a[data-auth-link]{color:var(--text);font-weight:600;white-space:nowrap}
   @media (max-width:420px){.logo{font-size:1rem}.links .btn{padding:8px 14px}}
 
   .intro{padding:56px 0 28px}
@@ -81,7 +82,8 @@
       <a href="index.html#about">About</a>
       <a href="events.html" aria-current="page">Events</a>
       <a href="index.html#puzzle">Puzzle</a>
-      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join on Chess.com</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
 </header>
@@ -188,5 +190,7 @@
   document.getElementById('reset').onclick = reset;
   reset();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
 </body>
 </html>

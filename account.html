@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="events.html">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="card">
+    <!-- Log in / sign up -->
+    <div id="authView">
+      <h1 id="title">Welcome back</h1>
+      <p class="sub" id="subtitle">Log in to your Chess Is A Vibe account.</p>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabLogin" aria-selected="true">Log in</button>
+        <button type="button" role="tab" id="tabSignup" aria-selected="false">Sign up</button>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <div><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" required></div>
+        <div><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+        <button class="btn" type="submit">Log in</button>
+        <button class="linkbtn" type="button" id="forgotBtn">Forgot your password?</button>
+      </form>
+
+      <form id="signupForm" novalidate hidden>
+        <div><label for="suUsername">Username</label><input id="suUsername" autocomplete="username" required maxlength="20">
+          <div class="help">3–20 characters: letters, numbers and underscores.</div></div>
+        <div><label for="suDisplay">Display name <span class="meta">(optional)</span></label><input id="suDisplay" maxlength="40"></div>
+        <div><label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" required></div>
+        <div><label for="suPassword">Password</label><input id="suPassword" type="password" autocomplete="new-password" required minlength="8">
+          <div class="help">At least 8 characters.</div></div>
+        <button class="btn" type="submit">Create account</button>
+      </form>
+
+      <form id="forgotForm" novalidate hidden>
+        <div><label for="fpEmail">Email</label><input id="fpEmail" type="email" autocomplete="email" required></div>
+        <button class="btn" type="submit">Send reset link</button>
+        <button class="linkbtn" type="button" id="backToLogin">Back to log in</button>
+      </form>
+    </div>
+
+    <!-- Set a new password (after clicking the reset link in an email) -->
+    <div id="recoveryView" hidden>
+      <h1>Choose a new password</h1>
+      <p class="sub">Enter a new password for your account.</p>
+      <form id="recoveryForm" novalidate>
+        <div><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" required minlength="8">
+          <div class="help">At least 8 characters.</div></div>
+        <button class="btn" type="submit">Save new password</button>
+      </form>
+    </div>
+
+    <div class="msg" id="msg" role="status" style="margin-top:16px"></div>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
+  const clearMsg = () => { $('msg').className = 'msg'; };
+  const busy = (form, on) => form.querySelectorAll('button[type=submit]').forEach(b => b.disabled = on);
+  const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
+  const isRecovery = location.hash.includes('type=recovery');
+
+  function show(view) {
+    clearMsg();
+    $('loginForm').hidden = view !== 'login';
+    $('signupForm').hidden = view !== 'signup';
+    $('forgotForm').hidden = view !== 'forgot';
+    $('tabLogin').setAttribute('aria-selected', view === 'login');
+    $('tabSignup').setAttribute('aria-selected', view === 'signup');
+    $('title').textContent = view === 'signup' ? 'Join the club' : view === 'forgot' ? 'Reset your password' : 'Welcome back';
+    $('subtitle').textContent = view === 'signup' ? 'Create your Chess Is A Vibe account.'
+      : view === 'forgot' ? "Enter your email and we'll send you a reset link." : 'Log in to your Chess Is A Vibe account.';
+    document.querySelector('.tabs').hidden = view === 'forgot';
+  }
+  $('tabLogin').onclick = () => show('login');
+  $('tabSignup').onclick = () => show('signup');
+  $('forgotBtn').onclick = () => show('forgot');
+  $('backToLogin').onclick = () => show('login');
+  if (location.hash === '#signup') show('signup');
+
+  function friendly(error) {
+    const t = (error && error.message || '').toLowerCase();
+    if (t.includes('invalid login')) return 'That email and password don\'t match. Please try again.';
+    if (t.includes('email not confirmed')) return 'Please confirm your email first. Check your inbox for the link we sent.';
+    if (t.includes('database error')) return 'That username is already taken. Please choose another.';
+    if (t.includes('rate limit') || t.includes('too many')) return 'Too many attempts. Please wait a few minutes and try again.';
+    if (t.includes('password')) return error.message;
+    return error && error.message ? error.message : 'Something went wrong. Please try again.';
+  }
+
+  // Already logged in? Go to the profile page (unless resetting a password)
+  sb.auth.getSession().then(({ data: { session } }) => {
+    if (session && !isRecovery) location.replace('profile.html');
+  });
+
+  // Reset link from email: show the new-password form
+  if (isRecovery) { $('authView').hidden = true; $('recoveryView').hidden = false; }
+  sb.auth.onAuthStateChange(event => {
+    if (event === 'PASSWORD_RECOVERY') { $('authView').hidden = true; $('recoveryView').hidden = false; }
+  });
+
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault(); clearMsg();
+    const email = $('loginEmail').value.trim(), password = $('loginPassword').value;
+    if (!email || !password) return msg('Please enter your email and password.');
+    busy(e.target, true);
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    busy(e.target, false);
+    if (error) return msg(friendly(error));
+    location.replace('profile.html');
+  });
+
+  $('signupForm').addEventListener('submit', async e => {
+    e.preventDefault(); clearMsg();
+    const username = $('suUsername').value.trim(), display = $('suDisplay').value.trim();
+    const email = $('suEmail').value.trim(), password = $('suPassword').value;
+    if (!USERNAME_RE.test(username)) return msg('Usernames are 3–20 characters: letters, numbers and underscores only.');
+    if (!email) return msg('Please enter your email.');
+    if (password.length < 8) return msg('Your password needs at least 8 characters.');
+    busy(e.target, true);
+    // Check the username isn't taken (case-insensitive; escape _ which is a wildcard in ilike)
+    const { data: taken } = await sb.from('profiles').select('id').ilike('username', username.replace(/_/g, '\\_')).limit(1);
+    if (taken && taken.length) { busy(e.target, false); return msg('That username is already taken. Please choose another.'); }
+    const { data, error } = await sb.auth.signUp({
+      email, password,
+      options: { data: { username, display_name: display || username }, emailRedirectTo: location.origin + '/profile.html' }
+    });
+    busy(e.target, false);
+    if (error) return msg(friendly(error));
+    if (data.session) return location.replace('profile.html');
+    e.target.reset();
+    msg('Almost there! We sent a confirmation link to ' + email + '. Click it to activate your account, then log in.', true);
+  });
+
+  $('forgotForm').addEventListener('submit', async e => {
+    e.preventDefault(); clearMsg();
+    const email = $('fpEmail').value.trim();
+    if (!email) return msg('Please enter your email.');
+    busy(e.target, true);
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/account.html' });
+    busy(e.target, false);
+    if (error) return msg(friendly(error));
+    msg('If there\'s an account for ' + email + ', a reset link is on its way. Check your inbox.', true);
+  });
+
+  $('recoveryForm').addEventListener('submit', async e => {
+    e.preventDefault(); clearMsg();
+    const password = $('newPassword').value;
+    if (password.length < 8) return msg('Your password needs at least 8 characters.');
+    busy(e.target, true);
+    const { error } = await sb.auth.updateUser({ password });
+    busy(e.target, false);
+    if (error) return msg(friendly(error));
+    msg('Password updated! Taking you to your profile…', true);
+    setTimeout(() => location.replace('profile.html'), 1200);
+  });
+</script>
+</body>
+</html>
