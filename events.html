@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events — Chess Is A Vibe</title>
+<meta name="description" content="Events and tournament brackets from Chess Is A Vibe, an online chess club.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<style>
+  :root{
+    --bg:#0f1512; --panel:#16201b; --line:#24332b; --text:#eef2ea; --muted:#9fb0a4;
+    --accent:#c6f36b; --accent-ink:#13200a; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;z-index:10;background:rgba(15,21,18,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{font-weight:800;font-size:1.15rem;text-decoration:none;letter-spacing:-.01em;white-space:nowrap}
+  .logo span{color:var(--accent)}
+  .links{display:flex;gap:22px;align-items:center}
+  .links a{text-decoration:none;color:var(--muted);font-size:.95rem}
+  .links a:hover,.links a[aria-current]{color:var(--text)}
+  .btn{display:inline-block;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none;padding:10px 18px;border-radius:999px;border:0;cursor:pointer;font-size:.95rem;font-family:inherit}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .links .btn{color:var(--accent-ink)}
+  @media (max-width:760px){.links a:not(.btn){display:none}}
+  @media (max-width:420px){.logo{font-size:1rem}.links .btn{padding:8px 14px}}
+
+  .intro{padding:56px 0 28px}
+  .eyebrow{color:var(--accent);font-weight:700;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
+  h1{font-size:clamp(2rem,4.5vw,3rem);margin:0 0 12px;letter-spacing:-.02em;line-height:1.1}
+  .lead{color:var(--muted);max-width:62ch;margin:0 0 20px}
+  .notice{display:inline-block;background:#22301f;color:var(--accent);border:1px solid #33472d;border-radius:999px;padding:6px 14px;font-size:.85rem;font-weight:600;margin-bottom:18px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:24px}
+  .toolbar .hint{color:var(--muted);font-size:.9rem}
+
+  /* bracket */
+  .bracket-scroll{overflow-x:auto;padding-bottom:12px;margin-bottom:56px}
+  .bracket{display:grid;grid-template-columns:repeat(4,minmax(190px,1fr)) minmax(170px,.8fr);gap:0 28px;min-width:1000px}
+  .round{display:flex;flex-direction:column}
+  .round h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin:0 0 12px;text-align:center}
+  .matches{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
+  .match{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+  .match .label{font-size:.68rem;color:var(--muted);padding:4px 10px 0;letter-spacing:.04em}
+  .slot{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;background:none;border:0;color:var(--text);font:inherit;font-size:.92rem;text-align:left;cursor:pointer}
+  .slot + .slot{border-top:1px solid var(--line)}
+  .slot:hover:not(:disabled){background:#1d2a23}
+  .slot:disabled{cursor:default}
+  .slot .seed{min-width:22px;height:22px;border-radius:6px;background:#0c110e;color:var(--muted);font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .slot .name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .slot.empty .name{color:#5d6f63;font-style:italic}
+  .slot.win{background:#22301f}
+  .slot.win .name{font-weight:700;color:var(--accent)}
+  .slot.win .seed{background:var(--accent);color:var(--accent-ink)}
+  .slot.lose .name{color:#6f8076;text-decoration:line-through}
+  /* connector lines */
+  .round:not(:last-child) .match::after{content:"";position:absolute;right:-29px;top:50%;width:28px;border-top:1px solid var(--line)}
+  .champion{flex:1;display:flex;align-items:center}
+  .champ-card{width:100%;text-align:center;background:var(--panel);border:1px dashed var(--line);border-radius:var(--radius);padding:22px 14px}
+  .champ-card .trophy{font-size:2.2rem}
+  .champ-card .who{font-weight:800;font-size:1.1rem;margin-top:6px}
+  .champ-card .who.tbd{color:#5d6f63;font-weight:500;font-style:italic}
+  .champ-card.won{border-style:solid;border-color:var(--accent)}
+  .champ-card.won .who{color:var(--accent)}
+
+  .how{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin-bottom:56px}
+  .how h3{margin:0 0 8px}
+  .how ul{margin:0;padding-left:20px;color:var(--muted)}
+  footer{border-top:1px solid var(--line);padding:32px 0;color:var(--muted);font-size:.9rem}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="events.html" aria-current="page">Events</a>
+      <a href="index.html#puzzle">Puzzle</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join on Chess.com</a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <p class="eyebrow">Events</p>
+    <h1>Tournaments &amp; brackets</h1>
+    <p class="lead">We don't have any events scheduled yet. When we do, they'll show up here. In the meantime, here's how our knockout tournaments will look.</p>
+    <span class="notice">Sample bracket: not a real event</span>
+    <div class="toolbar">
+      <button class="btn ghost" id="reset">Reset bracket</button>
+      <span class="hint">Click a player to send them through to the next round.</span>
+    </div>
+  </div>
+
+  <div class="bracket-scroll">
+    <div class="bracket" id="bracket"></div>
+  </div>
+
+  <div class="how">
+    <h3>How a single-elimination tournament works</h3>
+    <ul>
+      <li>16 players are seeded by rating: the top seed plays the lowest seed in round one.</li>
+      <li>Win your match and you move on. Lose and you're out.</li>
+      <li>Four rounds later, one player is left standing as champion.</li>
+    </ul>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com</span>
+    <a href="index.html">Back to home</a>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  // Sample players, seeded 1–16. Replace with real names when there's a real event.
+  const PLAYERS = Array.from({length: 16}, (_, i) => ({ seed: i + 1, name: 'Player ' + (i + 1) }));
+  // Standard 16-player seeding order: 1v16, 8v9, 5v12, 4v13, 6v11, 3v14, 7v10, 2v15
+  const ORDER = [1,16, 8,9, 5,12, 4,13, 6,11, 3,14, 7,10, 2,15];
+  const ROUNDS = ['Round of 16', 'Quarterfinals', 'Semifinals', 'Final'];
+
+  // winners[r][m] = player who won match m of round r (or null)
+  let winners;
+  function reset(){ winners = [new Array(8).fill(null), new Array(4).fill(null), new Array(2).fill(null), [null]]; render(); }
+
+  function entrants(r, m){
+    if (r === 0) return [PLAYERS[ORDER[m*2] - 1], PLAYERS[ORDER[m*2+1] - 1]];
+    return [winners[r-1][m*2], winners[r-1][m*2+1]];
+  }
+
+  function pick(r, m, player){
+    if (!player) return;
+    const [a, b] = entrants(r, m);
+    if (!a || !b) return; // both players must be known first
+    if (winners[r][m] && winners[r][m].seed !== player.seed) clearForward(r, m);
+    winners[r][m] = player;
+    render();
+  }
+
+  // Changing a result removes that player's later results
+  function clearForward(r, m){
+    for (let rr = r + 1, mm = m >> 1; rr < 4; rr++, mm >>= 1) winners[rr][mm] = null;
+  }
+
+  function render(){
+    const el = document.getElementById('bracket');
+    el.innerHTML = '';
+    ROUNDS.forEach((title, r) => {
+      const col = document.createElement('div'); col.className = 'round';
+      col.innerHTML = '<h2>' + title + '</h2>';
+      const list = document.createElement('div'); list.className = 'matches';
+      winners[r].forEach((_, m) => {
+        const [a, b] = entrants(r, m), w = winners[r][m];
+        const match = document.createElement('div'); match.className = 'match';
+        const label = document.createElement('div'); label.className = 'label';
+        label.textContent = r === 3 ? 'Final' : 'Match ' + (m + 1);
+        match.appendChild(label);
+        [a, b].forEach(p => {
+          const s = document.createElement('button'); s.type = 'button';
+          s.className = 'slot' + (!p ? ' empty' : '') + (w && p && w.seed === p.seed ? ' win' : '') + (w && p && w.seed !== p.seed ? ' lose' : '');
+          s.innerHTML = '<span class="seed">' + (p ? p.seed : '') + '</span><span class="name"></span>';
+          s.querySelector('.name').textContent = p ? p.name : 'Winner of previous match';
+          s.disabled = !(a && b);
+          s.addEventListener('click', () => pick(r, m, p));
+          match.appendChild(s);
+        });
+        list.appendChild(match);
+      });
+      col.appendChild(list);
+      el.appendChild(col);
+    });
+    const champ = winners[3][0];
+    const col = document.createElement('div'); col.className = 'round';
+    col.innerHTML = '<h2>Champion</h2><div class="champion"><div class="champ-card' + (champ ? ' won' : '') + '"><div class="trophy">🏆</div><div class="who' + (champ ? '' : ' tbd') + '"></div></div></div>';
+    col.querySelector('.who').textContent = champ ? champ.name : 'To be decided';
+    el.appendChild(col);
+  }
+
+  document.getElementById('reset').onclick = reset;
+  reset();
+</script>
+</body>
+</html>
