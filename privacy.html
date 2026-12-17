@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css">
+<style>
+  .policy h2{font-size:1.1rem;margin:28px 0 8px}
+  .policy p,.policy li{color:var(--muted);line-height:1.65}
+  .policy ul{padding-left:20px;margin:8px 0}
+  .policy a{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="events.html">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="card wide policy">
+    <h1>Privacy policy</h1>
+    <p class="sub">Last updated: December 17, 2026</p>
+
+    <p>Chess Is A Vibe is an online chess club. This page explains what we collect when you create an account on chessisavibe.com, and what we do with it.</p>
+
+    <h2>What we collect</h2>
+    <ul>
+      <li><strong>Your email address</strong>, so you can sign in and so we can send you sign-in or password reset links.</li>
+      <li><strong>Your username and display name</strong>, which you choose.</li>
+      <li><strong>Your Chess.com username</strong>, only if you add it to your profile.</li>
+      <li>If you sign in with Google, we receive your <strong>name, email address and profile picture link</strong> from Google. We don't get your Google password or access to anything else in your Google account.</li>
+    </ul>
+
+    <h2>How we use it</h2>
+    <ul>
+      <li>To run your account and sign you in.</li>
+      <li>To show your username and display name to other players, for example in tournament brackets and results.</li>
+      <li>To contact you about your account or club events you've joined.</li>
+    </ul>
+    <p>We don't sell your information, and we don't use it for advertising.</p>
+
+    <h2>Who can see it</h2>
+    <p>Your username, display name and Chess.com username are public to other visitors. Your email address is never shown publicly.</p>
+
+    <h2>Where it's stored</h2>
+    <p>Accounts are stored with <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a>, our database provider, on servers in the United States. The website itself is hosted on GitHub Pages.</p>
+
+    <h2>Deleting your account</h2>
+    <p>Email <a href="mailto:support@chessisavibe.com">support@chessisavibe.com</a> from the address on your account and we'll delete your account and profile.</p>
+
+    <h2>Questions</h2>
+    <p>Contact us at <a href="mailto:support@chessisavibe.com">support@chessisavibe.com</a>.</p>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+</body>
+</html>
