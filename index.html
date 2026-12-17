@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chess Is A Vibe — Online Chess Club</title>
-<meta name="description" content="Chess Is A Vibe is a friendly online chess club. Weekly blitz arenas, rapid tournaments, puzzles and lessons for every level.">
+<meta name="description" content="Chess Is A Vibe is a friendly online chess club for players of every level.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <style>
   :root{
@@ -107,11 +107,8 @@
     <a class="logo" href="#">♞ Chess Is A <span>Vibe</span></a>
     <div class="links">
       <a href="#about">About</a>
-      <a href="#events">Events</a>
-      <a href="#puzzle">Puzzle</a>
-      <a href="#leaderboard">Leaderboard</a>
-      <a href="#faq">FAQ</a>
-      <a class="btn" href="#join">Join the club</a>
+      <a href="#join">News</a>
+      <a class="btn" href="#puzzle">Try the puzzle</a>
     </div>
   </nav>
 </header>
@@ -120,15 +117,10 @@
   <div class="hero">
     <div>
       <h1>Chess is a <em>vibe.</em><br>Come play with us.</h1>
-      <p>A friendly online chess club for every level. Weekly arenas, tournaments, puzzles and people who love the game.</p>
+      <p>A friendly online chess club for people who love the game, whatever their level.</p>
       <div class="cta">
-        <a class="btn" href="#join">Join for free</a>
-        <a class="btn ghost" href="#events">See this week's events</a>
-      </div>
-      <div class="stats">
-        <div><b>Weekly</b><span>blitz arenas</span></div>
-        <div><b>All levels</b><span>beginner to titled</span></div>
-        <div><b>Free</b><span>always</span></div>
+        <a class="btn" href="#puzzle">Try the puzzle</a>
+        <a class="btn ghost" href="#about">About the club</a>
       </div>
     </div>
     <div class="hero-board" id="heroBoard" aria-hidden="true"></div>
@@ -137,27 +129,16 @@
   <section id="about">
     <p class="eyebrow">What we're about</p>
     <h2>Good games, good people</h2>
-    <p class="lead">We're a community that plays online together. Win or lose, the point is to have fun, get a little better each week, and meet people who love chess as much as you do.</p>
+    <p class="lead">We're a community that plays chess online together. Win or lose, the point is to have fun, get a little better, and meet people who love chess as much as you do.</p>
     <div class="grid">
-      <div class="card"><div class="icon">⚡</div><h3>Weekly arenas</h3><p>Fast, fun blitz and bullet arenas. Jump in for one game or stay for the whole hour.</p></div>
-      <div class="card"><div class="icon">🏆</div><h3>Monthly tournaments</h3><p>Longer rapid events with standings, prizes and bragging rights.</p></div>
-      <div class="card"><div class="icon">🧠</div><h3>Puzzles &amp; lessons</h3><p>A puzzle of the week and game reviews to sharpen your tactics.</p></div>
-      <div class="card"><div class="icon">💬</div><h3>Community chat</h3><p>Talk openings, share your best games, and find people to play.</p></div>
+      <div class="card"><div class="icon">♟</div><h3>Every level welcome</h3><p>Whether you're just learning how the pieces move or chasing a higher rating, there's a seat at the board for you.</p></div>
+      <div class="card"><div class="icon">🧠</div><h3>Get better together</h3><p>Sharpen your tactics, starting with the puzzle below.</p></div>
+      <div class="card"><div class="icon">🤝</div><h3>Good vibes only</h3><p>Friendly games, good sportsmanship, and people who love the game.</p></div>
     </div>
   </section>
 
-  <section id="events">
-    <p class="eyebrow">Schedule</p>
-    <h2>This week's events</h2>
-    <p class="lead">All times are Eastern. Links go live in the club chat 15 minutes before each start.</p>
-    <div class="event"><div class="day"><b>Mon</b><span>8:00 PM</span></div><div><h3>Monday Night Blitz Arena</h3><p>3+2 · 60 minutes · open to all</p></div><span class="tag">Blitz</span></div>
-    <div class="event"><div class="day"><b>Wed</b><span>7:30 PM</span></div><div><h3>Beginner's Corner</h3><p>Short lesson, then friendly 10+5 games · under 1200</p></div><span class="tag">Learn</span></div>
-    <div class="event"><div class="day"><b>Fri</b><span>9:00 PM</span></div><div><h3>Bullet Frenzy</h3><p>1+0 · 45 minutes · chaos encouraged</p></div><span class="tag">Bullet</span></div>
-    <div class="event"><div class="day"><b>Sun</b><span>2:00 PM</span></div><div><h3>Sunday Rapid Swiss</h3><p>15+10 · 5 rounds · monthly standings</p></div><span class="tag">Rapid</span></div>
-  </section>
-
   <section id="puzzle">
-    <p class="eyebrow">Puzzle of the week</p>
+    <p class="eyebrow">Puzzle</p>
     <div class="puzzle">
       <div>
         <div class="board" id="board" role="grid" aria-label="Chess puzzle board"></div>
@@ -172,54 +153,10 @@
     </div>
   </section>
 
-  <section id="leaderboard">
-    <p class="eyebrow">Standings</p>
-    <h2>Club leaderboard</h2>
-    <p class="lead">Points from this month's arenas and tournaments. (Sample data: replace with real standings.)</p>
-    <table>
-      <thead><tr><th>#</th><th>Player</th><th>Points</th><th>Games</th></tr></thead>
-      <tbody>
-        <tr><td>1</td><td>Player One</td><td class="num">142</td><td class="num">48</td></tr>
-        <tr><td>2</td><td>Player Two</td><td class="num">131</td><td class="num">52</td></tr>
-        <tr><td>3</td><td>Player Three</td><td class="num">118</td><td class="num">40</td></tr>
-        <tr><td>4</td><td>Player Four</td><td class="num">97</td><td class="num">35</td></tr>
-        <tr><td>5</td><td>Player Five</td><td class="num">88</td><td class="num">31</td></tr>
-      </tbody>
-    </table>
-  </section>
-
   <section id="join">
-    <p class="eyebrow">Get started</p>
-    <h2>Join the club</h2>
-    <div class="join">
-      <ol class="steps">
-        <li><b>Make a free account</b><span>on Lichess or Chess.com if you don't have one.</span></li>
-        <li><b>Join our club page</b><span>so you get invites to every arena and tournament.</span></li>
-        <li><b>Hop into the chat</b><span>say hi, and we'll see you at the next event.</span></li>
-        <li style="padding-bottom:0"><div class="cta">
-          <a class="btn" href="#" id="clubLink">Club page (add link)</a>
-          <a class="btn ghost" href="#" id="chatLink">Chat (add link)</a>
-        </div></li>
-      </ol>
-      <form id="joinForm">
-        <div><label for="name">Name</label><input id="name" required></div>
-        <div><label for="email">Email</label><input id="email" type="email" required></div>
-        <div><label for="user">Lichess / Chess.com username</label><input id="user"></div>
-        <div><label for="level">Your level</label>
-          <select id="level"><option>Just learning</option><option>Casual (under 1200)</option><option>Intermediate (1200–1800)</option><option>Advanced (1800+)</option></select></div>
-        <button class="btn" type="submit">Send</button>
-        <p id="formMsg" style="margin:0;color:var(--muted);font-size:.9rem"></p>
-      </form>
-    </div>
-  </section>
-
-  <section id="faq">
-    <p class="eyebrow">FAQ</p>
-    <h2>Questions</h2>
-    <details><summary>Does it cost anything?</summary><p>No. The club is free to join and all regular events are free.</p></details>
-    <details><summary>I'm a total beginner. Is that OK?</summary><p>Absolutely. Come to Beginner's Corner on Wednesdays, where we start with a short lesson and play friendly games.</p></details>
-    <details><summary>Which site do we play on?</summary><p>Our events run on Lichess and Chess.com. Both are free; you only need an account on one.</p></details>
-    <details><summary>Is there a code of conduct?</summary><p>Be kind, no cheating, no engine use during games, and say "gg". That's it.</p></details>
+    <p class="eyebrow">News</p>
+    <h2>We're just getting started</h2>
+    <p class="lead">Chess Is A Vibe is brand new. Events and ways to join are on the way, so check back soon.</p>
   </section>
 </main>
 
@@ -319,12 +256,6 @@
   document.getElementById('reset').onclick = reset;
   document.getElementById('hint').onclick = () => { if (!solved) setMsg('Hint: look at the 8th rank. Can anything there stop a heavy piece?'); };
   reset();
-
-  // Join form: no backend yet
-  document.getElementById('joinForm').addEventListener('submit', e => {
-    e.preventDefault();
-    document.getElementById('formMsg').textContent = 'Thanks! (Sign-ups aren\'t connected yet. Hook this form up before launch.)';
-  });
 </script>
 </body>
 </html>
