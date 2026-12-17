@@ -35,6 +35,8 @@ input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--lin
 input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .help{font-size:.8rem;color:var(--muted);margin-top:4px}
 .linkbtn{background:none;border:0;color:var(--muted);font:inherit;font-size:.9rem;cursor:pointer;text-decoration:underline;padding:0;justify-self:start}
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.1em}
+.divider::before,.divider::after{content:"";flex:1;border-top:1px solid var(--line)}
 .msg{padding:12px 14px;border-radius:10px;font-size:.92rem;display:none}
 .msg.show{display:block}
 .msg.ok{background:#22301f;color:var(--accent);border:1px solid #33472d}

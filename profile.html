@@ -57,7 +57,7 @@
   let userId = null;
 
   async function load() {
-    // Give the client a moment to pick up a session from an email confirmation link
+    // getSession also picks up a session from an email link in the URL
     const { session, profile } = await getMyProfile();
     if (!session) return location.replace('account.html');
     userId = session.user.id;
@@ -69,8 +69,14 @@
     $('chesscom').value = profile.chesscom_username || '';
     $('meta').textContent = 'Signed in as ' + session.user.email + ' · Member since ' +
       new Date(profile.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
-    if (location.hash.includes('access_token')) {
-      history.replaceState(null, '', 'profile.html');
+    // Ask for a username if the player never chose one, or the one they chose was taken
+    const chosen = session.user.user_metadata && session.user.user_metadata.username;
+    const needsUsername = !chosen || chosen.toLowerCase() !== (profile.username || '').toLowerCase();
+    if (location.hash.includes('access_token')) history.replaceState(null, '', 'profile.html');
+    if (needsUsername) {
+      msg('Welcome to the club! We gave you a temporary username. Pick your own below and click Save changes.', true);
+      $('username').focus(); $('username').select();
+    } else if (session.user.email_confirmed_at && Date.now() - new Date(session.user.email_confirmed_at) < 10 * 60 * 1000) {
       msg('Your email is confirmed. Welcome to the club!', true);
     }
   }
@@ -86,6 +92,8 @@
     btn.disabled = false;
     if (error) return msg(error.code === '23505' ? 'That username is already taken. Please choose another.' : 'Couldn\'t save: ' + error.message);
     $('displayName').value = display_name;
+    // Remember that this player has chosen a username (stops the welcome prompt)
+    await sb.auth.updateUser({ data: { username } });
     msg('Profile saved.', true);
     updateAuthLink();
   });

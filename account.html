@@ -25,18 +25,29 @@
   <div class="card">
     <!-- Log in / sign up -->
     <div id="authView">
-      <h1 id="title">Welcome back</h1>
-      <p class="sub" id="subtitle">Log in to your Chess Is A Vibe account.</p>
+      <h1 id="title">Welcome</h1>
+      <p class="sub" id="subtitle">Sign in or sign up with just your email.</p>
       <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tabLogin" aria-selected="true">Log in</button>
-        <button type="button" role="tab" id="tabSignup" aria-selected="false">Sign up</button>
+        <button type="button" role="tab" id="tabLogin" aria-selected="true">Email link</button>
+        <button type="button" role="tab" id="tabSignup" aria-selected="false">Password</button>
       </div>
 
-      <form id="loginForm" novalidate>
+      <form id="magicForm" novalidate>
+        <div><label for="magicEmail">Email</label><input id="magicEmail" type="email" autocomplete="email" required></div>
+        <div><label for="magicUsername">Choose a username <span class="meta">(new players)</span></label><input id="magicUsername" autocomplete="username" maxlength="20">
+          <div class="help">3–20 characters: letters, numbers and underscores. Already a member? Leave this blank.</div></div>
+        <button class="btn" type="submit">Email me a sign-in link</button>
+        <div class="help">No password needed. We'll email you a link that signs you in. New here? The same link creates your account.</div>
+      </form>
+
+      <form id="loginForm" novalidate hidden>
         <div><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" required></div>
         <div><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
         <button class="btn" type="submit">Log in</button>
-        <button class="linkbtn" type="button" id="forgotBtn">Forgot your password?</button>
+        <div class="row" style="justify-content:space-between">
+          <button class="linkbtn" type="button" id="forgotBtn">Forgot your password?</button>
+          <button class="linkbtn" type="button" id="toSignupBtn">New here? Create an account</button>
+        </div>
       </form>
 
       <form id="signupForm" novalidate hidden>
@@ -47,6 +58,7 @@
         <div><label for="suPassword">Password</label><input id="suPassword" type="password" autocomplete="new-password" required minlength="8">
           <div class="help">At least 8 characters.</div></div>
         <button class="btn" type="submit">Create account</button>
+        <button class="linkbtn" type="button" id="toLoginBtn">Already have an account? Log in</button>
       </form>
 
       <form id="forgotForm" novalidate hidden>
@@ -86,20 +98,24 @@
 
   function show(view) {
     clearMsg();
+    $('magicForm').hidden = view !== 'magic';
     $('loginForm').hidden = view !== 'login';
     $('signupForm').hidden = view !== 'signup';
     $('forgotForm').hidden = view !== 'forgot';
-    $('tabLogin').setAttribute('aria-selected', view === 'login');
-    $('tabSignup').setAttribute('aria-selected', view === 'signup');
-    $('title').textContent = view === 'signup' ? 'Join the club' : view === 'forgot' ? 'Reset your password' : 'Welcome back';
-    $('subtitle').textContent = view === 'signup' ? 'Create your Chess Is A Vibe account.'
-      : view === 'forgot' ? "Enter your email and we'll send you a reset link." : 'Log in to your Chess Is A Vibe account.';
+    $('tabLogin').setAttribute('aria-selected', view === 'magic');
+    $('tabSignup').setAttribute('aria-selected', view === 'login' || view === 'signup');
+    $('title').textContent = view === 'signup' ? 'Join the club' : view === 'forgot' ? 'Reset your password' : view === 'magic' ? 'Welcome' : 'Welcome back';
+    $('subtitle').textContent = view === 'signup' ? 'Create an account with a username and password.'
+      : view === 'forgot' ? "Enter your email and we'll send you a reset link."
+      : view === 'magic' ? 'Sign in or sign up with just your email.' : 'Log in to your Chess Is A Vibe account.';
     document.querySelector('.tabs').hidden = view === 'forgot';
   }
-  $('tabLogin').onclick = () => show('login');
-  $('tabSignup').onclick = () => show('signup');
+  $('tabLogin').onclick = () => show('magic');
+  $('tabSignup').onclick = () => show('login');
   $('forgotBtn').onclick = () => show('forgot');
   $('backToLogin').onclick = () => show('login');
+  $('toSignupBtn').onclick = () => show('signup');
+  $('toLoginBtn').onclick = () => show('login');
   if (location.hash === '#signup') show('signup');
 
   function friendly(error) {
@@ -121,6 +137,26 @@
   if (isRecovery) { $('authView').hidden = true; $('recoveryView').hidden = false; }
   sb.auth.onAuthStateChange(event => {
     if (event === 'PASSWORD_RECOVERY') { $('authView').hidden = true; $('recoveryView').hidden = false; }
+  });
+
+  $('magicForm').addEventListener('submit', async e => {
+    e.preventDefault(); clearMsg();
+    const email = $('magicEmail').value.trim();
+    const username = $('magicUsername').value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return msg('Please enter a valid email address.');
+    if (username && !USERNAME_RE.test(username)) return msg('Usernames are 3–20 characters: letters, numbers and underscores only.');
+    busy(e.target, true);
+    if (username) {
+      const { data: taken } = await sb.from('profiles').select('id').ilike('username', username.replace(/_/g, '\\_')).limit(1);
+      if (taken && taken.length) { busy(e.target, false); return msg('That username is already taken. Please choose another, or leave it blank if you already have an account.'); }
+    }
+    // The username is only used if this email is new; existing players keep theirs
+    const options = { emailRedirectTo: location.origin + '/profile.html' };
+    if (username) options.data = { username, display_name: username };
+    const { error } = await sb.auth.signInWithOtp({ email, options });
+    busy(e.target, false);
+    if (error) return msg(friendly(error));
+    msg('Check your inbox! We sent a sign-in link to ' + email + '. Open it on this device to sign in.', true);
   });
 
   $('loginForm').addEventListener('submit', async e => {
