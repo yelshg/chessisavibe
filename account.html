@@ -34,26 +34,12 @@
         </button>
         <div class="divider"><span>or with email</span></div>
       </div>
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tabLogin" aria-selected="true">Log in</button>
-        <button type="button" role="tab" id="tabSignup" aria-selected="false">Sign up</button>
-      </div>
-
       <form id="loginForm" novalidate>
         <div><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" required></div>
-        <div><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
-        <button class="btn" type="submit">Log in</button>
+        <div><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+          <div class="help">New here? Choose a password (at least 8 characters) and we'll create your account. You'll pick your username next.</div></div>
+        <button class="btn" type="submit">Continue</button>
         <button class="linkbtn" type="button" id="forgotBtn">Forgot your password?</button>
-      </form>
-
-      <form id="signupForm" novalidate hidden>
-        <div><label for="suUsername">Username</label><input id="suUsername" autocomplete="username" required maxlength="20">
-          <div class="help">3–20 characters: letters, numbers and underscores.</div></div>
-        <div><label for="suDisplay">Display name <span class="meta">(optional)</span></label><input id="suDisplay" maxlength="40"></div>
-        <div><label for="suEmail">Email</label><input id="suEmail" type="email" autocomplete="email" required></div>
-        <div><label for="suPassword">Password</label><input id="suPassword" type="password" autocomplete="new-password" required minlength="8">
-          <div class="help">At least 8 characters.</div></div>
-        <button class="btn" type="submit">Create account</button>
       </form>
 
       <form id="forgotForm" novalidate hidden>
@@ -94,21 +80,13 @@
   function show(view) {
     clearMsg();
     $('loginForm').hidden = view !== 'login';
-    $('signupForm').hidden = view !== 'signup';
     $('forgotForm').hidden = view !== 'forgot';
-    $('tabLogin').setAttribute('aria-selected', view === 'login');
-    $('tabSignup').setAttribute('aria-selected', view === 'signup');
-    $('title').textContent = view === 'signup' ? 'Join the club' : view === 'forgot' ? 'Reset your password' : 'Welcome';
-    $('subtitle').textContent = view === 'signup' ? 'Create your Chess Is A Vibe account.'
-      : view === 'forgot' ? "Enter your email and we'll send you a reset link." : 'Log in or create your account.';
-    document.querySelector('.tabs').hidden = view === 'forgot';
+    $('title').textContent = view === 'forgot' ? 'Reset your password' : 'Welcome';
+    $('subtitle').textContent = view === 'forgot' ? "Enter your email and we'll send you a reset link." : 'Log in or create your account.';
     document.querySelector('.social').hidden = view === 'forgot';
   }
-  $('tabLogin').onclick = () => show('login');
-  $('tabSignup').onclick = () => show('signup');
   $('forgotBtn').onclick = () => show('forgot');
   $('backToLogin').onclick = () => show('login');
-  if (location.hash === '#signup') show('signup');
 
   function friendly(error) {
     const t = (error && error.message || '').toLowerCase();
@@ -141,34 +119,24 @@
   $('loginForm').addEventListener('submit', async e => {
     e.preventDefault(); clearMsg();
     const email = $('loginEmail').value.trim(), password = $('loginPassword').value;
-    if (!email || !password) return msg('Please enter your email and password.');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return msg('Please enter a valid email address.');
+    if (!password) return msg('Please enter a password.');
     busy(e.target, true);
-    const { error } = await sb.auth.signInWithPassword({ email, password });
+    // 1. Existing player? Log in.
+    const login = await sb.auth.signInWithPassword({ email, password });
+    if (!login.error) return location.replace('profile.html');
+    if (!/invalid login/i.test(login.error.message)) { busy(e.target, false); return msg(friendly(login.error)); }
+    // 2. Not a match: either a new player or a wrong password. Try creating the account.
+    if (password.length < 8) { busy(e.target, false); return msg("That email and password don't match an account. New here? Choose a password with at least 8 characters."); }
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/profile.html' } });
     busy(e.target, false);
     if (error) return msg(friendly(error));
-    location.replace('profile.html');
-  });
-
-  $('signupForm').addEventListener('submit', async e => {
-    e.preventDefault(); clearMsg();
-    const username = $('suUsername').value.trim(), display = $('suDisplay').value.trim();
-    const email = $('suEmail').value.trim(), password = $('suPassword').value;
-    if (!USERNAME_RE.test(username)) return msg('Usernames are 3–20 characters: letters, numbers and underscores only.');
-    if (!email) return msg('Please enter your email.');
-    if (password.length < 8) return msg('Your password needs at least 8 characters.');
-    busy(e.target, true);
-    // Check the username isn't taken (case-insensitive; escape _ which is a wildcard in ilike)
-    const { data: taken } = await sb.from('profiles').select('id').ilike('username', username.replace(/_/g, '\\_')).limit(1);
-    if (taken && taken.length) { busy(e.target, false); return msg('That username is already taken. Please choose another.'); }
-    const { data, error } = await sb.auth.signUp({
-      email, password,
-      options: { data: { username, display_name: display || username }, emailRedirectTo: location.origin + '/profile.html' }
-    });
-    busy(e.target, false);
-    if (error) return msg(friendly(error));
+    // Supabase returns a user with no identities when the email is already registered
+    if (data.user && data.user.identities && data.user.identities.length === 0)
+      return msg('There\'s already an account with that email, but the password didn\'t match. Try again, or use "Forgot your password?" below.');
     if (data.session) return location.replace('profile.html');
     e.target.reset();
-    msg('Almost there! We sent a confirmation link to ' + email + '. Click it to activate your account, then log in.', true);
+    msg('Welcome to the club! We sent a confirmation link to ' + email + '. Click it to activate your account, and then you\'ll choose your username.', true);
   });
 
   $('forgotForm').addEventListener('submit', async e => {

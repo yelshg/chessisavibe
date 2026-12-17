@@ -26,8 +26,8 @@
     <p class="sub" id="loading">Loading your profile…</p>
 
     <div id="profileView" hidden>
-      <h1>My profile</h1>
-      <p class="sub">This is how other players see you on Chess Is A Vibe.</p>
+      <h1 id="profileTitle">My profile</h1>
+      <p class="sub" id="profileSub">This is how other players see you on Chess Is A Vibe.</p>
       <form id="profileForm" novalidate>
         <div><label for="username">Username</label><input id="username" required maxlength="20">
           <div class="help">3–20 characters: letters, numbers and underscores.</div></div>
@@ -74,8 +74,14 @@
     const needsUsername = !chosen || chosen.toLowerCase() !== (profile.username || '').toLowerCase();
     if (location.hash.includes('access_token')) history.replaceState(null, '', 'profile.html');
     if (needsUsername) {
-      msg('Welcome to the club! We gave you a temporary username. Pick your own below and click Save changes.', true);
-      $('username').focus(); $('username').select();
+      // First visit: ask the new player to set up their profile
+      $('profileTitle').textContent = 'Welcome! Set up your profile';
+      $('profileSub').textContent = 'Choose the username other players will see. You can change these any time.';
+      $('username').placeholder = profile.username;
+      if (/^player\d+$/i.test(profile.username)) $('username').value = '';
+      if ((profile.display_name || '') === profile.username) $('displayName').value = '';
+      $('profileForm').querySelector('button[type=submit]').textContent = 'Save and continue';
+      $('username').focus();
     } else if (session.user.email_confirmed_at && Date.now() - new Date(session.user.email_confirmed_at) < 10 * 60 * 1000) {
       msg('Your email is confirmed. Welcome to the club!', true);
     }
@@ -86,6 +92,7 @@
     const username = $('username').value.trim();
     const display_name = $('displayName').value.trim() || username;
     const chesscom_username = $('chesscom').value.trim() || null;
+    if (!username) return msg('Please choose a username.');
     if (!USERNAME_RE.test(username)) return msg('Usernames are 3–20 characters: letters, numbers and underscores only.');
     const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
     const { error } = await sb.from('profiles').update({ username, display_name, chesscom_username }).eq('id', userId);
@@ -95,6 +102,9 @@
     // Remember that this player has chosen a username (stops the welcome prompt)
     await sb.auth.updateUser({ data: { username } });
     msg('Profile saved.', true);
+    $('profileTitle').textContent = 'My profile';
+    $('profileSub').textContent = 'This is how other players see you on Chess Is A Vibe.';
+    e.target.querySelector('button[type=submit]').textContent = 'Save changes';
     updateAuthLink();
   });
 
