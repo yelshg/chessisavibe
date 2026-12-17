@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Is A Vibe — Online Chess Club</title>
+<meta name="description" content="Chess Is A Vibe is a friendly online chess club. Weekly blitz arenas, rapid tournaments, puzzles and lessons for every level.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<style>
+  :root{
+    --bg:#0f1512; --panel:#16201b; --line:#24332b; --text:#eef2ea; --muted:#9fb0a4;
+    --accent:#c6f36b; --accent-ink:#13200a; --light:#e9e3cf; --dark:#6f8f5e;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+  a{color:inherit}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+  /* nav */
+  header{position:sticky;top:0;z-index:10;background:rgba(15,21,18,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{font-weight:800;font-size:1.15rem;text-decoration:none;letter-spacing:-.01em;white-space:nowrap}
+  @media (max-width:420px){.logo{font-size:1rem}.links .btn{padding:8px 14px}}
+  .logo span{color:var(--accent)}
+  .links{display:flex;gap:22px;align-items:center}
+  .links a{text-decoration:none;color:var(--muted);font-size:.95rem}
+  .links a:hover{color:var(--text)}
+  .btn{display:inline-block;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none;padding:10px 18px;border-radius:999px;border:0;cursor:pointer;font-size:.95rem}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .links .btn{color:var(--accent-ink)}
+  @media (max-width:760px){.links a:not(.btn){display:none}}
+  /* hero */
+  .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:80px 0 64px}
+  .hero h1{font-size:clamp(2.4rem,5vw,3.8rem);line-height:1.05;margin:0 0 18px;letter-spacing:-.03em}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p{color:var(--muted);font-size:1.15rem;margin:0 0 28px;max-width:34ch}
+  .cta{display:flex;gap:12px;flex-wrap:wrap}
+  .stats{display:flex;gap:32px;margin-top:36px}
+  .stats b{display:block;font-size:1.6rem}
+  .stats span{color:var(--muted);font-size:.85rem}
+  .hero-board{aspect-ratio:1;border-radius:var(--radius);overflow:hidden;display:grid;grid-template-columns:repeat(8,1fr);box-shadow:0 30px 80px rgba(0,0,0,.45);transform:rotate(-3deg)}
+  .hero-board div{display:flex;align-items:center;justify-content:center;font-size:clamp(1.2rem,3.4vw,2.4rem)}
+  @media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:48px}.hero-board{max-width:380px;transform:none}}
+  /* sections */
+  section{padding:72px 0;border-top:1px solid var(--line)}
+  .eyebrow{color:var(--accent);font-weight:700;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
+  h2{font-size:clamp(1.8rem,3.5vw,2.5rem);margin:0 0 12px;letter-spacing:-.02em}
+  .lead{color:var(--muted);max-width:60ch;margin:0 0 36px}
+  .grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+  .card h3{margin:6px 0 6px;font-size:1.15rem}
+  .card p{margin:0;color:var(--muted)}
+  .icon{font-size:1.8rem}
+  /* events */
+  .event{display:grid;grid-template-columns:90px 1fr auto;gap:20px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px;margin-bottom:12px}
+  .event .day{text-align:center;border-right:1px solid var(--line);padding-right:16px}
+  .event .day b{display:block;font-size:1.05rem}
+  .event .day span{color:var(--muted);font-size:.85rem}
+  .event h3{margin:0;font-size:1.05rem}
+  .event p{margin:2px 0 0;color:var(--muted);font-size:.92rem}
+  .tag{font-size:.75rem;font-weight:700;padding:4px 10px;border-radius:999px;background:#22301f;color:var(--accent);white-space:nowrap}
+  @media (max-width:600px){.event{grid-template-columns:70px 1fr}.event .tag{grid-column:2;justify-self:start}}
+  /* puzzle */
+  .puzzle{display:grid;grid-template-columns:minmax(280px,440px) 1fr;gap:40px;align-items:start}
+  @media (max-width:860px){.puzzle{grid-template-columns:1fr}}
+  .board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:10px;overflow:hidden;border:4px solid #2b3a2f;user-select:none}
+  .sq{display:flex;align-items:center;justify-content:center;font-size:clamp(1.6rem,5.5vw,2.6rem);cursor:pointer;position:relative;line-height:1}
+  .sq.l{background:var(--light)} .sq.d{background:var(--dark)}
+  .sq.sel{box-shadow:inset 0 0 0 4px var(--accent)}
+  .sq.hint::after{content:"";width:28%;height:28%;border-radius:50%;background:rgba(0,0,0,.22);position:absolute}
+  .pw{color:#fff;text-shadow:0 0 2px #000,0 1px 2px #000} .pb{color:#111}
+  .coord{position:absolute;font-size:.6rem;font-weight:700;opacity:.6;bottom:2px;right:4px}
+  .msg{margin-top:16px;padding:14px 16px;border-radius:10px;background:var(--panel);border:1px solid var(--line);min-height:52px}
+  .msg.ok{border-color:var(--accent);color:var(--accent)}
+  .msg.bad{border-color:#e0795f;color:#f2a08b}
+  /* leaderboard */
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  th,td{padding:14px 18px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+  tr:last-child td{border-bottom:0}
+  td.num{font-variant-numeric:tabular-nums}
+  /* join */
+  .join{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+  @media (max-width:860px){.join{grid-template-columns:1fr}}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:0}
+  .steps li{counter-increment:s;position:relative;padding:0 0 22px 52px}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:800;display:flex;align-items:center;justify-content:center}
+  .steps b{display:block}
+  .steps span{color:var(--muted)}
+  form{display:grid;gap:12px}
+  label{font-size:.85rem;color:var(--muted)}
+  input,select,textarea{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0c110e;color:var(--text);font:inherit}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  /* faq */
+  details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;margin-bottom:10px}
+  summary{cursor:pointer;font-weight:600}
+  details p{color:var(--muted);margin:10px 0 0}
+  footer{border-top:1px solid var(--line);padding:32px 0;color:var(--muted);font-size:.9rem}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="#">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="#about">About</a>
+      <a href="#events">Events</a>
+      <a href="#puzzle">Puzzle</a>
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn" href="#join">Join the club</a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Chess is a <em>vibe.</em><br>Come play with us.</h1>
+      <p>A friendly online chess club for every level. Weekly arenas, tournaments, puzzles and people who love the game.</p>
+      <div class="cta">
+        <a class="btn" href="#join">Join for free</a>
+        <a class="btn ghost" href="#events">See this week's events</a>
+      </div>
+      <div class="stats">
+        <div><b>Weekly</b><span>blitz arenas</span></div>
+        <div><b>All levels</b><span>beginner to titled</span></div>
+        <div><b>Free</b><span>always</span></div>
+      </div>
+    </div>
+    <div class="hero-board" id="heroBoard" aria-hidden="true"></div>
+  </div>
+
+  <section id="about">
+    <p class="eyebrow">What we're about</p>
+    <h2>Good games, good people</h2>
+    <p class="lead">We're a community that plays online together. Win or lose, the point is to have fun, get a little better each week, and meet people who love chess as much as you do.</p>
+    <div class="grid">
+      <div class="card"><div class="icon">⚡</div><h3>Weekly arenas</h3><p>Fast, fun blitz and bullet arenas. Jump in for one game or stay for the whole hour.</p></div>
+      <div class="card"><div class="icon">🏆</div><h3>Monthly tournaments</h3><p>Longer rapid events with standings, prizes and bragging rights.</p></div>
+      <div class="card"><div class="icon">🧠</div><h3>Puzzles &amp; lessons</h3><p>A puzzle of the week and game reviews to sharpen your tactics.</p></div>
+      <div class="card"><div class="icon">💬</div><h3>Community chat</h3><p>Talk openings, share your best games, and find people to play.</p></div>
+    </div>
+  </section>
+
+  <section id="events">
+    <p class="eyebrow">Schedule</p>
+    <h2>This week's events</h2>
+    <p class="lead">All times are Eastern. Links go live in the club chat 15 minutes before each start.</p>
+    <div class="event"><div class="day"><b>Mon</b><span>8:00 PM</span></div><div><h3>Monday Night Blitz Arena</h3><p>3+2 · 60 minutes · open to all</p></div><span class="tag">Blitz</span></div>
+    <div class="event"><div class="day"><b>Wed</b><span>7:30 PM</span></div><div><h3>Beginner's Corner</h3><p>Short lesson, then friendly 10+5 games · under 1200</p></div><span class="tag">Learn</span></div>
+    <div class="event"><div class="day"><b>Fri</b><span>9:00 PM</span></div><div><h3>Bullet Frenzy</h3><p>1+0 · 45 minutes · chaos encouraged</p></div><span class="tag">Bullet</span></div>
+    <div class="event"><div class="day"><b>Sun</b><span>2:00 PM</span></div><div><h3>Sunday Rapid Swiss</h3><p>15+10 · 5 rounds · monthly standings</p></div><span class="tag">Rapid</span></div>
+  </section>
+
+  <section id="puzzle">
+    <p class="eyebrow">Puzzle of the week</p>
+    <div class="puzzle">
+      <div>
+        <div class="board" id="board" role="grid" aria-label="Chess puzzle board"></div>
+        <div class="msg" id="msg">White to move and mate in one. Click a white piece, then click where it should go.</div>
+      </div>
+      <div>
+        <h2>Mate in one</h2>
+        <p class="lead">Black's king looks safe behind its pawns. Is it? Find the one move that ends the game.</p>
+        <button class="btn ghost" id="reset">Reset puzzle</button>
+        <button class="btn ghost" id="hint">Show a hint</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="leaderboard">
+    <p class="eyebrow">Standings</p>
+    <h2>Club leaderboard</h2>
+    <p class="lead">Points from this month's arenas and tournaments. (Sample data: replace with real standings.)</p>
+    <table>
+      <thead><tr><th>#</th><th>Player</th><th>Points</th><th>Games</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Player One</td><td class="num">142</td><td class="num">48</td></tr>
+        <tr><td>2</td><td>Player Two</td><td class="num">131</td><td class="num">52</td></tr>
+        <tr><td>3</td><td>Player Three</td><td class="num">118</td><td class="num">40</td></tr>
+        <tr><td>4</td><td>Player Four</td><td class="num">97</td><td class="num">35</td></tr>
+        <tr><td>5</td><td>Player Five</td><td class="num">88</td><td class="num">31</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="join">
+    <p class="eyebrow">Get started</p>
+    <h2>Join the club</h2>
+    <div class="join">
+      <ol class="steps">
+        <li><b>Make a free account</b><span>on Lichess or Chess.com if you don't have one.</span></li>
+        <li><b>Join our club page</b><span>so you get invites to every arena and tournament.</span></li>
+        <li><b>Hop into the chat</b><span>say hi, and we'll see you at the next event.</span></li>
+        <li style="padding-bottom:0"><div class="cta">
+          <a class="btn" href="#" id="clubLink">Club page (add link)</a>
+          <a class="btn ghost" href="#" id="chatLink">Chat (add link)</a>
+        </div></li>
+      </ol>
+      <form id="joinForm">
+        <div><label for="name">Name</label><input id="name" required></div>
+        <div><label for="email">Email</label><input id="email" type="email" required></div>
+        <div><label for="user">Lichess / Chess.com username</label><input id="user"></div>
+        <div><label for="level">Your level</label>
+          <select id="level"><option>Just learning</option><option>Casual (under 1200)</option><option>Intermediate (1200–1800)</option><option>Advanced (1800+)</option></select></div>
+        <button class="btn" type="submit">Send</button>
+        <p id="formMsg" style="margin:0;color:var(--muted);font-size:.9rem"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="faq">
+    <p class="eyebrow">FAQ</p>
+    <h2>Questions</h2>
+    <details><summary>Does it cost anything?</summary><p>No. The club is free to join and all regular events are free.</p></details>
+    <details><summary>I'm a total beginner. Is that OK?</summary><p>Absolutely. Come to Beginner's Corner on Wednesdays, where we start with a short lesson and play friendly games.</p></details>
+    <details><summary>Which site do we play on?</summary><p>Our events run on Lichess and Chess.com. Both are free; you only need an account on one.</p></details>
+    <details><summary>Is there a code of conduct?</summary><p>Be kind, no cheating, no engine use during games, and say "gg". That's it.</p></details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com</span>
+    <span>Made with ♟ and good vibes</span>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  const G = {K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}; // solid glyphs, colored with CSS
+  const files = 'abcdefgh';
+
+  // Hero board: starting position
+  (function(){
+    const back = 'RNBQKBNR';
+    const hb = document.getElementById('heroBoard');
+    for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
+      const d = document.createElement('div');
+      d.style.background = (r + f) % 2 ? 'var(--dark)' : 'var(--light)';
+      let p = null, white = r <= 2;
+      if (r === 1 || r === 8) p = back[f]; else if (r === 2 || r === 7) p = 'P';
+      if (p) { d.textContent = G[p]; d.className = white ? 'pw' : 'pb'; }
+      hb.appendChild(d);
+    }
+  })();
+
+  // Puzzle: back-rank mate. Solution Re1-e8#
+  const START = {
+    g1:'wK', e1:'wR', f2:'wP', g2:'wP', h2:'wP',
+    g8:'bK', f7:'bP', g7:'bP', h7:'bP', b4:'bN'
+  };
+  const SOLUTION = {from:'e1', to:'e8'};
+  let pos, sel, solved;
+  const boardEl = document.getElementById('board');
+  const msg = document.getElementById('msg');
+
+  function setMsg(t, cls){ msg.textContent = t; msg.className = 'msg' + (cls ? ' ' + cls : ''); }
+
+  // Simple pseudo-legal targets for white pieces (enough for this puzzle)
+  function targets(sq){
+    const p = pos[sq]; if (!p || p[0] !== 'w') return [];
+    const f = files.indexOf(sq[0]), r = +sq[1], out = [];
+    const add = (ff, rr) => {
+      if (ff < 0 || ff > 7 || rr < 1 || rr > 8) return false;
+      const s = files[ff] + rr, o = pos[s];
+      if (o && o[0] === 'w') return false;
+      out.push(s); return !o;
+    };
+    const slide = dirs => dirs.forEach(([df, dr]) => { let ff = f + df, rr = r + dr; while (add(ff, rr)) { ff += df; rr += dr; } });
+    switch (p[1]) {
+      case 'R': slide([[1,0],[-1,0],[0,1],[0,-1]]); break;
+      case 'K': [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b]) => add(f+a, r+b)); break;
+      case 'P': {
+        const one = files[f] + (r + 1);
+        if (!pos[one]) { out.push(one); if (r === 2 && !pos[files[f] + 4]) out.push(files[f] + 4); }
+        [-1, 1].forEach(df => { const s = files[f + df] + (r + 1); if (pos[s] && pos[s][0] === 'b') out.push(s); });
+      }
+    }
+    return out;
+  }
+
+  function render(){
+    boardEl.innerHTML = '';
+    const hints = sel ? targets(sel) : [];
+    for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
+      const s = files[f] + r, d = document.createElement('div');
+      d.className = 'sq ' + ((r + f) % 2 ? 'd' : 'l') + (s === sel ? ' sel' : '') + (hints.includes(s) ? ' hint' : '');
+      d.dataset.sq = s;
+      const p = pos[s];
+      if (p) { const span = document.createElement('span'); span.textContent = G[p[1]]; span.className = p[0] === 'w' ? 'pw' : 'pb'; d.appendChild(span); }
+      if (r === 1) { const c = document.createElement('span'); c.className = 'coord'; c.textContent = files[f]; d.appendChild(c); }
+      d.addEventListener('click', () => click(s));
+      boardEl.appendChild(d);
+    }
+  }
+
+  function click(s){
+    if (solved) return;
+    if (pos[s] && pos[s][0] === 'w') { sel = s; render(); return; }
+    if (!sel) return;
+    if (!targets(sel).includes(s)) { sel = null; render(); return; }
+    const from = sel;
+    pos[s] = pos[from]; delete pos[from]; sel = null; render();
+    if (from === SOLUTION.from && s === SOLUTION.to) {
+      solved = true; setMsg('Checkmate! Re8# — the back rank is sealed by Black\'s own pawns.', 'ok');
+    } else {
+      setMsg('Not quite: Black survives that one. Try again.', 'bad');
+      setTimeout(reset, 1100);
+    }
+  }
+
+  function reset(){ pos = {...START}; sel = null; solved = false; render(); setMsg('White to move and mate in one. Click a white piece, then click where it should go.'); }
+  document.getElementById('reset').onclick = reset;
+  document.getElementById('hint').onclick = () => { if (!solved) setMsg('Hint: look at the 8th rank. Can anything there stop a heavy piece?'); };
+  reset();
+
+  // Join form: no backend yet
+  document.getElementById('joinForm').addEventListener('submit', e => {
+    e.preventDefault();
+    document.getElementById('formMsg').textContent = 'Thanks! (Sign-ups aren\'t connected yet. Hook this form up before launch.)';
+  });
+</script>
+</body>
+</html>
