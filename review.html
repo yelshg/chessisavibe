@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game review — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=13">
+<link rel="stylesheet" href="pages.css?v=15">
 </head>
 <body>
 
@@ -279,6 +279,7 @@
     const r = ply ? results[ply - 1] : null;
     const prevBest = ply && evals[ply - 1] ? evals[ply - 1].best : null;
     if (r && prevBest && r.kind !== 'best' && r.kind !== 'excellent') arrows = arrow(prevBest, '#3f8f5f');
+    if (r) arrows += badge(ucis[ply - 1].slice(2, 4), KINDS[r.kind]);   // the move's symbol on the piece that moved
     $('arrows').innerHTML = arrows;
 
     // Comment about the current move
@@ -318,6 +319,15 @@
   }
   function uciToSan(fen, uci) {
     try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san; } catch { return uci; }
+  }
+  // Round symbol (★ ! ✓ ?! ? ??) in the top-right corner of a square
+  function badge(sq, K) {
+    const flip = board.orientation === 'black';
+    let f = 'abcdefgh'.indexOf(sq[0]), r = 8 - +sq[1];
+    if (flip) { f = 7 - f; r = 7 - r; }
+    const cx = f + .79, cy = r + .21, size = K.sym.length > 1 ? .19 : .23;
+    return `<g><circle cx="${cx}" cy="${cy}" r=".19" fill="${K.color}" stroke="#000" stroke-width=".02"/>
+      <text x="${cx}" y="${cy}" fill="#fff" font-size="${size}" font-weight="700" font-family="system-ui,sans-serif" text-anchor="middle" dominant-baseline="central">${K.sym}</text></g>`;
   }
   function arrow(uci, color) {
     const flip = board.orientation === 'black';

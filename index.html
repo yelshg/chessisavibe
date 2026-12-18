@@ -6,7 +6,7 @@
 <title>Chess Is A Vibe — Online Chess Club</title>
 <meta name="description" content="Chess Is A Vibe is a friendly online chess club for players of every level.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=13">
+<link rel="stylesheet" href="pages.css?v=15">
 <style>
   html{scroll-behavior:smooth}
   .hero{display:grid;grid-template-columns:1fr minmax(260px,380px);gap:64px;align-items:center;padding:96px 0 88px}
@@ -241,8 +241,10 @@
   // Logged in: saved in the account. Logged out: kept in this browser.
   (async function loadBotGames() {
     const { data: { session } } = await sb.auth.getSession();
-    let games = [];
+    let games = [], myName = 'You';
     if (session) {
+      const { profile } = await getMyProfile();
+      if (profile && profile.username) myName = profile.username;
       const { data } = await sb.from('bot_games').select('id, level, my_color, result, reason, moves, my_accuracy, bot_accuracy, created_at')
         .order('created_at', { ascending: false }).limit(50);
       games = (data || []).map(g => ({ url: 'review.html?bot=' + g.id, level: g.level, color: g.my_color, result: g.result,
@@ -251,7 +253,7 @@
       games = JSON.parse(localStorage.getItem('botGames') || '[]').map(g => {
         const meWhite = g.myColor === 'w';
         return { url: 'review.html?local=' + encodeURIComponent(g.date), level: g.level || +(String(meWhite ? g.black : g.white).match(/\d+/) || [0])[0],
-          color: g.myColor, result: g.result, moves: g.moves.length,
+          name: (meWhite ? g.white : g.black) || 'You', color: g.myColor, result: g.result, moves: g.moves.length,
           me: g.acc ? (meWhite ? g.acc.white : g.acc.black) : null, bot: g.acc ? (meWhite ? g.acc.black : g.acc.white) : null, date: g.date };
       });
       if (games.length) document.getElementById('gamesNote').innerHTML = 'Saved in this browser only. <a href="account.html">Log in</a> to keep your games in your account. Click a game to open its review.';
@@ -265,7 +267,7 @@
       const d = new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
       return `<tr class="click" data-url="${g.url}">
         <td><span class="res ${r}" title="${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span></td>
-        <td class="players"><a href="${g.url}"><div class="me">You <span class="muted">(${g.color === 'w' ? 'White' : 'Black'})</span></div><div>Stockfish <span class="muted">level ${g.level || '?'}</span></div></a></td>
+        <td class="players"><a href="${g.url}"><div class="me">${escapeHTML(g.name || myName)} <span class="muted">(${g.color === 'w' ? 'White' : 'Black'})</span></div><div>Stockfish <span class="muted">level ${g.level || '?'}</span></div></a></td>
         <td class="muted">No clock</td>
         <td class="num acc"><div>${acc(g.me)}</div><div>${acc(g.bot)}</div></td>
         <td class="hide-sm num">${Math.ceil(g.moves / 2)}</td>
