@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=12">
+<link rel="stylesheet" href="pages.css?v=13">
 </head>
 <body>
 
@@ -48,15 +48,15 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=11"></script>
-<script src="board.js?v=11"></script>
+<script src="auth.js?v=12"></script>
+<script src="board.js?v=13"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); setTimeout(() => m.className = 'msg', 5000); };
   const gameId = +new URLSearchParams(location.search).get('id');
-  let me = null, g = null, players = {}, myColor = null, chess = new Chess(), offset = 0, sending = false, lastClaim = 0, confirmResign = false;
+  let me = null, g = null, players = {}, myColor = null, chess = new Chess(), offset = 0, sending = false, lastClaim = 0, confirmResign = false, soundPly = -1, lowWarned = false;
 
   const board = new Board($('board'), {
     canMove: color => g && g.status === 'active' && !sending && myColor && color === myColor[0] && chess.turn() === myColor[0],
@@ -107,6 +107,9 @@
       try { row.moves.forEach(m => chess.move(m)); } catch { chess = new Chess(row.fen); }
     }
     const hist = chess.history({ verbose: true }), last = hist[hist.length - 1];
+    // Sound for a new move (not on first load, and not twice for my own move)
+    if (soundPly >= 0 && hist.length > soundPly && last) playMoveSound(last);
+    soundPly = hist.length;
     board.set(chess, last ? { from: last.from, to: last.to } : null);
     $('moves').innerHTML = moveListHTML(chess.history());
     $('moves').scrollTop = $('moves').scrollHeight;
@@ -114,7 +117,7 @@
     $('gameTitle').textContent = `${tc} · ${row.rated ? 'Rated' : 'Casual'} ${row.time_class}`;
     document.title = `${name(row.white)} vs ${name(row.black)} — Chess Is A Vibe`;
     renderBars(); renderBanner(); renderButtons(); tick();
-    if (prevStatus === 'active' && row.status === 'finished') refreshBadges();
+    if (prevStatus === 'active' && row.status === 'finished') { refreshBadges(); setTimeout(() => playSound('end'), 250); }
   }
 
   const name = id => players[id] ? players[id].username : 'Player';
@@ -156,6 +159,8 @@
       const toMove = g.status === 'active' && (g.moves.length % 2 === 0) === (color === 'white');
       el.classList.toggle('on', toMove);
       el.classList.toggle('low', ms < 20000);
+      // One warning beep when my own clock drops under 10 seconds
+      if (color === myColor && toMove && ms < 10000 && ms > 0 && !lowWarned && g.base_seconds >= 60) { lowWarned = true; playSound('lowtime'); }
       // If a clock runs out, ask the server to end the game
       if (toMove && ms <= 0 && myColor && g.moves.length >= 2 && Date.now() - lastClaim > 2000) {
         lastClaim = Date.now();
@@ -172,6 +177,8 @@
     let move;
     try { move = chess.move(m); } catch { return; }
     if (!move) return;
+    playMoveSound(move);
+    soundPly = chess.history().length;
     sending = true;
     board.set(chess, { from: move.from, to: move.to });
     $('moves').innerHTML = moveListHTML(chess.history());
@@ -242,12 +249,18 @@
     b.hidden = true;
   }
 
+  function wireSound() {
+    const b = $('soundBtn'); if (!b) return;
+    const show = () => { b.textContent = soundOn() ? '🔊' : '🔇'; b.setAttribute('aria-label', soundOn() ? 'Turn sound off' : 'Turn sound on'); };
+    b.onclick = () => { setSound(!soundOn()); show(); };
+    show();
+  }
   function renderButtons() {
     const box = $('buttons');
     if (!myColor || g.status !== 'active') {
       box.innerHTML = (g.status === 'finished' ? `<a class="btn small" href="review.html?id=${gameId}">★ Game review</a>` : '') +
-        '<button class="btn small ghost" id="flipBtn">⇅ Flip board</button>';
-      $('flipBtn').onclick = () => board.flip();
+        '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><button class="btn small ghost" id="flipBtn">⇅ Flip board</button>';
+      $('flipBtn').onclick = () => board.flip(); wireSound();
       return;
     }
     const canAbort = g.moves.length < 2;
@@ -256,8 +269,8 @@
       `<button class="btn small ${confirmResign ? 'danger' : 'ghost'}" id="resignBtn">${confirmResign ? 'Really resign?' : '⚑ Resign'}</button>` +
       `<button class="btn small ghost" id="drawBtn" ${offered ? 'disabled' : ''}>${offered ? 'Draw offered' : '½ Offer draw'}</button>` +
       (canAbort ? '<button class="btn small ghost" id="abortBtn" title="End the game with no result (before both players have moved)">✕ Abort</button>' : '') +
-      '<button class="btn small ghost" id="flipBtn">⇅ Flip</button>';
-    $('flipBtn').onclick = () => board.flip();
+      '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><button class="btn small ghost" id="flipBtn">⇅ Flip</button>';
+    $('flipBtn').onclick = () => board.flip(); wireSound();
     if ($('abortBtn')) $('abortBtn').onclick = () => sb.rpc('abort_game', { p_game: gameId }).then(reload);
     if ($('drawBtn')) $('drawBtn').onclick = () => sb.rpc('offer_draw', { p_game: gameId }).then(reload);
     if ($('resignBtn')) $('resignBtn').onclick = () => {

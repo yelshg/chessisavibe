@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Player — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=12">
+<link rel="stylesheet" href="pages.css?v=13">
 </head>
 <body>
 
@@ -99,7 +99,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=11"></script>
+<script src="auth.js?v=12"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -364,15 +364,20 @@
       const tc = `${g.base_seconds >= 60 ? g.base_seconds / 60 : (g.base_seconds / 60).toFixed(1)} + ${g.increment_seconds}`;
       const side = (id, rating) => `<div class="${id === player.id ? 'me' : ''}">${nm(id)} <span class="muted">${rating ? '(' + rating + ')' : ''}</span></div>`;
       const d = g.rating_change == null ? '' : (isWhite ? g.rating_change : -g.rating_change);
-      return `<tr>
+      const url = g.status === 'finished' ? `review.html?id=${g.id}` : `game.html?id=${g.id}`;
+      const acc = v => v == null ? '<span class="muted">—</span>' : Number(v).toFixed(1);
+      const accCell = g.status === 'finished' ? `<div>${acc(g.white_accuracy)}</div><div>${acc(g.black_accuracy)}</div>` : '<span class="muted">—</span>';
+      return `<tr class="click" data-url="${url}">
         <td class="muted">${g.time_class[0].toUpperCase() + g.time_class.slice(1)}<div style="font-size:.78rem">${tc}</div></td>
-        <td class="players"><a href="game.html?id=${g.id}">${side(g.white, g.white_rating)}${side(g.black, g.black_rating)}</a></td>
+        <td class="players"><a href="${url}">${side(g.white, g.white_rating)}${side(g.black, g.black_rating)}</a></td>
         <td>${res}</td>
+        <td class="num acc">${accCell}</td>
         <td class="hide-sm ${d === '' ? '' : d >= 0 ? 'up' : 'down'}">${d === '' ? '<span class="muted">—</span>' : (d >= 0 ? '+' : '') + d}</td>
         <td class="hide-sm">${Math.ceil(g.moves.length / 2) || ''}</td>
         <td class="muted">${fmtDate(g.ended_at || g.started_at || g.created_at)}</td></tr>`;
     });
-    $('clubGamesBox').innerHTML = `<div class="table-wrap"><table class="games"><thead><tr><th></th><th>Players</th><th>Result</th><th class="hide-sm">Rating</th><th class="hide-sm">Moves</th><th>Date</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    $('clubGamesBox').innerHTML = `<div class="table-wrap"><table class="games"><thead><tr><th>Time</th><th>Players</th><th>Result</th><th>Accuracy</th><th class="hide-sm">Rating</th><th class="hide-sm">Moves</th><th>Date</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    $('clubGamesBox').querySelectorAll('tr.click').forEach(tr => tr.onclick = e => { if (!e.target.closest('a')) location.href = tr.dataset.url; });
   }
 
   async function loadChesscom() {

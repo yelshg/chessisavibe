@@ -6,7 +6,7 @@
 <title>Chess Is A Vibe — Online Chess Club</title>
 <meta name="description" content="Chess Is A Vibe is a friendly online chess club for players of every level.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=12">
+<link rel="stylesheet" href="pages.css?v=13">
 <style>
   html{scroll-behavior:smooth}
   .hero{display:grid;grid-template-columns:1fr minmax(260px,380px);gap:64px;align-items:center;padding:96px 0 88px}
@@ -17,7 +17,7 @@
   .hero-board{aspect-ratio:1;border-radius:4px;overflow:hidden;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
   .hero-board div{display:flex;align-items:center;justify-content:center}
   @media (max-width:860px){.hero{grid-template-columns:1fr;gap:40px;padding:56px 0}.hero-board{max-width:340px}}
-  section{padding:72px 0;border-top:1px solid var(--line)}
+  section{padding:72px 0;border-top:1px solid var(--line);scroll-margin-top:58px}
   .eyebrow{color:var(--accent);font-size:.72rem;margin:0 0 10px;text-transform:uppercase;letter-spacing:.1em;font-weight:600}
   h2{font-size:clamp(1.5rem,3vw,2rem);margin:0 0 12px;letter-spacing:-.03em}
   .lead{color:var(--muted);max-width:58ch;margin:0 0 36px}
@@ -45,7 +45,7 @@
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="#">♞ Chess Is A <span>Vibe</span></a>
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
     <div class="links">
       <a href="#about">About</a>
       <a href="play.html">Play</a>
@@ -69,6 +69,13 @@
     </div>
     <div class="hero-board" id="heroBoard" aria-hidden="true"></div>
   </div>
+
+  <section id="games" hidden>
+    <p class="eyebrow">Your games</p>
+    <h2>Games vs Stockfish</h2>
+    <p class="lead" id="gamesNote">Click a game to open its review.</p>
+    <div class="panel"><div id="botGames"></div></div>
+  </section>
 
   <section id="about">
     <p class="eyebrow">About</p>
@@ -113,7 +120,7 @@
 <footer>
   <div class="wrap">
     <span>© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></span>
-    <span>Chess pieces by <a href="https://en.wikipedia.org/wiki/User:Cburnett" target="_blank" rel="noopener">Colin M.L. Burnett</a>, <a href="https://www.gnu.org/licenses/gpl-2.0.txt" target="_blank" rel="noopener">GPLv2+</a>, via <a href="https://github.com/lichess-org/lila" target="_blank" rel="noopener">Lichess</a></span>
+    <span>Chess pieces by <a href="https://en.wikipedia.org/wiki/User:Cburnett" target="_blank" rel="noopener">Colin M.L. Burnett</a>, <a href="https://www.gnu.org/licenses/gpl-2.0.txt" target="_blank" rel="noopener">GPLv2+</a>, via <a href="https://github.com/lichess-org/lila" target="_blank" rel="noopener">Lichess</a>. Sounds by <a href="https://github.com/Enigmahack" target="_blank" rel="noopener">Enigmahack</a>, <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPLv3+</a>, via Lichess.</span>
   </div>
 </footer>
 
@@ -228,6 +235,46 @@
   reset();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=11"></script>
+<script src="auth.js?v=12"></script>
+<script>
+  // ---------- Games against Stockfish ----------
+  // Logged in: saved in the account. Logged out: kept in this browser.
+  (async function loadBotGames() {
+    const { data: { session } } = await sb.auth.getSession();
+    let games = [];
+    if (session) {
+      const { data } = await sb.from('bot_games').select('id, level, my_color, result, reason, moves, my_accuracy, bot_accuracy, created_at')
+        .order('created_at', { ascending: false }).limit(50);
+      games = (data || []).map(g => ({ url: 'review.html?bot=' + g.id, level: g.level, color: g.my_color, result: g.result,
+        moves: g.moves.length, me: g.my_accuracy, bot: g.bot_accuracy, date: g.created_at }));
+    } else {
+      games = JSON.parse(localStorage.getItem('botGames') || '[]').map(g => {
+        const meWhite = g.myColor === 'w';
+        return { url: 'review.html?local=' + encodeURIComponent(g.date), level: g.level || +(String(meWhite ? g.black : g.white).match(/\d+/) || [0])[0],
+          color: g.myColor, result: g.result, moves: g.moves.length,
+          me: g.acc ? (meWhite ? g.acc.white : g.acc.black) : null, bot: g.acc ? (meWhite ? g.acc.black : g.acc.white) : null, date: g.date };
+      });
+      if (games.length) document.getElementById('gamesNote').innerHTML = 'Saved in this browser only. <a href="account.html">Log in</a> to keep your games in your account. Click a game to open its review.';
+    }
+    if (!games.length) return;
+    const sec = document.getElementById('games');
+    sec.hidden = false;
+    const acc = v => v == null ? '<span class="muted">—</span>' : Number(v).toFixed(1);
+    const rows = games.map(g => {
+      const r = g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (g.color === 'w') ? 'win' : 'loss';
+      const d = new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      return `<tr class="click" data-url="${g.url}">
+        <td><span class="res ${r}" title="${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span></td>
+        <td class="players"><a href="${g.url}"><div class="me">You <span class="muted">(${g.color === 'w' ? 'White' : 'Black'})</span></div><div>Stockfish <span class="muted">level ${g.level || '?'}</span></div></a></td>
+        <td class="muted">No clock</td>
+        <td class="num acc"><div>${acc(g.me)}</div><div>${acc(g.bot)}</div></td>
+        <td class="hide-sm num">${Math.ceil(g.moves / 2)}</td>
+        <td class="muted">${d}</td></tr>`;
+    });
+    document.getElementById('botGames').innerHTML = `<div class="table-wrap"><table class="games"><thead><tr><th></th><th>Players</th><th>Time</th><th>Accuracy</th><th class="hide-sm">Moves</th><th>Date</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+    document.querySelectorAll('#botGames tr.click').forEach(tr => tr.onclick = e => { if (!e.target.closest('a')) location.href = tr.dataset.url; });
+    if (location.hash === '#games') sec.scrollIntoView();
+  })();
+</script>
 </body>
 </html>

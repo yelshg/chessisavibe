@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game review — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=12">
+<link rel="stylesheet" href="pages.css?v=13">
 </head>
 <body>
 
@@ -68,8 +68,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=11"></script>
-<script src="board.js?v=11"></script>
+<script src="auth.js?v=12"></script>
+<script src="board.js?v=13"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -110,14 +110,39 @@
         whiteRating: g.white_rating, blackRating: g.black_rating,
         orientation: me === g.black ? 'black' : 'white', back: `game.html?id=${g.id}`
       };
+      if (g.white_accuracy == null) game.saveAcc = acc => sb.rpc('save_game_accuracy', { p_game: g.id, p_white: +acc.white.toFixed(1), p_black: +acc.black.toFixed(1) });
+    } else if (params.get('bot')) {
+      // A saved game against Stockfish (only the player who played it can open it)
+      const id = +params.get('bot');
+      const { data: b } = me ? await sb.from('bot_games').select('*').eq('id', id).maybeSingle() : { data: null };
+      if (!b) return missing();
+      const { profile } = await getMyProfile();
+      const meP = profile || { username: 'You' }, botP = { username: `Stockfish level ${b.level}`, bot: true };
+      game = {
+        moves: b.moves, result: b.result, reason: b.reason, key: 'review:bot:' + b.id,
+        white: b.my_color === 'w' ? meP : botP, black: b.my_color === 'w' ? botP : meP,
+        orientation: b.my_color === 'b' ? 'black' : 'white', back: 'index.html#games'
+      };
+      if (b.my_accuracy == null) game.saveAcc = acc => sb.from('bot_games').update({
+        my_accuracy: +(b.my_color === 'w' ? acc.white : acc.black).toFixed(1),
+        bot_accuracy: +(b.my_color === 'w' ? acc.black : acc.white).toFixed(1)
+      }).eq('id', b.id);
     } else {
-      const saved = JSON.parse(localStorage.getItem('reviewGame') || 'null');
+      // A game kept in this browser: ?local=<date> from the game list, or ?local=1 for the latest game
+      const list = JSON.parse(localStorage.getItem('botGames') || '[]');
+      const latest = JSON.parse(localStorage.getItem('reviewGame') || 'null');
+      const saved = list.find(x => x.date === params.get('local')) || latest;
       if (!saved || !saved.moves || saved.moves.length < 2) return missing();
       const bot = n => n.startsWith('Stockfish') ? { username: n, bot: true } : { username: n };
       game = {
         moves: saved.moves, result: saved.result, reason: saved.reason, key: 'review:local:' + saved.date,
         white: bot(saved.white), black: bot(saved.black),
         orientation: saved.myColor === 'b' ? 'black' : 'white', back: 'computer.html'
+      };
+      game.saveAcc = acc => {
+        const all = JSON.parse(localStorage.getItem('botGames') || '[]');
+        const x = all.find(y => y.date === saved.date);
+        if (x) { x.acc = { white: +acc.white.toFixed(1), black: +acc.black.toFixed(1) }; localStorage.setItem('botGames', JSON.stringify(all)); }
       };
     }
     // Replay the moves to get every position
@@ -208,6 +233,8 @@
     };
     const W = side('white'), B = side('black');
     game.acc = { white: W.acc, black: B.acc };
+    // Store the accuracy so the game lists can show it
+    if (game.saveAcc) { try { Promise.resolve(game.saveAcc(game.acc)).catch(() => {}); } catch {} game.saveAcc = null; }
     $('summary').innerHTML = `
       <div class="rv-acc">
         <div><div class="rv-name">${escapeHTML(game.white.username)}</div><div class="rv-big">${W.acc.toFixed(1)}</div><div class="meta">White accuracy</div></div>
@@ -322,7 +349,11 @@
   });
 
   // ---------- Navigation ----------
-  function go(p) { ply = Math.max(0, Math.min(fens.length - 1, p)); render(); }
+  function go(p) {
+    const next = Math.max(0, Math.min(fens.length - 1, p));
+    if (next === ply + 1) playMoveSound({ san: sans[next - 1] });   // sound when stepping forward one move
+    ply = next; render();
+  }
   $('first').onclick = () => go(0);
   $('prev').onclick = () => go(ply - 1);
   $('next').onclick = () => go(ply + 1);

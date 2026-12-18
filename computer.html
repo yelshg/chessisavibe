@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play the computer — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=12">
+<link rel="stylesheet" href="pages.css?v=13">
 </head>
 <body>
 
@@ -39,6 +39,7 @@
         <button class="btn small ghost" id="draw">½ Offer draw</button>
         <button class="btn small ghost" id="undo">↶ Take back</button>
         <button class="btn small ghost" id="flip">⇅ Flip</button>
+        <button class="btn small ghost" id="soundBtn" aria-label="Turn sound off">🔊</button>
       </div>
       <div class="msg" id="msg" role="status"></div>
     </div>
@@ -71,8 +72,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=11"></script>
-<script src="board.js?v=11"></script>
+<script src="auth.js?v=12"></script>
+<script src="board.js?v=13"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -149,6 +150,7 @@
     let move;
     try { move = chess.move(m); } catch { return; }
     if (!move) return;
+    playMoveSound(move);
     refresh(move);
     save();
   }
@@ -166,22 +168,43 @@
     else $('status').textContent = chess.turn() === myColor ? 'Your move' : '';
   }
 
+  async function saveBotGame(rec) {
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        const { data, error } = await sb.from('bot_games').insert({
+          level: rec.level, my_color: rec.myColor, result: rec.result, reason: rec.reason || null, moves: rec.moves
+        }).select('id').single();
+        if (!error && data) return 'review.html?bot=' + data.id;
+      }
+    } catch {}
+    // Not logged in (or saving failed): keep the last 50 games in this browser
+    const list = JSON.parse(localStorage.getItem('botGames') || '[]');
+    list.unshift(rec);
+    localStorage.setItem('botGames', JSON.stringify(list.slice(0, 50)));
+    return 'review.html?local=' + encodeURIComponent(rec.date);
+  }
+
   function finish(outcome, reason) {
     over = true; cancelSearch();
+    setTimeout(() => playSound('end'), 250);
     const title = outcome === 'win' ? 'You won! 🎉' : outcome === 'loss' ? 'Stockfish won' : 'Draw';
     // Keep the finished game so it can be reviewed
     const canReview = chess.history().length >= 2;
     if (canReview) {
       const meName = $('meName').textContent, bot = `Stockfish level ${level}`;
       const winner = outcome === 'draw' ? null : (outcome === 'win') === (myColor === 'w') ? 'w' : 'b';
-      localStorage.setItem('reviewGame', JSON.stringify({
+      const rec = {
         moves: chess.history(), white: myColor === 'w' ? meName : bot, black: myColor === 'w' ? bot : meName,
-        result: winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2', reason, myColor, date: new Date().toISOString()
-      }));
+        result: winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2', reason, myColor, level, date: new Date().toISOString()
+      };
+      localStorage.setItem('reviewGame', JSON.stringify(rec));
+      // Keep it in the game list: in the account when logged in, otherwise in this browser
+      saveBotGame(rec).then(url => { const a = document.getElementById('reviewLink'); if (a && url) a.href = url; });
     }
     $('over').hidden = false;
     $('over').innerHTML = `<h3>${title}</h3><p>${REASON_TEXT[reason] ? (outcome === 'draw' ? 'Draw ' : 'Game over ') + REASON_TEXT[reason] : ''}</p>
-      <div class="row">${canReview ? '<a class="btn small" href="review.html?local=1">★ Game review</a>' : ''}<button class="btn small ${canReview ? 'ghost' : ''}" id="again">Play again</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Try level ' + (level + 1) + '</button>' : ''}</div>`;
+      <div class="row">${canReview ? '<a class="btn small" id="reviewLink" href="review.html?local=1">★ Game review</a>' : ''}<button class="btn small ${canReview ? 'ghost' : ''}" id="again">Play again</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Try level ' + (level + 1) + '</button>' : ''}</div>`;
     $('again').onclick = newGame;
     if ($('harder')) $('harder').onclick = () => { level++; renderLevels(); newGame(); };
     $('status').textContent = 'Game over';
@@ -217,6 +240,9 @@
   });
   $('newGame').onclick = newGame;
   $('flip').onclick = () => board.flip();
+  const showSound = () => { $('soundBtn').textContent = soundOn() ? '🔊' : '🔇'; $('soundBtn').setAttribute('aria-label', soundOn() ? 'Turn sound off' : 'Turn sound on'); };
+  $('soundBtn').onclick = () => { setSound(!soundOn()); showSound(); };
+  showSound();
   $('undo').onclick = () => {
     cancelSearch();
     if (over) { over = false; $('over').hidden = true; }

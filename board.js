@@ -173,5 +173,28 @@
     resignation: 'by resignation', agreement: 'by agreement'
   };
 
-  Object.assign(window, { Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT });
+  // ---------- Sounds ----------
+  // "SFX" sound set from Lichess by Enigmahack, AGPLv3+ (see sounds/README.txt)
+  const SOUNDS = {};
+  ['move', 'capture', 'check', 'end', 'lowtime'].forEach(n => {
+    const a = new Audio('sounds/' + n + '.mp3');
+    a.preload = 'auto';
+    SOUNDS[n] = a;
+  });
+  const soundOn = () => localStorage.getItem('sound') !== 'off';
+  function playSound(name) {
+    const a = SOUNDS[name];
+    if (!a || !soundOn()) return;
+    try { a.currentTime = 0; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch {}
+  }
+  // The right sound for a chess.js move: check beats capture beats a quiet move
+  function playMoveSound(move) {
+    if (!move) return;
+    if (/[+#]/.test(move.san)) playSound('check');
+    else if (move.captured || /x/.test(move.san)) playSound('capture');
+    else playSound('move');
+  }
+  function setSound(on) { localStorage.setItem('sound', on ? 'on' : 'off'); }
+
+  Object.assign(window, { Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT, playSound, playMoveSound, soundOn, setSound });
 })();

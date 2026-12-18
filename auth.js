@@ -161,6 +161,81 @@ async function updateAuthLink() {
 }
 window.updateAuthLink = updateAuthLink;
 
+// ---------- Member search in the header ----------
+(function addHeaderSearch() {
+  const css = `
+  .hsearch{position:relative;flex:1;max-width:300px;margin:0 auto 0 22px}
+  .hsearch input{width:100%;height:34px;padding:0 12px 0 32px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:inherit;font-size:.86rem}
+  .hsearch input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(251,139,30,.18)}
+  .hsearch input::placeholder{color:var(--faint)}
+  .hsearch svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;fill:none;stroke:var(--faint);stroke-width:2;stroke-linecap:round;pointer-events:none}
+  .hs-btn{display:none;background:none;border:0;color:var(--muted);width:34px;height:34px;border-radius:8px;cursor:pointer;padding:0;align-items:center;justify-content:center}
+  .hs-btn svg{position:static;transform:none;width:18px;height:18px;stroke:currentColor}
+  .hs-list{position:absolute;left:0;right:0;top:40px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.7);padding:4px;z-index:50;max-height:360px;overflow-y:auto}
+  .hs-list a{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:7px;color:var(--text);text-decoration:none;font-size:.88rem}
+  .hs-list a:hover,.hs-list a.on{background:var(--soft2);color:var(--accent)}
+  .hs-list .hs-sub{color:var(--faint);font-size:.76rem}
+  .hs-list .hs-empty{padding:10px;color:var(--muted);font-size:.86rem}
+  @media (max-width:760px){
+    .hsearch{flex:0;margin:0 0 0 auto;max-width:none}
+    .hsearch .hs-btn{display:inline-flex}
+    .hsearch .hs-box{display:none;position:fixed;left:12px;right:12px;top:66px}
+    .hsearch.open .hs-box{display:block}
+    .hsearch .hs-list{top:42px}
+  }`;
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.appendChild(style);
+
+  const start = () => {
+    const logo = document.querySelector('header nav .logo');
+    if (!logo || document.querySelector('.hsearch')) return;
+    const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+    const box = document.createElement('div');
+    box.className = 'hsearch';
+    box.innerHTML = `<button type="button" class="hs-btn" aria-label="Search members">${icon}</button>
+      <div class="hs-box">${icon}<input type="search" placeholder="Search members" autocomplete="off" aria-label="Search members" role="combobox" aria-expanded="false" aria-controls="hsList">
+      <div class="hs-list" id="hsList" role="listbox" hidden></div></div>`;
+    logo.after(box);
+    const input = box.querySelector('input'), list = box.querySelector('.hs-list');
+    box.querySelector('.hs-btn').onclick = () => { box.classList.toggle('open'); if (box.classList.contains('open')) input.focus(); };
+    let timer, seq = 0, active = -1;
+    const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
+    async function run() {
+      const q = input.value.trim().replace(/[^\p{L}\p{N}_ .-]/gu, '');
+      if (!q) return close();
+      const my = ++seq;
+      const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, rating_blitz')
+        .not('username', 'is', null)
+        .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).order('username').limit(8);
+      if (my !== seq) return;   // a newer search already answered
+      const people = data || [];
+      // Exact and starts-with matches first
+      const ql = q.toLowerCase(), score = p => p.username.toLowerCase() === ql ? 0 : p.username.toLowerCase().startsWith(ql) ? 1 : 2;
+      people.sort((a, b) => score(a) - score(b));
+      list.innerHTML = people.length ? people.map(p => `<a href="${playerURL(p.username)}" role="option">${avatarHTML(p, 26)}<span>${escapeHTML(p.username)}<div class="hs-sub">${p.display_name ? escapeHTML(p.display_name) + ' · ' : ''}Blitz ${p.rating_blitz || 1200}</div></span></a>`).join('')
+        : '<div class="hs-empty">No members found.</div>';
+      list.hidden = false; input.setAttribute('aria-expanded', 'true'); active = -1;
+    }
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 200); });
+    input.addEventListener('focus', () => { if (input.value.trim()) run(); });
+    input.addEventListener('keydown', e => {
+      const items = [...list.querySelectorAll('a')];
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!items.length) return;
+        e.preventDefault();
+        active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items.forEach((a, i) => a.classList.toggle('on', i === active));
+      } else if (e.key === 'Enter') {
+        const pick = items[active >= 0 ? active : 0];
+        if (pick) location.href = pick.href;
+      } else if (e.key === 'Escape') { close(); box.classList.remove('open'); input.blur(); }
+    });
+    document.addEventListener('click', e => { if (!box.contains(e.target)) { close(); box.classList.remove('open'); } });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
 // ---------- Pop-up notices for challenges ----------
 function showToast(html, wire) {
   let box = document.querySelector('.toasts');
