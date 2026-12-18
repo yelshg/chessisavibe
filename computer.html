@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play the computer — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=8">
+<link rel="stylesheet" href="pages.css?v=10">
 </head>
 <body>
 
@@ -26,12 +26,12 @@
   <div class="game">
     <div class="board-col">
       <div class="pbar">
-        <span class="avatar" style="width:40px;height:40px;background:#2b3a2f;font-size:22px">🤖</span>
+        <span class="avatar bot" style="width:40px;height:40px">🤖</span>
         <div class="who"><b>Stockfish</b> <span class="meta" id="botLevel"></span><div class="sub2" id="thinking">&nbsp;</div></div>
       </div>
       <div id="board"></div>
       <div class="pbar">
-        <span id="meAvatar"><span class="avatar" style="width:40px;height:40px;background:#2b3a2f;font-size:20px">♟</span></span>
+        <span id="meAvatar"><span class="avatar bot" style="width:40px;height:40px">♟</span></span>
         <div class="who"><b id="meName">You</b><div class="sub2" id="meColor"></div></div>
       </div>
       <div class="game-ctrl">
@@ -71,8 +71,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=8"></script>
-<script src="board.js?v=8"></script>
+<script src="auth.js?v=10"></script>
+<script src="board.js?v=10"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();

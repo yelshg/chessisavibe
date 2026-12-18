@@ -44,9 +44,8 @@ function avatarHTML(p, size) {
   if (p && p.avatar_url) {
     return `<img class="avatar" src="${escapeHTML(p.avatar_url)}" alt="" width="${size}" height="${size}" referrerpolicy="no-referrer" style="width:${size}px;height:${size}px">`;
   }
-  // A coloured circle with the player's first letter
-  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return `<span class="avatar avatar-letter" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.45)}px;background:hsl(${h} 45% 32%)">${escapeHTML(name[0].toUpperCase())}</span>`;
+  // A plain circle with the player's first letter
+  return `<span class="avatar avatar-letter" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${escapeHTML(name[0].toUpperCase())}</span>`;
 }
 function timeAgo(date) {
   const s = (Date.now() - new Date(date)) / 1000;
@@ -75,22 +74,22 @@ const ICONS = {
 (function addBarStyles() {
   const css = `
   .links a[hidden]{display:none !important}
-  .links a[data-auth-link]{display:inline-flex;align-items:center;gap:8px;color:var(--text);font-weight:600;text-decoration:none;white-space:nowrap}
-  .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;object-fit:cover;flex:none;color:#fff;font-weight:700;line-height:1}
-  .userbar{display:inline-flex;align-items:center;gap:2px}
-  .links .userbar a.ub-icon{position:relative;display:inline-flex !important;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;color:var(--muted)}
-  .links .userbar a.ub-icon:hover,.links .userbar a.ub-icon[aria-current]{color:var(--text);background:rgba(255,255,255,.06)}
-  .ub-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .ub-badge{position:absolute;top:1px;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e5533d;color:#fff;font-size:.68rem;font-weight:700;line-height:17px;text-align:center}
+  .links a[data-auth-link]{display:inline-flex;align-items:center;gap:8px;color:var(--text);font-weight:500;text-decoration:none;white-space:nowrap}
+  .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:cover;flex:none;background:#ececea;color:#151515;font-weight:600;line-height:1}
+  .userbar{display:inline-flex;align-items:center;gap:0}
+  .links .userbar a.ub-icon{position:relative;display:inline-flex !important;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;color:var(--muted)}
+  .links .userbar a.ub-icon:hover,.links .userbar a.ub-icon[aria-current]{color:var(--text);background:#f5f5f3}
+  .ub-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .ub-badge{position:absolute;top:3px;right:2px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#151515;color:#fff;font-size:.62rem;font-weight:600;line-height:15px;text-align:center;box-shadow:0 0 0 2px #fff}
   @media (max-width:760px){.links{gap:12px !important}.ub-name{display:none}.links .userbar a.ub-icon{width:32px}.links a[href="play.html"]{display:inline !important}}
   @media (max-width:420px){.links{gap:8px !important}.links .userbar a.ub-icon{width:29px}}
-  .toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:grid;gap:10px;width:min(360px,calc(100vw - 32px))}
-  .toast{background:#16201b;border:1px solid #24332b;color:#eef2ea;border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;gap:12px;align-items:flex-start;font-size:.92rem}
+  .toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:grid;gap:10px;width:min(340px,calc(100vw - 32px))}
+  .toast{background:#fff;border:1px solid #e7e7e4;color:#151515;border-radius:12px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.1);display:flex;gap:12px;align-items:flex-start;font-size:.9rem}
   .toast p{margin:0 0 10px}
   .toast .t-acts{display:flex;gap:6px;flex-wrap:wrap}
-  .toast .t-btn{display:inline-block;background:#c6f36b;color:#13200a;font-weight:700;text-decoration:none;padding:7px 14px;border-radius:999px;border:0;cursor:pointer;font:inherit;font-size:.85rem}
-  .toast .t-btn.ghost{background:transparent;color:#eef2ea;border:1px solid #24332b}
-  .toast .t-x{margin-left:auto;background:none;border:0;color:#9fb0a4;cursor:pointer;font-size:1.1rem;line-height:1;padding:0}
+  .toast .t-btn{display:inline-block;background:#151515;color:#fff;font-weight:500;text-decoration:none;padding:6px 12px;border-radius:8px;border:1px solid #151515;cursor:pointer;font:inherit;font-size:.84rem}
+  .toast .t-btn.ghost{background:#fff;color:#151515;border-color:#e7e7e4}
+  .toast .t-x{margin-left:auto;background:none;border:0;color:#a3a39e;cursor:pointer;font-size:1.1rem;line-height:1;padding:0}
   @media (max-width:420px){.links:has(.userbar) .btn{display:none}}`;
   const style = document.createElement('style');
   style.textContent = css;

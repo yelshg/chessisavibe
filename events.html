@@ -6,70 +6,44 @@
 <title>Events — Chess Is A Vibe</title>
 <meta name="description" content="Events and tournament brackets from Chess Is A Vibe, an online chess club.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=10">
 <style>
-  :root{
-    --bg:#0f1512; --panel:#16201b; --line:#24332b; --text:#eef2ea; --muted:#9fb0a4;
-    --accent:#c6f36b; --accent-ink:#13200a; --radius:14px;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
-  a{color:inherit}
-  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-  header{position:sticky;top:0;z-index:10;background:rgba(15,21,18,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-  nav{display:flex;align-items:center;justify-content:space-between;height:64px}
-  .logo{font-weight:800;font-size:1.15rem;text-decoration:none;letter-spacing:-.01em;white-space:nowrap}
-  .logo span{color:var(--accent)}
-  .links{display:flex;gap:22px;align-items:center}
-  .links a{text-decoration:none;color:var(--muted);font-size:.95rem}
-  .links a:hover,.links a[aria-current]{color:var(--text)}
-  .btn{display:inline-block;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none;padding:10px 18px;border-radius:999px;border:0;cursor:pointer;font-size:.95rem;font-family:inherit}
-  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
-  .links .btn{color:var(--accent-ink)}
-  @media (max-width:760px){.links a:not(.btn):not([data-auth-link]){display:none}.hide-sm{display:none}}
-  .links a[data-auth-link]{color:var(--text);font-weight:600;white-space:nowrap}
-  @media (max-width:420px){.logo{font-size:1rem}.links .btn{padding:8px 14px}}
-
   .intro{padding:56px 0 28px}
-  .eyebrow{color:var(--accent);font-weight:700;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
-  h1{font-size:clamp(2rem,4.5vw,3rem);margin:0 0 12px;letter-spacing:-.02em;line-height:1.1}
-  .lead{color:var(--muted);max-width:62ch;margin:0 0 20px}
-  .notice{display:inline-block;background:#22301f;color:var(--accent);border:1px solid #33472d;border-radius:999px;padding:6px 14px;font-size:.85rem;font-weight:600;margin-bottom:18px}
-  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:24px}
-  .toolbar .hint{color:var(--muted);font-size:.9rem}
-
-  /* bracket */
+  .eyebrow{color:var(--faint);font-size:.8rem;margin:0 0 10px}
+  h1{font-size:clamp(1.9rem,4vw,2.6rem);letter-spacing:-.035em;margin-bottom:12px}
+  .lead{color:var(--muted);max-width:60ch;margin:0 0 20px}
+  .notice{display:inline-block;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.8rem;margin-bottom:18px}
+  .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:28px}
+  .toolbar .hint{color:var(--muted);font-size:.86rem}
   .bracket-scroll{overflow-x:auto;padding-bottom:12px;margin-bottom:56px}
   .bracket{display:grid;grid-template-columns:repeat(4,minmax(190px,1fr)) minmax(170px,.8fr);gap:0 28px;min-width:1000px}
   .round{display:flex;flex-direction:column}
-  .round h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin:0 0 12px;text-align:center}
+  .round h2{font-size:.76rem;color:var(--faint);font-weight:500;margin:0 0 12px;text-align:center;letter-spacing:0}
   .matches{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
-  .match{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
-  .match .label{font-size:.68rem;color:var(--muted);padding:4px 10px 0;letter-spacing:.04em}
-  .slot{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;background:none;border:0;color:var(--text);font:inherit;font-size:.92rem;text-align:left;cursor:pointer}
+  .match{border:1px solid var(--line);border-radius:8px;overflow:visible;position:relative;background:var(--bg)}
+  .match .label{font-size:.66rem;color:var(--faint);padding:4px 10px 0}
+  .slot{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;background:none;border:0;color:var(--text);font:inherit;font-size:.88rem;text-align:left;cursor:pointer}
   .slot + .slot{border-top:1px solid var(--line)}
-  .slot:hover:not(:disabled){background:#1d2a23}
+  .slot:hover:not(:disabled){background:var(--soft)}
   .slot:disabled{cursor:default}
-  .slot .seed{min-width:22px;height:22px;border-radius:6px;background:#0c110e;color:var(--muted);font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .slot .seed{min-width:20px;color:var(--faint);font-size:.72rem;font-variant-numeric:tabular-nums}
   .slot .name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .slot.empty .name{color:#5d6f63;font-style:italic}
-  .slot.win{background:#22301f}
-  .slot.win .name{font-weight:700;color:var(--accent)}
-  .slot.win .seed{background:var(--accent);color:var(--accent-ink)}
-  .slot.lose .name{color:#6f8076;text-decoration:line-through}
-  /* connector lines */
+  .slot.empty .name{color:var(--faint)}
+  .slot.win .name{font-weight:600}
+  .slot.win .seed{color:var(--text)}
+  .slot.lose .name{color:var(--faint);text-decoration:line-through}
   .round:not(:last-child) .match::after{content:"";position:absolute;right:-29px;top:50%;width:28px;border-top:1px solid var(--line)}
   .champion{flex:1;display:flex;align-items:center}
-  .champ-card{width:100%;text-align:center;background:var(--panel);border:1px dashed var(--line);border-radius:var(--radius);padding:22px 14px}
-  .champ-card .trophy{font-size:2.2rem}
-  .champ-card .who{font-weight:800;font-size:1.1rem;margin-top:6px}
-  .champ-card .who.tbd{color:#5d6f63;font-weight:500;font-style:italic}
-  .champ-card.won{border-style:solid;border-color:var(--accent)}
-  .champ-card.won .who{color:var(--accent)}
-
-  .how{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin-bottom:56px}
-  .how h3{margin:0 0 8px}
-  .how ul{margin:0;padding-left:20px;color:var(--muted)}
-  footer{border-top:1px solid var(--line);padding:32px 0;color:var(--muted);font-size:.9rem}
+  .champ-card{width:100%;text-align:center;border:1px dashed var(--line);border-radius:var(--radius);padding:22px 14px}
+  .champ-card .trophy{font-size:1.6rem;filter:grayscale(1);opacity:.6}
+  .champ-card .who{font-weight:600;font-size:1.05rem;margin-top:6px}
+  .champ-card .who.tbd{color:var(--faint);font-weight:400}
+  .champ-card.won{border-style:solid;border-color:var(--text)}
+  .champ-card.won .trophy{filter:none;opacity:1}
+  .how{border-top:1px solid var(--line);padding:32px 0 0;margin-bottom:56px}
+  .how h3{margin:0 0 10px;font-size:1rem}
+  .how ul{margin:0;padding-left:18px;color:var(--muted)}
+  .how li{margin-bottom:4px}
   footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 </style>
 </head>
@@ -192,6 +166,6 @@
   reset();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=8"></script>
+<script src="auth.js?v=10"></script>
 </body>
 </html>

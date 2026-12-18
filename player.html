@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Player — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=8">
+<link rel="stylesheet" href="pages.css?v=10">
 </head>
 <body>
 
@@ -99,13 +99,13 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=8"></script>
+<script src="auth.js?v=10"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
   const fmtDate = d => new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-  const CLUB_ICON = '<span class="avatar" style="width:40px;height:40px;background:#c6f36b;color:#13200a;font-size:22px">♞</span>';
+  const CLUB_ICON = '<span class="avatar" style="width:40px;height:40px;background:#151515;color:#fff;font-size:20px">♞</span>';
   let me = null, player = null, relation = null, confirmRemove = false;
 
   // ---------- Tabs ----------
@@ -314,7 +314,7 @@
     if (points.length < 2) return '';
     const min = Math.min(...points), max = Math.max(...points), span = max - min || 1;
     const xy = points.map((v, i) => `${(i / (points.length - 1) * 100).toFixed(1)},${(30 - (v - min) / span * 26 - 2).toFixed(1)}`);
-    return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polygon points="0,30 ${xy.join(' ')} 100,30" fill="rgba(198,243,107,.12)"/><polyline points="${xy.join(' ')}" fill="none" stroke="#c6f36b" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+    return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polygon points="0,30 ${xy.join(' ')} 100,30" fill="rgba(21,21,21,.05)"/><polyline points="${xy.join(' ')}" fill="none" stroke="#151515" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
   }
 
   function noChesscom() {
@@ -330,8 +330,8 @@
   function renderClubRatings() {
     const cls = [['bullet', 'Bullet', '•'], ['blitz', 'Blitz', '⚡'], ['rapid', 'Rapid', '⏱']];
     $('clubRatingsBox').innerHTML = '<div class="ratings">' + cls.map(([k, label, icon]) =>
-      `<div class="rating"><div class="label">${icon} ${label}</div><div class="value" id="club-${k}">${player['rating_' + k] || 1200}</div><div class="sub2 source" id="club-${k}-n"></div></div>`).join('') +
-      `<div class="rating"><div class="label">🤖 Practice</div><div class="value" style="font-size:1.05rem;margin-top:6px"><a href="computer.html" style="color:var(--accent)">Play Stockfish →</a></div></div></div>
+      `<div class="rating"><div class="label">${label}</div><div class="value" id="club-${k}">${player['rating_' + k] || 1200}</div><div class="sub2 source" id="club-${k}-n"></div></div>`).join('') +
+      `<div class="rating"><div class="label">Practice</div><div class="value" style="font-size:1.05rem;margin-top:6px"><a href="computer.html" style="color:var(--accent)">Play Stockfish →</a></div></div></div>
       <div class="source" style="margin-top:8px">Club ratings from games on Chess Is A Vibe. Everyone starts at 1200.</div>`;
   }
 
@@ -419,12 +419,12 @@
       if (!s || !s.last) continue;
       const history = games.filter(g => g.time_class === key && g.rated).map(g => myRating(g, user)).reverse();
       const change = history.length > 1 ? history[history.length - 1] - history[0] : 0;
-      cards.push(`<div class="rating"><div class="label">${icon} ${label}</div>
+      cards.push(`<div class="rating"><div class="label">${label}</div>
         <div class="value">${s.last.rating}${change ? `<span class="change ${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change)}</span>` : ''}</div>
         ${sparkline(history)}</div>`);
     }
     if (stats.tactics && stats.tactics.highest) {
-      cards.push(`<div class="rating"><div class="label">🧩 Puzzles (best)</div><div class="value">${stats.tactics.highest.rating}</div></div>`);
+      cards.push(`<div class="rating"><div class="label">Puzzles (best)</div><div class="value">${stats.tactics.highest.rating}</div></div>`);
     }
     $('ratingsBox').innerHTML = cards.length
       ? `<div class="field-label" style="margin:0 0 8px">On Chess.com</div><div class="ratings">${cards.join('')}</div><div class="source" style="margin-top:8px">Ratings ${$('gameSource').innerHTML}</div>`

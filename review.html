@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game review — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=8">
+<link rel="stylesheet" href="pages.css?v=10">
 </head>
 <body>
 
@@ -68,8 +68,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=8"></script>
-<script src="board.js?v=8"></script>
+<script src="auth.js?v=10"></script>
+<script src="board.js?v=10"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -78,12 +78,12 @@
 
   // How each move is rated, by how much it lowered the mover's chances of winning (in percentage points)
   const KINDS = {
-    best:       { label: 'Best',       sym: '★',  color: '#6fbf4a' },
-    excellent:  { label: 'Excellent',  sym: '!',  color: '#8fcf6a' },
-    good:       { label: 'Good',       sym: '✓',  color: '#9fb0a4' },
-    inaccuracy: { label: 'Inaccuracy', sym: '?!', color: '#f2c94c' },
-    mistake:    { label: 'Mistake',    sym: '?',  color: '#f2994a' },
-    blunder:    { label: 'Blunder',    sym: '??', color: '#eb5757' }
+    best:       { label: 'Best',       sym: '★',  color: '#3f8f5f' },
+    excellent:  { label: 'Excellent',  sym: '!',  color: '#6aa57f' },
+    good:       { label: 'Good',       sym: '✓',  color: '#a3a39e' },
+    inaccuracy: { label: 'Inaccuracy', sym: '?!', color: '#d4a017' },
+    mistake:    { label: 'Mistake',    sym: '?',  color: '#e07b2a' },
+    blunder:    { label: 'Blunder',    sym: '??', color: '#c8372d' }
   };
   const classify = (loss, isBest) => isBest ? 'best' : loss < 2 ? 'excellent' : loss < 5 ? 'good' : loss < 10 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'blunder';
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances
@@ -225,7 +225,7 @@
   function playerBar(color) {
     const p = game[color];
     const rating = color === 'white' ? game.whiteRating : game.blackRating;
-    const pic = p.bot ? '<span class="avatar" style="width:40px;height:40px;background:#2b3a2f;font-size:22px">🤖</span>' : avatarHTML(p, 40);
+    const pic = p.bot ? '<span class="avatar bot" style="width:40px;height:40px">🤖</span>' : avatarHTML(p, 40);
     const name = p.bot ? `<b>${escapeHTML(p.username)}</b>` : `<a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>`;
     const acc = game.acc ? `<span class="rv-pill">${game.acc[color].toFixed(1)}%</span>` : '';
     return `${pic}<div class="who">${name} ${rating ? `<span class="meta">(${rating})</span>` : ''}<div class="sub2">${color === 'white' ? 'White' : 'Black'}</div></div>${acc}`;
@@ -251,7 +251,7 @@
     let arrows = '';
     const r = ply ? results[ply - 1] : null;
     const prevBest = ply && evals[ply - 1] ? evals[ply - 1].best : null;
-    if (r && prevBest && r.kind !== 'best' && r.kind !== 'excellent') arrows = arrow(prevBest, '#6fbf4a');
+    if (r && prevBest && r.kind !== 'best' && r.kind !== 'excellent') arrows = arrow(prevBest, '#3f8f5f');
     $('arrows').innerHTML = arrows;
 
     // Comment about the current move
@@ -308,13 +308,13 @@
     let pts = '', d = '';
     ys.forEach((y, i) => { if (y != null) pts += `${(i / n * 100).toFixed(2)},${y.toFixed(2)} `; });
     const known = ys.filter(y => y != null).length;
-    if (known) d = `<polygon points="0,${H} ${pts} ${((known - 1) / n * 100).toFixed(2)},${H}" fill="#e9e3cf"/>`;
+    if (known) d = `<polygon points="0,${H} ${pts} ${((known - 1) / n * 100).toFixed(2)},${H}" fill="#fafaf8"/>`;
     const dots = results.map((r, i) => r && ['mistake', 'blunder'].includes(r.kind) && ys[i + 1] != null
       ? `<circle cx="${((i + 1) / n * 100).toFixed(2)}" cy="${ys[i + 1].toFixed(2)}" r="1.6" fill="${KINDS[r.kind].color}" vector-effect="non-scaling-stroke"/>` : '').join('');
     $('graph').setAttribute('viewBox', `0 0 100 ${H}`);
-    $('graph').innerHTML = `<rect width="100" height="${H}" fill="#2b3a2f"/>${d}
-      <line x1="0" y1="50" x2="100" y2="50" stroke="#6f8f5e" stroke-width=".4"/>
-      <line x1="${(ply / n * 100).toFixed(2)}" y1="0" x2="${(ply / n * 100).toFixed(2)}" y2="${H}" stroke="#c6f36b" stroke-width=".6"/>${dots}`;
+    $('graph').innerHTML = `<rect width="100" height="${H}" fill="#3b3b39"/>${d}
+      <line x1="0" y1="50" x2="100" y2="50" stroke="#8a8a86" stroke-width=".3"/>
+      <line x1="${(ply / n * 100).toFixed(2)}" y1="0" x2="${(ply / n * 100).toFixed(2)}" y2="${H}" stroke="#d4a017" stroke-width=".6"/>${dots}`;
   }
   $('graph').addEventListener('click', e => {
     const r = $('graph').getBoundingClientRect();
