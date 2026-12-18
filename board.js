@@ -25,13 +25,20 @@
       this.el = el; this.opts = opts;
       this.orientation = opts.orientation || 'white';
       this.sel = null; this.last = null; this.drag = null; this.chess = null;
+      this.shapes = []; this.draw = null;   // right-click arrows and circles
       el.classList.add('cb');
       el.addEventListener('pointerdown', e => this.down(e));
       window.addEventListener('pointermove', e => this.move(e));
       window.addEventListener('pointerup', e => this.up(e));
       el.addEventListener('contextmenu', e => e.preventDefault());
     }
-    set(chess, last) { this.chess = chess; this.last = last || null; this.sel = null; this.render(); }
+    set(chess, last) {
+      // A new move clears the drawn arrows (like the big chess sites)
+      const key = l => l ? l.from + l.to : '';
+      if (key(last) !== key(this.last) || (chess && this.chess && chess.fen() !== this.chess.fen())) this.shapes = [];
+      this.chess = chess; this.last = last || null; this.sel = null; this.render();
+    }
+    clearShapes() { this.shapes = []; this.drawShapes(); }
     setOrientation(o) { this.orientation = o; this.render(); }
     flip() { this.setOrientation(this.orientation === 'white' ? 'black' : 'white'); }
     legal(sq) { return this.opts.legal ? this.opts.legal(sq) : []; }
@@ -74,9 +81,58 @@
         html += `<div class="${cls}" data-sq="${sq}">${img}${coords}</div>`;
       }
       this.el.innerHTML = html;
+      this.drawShapes();
+    }
+
+    // ---------- Right-click drawing ----------
+    // Right-click and drag: arrow (L-shaped for a knight's jump). Right-click a square: circle.
+    // Hold Shift for green, Ctrl for red, Alt for blue. A left click clears them.
+    shapeColor(e) { return e.shiftKey ? '#3fae5a' : e.ctrlKey || e.metaKey ? '#e0453a' : e.altKey ? '#3a8fe0' : '#f0a030'; }
+    xy(sq) {
+      let f = FILES.indexOf(sq[0]), r = 8 - +sq[1];
+      if (this.orientation === 'black') { f = 7 - f; r = 7 - r; }
+      return [f + .5, r + .5];
+    }
+    shapeSVG(s, preview) {
+      const op = preview ? .55 : .8;
+      if (s.from === s.to) {
+        const [x, y] = this.xy(s.from);
+        return `<circle cx="${x}" cy="${y}" r=".45" fill="none" stroke="${s.color}" stroke-width=".07" opacity="${op}"/>`;
+      }
+      const [x1, y1] = this.xy(s.from), [x2, y2] = this.xy(s.to);
+      const dx = x2 - x1, dy = y2 - y1;
+      // Knight's jump: go along the long side first, then turn
+      const knight = (Math.abs(dx) === 1 && Math.abs(dy) === 2) || (Math.abs(dx) === 2 && Math.abs(dy) === 1);
+      const pts = [[x1, y1]];
+      if (knight) pts.push(Math.abs(dx) > Math.abs(dy) ? [x2, y1] : [x1, y2]);
+      const [px, py] = pts[pts.length - 1];
+      const len = Math.hypot(x2 - px, y2 - py), ux = (x2 - px) / len, uy = (y2 - py) / len;
+      const head = .42, hw = .26, bx = x2 - ux * head, by = y2 - uy * head;
+      pts.push([bx, by]);
+      // Start a little away from the centre so the piece stays visible
+      const [sx, sy] = pts[1], sl = Math.hypot(sx - x1, sy - y1) || 1;
+      pts[0] = [x1 + (sx - x1) / sl * .18, y1 + (sy - y1) / sl * .18];
+      return `<g opacity="${op}"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${s.color}" stroke-width=".17" stroke-linejoin="miter"/>
+        <polygon points="${x2},${y2} ${bx - uy * hw},${by + ux * hw} ${bx + uy * hw},${by - ux * hw}" fill="${s.color}"/></g>`;
+    }
+    drawShapes() {
+      let svg = this.el.querySelector('.cb-draw');
+      if (!svg) {
+        svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'cb-draw'); svg.setAttribute('viewBox', '0 0 8 8'); svg.setAttribute('aria-hidden', 'true');
+        this.el.appendChild(svg);
+      }
+      const d = this.draw;
+      svg.innerHTML = this.shapes.map(s => this.shapeSVG(s)).join('') + (d && d.to ? this.shapeSVG(d, true) : '');
     }
 
     down(e) {
+      if (e.button === 2) {   // start drawing
+        const sq = this.squareAt(e.clientX, e.clientY);
+        if (sq) { e.preventDefault(); this.draw = { from: sq, to: sq, color: this.shapeColor(e) }; this.drawShapes(); }
+        return;
+      }
+      if (e.button === 0 && this.shapes.length) this.clearShapes();
       if (e.button !== 0 || !this.chess || this.el.querySelector('.cb-promo')) return;
       const sq = this.squareAt(e.clientX, e.clientY);
       if (!sq) return;
@@ -90,6 +146,11 @@
     }
 
     move(e) {
+      if (this.draw) {
+        const sq = this.squareAt(e.clientX, e.clientY);
+        if (sq && sq !== this.draw.to) { this.draw.to = sq; this.drawShapes(); }
+        return;
+      }
       const d = this.drag;
       if (!d) return;
       if (!d.ghost) {
@@ -109,6 +170,15 @@
     }
 
     up(e) {
+      if (this.draw && e.button === 2) {
+        const s = this.draw; this.draw = null;
+        // Drawing the same shape again removes it
+        const i = this.shapes.findIndex(x => x.from === s.from && x.to === s.to);
+        if (i >= 0) { const same = this.shapes[i].color === s.color; this.shapes.splice(i, 1); if (!same) this.shapes.push(s); }
+        else this.shapes.push(s);
+        this.drawShapes();
+        return;
+      }
       const d = this.drag;
       if (!d) return;
       this.drag = null;

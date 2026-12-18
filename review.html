@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game review — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=15">
+<link rel="stylesheet" href="pages.css?v=17">
 </head>
 <body>
 
@@ -40,6 +40,7 @@
         <button class="btn small ghost" id="next" aria-label="Next move">▶</button>
         <button class="btn small ghost" id="last" aria-label="Last move">⏭</button>
         <button class="btn small ghost" id="flip">⇅ Flip</button>
+        <button class="btn small rv-resume" id="resume" hidden>▶ Resume review</button>
       </div>
       <div class="rv-comment" id="comment"></div>
     </div>
@@ -69,7 +70,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=12"></script>
-<script src="board.js?v=13"></script>
+<script src="board.js?v=14"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -92,7 +93,15 @@
   let game = null;           // { moves, white, black, result, reason, key, orientation }
   let fens = [], sans = [], ucis = [], evals = [], ply = 0, done = false;
 
-  const board = new Board($('board'), { canMove: () => false, legal: () => [], onMove: () => {} });
+  // Exploring: the player can move any piece from the shown position; Resume goes back to the review.
+  // ex = { base: review position it started from, chess, moves: [SAN], line: { pv: [uci], idx } | null }
+  let ex = null, exEval = null, exSeq = 0;
+  const shown = () => ex ? ex.chess : new Chess(fens[ply]);
+  const board = new Board($('board'), {
+    canMove: color => fens.length > 0 && shown().turn() === color,
+    legal: sq => { try { return shown().moves({ square: sq, verbose: true }); } catch { return []; } },
+    onMove: m => exploreMove(m)
+  });
 
   // ---------- Load the game ----------
   async function load() {
@@ -170,27 +179,37 @@
   engine.onmessage = e => { if (onLine && typeof e.data === 'string') onLine(e.data); };
   engine.postMessage('uci');
 
-  // Evaluate one position: score in centipawns from White's side, plus the best move
-  function analyse(fen) {
+  // One engine job at a time (the game analysis, an explored position, a best line)
+  let engineQueue = Promise.resolve();
+  const queued = job => (engineQueue = engineQueue.then(job, job));
+  // Evaluate one position: score in centipawns from White's side, the best move and Stockfish's best line (pv)
+  function analyse(fen, go) { return queued(() => analyseNow(fen, go)); }
+  function analyseNow(fen, go) {
     const c = new Chess(fen);
     if (c.isCheckmate()) return Promise.resolve({ cp: c.turn() === 'w' ? -10000 : 10000, mate: 0, best: null });
     if (c.isDraw() || c.isStalemate()) return Promise.resolve({ cp: 0, mate: null, best: null });
     return new Promise(resolve => {
-      let cp = 0, mate = null;
+      let cp = 0, mate = null, pv = [];
       const sign = c.turn() === 'w' ? 1 : -1;
       onLine = line => {
         if (line.startsWith('info') && line.includes(' score ')) {
           const s = line.match(/ score (cp|mate) (-?\d+)/);
           if (s && s[1] === 'cp') { cp = +s[2] * sign; mate = null; }
           else if (s) { const n = +s[2]; mate = n * sign; cp = (n > 0 ? 10000 - n : -10000 - n) * sign; }
+          const p = line.match(/ pv (.+)$/);
+          // Keep the longest line for the same first move (the last report before stopping can be cut short)
+          if (p && !/ (lower|upper)bound /.test(line)) {
+            const np = p[1].trim().split(/\s+/).slice(0, 8);
+            if (!pv.length || np[0] !== pv[0] || np.length >= pv.length) pv = np;
+          }
         } else if (line.startsWith('bestmove')) {
           onLine = null;
           const best = line.split(' ')[1];
-          resolve({ cp, mate, best: best && best !== '(none)' ? best : null });
+          resolve({ cp, mate, best: best && best !== '(none)' ? best : null, pv });
         }
       };
       engine.postMessage('position fen ' + fen);
-      engine.postMessage('go depth 14 movetime 900');
+      engine.postMessage(go || 'go depth 14 movetime 900');
     });
   }
 
@@ -260,6 +279,8 @@
 
   function render() {
     if (!done) rateMoves();
+    if (ex) return renderExplore();
+    $('resume').hidden = true;
     const c = new Chess(fens[ply]);
     const lastMove = ply ? { from: ucis[ply - 1].slice(0, 2), to: ucis[ply - 1].slice(2, 4) } : null;
     board.set(c, lastMove);
@@ -292,11 +313,17 @@
         const K = KINDS[r.kind];
         let txt = `<span class="rv-sym" style="background:${K.color}">${K.sym}</span>${moveTxt} is ${r.kind === 'best' ? 'the best move' : (/^[aeiou]/i.test(K.label) ? 'an ' : 'a ') + K.label.toLowerCase()}.`;
         if (prevBest && r.kind !== 'best') txt += ` Best was <b>${uciToSan(fens[ply - 1], prevBest)}</b>.`;
-        $('comment').innerHTML = `${txt} <span class="meta">${e && e.mate === 0 ? 'Checkmate' : 'Eval ' + fmtEval(e)}</span>`;
+        // Less than excellent: offer to show the best move and Stockfish's line
+        const offer = prevBest && !['best', 'excellent'].includes(r.kind) ? ' <button class="btn small rv-best" id="showBest">★ Best</button>' : '';
+        $('comment').innerHTML = `${txt} <span class="meta">${e && e.mate === 0 ? 'Checkmate' : 'Eval ' + fmtEval(e)}</span>${offer}`;
+        if (offer) $('showBest').onclick = showBestLine;
       }
     }
 
-    // Move list
+    renderList();
+  }
+
+  function renderList() {
     let html = '';
     for (let i = 0; i < sans.length; i += 2) {
       html += `<li><span class="mn">${i / 2 + 1}.</span>${cell(i)}${i + 1 < sans.length ? cell(i + 1) : '<span></span>'}</li>`;
@@ -358,21 +385,137 @@
     go(Math.round((e.clientX - r.left) / r.width * (fens.length - 1)));
   });
 
+  // ---------- Exploring and best lines ----------
+  function exploreMove(m) {
+    // Playing the game's own next move just steps the review forward
+    if (!ex && ply < ucis.length && ucis[ply] === m.from + m.to + (m.promotion || '')) return go(ply + 1);
+    if (!ex) ex = { base: ply, chess: new Chess(fens[ply]), moves: [], line: null };
+    let mv; try { mv = ex.chess.move(m); } catch { mv = null; }
+    if (!mv) return render();
+    ex.moves.push(mv.san); ex.line = null;   // a move of your own leaves the best line
+    playMoveSound(mv);
+    evalExplore(); render();
+  }
+  function exploreBack() {
+    if (!ex) return;
+    const keep = ex.line ? 1 : 0;            // a best line starts with the best move already played
+    if (ex.moves.length <= keep + 0 && !ex.line) return resume();
+    if (ex.line && ex.line.idx <= 1) return resume();
+    ex.chess.undo(); ex.moves.pop();
+    if (ex.line) ex.line.idx--;
+    if (!ex.moves.length) return resume();
+    evalExplore(); render();
+  }
+  function resume() { ex = null; exSeq++; render(); }
+
+  // Score the explored position (waits for the game analysis to finish first)
+  function evalExplore() {
+    exEval = null;
+    const my = ++exSeq, fen = ex.chess.fen();
+    analyse(fen, 'go depth 12 movetime 600').then(e => { if (my === exSeq && ex) { exEval = e; render(); } });
+  }
+
+  // "Best": go back to the position before the move, play Stockfish's best move,
+  // then a clickable arrow plays the rest of its line (up to 4 moves each).
+  async function showBestLine() {
+    const base = ply - 1, fen = fens[base], stored = evals[base] || {};
+    const have = stored.pv && stored.pv.length > 1;
+    ex = { base, chess: new Chess(fen), moves: [], line: { pv: have ? stored.pv.slice(0, 8) : [stored.best], idx: 0, loading: !have } };
+    const mine = ex;
+    stepLine();
+    if (have) return;
+    // Older saved reviews only kept the best move: ask Stockfish for the full line now
+    const e = await analyse(fen, 'go depth 16 movetime 1500');
+    if (e.pv && e.pv.length) {
+      evals[base] = { ...stored, pv: e.pv };
+      try { localStorage.setItem(game.key, JSON.stringify(evals)); } catch {}
+    }
+    if (ex !== mine) return;
+    mine.line.loading = false;
+    if (e.pv && e.pv.length) {
+      if (e.pv[0] === mine.line.pv[0]) mine.line.pv = e.pv.slice(0, 8);
+      else if (mine.line.idx <= 1) {
+        // A deeper look preferred another move: start the line again with it
+        mine.chess = new Chess(fen); mine.moves = [];
+        mine.line = { pv: e.pv.slice(0, 8), idx: 0, loading: false };
+        return stepLine();
+      }
+    }
+    render();
+  }
+  function stepLine() {
+    const L = ex && ex.line;
+    if (!L || L.idx >= L.pv.length) return;
+    const u = L.pv[L.idx];
+    let mv; try { mv = ex.chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch { mv = null; }
+    if (!mv) { L.pv = L.pv.slice(0, L.idx); return render(); }
+    ex.moves.push(mv.san); L.idx++;
+    playMoveSound(mv);
+    evalExplore(); render();
+  }
+  // "12. Nf3 Nc6 13. d4" style text, starting after `base` half-moves
+  function lineText(base, list, cls) {
+    return list.map((s, i) => {
+      const p = base + i, white = p % 2 === 0, n = Math.floor(p / 2) + 1;
+      const num = white ? `${n}. ` : i === 0 ? `${n}... ` : '';
+      return `<span class="${typeof cls === 'function' ? cls(i) : cls || ''}">${num}${s}</span>`;
+    }).join(' ');
+  }
+  function renderExplore() {
+    const c = ex.chess, h = c.history({ verbose: true }), lastMv = h[h.length - 1];
+    board.set(c, lastMv ? { from: lastMv.from, to: lastMv.to } : null);
+    const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';
+    $('topBar').innerHTML = playerBar(top);
+    $('bottomBar').innerHTML = playerBar(bottom);
+    $('resume').hidden = false;
+    const e = c.isCheckmate() ? { cp: c.turn() === 'w' ? -10000 : 10000, mate: 0 } : exEval;
+    $('evalbar').classList.toggle('flipped', bottom === 'black');
+    $('evalfill').style.height = (e ? winPct(e.cp) : 50) + '%';
+    $('evaltext').textContent = e ? fmtEval(e) : '…';
+    const evalTxt = `<span class="meta">${e ? (e.mate === 0 ? 'Checkmate' : 'Eval ' + fmtEval(e)) : 'Eval …'}</span>`;
+
+    const L = ex.line;
+    let arrows = '';
+    if (L) {
+      // Whole line as text: played moves bright, the rest faint
+      const all = [], s = new Chess(fens[ex.base]);
+      for (const u of L.pv) { try { all.push(s.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); } catch { break; } }
+      const more = L.idx < L.pv.length;
+      if (more) arrows = `<g data-next="1" style="pointer-events:all;cursor:pointer"><title>Play the next move of the best line</title>
+        <line x1="${xyOf(L.pv[L.idx].slice(0, 2)).join('" y1="')}" x2="${xyOf(L.pv[L.idx].slice(2, 4)).join('" y2="')}" stroke="#000" stroke-opacity="0" stroke-width=".8" pointer-events="stroke"/>
+        ${arrow(L.pv[L.idx], '#3fae5a')}</g>`;
+      $('comment').innerHTML = `<b>Best line</b> <span class="rv-line">${lineText(ex.base, all, i => i < L.idx ? 'on' : 'off')}</span>
+        <div class="meta" style="margin-top:6px">${L.loading ? 'Stockfish is working out the line… ' : more ? 'Click the green arrow (or ▶) for the next move. ' : 'End of the best line. '}${evalTxt}</div>`;
+    } else {
+      $('comment').innerHTML = `<b>Exploring</b> <span class="rv-line">${lineText(ex.base, ex.moves, 'on')}</span>
+        <div class="meta" style="margin-top:6px">Move any piece to try ideas. ◀ takes a move back. ${evalTxt}</div>`;
+    }
+    $('arrows').innerHTML = arrows;
+    renderList();
+  }
+  const xyOf = sq => { let f = 'abcdefgh'.indexOf(sq[0]), r = 8 - +sq[1]; if (board.orientation === 'black') { f = 7 - f; r = 7 - r; } return [f + .5, r + .5]; };
+  $('arrows').addEventListener('pointerdown', e => {
+    if (e.target.closest('[data-next]')) { e.preventDefault(); e.stopPropagation(); stepLine(); }
+  });
+
   // ---------- Navigation ----------
   function go(p) {
+    if (ex) { ex = null; exSeq++; }
     const next = Math.max(0, Math.min(fens.length - 1, p));
     if (next === ply + 1) playMoveSound({ san: sans[next - 1] });   // sound when stepping forward one move
     ply = next; render();
   }
   $('first').onclick = () => go(0);
-  $('prev').onclick = () => go(ply - 1);
-  $('next').onclick = () => go(ply + 1);
+  $('prev').onclick = () => ex ? exploreBack() : go(ply - 1);
+  $('next').onclick = () => ex && ex.line ? stepLine() : go(ply + 1);
+  $('resume').onclick = resume;
   $('last').onclick = () => go(fens.length - 1);
   $('flip').onclick = () => { board.flip(); render(); };
   document.addEventListener('keydown', e => {
     if (!game || e.target.closest('input, textarea')) return;
-    if (e.key === 'ArrowLeft') { go(ply - 1); e.preventDefault(); }
-    else if (e.key === 'ArrowRight') { go(ply + 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { ex ? exploreBack() : go(ply - 1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { ex && ex.line ? stepLine() : go(ply + 1); e.preventDefault(); }
+    else if (e.key === 'Escape' && ex) resume();
     else if (e.key === 'Home') go(0);
     else if (e.key === 'End') go(fens.length - 1);
   });
