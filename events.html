@@ -6,10 +6,10 @@
 <title>Events — Chess Is A Vibe</title>
 <meta name="description" content="Events and tournament brackets from Chess Is A Vibe, an online chess club.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=10">
+<link rel="stylesheet" href="pages.css?v=12">
 <style>
   .intro{padding:56px 0 28px}
-  .eyebrow{color:var(--faint);font-size:.8rem;margin:0 0 10px}
+  .eyebrow{color:var(--accent);font-size:.72rem;margin:0 0 10px;text-transform:uppercase;letter-spacing:.1em;font-weight:600}
   h1{font-size:clamp(1.9rem,4vw,2.6rem);letter-spacing:-.035em;margin-bottom:12px}
   .lead{color:var(--muted);max-width:60ch;margin:0 0 20px}
   .notice{display:inline-block;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.8rem;margin-bottom:18px}
@@ -30,7 +30,7 @@
   .slot .name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .slot.empty .name{color:var(--faint)}
   .slot.win .name{font-weight:600}
-  .slot.win .seed{color:var(--text)}
+  .slot.win .seed{color:var(--accent)}.slot.win .name{color:var(--accent)}
   .slot.lose .name{color:var(--faint);text-decoration:line-through}
   .round:not(:last-child) .match::after{content:"";position:absolute;right:-29px;top:50%;width:28px;border-top:1px solid var(--line)}
   .champion{flex:1;display:flex;align-items:center}
@@ -38,7 +38,7 @@
   .champ-card .trophy{font-size:1.6rem;filter:grayscale(1);opacity:.6}
   .champ-card .who{font-weight:600;font-size:1.05rem;margin-top:6px}
   .champ-card .who.tbd{color:var(--faint);font-weight:400}
-  .champ-card.won{border-style:solid;border-color:var(--text)}
+  .champ-card.won{border-style:solid;border-color:var(--accent)}
   .champ-card.won .trophy{filter:none;opacity:1}
   .how{border-top:1px solid var(--line);padding:32px 0 0;margin-bottom:56px}
   .how h3{margin:0 0 10px;font-size:1rem}
@@ -166,6 +166,6 @@
   reset();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=10"></script>
+<script src="auth.js?v=11"></script>
 </body>
 </html>

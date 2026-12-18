@@ -75,21 +75,21 @@ const ICONS = {
   const css = `
   .links a[hidden]{display:none !important}
   .links a[data-auth-link]{display:inline-flex;align-items:center;gap:8px;color:var(--text);font-weight:500;text-decoration:none;white-space:nowrap}
-  .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:cover;flex:none;background:#ececea;color:#151515;font-weight:600;line-height:1}
+  .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:cover;flex:none;background:#1c1c1c;color:#e9e9e6;font-weight:600;line-height:1}
   .userbar{display:inline-flex;align-items:center;gap:0}
   .links .userbar a.ub-icon{position:relative;display:inline-flex !important;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;color:var(--muted)}
-  .links .userbar a.ub-icon:hover,.links .userbar a.ub-icon[aria-current]{color:var(--text);background:#f5f5f3}
+  .links .userbar a.ub-icon:hover,.links .userbar a.ub-icon[aria-current]{color:var(--accent);background:#141414}
   .ub-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .ub-badge{position:absolute;top:3px;right:2px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#151515;color:#fff;font-size:.62rem;font-weight:600;line-height:15px;text-align:center;box-shadow:0 0 0 2px #fff}
+  .ub-badge{position:absolute;top:3px;right:2px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#fb8b1e;color:#000;font-size:.62rem;font-weight:700;line-height:15px;text-align:center;box-shadow:0 0 0 2px #000}
   @media (max-width:760px){.links{gap:12px !important}.ub-name{display:none}.links .userbar a.ub-icon{width:32px}.links a[href="play.html"]{display:inline !important}}
   @media (max-width:420px){.links{gap:8px !important}.links .userbar a.ub-icon{width:29px}}
   .toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:grid;gap:10px;width:min(340px,calc(100vw - 32px))}
-  .toast{background:#fff;border:1px solid #e7e7e4;color:#151515;border-radius:12px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.1);display:flex;gap:12px;align-items:flex-start;font-size:.9rem}
+  .toast{background:#0a0a0a;border:1px solid #262626;color:#e9e9e6;border-radius:12px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.7);display:flex;gap:12px;align-items:flex-start;font-size:.9rem}
   .toast p{margin:0 0 10px}
   .toast .t-acts{display:flex;gap:6px;flex-wrap:wrap}
-  .toast .t-btn{display:inline-block;background:#151515;color:#fff;font-weight:500;text-decoration:none;padding:6px 12px;border-radius:8px;border:1px solid #151515;cursor:pointer;font:inherit;font-size:.84rem}
-  .toast .t-btn.ghost{background:#fff;color:#151515;border-color:#e7e7e4}
-  .toast .t-x{margin-left:auto;background:none;border:0;color:#a3a39e;cursor:pointer;font-size:1.1rem;line-height:1;padding:0}
+  .toast .t-btn{display:inline-block;background:#fb8b1e;color:#000;font-weight:500;text-decoration:none;padding:6px 12px;border-radius:8px;border:1px solid #fb8b1e;cursor:pointer;font:inherit;font-size:.84rem}
+  .toast .t-btn.ghost{background:transparent;color:#e9e9e6;border-color:#262626}
+  .toast .t-x{margin-left:auto;background:none;border:0;color:#66665f;cursor:pointer;font-size:1.1rem;line-height:1;padding:0}
   @media (max-width:420px){.links:has(.userbar) .btn{display:none}}`;
   const style = document.createElement('style');
   style.textContent = css;
