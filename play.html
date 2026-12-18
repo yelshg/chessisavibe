@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=7">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html" aria-current="page">Play</a>
+      <a href="events.html">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <h1>Play</h1>
+
+  <div id="myGames" style="display:grid;gap:20px;margin-bottom:20px"></div>
+
+  <div class="play-grid">
+    <section class="panel">
+      <div class="panel-head"><h2>Challenge a member</h2></div>
+      <div class="panel-body">
+        <div id="loggedOut" hidden>
+          <p class="meta" style="margin:0 0 12px">Log in to play other club members. Results and ratings are saved to your profile.</p>
+          <a class="btn" href="account.html">Log in</a>
+        </div>
+        <form id="challengeForm" novalidate hidden>
+          <label for="opponent">Opponent</label>
+          <input id="opponent" list="friendList" placeholder="Username" autocomplete="off" required>
+          <datalist id="friendList"></datalist>
+          <div class="help" id="opponentHelp">Type a member's username, or pick one of your friends.</div>
+
+          <div class="field-label">Time control <span id="tcLabel"></span></div>
+          <div class="choice-grid" id="timeControls"></div>
+          <div class="row" id="customRow" hidden style="margin-top:10px">
+            <div style="flex:1"><label for="customMin">Minutes</label><input id="customMin" type="number" min="0.5" max="180" step="0.5" value="10"></div>
+            <div style="flex:1"><label for="customInc">Increment (sec)</label><input id="customInc" type="number" min="0" max="180" value="0"></div>
+          </div>
+
+          <div class="field-label">Your color</div>
+          <div class="seg" id="colors">
+            <button class="choice" type="button" data-color="white">White</button>
+            <button class="choice" type="button" data-color="random" aria-pressed="true">Random</button>
+            <button class="choice" type="button" data-color="black">Black</button>
+          </div>
+          <label class="check"><input type="checkbox" id="rated" checked> Rated game (changes club ratings)</label>
+          <button class="btn" type="submit" style="width:100%;margin-top:16px">Send challenge</button>
+          <div class="msg" id="msg" role="status"></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Play the computer</h2></div>
+      <div class="panel-body">
+        <p class="meta" style="margin:0 0 4px">Practice against Stockfish, one of the strongest chess engines, at the strength you pick.</p>
+        <div class="field-label">Strength</div>
+        <div class="choice-grid" id="levels" style="grid-template-columns:repeat(4,1fr)"></div>
+        <div class="field-label">Your color</div>
+        <div class="seg" id="botColors">
+          <button class="choice" type="button" data-color="white">White</button>
+          <button class="choice" type="button" data-color="random" aria-pressed="true">Random</button>
+          <button class="choice" type="button" data-color="black">Black</button>
+        </div>
+        <a class="btn" id="playBot" href="computer.html" style="display:block;text-align:center;margin-top:16px">Play</a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=7"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
+  const TIME_CONTROLS = [
+    [1, 0, 'Bullet'], [2, 1, 'Bullet'], [3, 0, 'Blitz'], [3, 2, 'Blitz'], [5, 0, 'Blitz'], [5, 3, 'Blitz'],
+    [10, 0, 'Rapid'], [10, 5, 'Rapid'], [15, 10, 'Rapid'], [30, 0, 'Rapid'], [60, 0, 'Rapid'], ['custom', 0, 'Your choice']
+  ];
+  const BOT_ELO = [800, 1000, 1200, 1400, 1700, 2000, 2300, 2700];
+  let me = null, tc = [5, 0], color = 'random', botLevel = 3, botColor = 'random';
+
+  // ---------- Time controls ----------
+  function renderTimeControls() {
+    $('timeControls').innerHTML = TIME_CONTROLS.map(([m, inc, label], i) => {
+      const on = m === 'custom' ? tc === 'custom' : tc !== 'custom' && tc[0] === m && tc[1] === inc;
+      return `<button class="choice" type="button" data-i="${i}" aria-pressed="${on}">${m === 'custom' ? 'Custom' : m + ' + ' + inc}<small>${label}</small></button>`;
+    }).join('');
+    $('timeControls').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const [m, inc] = TIME_CONTROLS[+b.dataset.i];
+      tc = m === 'custom' ? 'custom' : [m, inc];
+      $('customRow').hidden = tc !== 'custom';
+      renderTimeControls();
+    });
+  }
+  function choose(groupId, set) {
+    $(groupId).querySelectorAll('button').forEach(b => b.onclick = () => {
+      $(groupId).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      set(b.dataset.color);
+    });
+  }
+  choose('colors', c => color = c);
+  choose('botColors', c => { botColor = c; updateBotLink(); });
+
+  function renderLevels() {
+    $('levels').innerHTML = BOT_ELO.map((elo, i) =>
+      `<button class="choice" type="button" data-level="${i + 1}" aria-pressed="${i + 1 === botLevel}">${i + 1}<small>~${elo}</small></button>`).join('');
+    $('levels').querySelectorAll('button').forEach(b => b.onclick = () => { botLevel = +b.dataset.level; renderLevels(); updateBotLink(); });
+  }
+  function updateBotLink() { $('playBot').href = `computer.html?level=${botLevel}&color=${botColor}`; }
+
+  // ---------- Send a challenge ----------
+  $('challengeForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const username = $('opponent').value.trim();
+    if (!username) return msg('Type the username of the member you want to play.');
+    let base, inc;
+    if (tc === 'custom') {
+      base = Math.round(parseFloat($('customMin').value) * 60); inc = parseInt($('customInc').value, 10) || 0;
+      if (!(base >= 30 && base <= 10800) || inc < 0 || inc > 180) return msg('Custom games can be 0.5 to 180 minutes, with 0 to 180 seconds added per move.');
+    } else { base = tc[0] * 60; inc = tc[1]; }
+    const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+    const opp = await findProfile(username);
+    if (!opp) { btn.disabled = false; return msg('No member called ' + username + '.'); }
+    if (opp.id === me) { btn.disabled = false; return msg('You can\'t challenge yourself. Try the computer instead!'); }
+    const { data, error } = await sb.rpc('create_challenge', {
+      p_opponent: opp.id, p_base_seconds: base, p_increment_seconds: inc, p_color: color, p_rated: $('rated').checked
+    });
+    btn.disabled = false;
+    if (error) return msg(error.message);
+    location.href = 'game.html?id=' + data;
+  });
+
+  // ---------- Your challenges and games ----------
+  async function loadMyGames() {
+    if (!me) return;
+    const { data } = await sb.from('games').select('*')
+      .or(`white.eq.${me},black.eq.${me}`).in('status', ['pending', 'active', 'finished', 'aborted'])
+      .order('created_at', { ascending: false }).limit(30);
+    const games = data || [];
+    const ids = [...new Set(games.flatMap(g => [g.white, g.black]))];
+    const people = {};
+    if (ids.length) {
+      const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url').in('id', ids);
+      (ps || []).forEach(p => people[p.id] = p);
+    }
+    const opp = g => people[g.white === me ? g.black : g.white] || { username: 'Player' };
+    const tcText = g => `${g.base_seconds >= 60 ? g.base_seconds / 60 : (g.base_seconds / 60).toFixed(1)}+${g.increment_seconds}`;
+    const desc = g => `${tcText(g)} · ${g.rated ? 'Rated' : 'Casual'} · You play ${g.white === me ? 'White' : 'Black'}`;
+    const row = (g, acts, sub) => `<div class="person">${avatarHTML(opp(g), 40)}
+      <div class="who"><a href="${playerURL(opp(g).username)}">${escapeHTML(opp(g).username)}</a><div class="sub2">${sub || desc(g)}</div></div>
+      <div class="acts">${acts}</div></div>`;
+
+    const incoming = games.filter(g => g.status === 'pending' && g.challenger !== me);
+    const sent = games.filter(g => g.status === 'pending' && g.challenger === me);
+    const active = games.filter(g => g.status === 'active');
+    const recent = games.filter(g => ['finished', 'aborted'].includes(g.status)).slice(0, 8);
+    const section = (title, rows) => rows.length ? `<section class="panel"><div class="panel-head"><h2>${title} <span class="count">${rows.length}</span></h2></div><div class="people">${rows.join('')}</div></section>` : '';
+    const resultFor = g => {
+      if (g.status === 'aborted') return '<span class="meta">Aborted</span>';
+      const mine = g.white === me ? '1-0' : '0-1';
+      const r = g.result === '1/2-1/2' ? 'draw' : g.result === mine ? 'win' : 'loss';
+      return `<span class="res ${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span>`;
+    };
+
+    $('myGames').innerHTML =
+      section('Challenges for you', incoming.map(g => row(g,
+        `<button class="btn small" data-accept="${g.id}">Accept</button><button class="btn small ghost" data-decline="${g.id}">Decline</button>`))) +
+      section('Your games in progress', active.map(g => row(g, `<a class="btn small" href="game.html?id=${g.id}">Open</a>`))) +
+      section('Challenges you sent', sent.map(g => row(g,
+        `<a class="btn small ghost" href="game.html?id=${g.id}">View</a><button class="btn small ghost" data-cancel="${g.id}">Cancel</button>`, 'Waiting · ' + desc(g)))) +
+      section('Recent games', recent.map(g => row(g, `${resultFor(g)} <a class="btn small ghost" href="game.html?id=${g.id}">View</a>`, desc(g) + ' · ' + timeAgo(g.ended_at || g.created_at))));
+
+    $('myGames').querySelectorAll('[data-accept]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const { error } = await sb.rpc('respond_challenge', { p_game: +b.dataset.accept, p_accept: true });
+      if (error) { alert(error.message); return loadMyGames(); }
+      location.href = 'game.html?id=' + b.dataset.accept;
+    });
+    $('myGames').querySelectorAll('[data-decline]').forEach(b => b.onclick = async () => {
+      b.disabled = true; await sb.rpc('respond_challenge', { p_game: +b.dataset.decline, p_accept: false }); loadMyGames(); refreshBadges();
+    });
+    $('myGames').querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+      b.disabled = true; await sb.rpc('cancel_challenge', { p_game: +b.dataset.cancel }); loadMyGames();
+    });
+  }
+
+  async function load() {
+    renderTimeControls(); renderLevels(); updateBotLink();
+    const { session } = await getMyProfile();
+    if (!session) { $('loggedOut').hidden = false; return; }
+    me = session.user.id;
+    $('challengeForm').hidden = false;
+    const wanted = new URLSearchParams(location.search).get('opponent');
+    if (wanted) { $('opponent').value = wanted; $('opponent').focus(); }
+    // Suggest friends as opponents
+    const { data: fr } = await sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`);
+    const fids = (fr || []).map(r => r.requester === me ? r.addressee : r.requester);
+    if (fids.length) {
+      const { data: ps } = await sb.from('profiles').select('username').in('id', fids);
+      $('friendList').innerHTML = (ps || []).map(p => `<option value="${escapeHTML(p.username)}">`).join('');
+    }
+    await loadMyGames();
+    // Update when a challenge arrives or is accepted
+    const onChange = p => {
+      const g = p.new;
+      // A challenge you sent was just accepted: go to the board
+      if (g && g.status === 'active' && g.challenger === me && !g.moves.length && Date.now() - new Date(g.started_at) < 60000) location.href = 'game.html?id=' + g.id;
+      else loadMyGames();
+    };
+    sb.channel('my-games')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'games', filter: 'white=eq.' + me }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'games', filter: 'black=eq.' + me }, onChange)
+      .subscribe();
+  }
+  load();
+</script>
+</body>
+</html>

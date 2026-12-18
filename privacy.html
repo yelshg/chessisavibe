@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy policy — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=5">
+<link rel="stylesheet" href="pages.css?v=7">
 <style>
   .policy h2{font-size:1.1rem;margin:28px 0 8px}
   .policy p,.policy li{color:var(--muted);line-height:1.65}
@@ -20,6 +20,7 @@
     <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
     <div class="links">
       <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
       <a href="events.html">Events</a>
       <a data-auth-link href="account.html">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
@@ -41,6 +42,8 @@
       <li><strong>Your Chess.com username</strong>, only if you add it to your profile. Your profile then shows your public Chess.com ratings and recent games, loaded from Chess.com's public data.</li>
       <li><strong>Your status and country</strong>, only if you add them.</li>
       <li><strong>Your friends list and the messages</strong> you send to other players.</li>
+      <li><strong>A profile picture</strong>, if you upload one.</li>
+      <li><strong>Games you play against other members</strong>: the moves, clocks, result and your club rating. Games against the computer stay in your own browser and aren't sent to us.</li>
       <li>If you sign in with Google, we receive your <strong>name, email address and profile picture link</strong> from Google. We don't get your Google password or access to anything else in your Google account.</li>
     </ul>
 
@@ -53,7 +56,7 @@
     <p>We don't sell your information, and we don't use it for advertising.</p>
 
     <h2>Who can see it</h2>
-    <p>Your profile is public to other visitors: username, display name, profile picture (from Google, if you signed in with Google), status, country, Chess.com username, friends list and how many times your profile was viewed. Friend requests are seen only by the two players involved. Messages are seen only by the sender and the recipient. Your email address is never shown publicly.</p>
+    <p>Your profile is public to other visitors: username, display name, profile picture (yours, or from Google if you signed in with Google), club ratings and games against members, status, country, Chess.com username, friends list and how many times your profile was viewed. Friend requests are seen only by the two players involved. Messages are seen only by the sender and the recipient. Your email address is never shown publicly.</p>
 
     <h2>Where it's stored</h2>
     <p>Accounts are stored with <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a>, our database provider, on servers in the United States. The website itself is hosted on GitHub Pages.</p>
@@ -70,6 +73,6 @@
 
 <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=5"></script>
+<script src="auth.js?v=7"></script>
 </body>
 </html>

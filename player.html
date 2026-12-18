@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Player — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=5">
+<link rel="stylesheet" href="pages.css?v=7">
 </head>
 <body>
 
@@ -14,6 +14,7 @@
     <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
     <div class="links">
       <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
       <a href="events.html">Events</a>
       <a data-auth-link href="account.html">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
@@ -50,14 +51,19 @@
     <div class="p-grid">
       <div class="p-main">
         <!-- Overview -->
-        <div data-show="overview stats" id="ratingsBox"></div>
+        <div data-show="overview stats" id="clubRatingsBox"></div>
         <section class="panel" data-show="overview games">
-          <div class="panel-head"><h2>Game history <span class="count" id="gameCount"></span></h2><span class="source" id="gameSource"></span></div>
+          <div class="panel-head"><h2>Club games <span class="count" id="clubGameCount"></span></h2></div>
+          <div id="clubGamesBox"></div>
+        </section>
+        <div data-show="overview stats" id="ratingsBox"></div>
+        <section class="panel" data-show="overview games" id="chesscomGames">
+          <div class="panel-head"><h2>Chess.com games <span class="count" id="gameCount"></span></h2><span class="source" id="gameSource"></span></div>
           <div id="gamesBox"></div>
         </section>
         <!-- Stats -->
-        <section class="panel" data-show="stats">
-          <div class="panel-head"><h2>Records</h2><span class="source" id="statsSource"></span></div>
+        <section class="panel" data-show="stats" id="chesscomRecords">
+          <div class="panel-head"><h2>Chess.com records</h2><span class="source" id="statsSource"></span></div>
           <div id="statsBox"></div>
         </section>
         <!-- Friends -->
@@ -93,7 +99,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=5"></script>
+<script src="auth.js?v=7"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -144,12 +150,65 @@
     const tab = location.hash.slice(1);
     showTab(['games', 'stats', 'friends', 'clubs'].includes(tab) ? tab : 'overview');
     renderClubs();
-    await Promise.all([loadFriends(), loadRelation(), loadChesscom()]);
+    renderClubRatings();
+    await Promise.all([loadFriends(), loadRelation(), loadChesscom(), loadClubGames()]);
+  }
+
+  // ---------- Profile picture (your own profile: hover to change) ----------
+  const CAMERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+  function renderAvatar() {
+    if (player.id !== me) { $('pAvatar').innerHTML = avatarHTML(player, 120); return; }
+    $('pAvatar').innerHTML = `<label class="avatar-edit" title="Change profile picture">${avatarHTML(player, 120)}
+      <span class="overlay">${CAMERA}<span id="avatarLabel">Change picture</span></span>
+      <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif"></label>`;
+    $('avatarFile').onchange = e => { if (e.target.files[0]) uploadAvatar(e.target.files[0]); };
+  }
+
+  // Shrink the picture to a 256×256 square before uploading
+  function squareImage(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const size = Math.min(img.width, img.height), c = document.createElement('canvas');
+        c.width = c.height = 256;
+        c.getContext('2d').drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 256, 256);
+        URL.revokeObjectURL(img.src);
+        c.toBlob(b => b ? resolve(b) : reject(new Error('Could not read that picture')), 'image/jpeg', 0.88);
+      };
+      img.onerror = () => reject(new Error('That file isn\'t a picture we can read'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  async function uploadAvatar(file) {
+    const box = $('pAvatar').querySelector('.avatar-edit');
+    box.classList.add('busy'); $('avatarLabel').textContent = 'Uploading…';
+    try {
+      if (file.size > 15 * 1024 * 1024) throw new Error('That picture is too big. Please choose one under 15 MB.');
+      const blob = await squareImage(file);
+      const path = `${me}/${Date.now()}.jpg`;
+      const { error: upErr } = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg' });
+      if (upErr) throw upErr;
+      const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+      const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', me);
+      if (error) throw error;
+      // Remove your older uploads
+      const { data: files } = await sb.storage.from('avatars').list(me);
+      const old = (files || []).map(f => `${me}/${f.name}`).filter(p => p !== path);
+      if (old.length) await sb.storage.from('avatars').remove(old);
+      player.avatar_url = url;
+      renderAvatar();
+      updateAuthLink();
+      msg('Profile picture updated.', true);
+    } catch (err) {
+      renderAvatar();
+      msg('Couldn\'t update your picture: ' + (err.message || err));
+    }
   }
 
   function renderHead() {
     const p = player;
-    $('pAvatar').innerHTML = avatarHTML(p, 120);
+    renderAvatar();
     $('pName').innerHTML = escapeHTML(p.username) + ' ' + flagHTML(p.country, 22);
     if (p.display_name && p.display_name !== p.username) { $('pDisplay').hidden = false; $('pDisplay').textContent = p.display_name; }
     if (p.status) { $('pStatus').hidden = false; $('pStatus').textContent = '“' + p.status + '”'; }
@@ -165,7 +224,7 @@
   function renderStats(friendCount) {
     const p = player;
     $('pStats').innerHTML =
-      `<span><b>${fmtDate(p.created_at)}</b> Joined</span>` +
+      `<span>Member since <b>${fmtDate(p.created_at)}</b></span>` +
       (friendCount == null ? '' : `<span><b>${friendCount}</b> Friend${friendCount === 1 ? '' : 's'}</span>`) +
       `<span><b>${p.views || 0}</b> View${p.views === 1 ? '' : 's'}</span>` +
       (p.country ? `<span>${escapeHTML(countryName(p.country))}</span>` : '');
@@ -185,7 +244,8 @@
     const box = $('pActions');
     if (me === player.id) { box.innerHTML = '<a class="btn ghost" href="profile.html">Edit profile</a>'; return; }
     if (!me) { box.innerHTML = '<a class="btn" href="account.html">Log in to add friend</a>'; return; }
-    const message = `<a class="btn ghost" href="messages.html?u=${encodeURIComponent(player.username)}">Message</a>`;
+    const message = `<a class="btn ghost" href="play.html?opponent=${encodeURIComponent(player.username)}">♟ Challenge</a>` +
+      `<a class="btn ghost" href="messages.html?u=${encodeURIComponent(player.username)}">Message</a>`;
     let friend;
     if (!relation) friend = '<button class="btn" data-act="add">Add friend</button>';
     else if (relation.status === 'accepted') friend = confirmRemove
@@ -258,13 +318,61 @@
   }
 
   function noChesscom() {
-    const own = me === player.id;
-    $('ratingsBox').innerHTML = `<div class="panel empty">${own
-      ? 'Add your Chess.com username in Settings to show your ratings and recent games here.<br><a class="btn small" href="profile.html">Open Settings</a>'
-      : 'No ratings to show yet.'}</div>`;
-    $('gamesBox').innerHTML = `<div class="empty">No games to show yet. Games played on Chess Is A Vibe will appear here once online play opens.</div>`;
-    $('statsBox').innerHTML = '<div class="empty">No records yet.</div>';
-    $('gameCount').textContent = '';
+    // Without a linked Chess.com account, only club ratings and games show
+    $('chesscomGames').remove();
+    $('chesscomRecords').remove();
+    $('ratingsBox').innerHTML = me === player.id
+      ? '<p class="source">Tip: add your Chess.com username in <a href="profile.html">Settings</a> to also show your Chess.com ratings and games.</p>'
+      : '';
+  }
+
+  // ---------- Club ratings and games ----------
+  function renderClubRatings() {
+    const cls = [['bullet', 'Bullet', '•'], ['blitz', 'Blitz', '⚡'], ['rapid', 'Rapid', '⏱']];
+    $('clubRatingsBox').innerHTML = '<div class="ratings">' + cls.map(([k, label, icon]) =>
+      `<div class="rating"><div class="label">${icon} ${label}</div><div class="value" id="club-${k}">${player['rating_' + k] || 1200}</div><div class="sub2 source" id="club-${k}-n"></div></div>`).join('') +
+      `<div class="rating"><div class="label">🤖 Practice</div><div class="value" style="font-size:1.05rem;margin-top:6px"><a href="computer.html" style="color:var(--accent)">Play Stockfish →</a></div></div></div>
+      <div class="source" style="margin-top:8px">Club ratings from games on Chess Is A Vibe. Everyone starts at 1200.</div>`;
+  }
+
+  async function loadClubGames() {
+    const { data } = await sb.from('games').select('*')
+      .or(`white.eq.${player.id},black.eq.${player.id}`).in('status', ['active', 'finished'])
+      .order('created_at', { ascending: false }).limit(50);
+    const games = data || [];
+    const counts = {};
+    games.filter(g => g.status === 'finished' && g.rated).forEach(g => counts[g.time_class] = (counts[g.time_class] || 0) + 1);
+    ['bullet', 'blitz', 'rapid'].forEach(k => { const el = $('club-' + k + '-n'); if (el) el.textContent = counts[k] ? counts[k] + ' rated game' + (counts[k] === 1 ? '' : 's') : 'No games yet'; });
+    $('clubGameCount').textContent = games.length ? '(' + games.length + ')' : '';
+    if (!games.length) {
+      const own = me === player.id;
+      $('clubGamesBox').innerHTML = `<div class="empty">No club games yet.${own ? '<br><a class="btn small" href="play.html">Play a game</a>' : me ? `<br><a class="btn small" href="play.html?opponent=${encodeURIComponent(player.username)}">Challenge ${escapeHTML(player.username)}</a>` : ''}</div>`;
+      return;
+    }
+    const ids = [...new Set(games.flatMap(g => [g.white, g.black]))];
+    const people = {};
+    const { data: ps } = await sb.from('profiles').select('id, username').in('id', ids);
+    (ps || []).forEach(p => people[p.id] = p);
+    const nm = id => escapeHTML((people[id] || { username: 'Player' }).username);
+    const rows = games.map(g => {
+      const isWhite = g.white === player.id;
+      let res = '<span class="meta">Live</span>';
+      if (g.status === 'finished') {
+        const r = g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === isWhite ? 'win' : 'loss';
+        res = `<span class="res ${r}" title="${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span>`;
+      }
+      const tc = `${g.base_seconds >= 60 ? g.base_seconds / 60 : (g.base_seconds / 60).toFixed(1)} + ${g.increment_seconds}`;
+      const side = (id, rating) => `<div class="${id === player.id ? 'me' : ''}">${nm(id)} <span class="muted">${rating ? '(' + rating + ')' : ''}</span></div>`;
+      const d = g.rating_change == null ? '' : (isWhite ? g.rating_change : -g.rating_change);
+      return `<tr>
+        <td class="muted">${g.time_class[0].toUpperCase() + g.time_class.slice(1)}<div style="font-size:.78rem">${tc}</div></td>
+        <td class="players"><a href="game.html?id=${g.id}">${side(g.white, g.white_rating)}${side(g.black, g.black_rating)}</a></td>
+        <td>${res}</td>
+        <td class="hide-sm ${d === '' ? '' : d >= 0 ? 'up' : 'down'}">${d === '' ? '<span class="muted">—</span>' : (d >= 0 ? '+' : '') + d}</td>
+        <td class="hide-sm">${Math.ceil(g.moves.length / 2) || ''}</td>
+        <td class="muted">${fmtDate(g.ended_at || g.started_at || g.created_at)}</td></tr>`;
+    });
+    $('clubGamesBox').innerHTML = `<div class="table-wrap"><table class="games"><thead><tr><th></th><th>Players</th><th>Result</th><th class="hide-sm">Rating</th><th class="hide-sm">Moves</th><th>Date</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   }
 
   async function loadChesscom() {
@@ -319,7 +427,7 @@
       cards.push(`<div class="rating"><div class="label">🧩 Puzzles (best)</div><div class="value">${stats.tactics.highest.rating}</div></div>`);
     }
     $('ratingsBox').innerHTML = cards.length
-      ? `<div class="ratings">${cards.join('')}</div><div class="source" style="margin-top:8px">Ratings ${$('gameSource').innerHTML}</div>`
+      ? `<div class="field-label" style="margin:0 0 8px">On Chess.com</div><div class="ratings">${cards.join('')}</div><div class="source" style="margin-top:8px">Ratings ${$('gameSource').innerHTML}</div>`
       : '<div class="panel empty">No Chess.com ratings yet.</div>';
   }
 

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=7">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="events.html">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <p class="sub" id="loading">Loading game…</p>
+  <div class="panel empty" id="missing" hidden>We couldn't find that game.<br><a class="btn small" href="play.html">Back to Play</a></div>
+
+  <div class="game" id="gameView" hidden>
+    <div class="board-col">
+      <div class="pbar" id="topBar"></div>
+      <div id="board"></div>
+      <div class="pbar" id="bottomBar"></div>
+    </div>
+
+    <div class="side">
+      <div class="banner" id="banner" hidden></div>
+      <section class="panel">
+        <div class="panel-head"><h2 id="gameTitle">Game</h2><span class="meta" id="status"></span></div>
+        <ol class="moves" id="moves"></ol>
+        <div class="game-btns" id="buttons"></div>
+      </section>
+      <div class="msg" id="msg" role="status"></div>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=7"></script>
+<script src="board.js?v=7"></script>
+<script type="module">
+  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); setTimeout(() => m.className = 'msg', 5000); };
+  const gameId = +new URLSearchParams(location.search).get('id');
+  let me = null, g = null, players = {}, myColor = null, chess = new Chess(), offset = 0, sending = false, lastClaim = 0, confirmResign = false;
+
+  const board = new Board($('board'), {
+    canMove: color => g && g.status === 'active' && !sending && myColor && color === myColor[0] && chess.turn() === myColor[0],
+    legal: sq => chess.moves({ square: sq, verbose: true }),
+    onMove: sendMove
+  });
+
+  async function load() {
+    if (!gameId) return showMissing();
+    const [{ session }, t0] = [await getMyProfile(), Date.now()];
+    me = session ? session.user.id : null;
+    // Work out the difference between this computer's clock and the server's
+    const { data: serverNow } = await sb.rpc('server_now');
+    const t1 = Date.now();
+    if (serverNow) offset = new Date(serverNow) - (t0 + t1) / 2;
+    const { data } = await sb.from('games').select('*').eq('id', gameId).maybeSingle();
+    if (!data) return showMissing();
+    const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid').in('id', [data.white, data.black]);
+    (ps || []).forEach(p => players[p.id] = p);
+    myColor = me === data.white ? 'white' : me === data.black ? 'black' : null;
+    board.setOrientation(myColor || 'white');
+    $('loading').hidden = true;
+    $('gameView').hidden = false;
+    apply(data);
+    subscribe();
+    setInterval(tick, 100);
+    // Backup in case live updates drop: refresh every 5 seconds
+    setInterval(async () => {
+      if (document.hidden || !g || !['pending', 'active'].includes(g.status)) return;
+      const { data } = await sb.from('games').select('*').eq('id', gameId).maybeSingle();
+      if (data) apply(data);
+    }, 5000);
+  }
+  function showMissing() { $('loading').hidden = true; $('missing').hidden = false; }
+
+  function subscribe() {
+    sb.channel('game-' + gameId)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: 'id=eq.' + gameId }, p => apply(p.new))
+      .subscribe();
+  }
+
+  // Take the latest game row from the server and redraw
+  function apply(row) {
+    const prevStatus = g && g.status;
+    g = row;
+    if (chess.history().length !== row.moves.length || chess.history().some((m, i) => m !== row.moves[i])) {
+      chess = new Chess();
+      try { row.moves.forEach(m => chess.move(m)); } catch { chess = new Chess(row.fen); }
+    }
+    const hist = chess.history({ verbose: true }), last = hist[hist.length - 1];
+    board.set(chess, last ? { from: last.from, to: last.to } : null);
+    $('moves').innerHTML = moveListHTML(chess.history());
+    $('moves').scrollTop = $('moves').scrollHeight;
+    const tc = `${row.base_seconds / 60 >= 1 ? row.base_seconds / 60 : (row.base_seconds / 60).toFixed(1)}+${row.increment_seconds}`;
+    $('gameTitle').textContent = `${tc} · ${row.rated ? 'Rated' : 'Casual'} ${row.time_class}`;
+    document.title = `${name(row.white)} vs ${name(row.black)} — Chess Is A Vibe`;
+    renderBars(); renderBanner(); renderButtons(); tick();
+    if (prevStatus === 'active' && row.status === 'finished') refreshBadges();
+  }
+
+  const name = id => players[id] ? players[id].username : 'Player';
+  function playerBar(color) {
+    const id = g[color], p = players[id] || { username: 'Player' };
+    const rating = color === 'white' ? g.white_rating : g.black_rating;
+    const liveRating = p['rating_' + g.time_class];
+    let change = '';
+    if (g.status === 'finished' && g.rating_change != null) {
+      const d = color === 'white' ? g.rating_change : -g.rating_change;
+      change = ` <span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${d}</span>`;
+    }
+    return `${avatarHTML(p, 40)}
+      <div class="who"><a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a> ${flagHTML(p.country, 13)}
+        <div class="sub2">${rating || liveRating || ''}${change} · ${color === 'white' ? 'White' : 'Black'}</div></div>
+      <div class="clock" id="clock-${color}">--:--</div>`;
+  }
+  function renderBars() {
+    const bottom = myColor || 'white', top = bottom === 'white' ? 'black' : 'white';
+    if (board.orientation !== bottom) board.setOrientation(bottom);
+    $('topBar').innerHTML = playerBar(top);
+    $('bottomBar').innerHTML = playerBar(bottom);
+  }
+
+  // Remaining time for each side, counting down for the side to move
+  function clockMs(color) {
+    const base = color === 'white' ? g.white_ms : g.black_ms;
+    if (base == null) return g.base_seconds * 1000;
+    const running = g.status === 'active' && g.moves.length >= 2 && (g.moves.length % 2 === 0) === (color === 'white');
+    return running ? base - (Date.now() + offset - new Date(g.last_move_at)) : base;
+  }
+  function tick() {
+    if (!g) return;
+    for (const color of ['white', 'black']) {
+      const el = $('clock-' + color);
+      if (!el) continue;
+      const ms = clockMs(color);
+      el.textContent = formatClock(ms);
+      const toMove = g.status === 'active' && (g.moves.length % 2 === 0) === (color === 'white');
+      el.classList.toggle('on', toMove);
+      el.classList.toggle('low', ms < 20000);
+      // If a clock runs out, ask the server to end the game
+      if (toMove && ms <= 0 && myColor && g.moves.length >= 2 && Date.now() - lastClaim > 2000) {
+        lastClaim = Date.now();
+        sb.rpc('claim_timeout', { p_game: gameId });
+      }
+    }
+    const first = g.status === 'active' && g.moves.length < 2;
+    $('status').textContent = g.status === 'active'
+      ? (first ? (chess.turn() === 'w' ? 'White' : 'Black') + ' to make the first move' : (myColor ? (chess.turn() === myColor[0] ? 'Your move' : 'Their move') : ''))
+      : '';
+  }
+
+  async function sendMove(m) {
+    let move;
+    try { move = chess.move(m); } catch { return; }
+    if (!move) return;
+    sending = true;
+    board.set(chess, { from: move.from, to: move.to });
+    $('moves').innerHTML = moveListHTML(chess.history());
+    $('moves').scrollTop = $('moves').scrollHeight;
+    // The server checks the move is legal before saving it
+    const { data, error } = await sb.functions.invoke('make-move', {
+      body: { game: gameId, from: move.from, to: move.to, promotion: move.promotion, ply: chess.history().length - 1 }
+    });
+    sending = false;
+    if (error) {
+      let text = error.message;
+      try { const body = await error.context.json(); if (body && body.error) text = body.error; } catch {}
+      msg('That move didn\'t go through: ' + text);
+    }
+    if (data && data.result === 'timeout') msg('Your time ran out.');
+    const { data: row } = await sb.from('games').select('*').eq('id', gameId).maybeSingle();
+    if (row) apply(row);
+  }
+
+  function renderBanner() {
+    const b = $('banner');
+    const opp = myColor ? g[myColor === 'white' ? 'black' : 'white'] : null;
+    if (g.status === 'pending') {
+      const invited = g.white === g.challenger ? g.black : g.white;
+      b.hidden = false;
+      if (me === invited) {
+        b.innerHTML = `<h3>${escapeHTML(name(g.challenger))} challenged you</h3><p>Accept to start the game.</p>
+          <div class="row"><button class="btn small" id="acceptCh">Accept</button><button class="btn small ghost" id="declineCh">Decline</button></div>`;
+        $('acceptCh').onclick = () => respond(true);
+        $('declineCh').onclick = () => respond(false);
+      } else if (me === g.challenger) {
+        b.innerHTML = `<h3>Waiting for ${escapeHTML(name(invited))}</h3><p>The game starts as soon as they accept. This page updates by itself.</p>
+          <div class="row"><button class="btn small ghost" id="cancelCh">Cancel challenge</button></div>`;
+        $('cancelCh').onclick = async () => { await sb.rpc('cancel_challenge', { p_game: gameId }); location.href = 'play.html'; };
+      } else b.innerHTML = '<h3>This game hasn\'t started yet</h3>';
+      return;
+    }
+    if (['declined', 'cancelled'].includes(g.status)) {
+      b.hidden = false;
+      b.innerHTML = `<h3>Challenge ${g.status}</h3><div class="row"><a class="btn small" href="play.html">Back to Play</a></div>`;
+      return;
+    }
+    if (g.status === 'aborted') {
+      b.hidden = false;
+      b.innerHTML = `<h3>Game aborted</h3><p>No result: the game ended before both players moved.</p><div class="row"><a class="btn small" href="play.html">Back to Play</a></div>`;
+      return;
+    }
+    if (g.status === 'finished') {
+      const winner = g.result === '1-0' ? 'white' : g.result === '0-1' ? 'black' : null;
+      let title = winner ? `${escapeHTML(name(g[winner]))} won` : 'Draw';
+      if (myColor) title = !winner ? 'Draw' : winner === myColor ? 'You won! 🎉' : 'You lost';
+      const why = REASON_TEXT[g.termination] || '';
+      const d = myColor && g.rating_change != null ? (myColor === 'white' ? g.rating_change : -g.rating_change) : null;
+      b.hidden = false;
+      b.innerHTML = `<h3>${title}</h3><p>${g.result.replace('1/2', '½').replace('1/2', '½')} · ${winner || !why ? '' : 'Draw '}${why}${d != null ? ` · Rating ${d >= 0 ? '+' : ''}${d}` : ''}</p>
+        <div class="row">${myColor ? '<button class="btn small" id="rematch">Rematch</button>' : ''}<a class="btn small ghost" href="play.html">Back to Play</a></div>`;
+      if ($('rematch')) $('rematch').onclick = rematch;
+      return;
+    }
+    // Active game: show a draw offer if there is one
+    if (g.draw_offer && myColor && g.draw_offer === opp) {
+      b.hidden = false;
+      b.innerHTML = `<h3>${escapeHTML(name(opp))} offers a draw</h3><div class="row"><button class="btn small" id="acceptDraw">Accept draw</button><button class="btn small ghost" id="declineDraw">Decline</button></div>`;
+      $('acceptDraw').onclick = () => sb.rpc('offer_draw', { p_game: gameId });
+      $('declineDraw').onclick = () => sb.rpc('decline_draw', { p_game: gameId });
+      return;
+    }
+    b.hidden = true;
+  }
+
+  function renderButtons() {
+    const box = $('buttons');
+    if (!myColor || g.status !== 'active') { box.innerHTML = '<button class="btn small ghost" id="flipBtn">⇅ Flip board</button>'; $('flipBtn').onclick = () => board.flip(); return; }
+    const canAbort = g.moves.length < 2;
+    const offered = g.draw_offer === me;
+    box.innerHTML =
+      (canAbort ? '<button class="btn small ghost" id="abortBtn">Abort</button>' : '') +
+      (!canAbort ? `<button class="btn small ghost" id="drawBtn" ${offered ? 'disabled' : ''}>${offered ? 'Draw offered' : '½ Offer draw'}</button>` : '') +
+      (!canAbort ? `<button class="btn small ${confirmResign ? 'danger' : 'ghost'}" id="resignBtn">${confirmResign ? 'Really resign?' : '⚑ Resign'}</button>` : '') +
+      '<button class="btn small ghost" id="flipBtn">⇅ Flip</button>';
+    $('flipBtn').onclick = () => board.flip();
+    if ($('abortBtn')) $('abortBtn').onclick = () => sb.rpc('abort_game', { p_game: gameId }).then(reload);
+    if ($('drawBtn')) $('drawBtn').onclick = () => sb.rpc('offer_draw', { p_game: gameId }).then(reload);
+    if ($('resignBtn')) $('resignBtn').onclick = () => {
+      if (!confirmResign) { confirmResign = true; renderButtons(); setTimeout(() => { confirmResign = false; if (g.status === 'active') renderButtons(); }, 4000); return; }
+      confirmResign = false;
+      sb.rpc('resign_game', { p_game: gameId }).then(reload);
+    };
+  }
+  async function reload() {
+    const { data } = await sb.from('games').select('*').eq('id', gameId).maybeSingle();
+    if (data) apply(data);
+  }
+
+  async function respond(accept) {
+    const { error } = await sb.rpc('respond_challenge', { p_game: gameId, p_accept: accept });
+    if (error) return msg(error.message);
+    if (!accept) location.href = 'play.html'; else reload();
+  }
+
+  async function rematch() {
+    const opp = g[myColor === 'white' ? 'black' : 'white'];
+    const { data, error } = await sb.rpc('create_challenge', {
+      p_opponent: opp, p_base_seconds: g.base_seconds, p_increment_seconds: g.increment_seconds,
+      p_color: myColor === 'white' ? 'black' : 'white', p_rated: g.rated
+    });
+    if (error) return msg(error.message);
+    location.href = 'game.html?id=' + data;
+  }
+
+  load();
+</script>
+</body>
+</html>

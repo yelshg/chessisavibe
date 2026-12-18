@@ -14,7 +14,7 @@ window.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
-const PROFILE_FIELDS = 'id, username, display_name, chesscom_username, status, country, avatar_url, views, created_at';
+const PROFILE_FIELDS = 'id, username, display_name, chesscom_username, status, country, avatar_url, views, created_at, rating_bullet, rating_blitz, rating_rapid';
 
 async function getMyProfile() {
   const { data: { session } } = await sb.auth.getSession();
@@ -81,7 +81,15 @@ const ICONS = {
   .links .userbar a.ub-icon:hover,.links .userbar a.ub-icon[aria-current]{color:var(--text);background:rgba(255,255,255,.06)}
   .ub-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .ub-badge{position:absolute;top:1px;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e5533d;color:#fff;font-size:.68rem;font-weight:700;line-height:17px;text-align:center}
-  @media (max-width:760px){.links{gap:12px !important}.ub-name{display:none}.links .userbar a.ub-icon{width:32px}}
+  @media (max-width:760px){.links{gap:12px !important}.ub-name{display:none}.links .userbar a.ub-icon{width:32px}.links a[href="play.html"]{display:inline !important}}
+  @media (max-width:420px){.links{gap:8px !important}.links .userbar a.ub-icon{width:29px}}
+  .toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:grid;gap:10px;width:min(360px,calc(100vw - 32px))}
+  .toast{background:#16201b;border:1px solid #24332b;color:#eef2ea;border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;gap:12px;align-items:flex-start;font-size:.92rem}
+  .toast p{margin:0 0 10px}
+  .toast .t-acts{display:flex;gap:6px;flex-wrap:wrap}
+  .toast .t-btn{display:inline-block;background:#c6f36b;color:#13200a;font-weight:700;text-decoration:none;padding:7px 14px;border-radius:999px;border:0;cursor:pointer;font:inherit;font-size:.85rem}
+  .toast .t-btn.ghost{background:transparent;color:#eef2ea;border:1px solid #24332b}
+  .toast .t-x{margin-left:auto;background:none;border:0;color:#9fb0a4;cursor:pointer;font-size:1.1rem;line-height:1;padding:0}
   @media (max-width:420px){.links:has(.userbar) .btn{display:none}}`;
   const style = document.createElement('style');
   style.textContent = css;
@@ -147,9 +155,58 @@ async function updateAuthLink() {
       if (bar && bar.classList.contains('userbar')) bar.remove();
     }
   });
-  if (session) refreshBadges();
+  if (session) { refreshBadges(); listenForNotifications(); }
 }
 window.updateAuthLink = updateAuthLink;
+
+// ---------- Pop-up notices for challenges ----------
+function showToast(html, wire) {
+  let box = document.querySelector('.toasts');
+  if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
+  const t = document.createElement('div');
+  t.className = 'toast'; t.setAttribute('role', 'status');
+  t.innerHTML = html + '<button class="t-x" aria-label="Close">×</button>';
+  t.querySelector('.t-x').onclick = () => t.remove();
+  box.appendChild(t);
+  if (wire) wire(t);
+  setTimeout(() => t.remove(), 60000);
+}
+window.showToast = showToast;
+
+async function onNewNotification(n) {
+  refreshBadges();
+  if (!n.game_id || !['challenge', 'challenge_accepted'].includes(n.type)) return;
+  const [{ data: actor }, { data: g }] = await Promise.all([
+    sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle(),
+    sb.from('games').select('id, base_seconds, increment_seconds, rated, status').eq('id', n.game_id).maybeSingle()
+  ]);
+  if (!actor || !g) return;
+  const tc = (g.base_seconds >= 60 ? g.base_seconds / 60 : (g.base_seconds / 60).toFixed(1)) + '+' + g.increment_seconds;
+  const who = '<b>' + escapeHTML(actor.username) + '</b>';
+  const here = location.pathname.split('/').pop();
+  if (n.type === 'challenge' && g.status === 'pending') {
+    showToast(avatarHTML(actor, 36) + '<div><p>' + who + ' challenged you to a ' + tc + ' ' + (g.rated ? 'rated' : 'casual') + ' game</p><div class="t-acts"><button class="t-btn" data-a="yes">Accept</button><button class="t-btn ghost" data-a="no">Decline</button></div></div>', t => {
+      t.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+        b.disabled = true;
+        const { error } = await sb.rpc('respond_challenge', { p_game: g.id, p_accept: b.dataset.a === 'yes' });
+        t.remove();
+        if (!error && b.dataset.a === 'yes') location.href = 'game.html?id=' + g.id;
+        refreshBadges();
+      });
+    });
+  } else if (n.type === 'challenge_accepted' && g.status === 'active' && !(here === 'game.html' && location.search.includes('id=' + g.id))) {
+    showToast(avatarHTML(actor, 36) + '<div><p>' + who + ' accepted your ' + tc + ' challenge</p><div class="t-acts"><a class="t-btn" href="game.html?id=' + g.id + '">Play now</a></div></div>');
+  }
+}
+
+let notifyChannel = null;
+async function listenForNotifications() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session || notifyChannel) return;
+  notifyChannel = sb.channel('notify-' + session.user.id)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + session.user.id }, p => onNewNotification(p.new))
+    .subscribe();
+}
 
 // Run Supabase calls outside the auth callback to avoid blocking it
 sb.auth.onAuthStateChange(() => setTimeout(updateAuthLink, 0));

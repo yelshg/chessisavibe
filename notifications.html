@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notifications — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=5">
+<link rel="stylesheet" href="pages.css?v=7">
 </head>
 <body>
 
@@ -14,6 +14,7 @@
     <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
     <div class="links">
       <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
       <a href="events.html">Events</a>
       <a data-auth-link href="account.html">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
@@ -33,7 +34,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=5"></script>
+<script src="auth.js?v=7"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -52,7 +53,7 @@
   }
 
   async function render() {
-    const { data } = await sb.from('notifications').select('id, actor, type, created_at, read_at')
+    const { data } = await sb.from('notifications').select('id, actor, type, created_at, read_at, game_id')
       .eq('user_id', me).order('created_at', { ascending: false }).limit(100);
     const notes = data || [];
     const ids = [...new Set(notes.map(n => n.actor).filter(Boolean))];
@@ -64,6 +65,14 @@
     // Which friend requests are still waiting for an answer
     const { data: pending } = await sb.from('friendships').select('id, requester').eq('addressee', me).eq('status', 'pending');
     const pendingBy = {}; (pending || []).forEach(r => pendingBy[r.requester] = r.id);
+    // Games that notifications point to (challenges)
+    const gameIds = [...new Set(notes.map(n => n.game_id).filter(Boolean))];
+    const games = {};
+    if (gameIds.length) {
+      const { data: gs } = await sb.from('games').select('id, status, base_seconds, increment_seconds, rated').in('id', gameIds);
+      (gs || []).forEach(x => games[x.id] = x);
+    }
+    const tcText = x => `${x.base_seconds >= 60 ? x.base_seconds / 60 : (x.base_seconds / 60).toFixed(1)}+${x.increment_seconds} ${x.rated ? 'rated' : 'casual'}`;
 
     $('clear').hidden = !notes.length;
     $('list').innerHTML = notes.length ? notes.map(n => {
@@ -76,7 +85,18 @@
       } else if (n.type === 'friend_accepted') {
         text = `${name} accepted your friend request`;
         acts = p.id ? `<a class="btn small ghost" href="messages.html?u=${encodeURIComponent(p.username)}">Message</a>` : '';
-      } else text = escapeHTML(n.type);
+      } else if (n.type.startsWith('challenge') && games[n.game_id]) {
+        const x = games[n.game_id];
+        if (n.type === 'challenge') {
+          text = `${name} challenged you to a ${tcText(x)} game`;
+          acts = x.status === 'pending'
+            ? `<button class="btn small" data-ch-accept="${x.id}">Accept</button><button class="btn small ghost" data-ch-decline="${x.id}">Decline</button>`
+            : '';
+        } else if (n.type === 'challenge_accepted') {
+          text = `${name} accepted your ${tcText(x)} challenge`;
+          acts = `<a class="btn small ${x.status === 'active' ? '' : 'ghost'}" href="game.html?id=${x.id}">${x.status === 'active' ? 'Play now' : 'View game'}</a>`;
+        } else text = `${name} declined your ${tcText(x)} challenge`;
+      } else text = escapeHTML(n.type.replace(/_/g, ' '));
       return `<div class="person ${n.read_at ? '' : 'unread'}">${avatarHTML(p, 40)}
         <div class="who" style="white-space:normal">${text}<div class="sub2">${timeAgo(n.created_at)}</div></div>
         <div class="acts">${acts}</div></div>`;
@@ -85,6 +105,16 @@
     $('list').querySelectorAll('[data-accept]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       await sb.from('friendships').update({ status: 'accepted' }).eq('id', b.dataset.accept);
+      render();
+    });
+    $('list').querySelectorAll('[data-ch-accept]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const { error } = await sb.rpc('respond_challenge', { p_game: +b.dataset.chAccept, p_accept: true });
+      if (!error) location.href = 'game.html?id=' + b.dataset.chAccept; else render();
+    });
+    $('list').querySelectorAll('[data-ch-decline]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      await sb.rpc('respond_challenge', { p_game: +b.dataset.chDecline, p_accept: false });
       render();
     });
     $('list').querySelectorAll('[data-decline]').forEach(b => b.onclick = async () => {

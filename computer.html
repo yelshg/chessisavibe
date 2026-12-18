@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play the computer — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=7">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="events.html">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <div class="game">
+    <div class="board-col">
+      <div class="pbar">
+        <span class="avatar" style="width:40px;height:40px;background:#2b3a2f;font-size:22px">🤖</span>
+        <div class="who"><b>Stockfish</b> <span class="meta" id="botLevel"></span><div class="sub2" id="thinking">&nbsp;</div></div>
+      </div>
+      <div id="board"></div>
+      <div class="pbar">
+        <span id="meAvatar"><span class="avatar" style="width:40px;height:40px;background:#2b3a2f;font-size:20px">♟</span></span>
+        <div class="who"><b id="meName">You</b><div class="sub2" id="meColor"></div></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="banner" id="over" hidden></div>
+      <section class="panel">
+        <div class="panel-head"><h2>Play the computer</h2></div>
+        <div class="panel-body">
+          <div class="field-label" style="margin-top:0">Strength</div>
+          <div class="choice-grid" id="levels" style="grid-template-columns:repeat(4,1fr)"></div>
+          <div class="field-label">Your color</div>
+          <div class="seg" id="colors">
+            <button class="choice" type="button" data-color="white">White</button>
+            <button class="choice" type="button" data-color="random" aria-pressed="true">Random</button>
+            <button class="choice" type="button" data-color="black">Black</button>
+          </div>
+          <button class="btn" id="newGame" style="width:100%;margin-top:16px">New game</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Moves</h2><span class="meta" id="status"></span></div>
+        <ol class="moves" id="moves"></ol>
+        <div class="game-btns">
+          <button class="btn small ghost" id="undo">↶ Take back</button>
+          <button class="btn small ghost" id="flip">⇅ Flip board</button>
+          <button class="btn small ghost" id="resign">Resign</button>
+        </div>
+      </section>
+      <p class="source">Engine: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPLv3), running in your browser.</p>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=7"></script>
+<script src="board.js?v=7"></script>
+<script type="module">
+  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+
+  // Strength levels: Stockfish "Skill Level" plus how deep it may search. Ratings are rough guides.
+  const LEVELS = [
+    { skill: 0,  depth: 1,  time: 100,  elo: 800 },
+    { skill: 3,  depth: 2,  time: 200,  elo: 1000 },
+    { skill: 6,  depth: 3,  time: 300,  elo: 1200 },
+    { skill: 9,  depth: 5,  time: 400,  elo: 1400 },
+    { skill: 12, depth: 8,  time: 600,  elo: 1700 },
+    { skill: 15, depth: 11, time: 900,  elo: 2000 },
+    { skill: 18, depth: 14, time: 1200, elo: 2300 },
+    { skill: 20, depth: 18, time: 2000, elo: 2700 }
+  ];
+  const SAVE_KEY = 'computerGame';
+  let chess = new Chess(), level = 3, myColor = 'w', pickColor = 'random', over = false, thinking = false, searchId = 0;
+
+  // ---------- Stockfish, in a background worker ----------
+  const engine = new Worker(URL.createObjectURL(new Blob(
+    ["importScripts('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js');"], { type: 'application/javascript' })));
+  let onBest = null, searching = false, ignoreBest = 0;
+  engine.onmessage = e => {
+    const line = typeof e.data === 'string' ? e.data : '';
+    if (!line.startsWith('bestmove')) return;
+    if (ignoreBest > 0) { ignoreBest--; return; }   // reply to a search we cancelled
+    searching = false;
+    if (onBest) { const cb = onBest; onBest = null; cb(line.split(' ')[1]); }
+  };
+  // Stop a search that's still running and ignore its answer
+  function cancelSearch() {
+    searchId++; thinking = false; onBest = null;
+    if (searching) { ignoreBest++; searching = false; engine.postMessage('stop'); }
+    const t = document.getElementById('thinking'); if (t) t.innerHTML = '&nbsp;';
+  }
+  engine.postMessage('uci');
+  engine.postMessage('isready');
+
+  function engineMove() {
+    if (over || chess.turn() === myColor) return;
+    cancelSearch();
+    const id = ++searchId, L = LEVELS[level - 1], started = Date.now();
+    thinking = true; $('thinking').textContent = 'Thinking…';
+    engine.postMessage('setoption name Skill Level value ' + L.skill);
+    engine.postMessage('position fen ' + chess.fen());
+    onBest = uci => {
+      if (id !== searchId) return;
+      // Small pause so very fast replies feel natural
+      setTimeout(() => {
+        if (id !== searchId) return;
+        thinking = false; $('thinking').innerHTML = '&nbsp;';
+        if (!uci || uci === '(none)') return;
+        play({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      }, Math.max(0, 450 - (Date.now() - started)));
+    };
+    searching = true;
+    engine.postMessage(`go depth ${L.depth} movetime ${L.time}`);
+  }
+
+  // ---------- Board ----------
+  const board = new Board($('board'), {
+    canMove: color => !over && !thinking && color === myColor && chess.turn() === myColor,
+    legal: sq => chess.moves({ square: sq, verbose: true }),
+    onMove: m => { play(m); engineMove(); }
+  });
+
+  function play(m) {
+    let move;
+    try { move = chess.move(m); } catch { return; }
+    if (!move) return;
+    refresh(move);
+    save();
+  }
+
+  function refresh(lastMove) {
+    const hist = chess.history({ verbose: true });
+    const last = lastMove || hist[hist.length - 1];
+    board.set(chess, last ? { from: last.from, to: last.to } : null);
+    $('moves').innerHTML = moveListHTML(chess.history());
+    $('moves').scrollTop = $('moves').scrollHeight;
+    $('botLevel').textContent = `Level ${level} · about ${LEVELS[level - 1].elo}`;
+    $('meColor').textContent = 'Playing ' + (myColor === 'w' ? 'White' : 'Black');
+    const reason = gameOverReason(chess);
+    if (reason) finish(reason === 'checkmate' ? (chess.turn() === myColor ? 'loss' : 'win') : 'draw', reason);
+    else $('status').textContent = chess.turn() === myColor ? 'Your move' : '';
+  }
+
+  function finish(outcome, reason) {
+    over = true; cancelSearch();
+    const title = outcome === 'win' ? 'You won! 🎉' : outcome === 'loss' ? 'Stockfish won' : 'Draw';
+    $('over').hidden = false;
+    $('over').innerHTML = `<h3>${title}</h3><p>${REASON_TEXT[reason] ? (outcome === 'draw' ? 'Draw ' : 'Game over ') + REASON_TEXT[reason] : ''}</p>
+      <div class="row"><button class="btn small" id="again">Play again</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Try level ' + (level + 1) + '</button>' : ''}</div>`;
+    $('again').onclick = newGame;
+    if ($('harder')) $('harder').onclick = () => { level++; renderLevels(); newGame(); };
+    $('status').textContent = 'Game over';
+    localStorage.removeItem(SAVE_KEY);
+  }
+
+  function newGame() {
+    cancelSearch(); over = false;
+    chess = new Chess();
+    myColor = pickColor === 'random' ? (Math.random() < .5 ? 'w' : 'b') : pickColor[0];
+    board.setOrientation(myColor === 'w' ? 'white' : 'black');
+    $('over').hidden = true;
+    engine.postMessage('ucinewgame');
+    refresh();
+    save();
+    engineMove();
+  }
+
+  function save() {
+    if (over) return;
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ pgn: chess.pgn(), level, myColor }));
+  }
+
+  // ---------- Controls ----------
+  function renderLevels() {
+    $('levels').innerHTML = LEVELS.map((L, i) =>
+      `<button class="choice" type="button" data-level="${i + 1}" aria-pressed="${i + 1 === level}">${i + 1}<small>~${L.elo}</small></button>`).join('');
+    $('levels').querySelectorAll('button').forEach(b => b.onclick = () => { level = +b.dataset.level; renderLevels(); refresh(); save(); });
+  }
+  $('colors').querySelectorAll('button').forEach(b => b.onclick = () => {
+    pickColor = b.dataset.color;
+    $('colors').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  $('newGame').onclick = newGame;
+  $('flip').onclick = () => board.flip();
+  $('undo').onclick = () => {
+    cancelSearch();
+    if (over) { over = false; $('over').hidden = true; }
+    // Take back to the last position where it's your move
+    chess.undo();
+    while (chess.turn() !== myColor && chess.history().length) chess.undo();
+    if (chess.turn() !== myColor) { refresh(); return engineMove(); }
+    refresh(); save();
+  };
+  $('resign').onclick = () => { if (!over && chess.history().length) finish('loss', 'resignation'); };
+
+  // Show the player's own name and picture if they're logged in
+  getMyProfile().then(({ profile }) => {
+    if (!profile) return;
+    $('meName').textContent = profile.username;
+    $('meAvatar').innerHTML = avatarHTML(profile, 40);
+  });
+
+  // Start: settings from the link, or resume a saved game
+  const params = new URLSearchParams(location.search);
+  if (params.get('level')) level = Math.min(8, Math.max(1, +params.get('level') || 3));
+  if (params.get('color')) pickColor = ['white', 'black'].includes(params.get('color')) ? params.get('color') : 'random';
+  $('colors').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.color === pickColor));
+  renderLevels();
+  const saved = !params.get('level') && JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  if (saved) {
+    try { chess.loadPgn(saved.pgn); level = saved.level; myColor = saved.myColor; } catch { chess = new Chess(); }
+    renderLevels();
+    board.setOrientation(myColor === 'w' ? 'white' : 'black');
+    refresh();
+    engineMove();
+  } else newGame();
+  if (params.get('level')) history.replaceState(null, '', 'computer.html');
+</script>
+</body>
+</html>
