@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My profile — Chess Is A Vibe</title>
+<title>Settings — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=3">
+<link rel="stylesheet" href="pages.css?v=5">
 </head>
 <body>
 
@@ -26,12 +26,15 @@
     <p class="sub" id="loading">Loading your profile…</p>
 
     <div id="profileView" hidden>
-      <h1 id="profileTitle">My profile</h1>
-      <p class="sub" id="profileSub">This is how other players see you on Chess Is A Vibe.</p>
+      <h1 id="profileTitle">Settings</h1>
+      <p class="sub" id="profileSub">Edit how other players see you. <a id="viewProfile" href="player.html" style="color:var(--accent)">View my profile</a></p>
       <form id="profileForm" novalidate>
         <div><label for="username">Username</label><input id="username" required maxlength="20">
           <div class="help">3–20 characters: letters, numbers and underscores.</div></div>
         <div><label for="displayName">Display name</label><input id="displayName" maxlength="40"></div>
+        <div><label for="status">Status <span class="meta">(optional)</span></label><input id="status" maxlength="100" placeholder="e.g. Looking for blitz partners">
+          <div class="help">A short line shown under your name.</div></div>
+        <div><label for="country">Country <span class="meta">(optional)</span></label><select id="country"><option value="">Don't show</option></select></div>
         <div><label for="chesscom">Chess.com username <span class="meta">(optional)</span></label><input id="chesscom" maxlength="50"></div>
         <div class="meta" id="meta"></div>
         <div class="row">
@@ -48,13 +51,31 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=3"></script>
+<script src="auth.js?v=5"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
   const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
   let userId = null;
+
+  // A failed sign-in (e.g. Google) comes back with an error in the URL: show it on the log-in page
+  if (window.AUTH_URL_ERROR) location.replace('account.html');
+
+  // Country list built from the browser's own country names
+  function fillCountries(selected) {
+    const names = new Intl.DisplayNames(undefined, { type: 'region', fallback: 'none' });
+    const skip = new Set(['AC', 'CP', 'DG', 'EA', 'EU', 'EZ', 'IC', 'QO', 'TA', 'UN', 'XA', 'XB', 'ZZ']);
+    const list = [];
+    for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+      const code = String.fromCharCode(a, b);
+      const name = !skip.has(code) && names.of(code);
+      if (name && name !== code) list.push([code, name]);
+    }
+    list.sort((x, y) => x[1].localeCompare(y[1]));
+    $('country').innerHTML = '<option value="">Don\'t show</option>' + list.map(([c, n]) => '<option value="' + c + '">' + escapeHTML(n) + '</option>').join('');
+    $('country').value = selected || '';
+  }
 
   async function load() {
     // getSession also picks up a session from an email link in the URL
@@ -67,6 +88,9 @@
     $('username').value = profile.username || '';
     $('displayName').value = profile.display_name || '';
     $('chesscom').value = profile.chesscom_username || '';
+    $('status').value = profile.status || '';
+    fillCountries(profile.country);
+    $('viewProfile').href = playerURL(profile.username);
     $('meta').textContent = 'Signed in as ' + session.user.email + ' · Member since ' +
       new Date(profile.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
     // Ask for a username if the player never chose one, or the one they chose was taken
@@ -92,18 +116,22 @@
     const username = $('username').value.trim();
     const display_name = $('displayName').value.trim() || username;
     const chesscom_username = $('chesscom').value.trim() || null;
+    const status = $('status').value.trim() || null;
+    const country = $('country').value || null;
     if (!username) return msg('Please choose a username.');
     if (!USERNAME_RE.test(username)) return msg('Usernames are 3–20 characters: letters, numbers and underscores only.');
     const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
-    const { error } = await sb.from('profiles').update({ username, display_name, chesscom_username }).eq('id', userId);
+    const { error } = await sb.from('profiles').update({ username, display_name, chesscom_username, status, country }).eq('id', userId);
     btn.disabled = false;
     if (error) return msg(error.code === '23505' ? 'That username is already taken. Please choose another.' : 'Couldn\'t save: ' + error.message);
     $('displayName').value = display_name;
     // Remember that this player has chosen a username (stops the welcome prompt)
+    const firstSetup = btn.textContent === 'Save and continue';
     await sb.auth.updateUser({ data: { username } });
-    msg('Profile saved.', true);
-    $('profileTitle').textContent = 'My profile';
-    $('profileSub').textContent = 'This is how other players see you on Chess Is A Vibe.';
+    if (firstSetup) return location.replace(playerURL(username));
+    msg('Saved.', true);
+    $('profileTitle').textContent = 'Settings';
+    $('profileSub').innerHTML = 'Edit how other players see you. <a id="viewProfile" href="' + playerURL(username) + '" style="color:var(--accent)">View my profile</a>';
     e.target.querySelector('button[type=submit]').textContent = 'Save changes';
     updateAuthLink();
   });

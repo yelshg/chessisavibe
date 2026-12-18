@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Log in — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=3">
+<link rel="stylesheet" href="pages.css?v=5">
 </head>
 <body>
 
@@ -67,7 +67,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=3"></script>
+<script src="auth.js?v=5"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -96,6 +96,16 @@
     if (t.includes('rate limit') || t.includes('too many')) return 'Too many attempts. Please wait a few minutes and try again.';
     if (t.includes('password')) return error.message;
     return error && error.message ? error.message : 'Something went wrong. Please try again.';
+  }
+
+  // Coming back from a failed sign-in (e.g. Google)? Explain what happened.
+  const authError = sessionStorage.getItem('authError');
+  if (authError) {
+    sessionStorage.removeItem('authError');
+    msg(/exchange external code/i.test(authError)
+      ? 'Google sign-in didn\'t go through on our side. Please try again in a few minutes, or use your email for now.'
+      : 'Sign-in didn\'t work: ' + authError + '. Please try again.');
+    if (location.search || location.hash) history.replaceState(null, '', 'account.html');
   }
 
   // Already logged in? Go to the profile page (unless resetting a password)

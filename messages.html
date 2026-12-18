@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messages — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=5">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="events.html">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <h1>Messages</h1>
+  <p class="sub" id="loading">Loading…</p>
+
+  <div class="panel chat" id="chat" hidden>
+    <div class="chat-list" id="convos"></div>
+    <div class="thread" id="thread">
+      <div class="empty" id="pick" style="margin:auto">Choose a conversation, or start one from a player's profile or your <a href="friends.html" style="color:var(--accent)">friends list</a>.</div>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=5"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const fmtTime = d => new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  let me = null, other = null, people = {}, lastId = 0;
+
+  async function load() {
+    const { session } = await getMyProfile();
+    if (!session) return location.replace('account.html');
+    me = session.user.id;
+    $('loading').hidden = true;
+    $('chat').hidden = false;
+    const u = new URLSearchParams(location.search).get('u');
+    if (u) {
+      other = await findProfile(u);
+      if (other && other.id === me) other = null;
+      if (other) people[other.id] = other;
+    }
+    await loadConvos();
+    if (other) openThread(other);
+    // Check for new messages every 8 seconds while the page is open
+    setInterval(() => { if (!document.hidden) { loadConvos(); if (other) loadThread(true); } }, 8000);
+  }
+
+  async function loadConvos() {
+    const { data } = await sb.from('messages').select('id, sender, recipient, body, created_at, read_at')
+      .or(`sender.eq.${me},recipient.eq.${me}`).order('created_at', { ascending: false }).limit(500);
+    const latest = {}, unread = {};
+    (data || []).forEach(m => {
+      const o = m.sender === me ? m.recipient : m.sender;
+      if (!latest[o]) latest[o] = m;
+      if (m.recipient === me && !m.read_at) unread[o] = (unread[o] || 0) + 1;
+    });
+    const missing = Object.keys(latest).filter(id => !people[id]);
+    if (missing.length) {
+      const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url, country').in('id', missing);
+      (ps || []).forEach(p => people[p.id] = p);
+    }
+    const ids = Object.keys(latest);
+    if (other && !latest[other.id]) ids.unshift(other.id);
+    $('convos').innerHTML = ids.length ? ids.filter(id => people[id]).map(id => {
+      const p = people[id], m = latest[id];
+      const preview = m ? (m.sender === me ? 'You: ' : '') + m.body : 'New conversation';
+      return `<a class="person ${unread[id] ? 'unread' : ''}" href="messages.html?u=${encodeURIComponent(p.username)}" data-id="${id}" ${other && other.id === id ? 'aria-current="true"' : ''}>
+        ${avatarHTML(p, 40)}
+        <div class="who"><b>${escapeHTML(p.username)}</b><div class="sub2">${escapeHTML(preview)}</div></div>
+        ${unread[id] ? '<span class="dot" title="Unread"></span>' : m ? `<span class="meta" style="font-size:.75rem">${timeAgo(m.created_at)}</span>` : ''}</a>`;
+    }).join('') : '<div class="empty">No conversations yet.</div>';
+    $('convos').querySelectorAll('a.person').forEach(a => a.onclick = e => {
+      e.preventDefault();
+      history.pushState(null, '', a.href);
+      openThread(people[a.dataset.id]);
+    });
+  }
+
+  function openThread(p) {
+    other = p; lastId = 0;
+    $('chat').classList.add('has-thread');
+    document.querySelectorAll('#convos a.person').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === p.id));
+    $('thread').innerHTML = `
+      <div class="thread-head">
+        <a href="messages.html" id="back" class="meta" style="font-weight:400">←</a>
+        ${avatarHTML(p, 36)}<a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>
+      </div>
+      <div class="bubbles" id="bubbles"><div class="empty">Loading…</div></div>
+      <form class="composer" id="composer">
+        <textarea id="body" rows="1" maxlength="2000" placeholder="Write a message to ${escapeHTML(p.username)}" aria-label="Message"></textarea>
+        <button class="btn" type="submit">Send</button>
+      </form>`;
+    $('back').onclick = e => { e.preventDefault(); history.pushState(null, '', 'messages.html'); other = null; $('chat').classList.remove('has-thread'); $('thread').innerHTML = '<div class="empty" style="margin:auto">Choose a conversation.</div>'; loadConvos(); };
+    $('composer').onsubmit = send;
+    $('body').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('composer').requestSubmit(); } });
+    $('body').focus();
+    loadThread(false);
+  }
+
+  async function loadThread(quiet) {
+    const o = other;
+    const { data } = await sb.from('messages').select('id, sender, recipient, body, created_at, read_at')
+      .or(`and(sender.eq.${me},recipient.eq.${o.id}),and(sender.eq.${o.id},recipient.eq.${me})`)
+      .order('created_at', { ascending: true }).limit(300);
+    if (o !== other) return;
+    const list = data || [];
+    const newest = list.length ? list[list.length - 1].id : 0;
+    if (quiet && newest === lastId) return;
+    lastId = newest;
+    const box = $('bubbles');
+    box.innerHTML = list.length ? list.map(m => `<div class="bubble ${m.sender === me ? 'mine' : ''}">${escapeHTML(m.body)}<time>${fmtTime(m.created_at)}</time></div>`).join('')
+      : `<div class="empty" style="margin:auto">Say hello to ${escapeHTML(o.username)}!</div>`;
+    box.scrollTop = box.scrollHeight;
+    // Mark their messages as read
+    if (list.some(m => m.recipient === me && !m.read_at)) {
+      await sb.from('messages').update({ read_at: new Date().toISOString() }).eq('recipient', me).eq('sender', o.id).is('read_at', null);
+      refreshBadges(); loadConvos();
+    }
+  }
+
+  async function send(e) {
+    e.preventDefault();
+    const body = $('body').value.trim();
+    if (!body) return;
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    const { error } = await sb.from('messages').insert({ recipient: other.id, body });
+    btn.disabled = false;
+    if (error) { alertBox('Couldn\'t send: ' + error.message); return; }
+    $('body').value = '';
+    await loadThread(false);
+    loadConvos();
+  }
+  function alertBox(text) {
+    const d = document.createElement('div'); d.className = 'msg show err'; d.style.margin = '0 20px 12px'; d.textContent = text;
+    $('composer').before(d); setTimeout(() => d.remove(), 5000);
+  }
+
+  window.addEventListener('popstate', () => location.reload());
+  load();
+</script>
+</body>
+</html>
