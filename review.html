@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game review — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=17">
+<link rel="stylesheet" href="pages.css?v=18">
 </head>
 <body>
 
@@ -26,7 +26,7 @@
   <p class="sub" id="loading">Loading game…</p>
   <div class="panel empty" id="missing" hidden>There's no finished game to review here.<br><a class="btn small" href="play.html">Back to Play</a></div>
 
-  <div class="game" id="view" hidden>
+  <div class="game rv-pre" id="view" hidden>
     <div class="board-col">
       <div class="pbar" id="topBar"></div>
       <div class="rv-row">
@@ -46,20 +46,23 @@
     </div>
 
     <div class="side">
-      <section class="panel">
-        <div class="panel-head"><h2>Game review</h2><span class="meta" id="resultText"></span></div>
+      <!-- Shown first: who played, accuracy and move counts, then "Start review" -->
+      <section class="panel rv-sum" id="sumPanel">
+        <div class="panel-head"><h2>Game summary</h2><span class="meta" id="resultText"></span></div>
         <div class="panel-body">
+          <div id="summary"></div>
           <div id="progressBox">
             <p class="meta" style="margin:0 0 8px" id="progressText">Stockfish is checking every move…</p>
             <div class="rv-progress"><div id="progressBar"></div></div>
           </div>
-          <div id="summary"></div>
+          <button class="btn rv-start" id="startReview" disabled>Start review</button>
         </div>
-        <svg class="rv-graph" id="graph" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
       </section>
-      <section class="panel">
-        <div class="panel-head"><h2>Moves</h2></div>
+      <!-- Shown once the review starts -->
+      <section class="panel" id="movesPanel" hidden>
+        <div class="panel-head"><h2>Moves</h2><button class="btn small ghost" id="backSummary">Summary</button></div>
         <ol class="moves rv-moves" id="moves"></ol>
+        <svg class="rv-graph" id="graph" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
       </section>
       <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPLv3), running in your browser.</p>
     </div>
@@ -95,10 +98,10 @@
 
   // Exploring: the player can move any piece from the shown position; Resume goes back to the review.
   // ex = { base: review position it started from, chess, moves: [SAN], line: { pv: [uci], idx } | null }
-  let ex = null, exEval = null, exSeq = 0;
+  let ex = null, exEval = null, exSeq = 0, started = false;
   const shown = () => ex ? ex.chess : new Chess(fens[ply]);
   const board = new Board($('board'), {
-    canMove: color => fens.length > 0 && shown().turn() === color,
+    canMove: color => started && fens.length > 0 && shown().turn() === color,
     legal: sq => { try { return shown().moves({ square: sq, verbose: true }); } catch { return []; } },
     onMove: m => exploreMove(m)
   });
@@ -164,6 +167,7 @@
     }
     board.setOrientation(game.orientation);
     $('loading').hidden = true; $('view').hidden = false;
+    $('summary').innerHTML = summaryHTML(null, null);
     $('resultText').textContent = `${game.result.replace(/1\/2/g, '½')}${REASON_TEXT[game.reason] ? ' · ' + REASON_TEXT[game.reason] : ''}`;
     document.title = `Review: ${game.white.username} vs ${game.black.username} — Chess Is A Vibe`;
     ply = fens.length - 1;
@@ -254,16 +258,41 @@
     game.acc = { white: W.acc, black: B.acc };
     // Store the accuracy so the game lists can show it
     if (game.saveAcc) { try { Promise.resolve(game.saveAcc(game.acc)).catch(() => {}); } catch {} game.saveAcc = null; }
-    $('summary').innerHTML = `
-      <div class="rv-acc">
-        <div><div class="rv-name">${escapeHTML(game.white.username)}</div><div class="rv-big">${W.acc.toFixed(1)}</div><div class="meta">White accuracy</div></div>
-        <div><div class="rv-name">${escapeHTML(game.black.username)}</div><div class="rv-big">${B.acc.toFixed(1)}</div><div class="meta">Black accuracy</div></div>
-      </div>
-      <table class="rv-table">${Object.entries(KINDS).map(([k, K]) =>
-        `<tr><td class="n">${W.counts[k]}</td><td><span class="rv-sym" style="background:${K.color}">${K.sym}</span>${K.label}</td><td class="n">${B.counts[k]}</td></tr>`).join('')}
-      </table>`;
+    $('summary').innerHTML = summaryHTML(W, B);
+    $('startReview').disabled = false;
     render();
   }
+
+  // ---------- Summary and Start review ----------
+  function summaryHTML(W, B) {
+    const pic = p => p.bot ? '<span class="avatar bot" style="width:56px;height:56px;font-size:26px">🤖</span>' : avatarHTML(p, 56);
+    const acc = S => S ? S.acc.toFixed(1) : '—';
+    const n = (S, k) => S ? S.counts[k] : '·';
+    return `<div class="rv-players">
+        <div class="rv-lbl">Players</div>
+        <div class="rv-p">${pic(game.white)}<div class="rv-name">${escapeHTML(game.white.username)}</div></div>
+        <div class="rv-p">${pic(game.black)}<div class="rv-name">${escapeHTML(game.black.username)}</div></div>
+        <div class="rv-lbl">Accuracy</div>
+        <div class="rv-p"><span class="rv-accbox w">${acc(W)}</span></div>
+        <div class="rv-p"><span class="rv-accbox b">${acc(B)}</span></div>
+      </div>
+      <table class="rv-counts">${Object.entries(KINDS).map(([k, K]) =>
+        `<tr><td class="lbl">${K.label}</td><td class="n" style="color:${K.color}">${n(W, k)}</td><td class="ic"><span class="rv-sym" style="background:${K.color}">${K.sym}</span></td><td class="n" style="color:${K.color}">${n(B, k)}</td></tr>`).join('')}
+      </table>`;
+  }
+  function showReview() {
+    $('view').classList.remove('rv-pre');
+    $('sumPanel').hidden = true;
+    $('movesPanel').hidden = false;
+  }
+  $('startReview').onclick = () => {
+    const first = !started;
+    started = true;
+    $('startReview').textContent = 'Back to review';
+    showReview();
+    if (first) go(fens.length > 1 ? 1 : 0); else render();
+  };
+  $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; };
 
   // ---------- Drawing ----------
   const fmtEval = e => !e ? '' : e.mate === 0 ? '#' : e.mate != null ? (e.mate > 0 ? '+M' : '−M') + Math.abs(e.mate) : (e.cp > 0 ? '+' : e.cp < 0 ? '−' : '') + (Math.abs(e.cp) / 100).toFixed(1);
@@ -512,7 +541,7 @@
   $('last').onclick = () => go(fens.length - 1);
   $('flip').onclick = () => { board.flip(); render(); };
   document.addEventListener('keydown', e => {
-    if (!game || e.target.closest('input, textarea')) return;
+    if (!game || !started || e.target.closest('input, textarea')) return;
     if (e.key === 'ArrowLeft') { ex ? exploreBack() : go(ply - 1); e.preventDefault(); }
     else if (e.key === 'ArrowRight') { ex && ex.line ? stepLine() : go(ply + 1); e.preventDefault(); }
     else if (e.key === 'Escape' && ex) resume();

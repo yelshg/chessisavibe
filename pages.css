@@ -311,3 +311,23 @@ footer a{color:var(--muted)}
 .rv-line{font-family:var(--mono);font-size:.86rem}
 .rv-line .on{color:var(--text)}
 .rv-line .off{color:var(--faint)}
+/* Review: summary screen shown before the review starts */
+.rv-pre .game-ctrl,.rv-pre .rv-comment{display:none}
+.rv-players{display:grid;grid-template-columns:84px 1fr 1fr;align-items:center;gap:12px 8px;padding-bottom:16px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.rv-players .rv-lbl{font-weight:600;font-size:.88rem}
+.rv-p{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;text-align:center}
+.rv-p .rv-name{font-weight:600;font-size:.84rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-p .avatar{border-radius:8px}
+.rv-accbox{display:inline-block;min-width:68px;padding:6px 10px;border-radius:6px;font-family:var(--mono);font-weight:700;font-size:1.1rem;text-align:center}
+.rv-accbox.w{background:#e9e9e6;color:#000}
+.rv-accbox.b{background:var(--soft2);color:var(--text);border:1px solid var(--line)}
+.rv-counts{width:100%;border-collapse:collapse;font-size:.88rem;margin-bottom:16px}
+.rv-counts td{padding:7px 4px}
+.rv-counts td.lbl{font-weight:600;width:84px}
+.rv-counts td.n{text-align:center;font-weight:700;font-family:var(--mono)}
+.rv-counts td.ic{text-align:center;width:40px}
+.rv-counts .rv-sym{margin:0;min-width:22px;height:22px;font-size:.72rem}
+.rv-start{width:100%;padding:13px;font-size:1.02rem;font-weight:700}
+.rv-start:disabled{opacity:.45;cursor:default}
+#progressBox{margin-bottom:14px}
+#movesPanel .moves{max-height:max(220px, calc(var(--bs) - 170px))}
