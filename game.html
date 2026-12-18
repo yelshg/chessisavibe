@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=7">
+<link rel="stylesheet" href="pages.css?v=8">
 </head>
 <body>
 
@@ -31,6 +31,8 @@
       <div class="pbar" id="topBar"></div>
       <div id="board"></div>
       <div class="pbar" id="bottomBar"></div>
+      <div class="game-ctrl" id="buttons"></div>
+      <div class="msg" id="msg" role="status"></div>
     </div>
 
     <div class="side">
@@ -38,9 +40,7 @@
       <section class="panel">
         <div class="panel-head"><h2 id="gameTitle">Game</h2><span class="meta" id="status"></span></div>
         <ol class="moves" id="moves"></ol>
-        <div class="game-btns" id="buttons"></div>
       </section>
-      <div class="msg" id="msg" role="status"></div>
     </div>
   </div>
 </main>
@@ -48,8 +48,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=7"></script>
-<script src="board.js?v=7"></script>
+<script src="auth.js?v=8"></script>
+<script src="board.js?v=8"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -227,7 +227,7 @@
       const d = myColor && g.rating_change != null ? (myColor === 'white' ? g.rating_change : -g.rating_change) : null;
       b.hidden = false;
       b.innerHTML = `<h3>${title}</h3><p>${g.result.replace('1/2', '½').replace('1/2', '½')} · ${winner || !why ? '' : 'Draw '}${why}${d != null ? ` · Rating ${d >= 0 ? '+' : ''}${d}` : ''}</p>
-        <div class="row">${myColor ? '<button class="btn small" id="rematch">Rematch</button>' : ''}<a class="btn small ghost" href="play.html">Back to Play</a></div>`;
+        <div class="row"><a class="btn small" href="review.html?id=${gameId}">★ Game review</a>${myColor ? '<button class="btn small ghost" id="rematch">Rematch</button>' : ''}<a class="btn small ghost" href="play.html">Back to Play</a></div>`;
       if ($('rematch')) $('rematch').onclick = rematch;
       return;
     }
@@ -244,13 +244,18 @@
 
   function renderButtons() {
     const box = $('buttons');
-    if (!myColor || g.status !== 'active') { box.innerHTML = '<button class="btn small ghost" id="flipBtn">⇅ Flip board</button>'; $('flipBtn').onclick = () => board.flip(); return; }
+    if (!myColor || g.status !== 'active') {
+      box.innerHTML = (g.status === 'finished' ? `<a class="btn small" href="review.html?id=${gameId}">★ Game review</a>` : '') +
+        '<button class="btn small ghost" id="flipBtn">⇅ Flip board</button>';
+      $('flipBtn').onclick = () => board.flip();
+      return;
+    }
     const canAbort = g.moves.length < 2;
     const offered = g.draw_offer === me;
     box.innerHTML =
-      (canAbort ? '<button class="btn small ghost" id="abortBtn">Abort</button>' : '') +
-      (!canAbort ? `<button class="btn small ghost" id="drawBtn" ${offered ? 'disabled' : ''}>${offered ? 'Draw offered' : '½ Offer draw'}</button>` : '') +
-      (!canAbort ? `<button class="btn small ${confirmResign ? 'danger' : 'ghost'}" id="resignBtn">${confirmResign ? 'Really resign?' : '⚑ Resign'}</button>` : '') +
+      `<button class="btn small ${confirmResign ? 'danger' : 'ghost'}" id="resignBtn">${confirmResign ? 'Really resign?' : '⚑ Resign'}</button>` +
+      `<button class="btn small ghost" id="drawBtn" ${offered ? 'disabled' : ''}>${offered ? 'Draw offered' : '½ Offer draw'}</button>` +
+      (canAbort ? '<button class="btn small ghost" id="abortBtn" title="End the game with no result (before both players have moved)">✕ Abort</button>' : '') +
       '<button class="btn small ghost" id="flipBtn">⇅ Flip</button>';
     $('flipBtn').onclick = () => board.flip();
     if ($('abortBtn')) $('abortBtn').onclick = () => sb.rpc('abort_game', { p_game: gameId }).then(reload);

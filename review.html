@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game review — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=8">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="events.html">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <p class="sub" id="loading">Loading game…</p>
+  <div class="panel empty" id="missing" hidden>There's no finished game to review here.<br><a class="btn small" href="play.html">Back to Play</a></div>
+
+  <div class="game" id="view" hidden>
+    <div class="board-col">
+      <div class="pbar" id="topBar"></div>
+      <div class="rv-row">
+        <div class="evalbar" id="evalbar" title="Evaluation"><div class="evalfill" id="evalfill"></div><span id="evaltext">0.0</span></div>
+        <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
+      </div>
+      <div class="pbar" id="bottomBar"></div>
+      <div class="game-ctrl">
+        <button class="btn small ghost" id="first" aria-label="First move">⏮</button>
+        <button class="btn small ghost" id="prev" aria-label="Previous move">◀</button>
+        <button class="btn small ghost" id="next" aria-label="Next move">▶</button>
+        <button class="btn small ghost" id="last" aria-label="Last move">⏭</button>
+        <button class="btn small ghost" id="flip">⇅ Flip</button>
+      </div>
+      <div class="rv-comment" id="comment"></div>
+    </div>
+
+    <div class="side">
+      <section class="panel">
+        <div class="panel-head"><h2>Game review</h2><span class="meta" id="resultText"></span></div>
+        <div class="panel-body">
+          <div id="progressBox">
+            <p class="meta" style="margin:0 0 8px" id="progressText">Stockfish is checking every move…</p>
+            <div class="rv-progress"><div id="progressBar"></div></div>
+          </div>
+          <div id="summary"></div>
+        </div>
+        <svg class="rv-graph" id="graph" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Moves</h2></div>
+        <ol class="moves rv-moves" id="moves"></ol>
+      </section>
+      <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPLv3), running in your browser.</p>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=8"></script>
+<script src="board.js?v=8"></script>
+<script type="module">
+  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+
+  // How each move is rated, by how much it lowered the mover's chances of winning (in percentage points)
+  const KINDS = {
+    best:       { label: 'Best',       sym: '★',  color: '#6fbf4a' },
+    excellent:  { label: 'Excellent',  sym: '!',  color: '#8fcf6a' },
+    good:       { label: 'Good',       sym: '✓',  color: '#9fb0a4' },
+    inaccuracy: { label: 'Inaccuracy', sym: '?!', color: '#f2c94c' },
+    mistake:    { label: 'Mistake',    sym: '?',  color: '#f2994a' },
+    blunder:    { label: 'Blunder',    sym: '??', color: '#eb5757' }
+  };
+  const classify = (loss, isBest) => isBest ? 'best' : loss < 2 ? 'excellent' : loss < 5 ? 'good' : loss < 10 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'blunder';
+  const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances
+  const moveAccuracy = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+
+  let game = null;           // { moves, white, black, result, reason, key, orientation }
+  let fens = [], sans = [], ucis = [], evals = [], ply = 0, done = false;
+
+  const board = new Board($('board'), { canMove: () => false, legal: () => [], onMove: () => {} });
+
+  // ---------- Load the game ----------
+  async function load() {
+    const { session } = await getMyProfile();
+    const me = session ? session.user.id : null;
+    if (params.get('id')) {
+      const id = +params.get('id');
+      const { data: g } = await sb.from('games').select('*').eq('id', id).maybeSingle();
+      if (!g || g.status !== 'finished' || !g.moves.length) return missing();
+      const { data: ps } = await sb.from('profiles').select('id, username, avatar_url, display_name, country').in('id', [g.white, g.black]);
+      const P = {}; (ps || []).forEach(p => P[p.id] = p);
+      game = {
+        moves: g.moves, result: g.result, reason: g.termination, key: 'review:game:' + g.id,
+        white: P[g.white] || { username: 'White' }, black: P[g.black] || { username: 'Black' },
+        whiteRating: g.white_rating, blackRating: g.black_rating,
+        orientation: me === g.black ? 'black' : 'white', back: `game.html?id=${g.id}`
+      };
+    } else {
+      const saved = JSON.parse(localStorage.getItem('reviewGame') || 'null');
+      if (!saved || !saved.moves || saved.moves.length < 2) return missing();
+      const bot = n => n.startsWith('Stockfish') ? { username: n, bot: true } : { username: n };
+      game = {
+        moves: saved.moves, result: saved.result, reason: saved.reason, key: 'review:local:' + saved.date,
+        white: bot(saved.white), black: bot(saved.black),
+        orientation: saved.myColor === 'b' ? 'black' : 'white', back: 'computer.html'
+      };
+    }
+    // Replay the moves to get every position
+    const c = new Chess();
+    fens = [c.fen()];
+    for (const san of game.moves) {
+      const m = c.move(san);
+      sans.push(m.san); ucis.push(m.from + m.to + (m.promotion || ''));
+      fens.push(c.fen());
+    }
+    board.setOrientation(game.orientation);
+    $('loading').hidden = true; $('view').hidden = false;
+    $('resultText').textContent = `${game.result.replace(/1\/2/g, '½')}${REASON_TEXT[game.reason] ? ' · ' + REASON_TEXT[game.reason] : ''}`;
+    document.title = `Review: ${game.white.username} vs ${game.black.username} — Chess Is A Vibe`;
+    ply = fens.length - 1;
+    render();
+    analyseAll();
+  }
+  function missing() { $('loading').hidden = true; $('missing').hidden = false; }
+
+  // ---------- Stockfish ----------
+  const engine = new Worker(URL.createObjectURL(new Blob(
+    ["importScripts('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js');"], { type: 'application/javascript' })));
+  let onLine = null;
+  engine.onmessage = e => { if (onLine && typeof e.data === 'string') onLine(e.data); };
+  engine.postMessage('uci');
+
+  // Evaluate one position: score in centipawns from White's side, plus the best move
+  function analyse(fen) {
+    const c = new Chess(fen);
+    if (c.isCheckmate()) return Promise.resolve({ cp: c.turn() === 'w' ? -10000 : 10000, mate: 0, best: null });
+    if (c.isDraw() || c.isStalemate()) return Promise.resolve({ cp: 0, mate: null, best: null });
+    return new Promise(resolve => {
+      let cp = 0, mate = null;
+      const sign = c.turn() === 'w' ? 1 : -1;
+      onLine = line => {
+        if (line.startsWith('info') && line.includes(' score ')) {
+          const s = line.match(/ score (cp|mate) (-?\d+)/);
+          if (s && s[1] === 'cp') { cp = +s[2] * sign; mate = null; }
+          else if (s) { const n = +s[2]; mate = n * sign; cp = (n > 0 ? 10000 - n : -10000 - n) * sign; }
+        } else if (line.startsWith('bestmove')) {
+          onLine = null;
+          const best = line.split(' ')[1];
+          resolve({ cp, mate, best: best && best !== '(none)' ? best : null });
+        }
+      };
+      engine.postMessage('position fen ' + fen);
+      engine.postMessage('go depth 14 movetime 900');
+    });
+  }
+
+  async function analyseAll() {
+    const cached = JSON.parse(localStorage.getItem(game.key) || 'null');
+    if (cached && cached.length === fens.length) { evals = cached; return finishAnalysis(); }
+    engine.postMessage('ucinewgame');
+    for (let i = 0; i < fens.length; i++) {
+      evals[i] = await analyse(fens[i]);
+      const pct = Math.round((i + 1) / fens.length * 100);
+      $('progressBar').style.width = pct + '%';
+      $('progressText').textContent = `Stockfish is checking every move… ${pct}%`;
+      if (i % 4 === 0 || i === ply) render();
+    }
+    try { localStorage.setItem(game.key, JSON.stringify(evals)); } catch {}
+    finishAnalysis();
+  }
+
+  // ---------- Ratings for each move ----------
+  const results = [];   // per move index i (0-based, the move that led to fens[i+1])
+  function rateMoves() {
+    for (let i = 0; i < sans.length; i++) {
+      const before = evals[i], after = evals[i + 1];
+      if (!before || !after) { results[i] = null; continue; }
+      const white = i % 2 === 0;
+      const wb = winPct(before.cp), wa = winPct(after.cp);
+      const loss = Math.max(0, white ? wb - wa : wa - wb);
+      results[i] = { loss, kind: classify(loss, before.best === ucis[i]), acc: moveAccuracy(loss) };
+    }
+  }
+  function finishAnalysis() {
+    done = true;
+    rateMoves();
+    $('progressBox').hidden = true;
+    const side = color => {
+      const r = results.filter((x, i) => x && (i % 2 === 0) === (color === 'white'));
+      const acc = r.length ? r.reduce((a, x) => a + x.acc, 0) / r.length : 100;
+      const counts = Object.fromEntries(Object.keys(KINDS).map(k => [k, r.filter(x => x.kind === k).length]));
+      return { acc, counts };
+    };
+    const W = side('white'), B = side('black');
+    game.acc = { white: W.acc, black: B.acc };
+    $('summary').innerHTML = `
+      <div class="rv-acc">
+        <div><div class="rv-name">${escapeHTML(game.white.username)}</div><div class="rv-big">${W.acc.toFixed(1)}</div><div class="meta">White accuracy</div></div>
+        <div><div class="rv-name">${escapeHTML(game.black.username)}</div><div class="rv-big">${B.acc.toFixed(1)}</div><div class="meta">Black accuracy</div></div>
+      </div>
+      <table class="rv-table">${Object.entries(KINDS).map(([k, K]) =>
+        `<tr><td class="n">${W.counts[k]}</td><td><span class="rv-sym" style="background:${K.color}">${K.sym}</span>${K.label}</td><td class="n">${B.counts[k]}</td></tr>`).join('')}
+      </table>`;
+    render();
+  }
+
+  // ---------- Drawing ----------
+  const fmtEval = e => !e ? '' : e.mate === 0 ? '#' : e.mate != null ? (e.mate > 0 ? '+M' : '−M') + Math.abs(e.mate) : (e.cp > 0 ? '+' : e.cp < 0 ? '−' : '') + (Math.abs(e.cp) / 100).toFixed(1);
+
+  function playerBar(color) {
+    const p = game[color];
+    const rating = color === 'white' ? game.whiteRating : game.blackRating;
+    const pic = p.bot ? '<span class="avatar" style="width:40px;height:40px;background:#2b3a2f;font-size:22px">🤖</span>' : avatarHTML(p, 40);
+    const name = p.bot ? `<b>${escapeHTML(p.username)}</b>` : `<a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>`;
+    const acc = game.acc ? `<span class="rv-pill">${game.acc[color].toFixed(1)}%</span>` : '';
+    return `${pic}<div class="who">${name} ${rating ? `<span class="meta">(${rating})</span>` : ''}<div class="sub2">${color === 'white' ? 'White' : 'Black'}</div></div>${acc}`;
+  }
+
+  function render() {
+    if (!done) rateMoves();
+    const c = new Chess(fens[ply]);
+    const lastMove = ply ? { from: ucis[ply - 1].slice(0, 2), to: ucis[ply - 1].slice(2, 4) } : null;
+    board.set(c, lastMove);
+    const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';
+    $('topBar').innerHTML = playerBar(top);
+    $('bottomBar').innerHTML = playerBar(bottom);
+
+    // Evaluation bar
+    const e = evals[ply];
+    const w = e ? winPct(e.cp) : 50;
+    $('evalbar').classList.toggle('flipped', bottom === 'black');
+    $('evalfill').style.height = w + '%';
+    $('evaltext').textContent = e ? fmtEval(e) : '…';
+
+    // Arrow for the better move when the played move wasn't the best
+    let arrows = '';
+    const r = ply ? results[ply - 1] : null;
+    const prevBest = ply && evals[ply - 1] ? evals[ply - 1].best : null;
+    if (r && prevBest && r.kind !== 'best' && r.kind !== 'excellent') arrows = arrow(prevBest, '#6fbf4a');
+    $('arrows').innerHTML = arrows;
+
+    // Comment about the current move
+    if (!ply) $('comment').innerHTML = '<span class="meta">Starting position. Use ◀ ▶ or your arrow keys to step through the game.</span>';
+    else {
+      const num = Math.ceil(ply / 2) + (ply % 2 ? '.' : '...');
+      const moveTxt = `<b>${num} ${sans[ply - 1]}</b>`;
+      if (!r) $('comment').innerHTML = `${moveTxt} <span class="meta">· checking…</span>`;
+      else {
+        const K = KINDS[r.kind];
+        let txt = `<span class="rv-sym" style="background:${K.color}">${K.sym}</span>${moveTxt} is ${r.kind === 'best' ? 'the best move' : (/^[aeiou]/i.test(K.label) ? 'an ' : 'a ') + K.label.toLowerCase()}.`;
+        if (prevBest && r.kind !== 'best') txt += ` Best was <b>${uciToSan(fens[ply - 1], prevBest)}</b>.`;
+        $('comment').innerHTML = `${txt} <span class="meta">${e && e.mate === 0 ? 'Checkmate' : 'Eval ' + fmtEval(e)}</span>`;
+      }
+    }
+
+    // Move list
+    let html = '';
+    for (let i = 0; i < sans.length; i += 2) {
+      html += `<li><span class="mn">${i / 2 + 1}.</span>${cell(i)}${i + 1 < sans.length ? cell(i + 1) : '<span></span>'}</li>`;
+    }
+    $('moves').innerHTML = html;
+    const cur = $('moves').querySelector('.cur');
+    if (cur) {   // keep the current move visible inside the list without moving the page
+      const list = $('moves'), li = cur.parentElement;
+      if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop;
+      else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight;
+    }
+    $('moves').querySelectorAll('[data-ply]').forEach(b => b.onclick = () => go(+b.dataset.ply));
+
+    drawGraph();
+  }
+  function cell(i) {
+    const r = results[i], K = r ? KINDS[r.kind] : null;
+    const mark = K && ['inaccuracy', 'mistake', 'blunder', 'best'].includes(r.kind) ? `<span class="rv-mark" style="color:${K.color}">${K.sym}</span>` : '';
+    return `<button type="button" class="rv-mv${ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}">${sans[i]}${mark}</button>`;
+  }
+  function uciToSan(fen, uci) {
+    try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san; } catch { return uci; }
+  }
+  function arrow(uci, color) {
+    const flip = board.orientation === 'black';
+    const xy = sq => { let f = 'abcdefgh'.indexOf(sq[0]), r = 8 - +sq[1]; if (flip) { f = 7 - f; r = 7 - r; } return [f + .5, r + .5]; };
+    const [x1, y1] = xy(uci.slice(0, 2)), [x2, y2] = xy(uci.slice(2, 4));
+    const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+    const ex = x2 - ux * .35, ey = y2 - uy * .35;
+    return `<g opacity=".85"><line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${color}" stroke-width=".18" stroke-linecap="round"/>
+      <polygon points="${x2},${y2} ${ex - uy * .3},${ey + ux * .3} ${ex + uy * .3},${ey - ux * .3}" fill="${color}"/></g>`;
+  }
+
+  function drawGraph() {
+    const n = fens.length - 1 || 1, H = 100;
+    const ys = fens.map((f, i) => evals[i] ? H - winPct(evals[i].cp) : null);
+    let pts = '', d = '';
+    ys.forEach((y, i) => { if (y != null) pts += `${(i / n * 100).toFixed(2)},${y.toFixed(2)} `; });
+    const known = ys.filter(y => y != null).length;
+    if (known) d = `<polygon points="0,${H} ${pts} ${((known - 1) / n * 100).toFixed(2)},${H}" fill="#e9e3cf"/>`;
+    const dots = results.map((r, i) => r && ['mistake', 'blunder'].includes(r.kind) && ys[i + 1] != null
+      ? `<circle cx="${((i + 1) / n * 100).toFixed(2)}" cy="${ys[i + 1].toFixed(2)}" r="1.6" fill="${KINDS[r.kind].color}" vector-effect="non-scaling-stroke"/>` : '').join('');
+    $('graph').setAttribute('viewBox', `0 0 100 ${H}`);
+    $('graph').innerHTML = `<rect width="100" height="${H}" fill="#2b3a2f"/>${d}
+      <line x1="0" y1="50" x2="100" y2="50" stroke="#6f8f5e" stroke-width=".4"/>
+      <line x1="${(ply / n * 100).toFixed(2)}" y1="0" x2="${(ply / n * 100).toFixed(2)}" y2="${H}" stroke="#c6f36b" stroke-width=".6"/>${dots}`;
+  }
+  $('graph').addEventListener('click', e => {
+    const r = $('graph').getBoundingClientRect();
+    go(Math.round((e.clientX - r.left) / r.width * (fens.length - 1)));
+  });
+
+  // ---------- Navigation ----------
+  function go(p) { ply = Math.max(0, Math.min(fens.length - 1, p)); render(); }
+  $('first').onclick = () => go(0);
+  $('prev').onclick = () => go(ply - 1);
+  $('next').onclick = () => go(ply + 1);
+  $('last').onclick = () => go(fens.length - 1);
+  $('flip').onclick = () => { board.flip(); render(); };
+  document.addEventListener('keydown', e => {
+    if (!game || e.target.closest('input, textarea')) return;
+    if (e.key === 'ArrowLeft') { go(ply - 1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { go(ply + 1); e.preventDefault(); }
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(fens.length - 1);
+  });
+
+  load();
+</script>
+</body>
+</html>

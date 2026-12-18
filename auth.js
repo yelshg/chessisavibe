@@ -74,6 +74,7 @@ const ICONS = {
 
 (function addBarStyles() {
   const css = `
+  .links a[hidden]{display:none !important}
   .links a[data-auth-link]{display:inline-flex;align-items:center;gap:8px;color:var(--text);font-weight:600;text-decoration:none;white-space:nowrap}
   .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;object-fit:cover;flex:none;color:#fff;font-weight:700;line-height:1}
   .userbar{display:inline-flex;align-items:center;gap:2px}
@@ -140,6 +141,8 @@ async function updateAuthLink() {
   const links = document.querySelectorAll('[data-auth-link]');
   if (!links.length) return;
   const { session, profile } = await getMyProfile();
+  // Members don't need the "About" link in the menu
+  document.querySelectorAll('.links a[href$="#about"]').forEach(a => { a.hidden = !!session; });
   links.forEach(el => {
     if (session) {
       const name = profile ? profile.username : 'My profile';

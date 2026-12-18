@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play the computer — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=7">
+<link rel="stylesheet" href="pages.css?v=8">
 </head>
 <body>
 
@@ -34,6 +34,13 @@
         <span id="meAvatar"><span class="avatar" style="width:40px;height:40px;background:#2b3a2f;font-size:20px">♟</span></span>
         <div class="who"><b id="meName">You</b><div class="sub2" id="meColor"></div></div>
       </div>
+      <div class="game-ctrl">
+        <button class="btn small ghost" id="resign">⚑ Resign</button>
+        <button class="btn small ghost" id="draw">½ Offer draw</button>
+        <button class="btn small ghost" id="undo">↶ Take back</button>
+        <button class="btn small ghost" id="flip">⇅ Flip</button>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
     </div>
 
     <div class="side">
@@ -55,11 +62,6 @@
       <section class="panel">
         <div class="panel-head"><h2>Moves</h2><span class="meta" id="status"></span></div>
         <ol class="moves" id="moves"></ol>
-        <div class="game-btns">
-          <button class="btn small ghost" id="undo">↶ Take back</button>
-          <button class="btn small ghost" id="flip">⇅ Flip board</button>
-          <button class="btn small ghost" id="resign">Resign</button>
-        </div>
       </section>
       <p class="source">Engine: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPLv3), running in your browser.</p>
     </div>
@@ -69,8 +71,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=7"></script>
-<script src="board.js?v=7"></script>
+<script src="auth.js?v=8"></script>
+<script src="board.js?v=8"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -93,9 +95,14 @@
   // ---------- Stockfish, in a background worker ----------
   const engine = new Worker(URL.createObjectURL(new Blob(
     ["importScripts('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js');"], { type: 'application/javascript' })));
-  let onBest = null, searching = false, ignoreBest = 0;
+  let onBest = null, searching = false, ignoreBest = 0, lastScore = null;
   engine.onmessage = e => {
     const line = typeof e.data === 'string' ? e.data : '';
+    if (line.startsWith('info') && ignoreBest === 0) {
+      const s = line.match(/ score (cp|mate) (-?\d+)/);
+      if (s) lastScore = s[1] === 'cp' ? +s[2] : (+s[2] > 0 ? 10000 : -10000);
+      return;
+    }
     if (!line.startsWith('bestmove')) return;
     if (ignoreBest > 0) { ignoreBest--; return; }   // reply to a search we cancelled
     searching = false;
@@ -162,9 +169,19 @@
   function finish(outcome, reason) {
     over = true; cancelSearch();
     const title = outcome === 'win' ? 'You won! 🎉' : outcome === 'loss' ? 'Stockfish won' : 'Draw';
+    // Keep the finished game so it can be reviewed
+    const canReview = chess.history().length >= 2;
+    if (canReview) {
+      const meName = $('meName').textContent, bot = `Stockfish level ${level}`;
+      const winner = outcome === 'draw' ? null : (outcome === 'win') === (myColor === 'w') ? 'w' : 'b';
+      localStorage.setItem('reviewGame', JSON.stringify({
+        moves: chess.history(), white: myColor === 'w' ? meName : bot, black: myColor === 'w' ? bot : meName,
+        result: winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2', reason, myColor, date: new Date().toISOString()
+      }));
+    }
     $('over').hidden = false;
     $('over').innerHTML = `<h3>${title}</h3><p>${REASON_TEXT[reason] ? (outcome === 'draw' ? 'Draw ' : 'Game over ') + REASON_TEXT[reason] : ''}</p>
-      <div class="row"><button class="btn small" id="again">Play again</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Try level ' + (level + 1) + '</button>' : ''}</div>`;
+      <div class="row">${canReview ? '<a class="btn small" href="review.html?local=1">★ Game review</a>' : ''}<button class="btn small ${canReview ? 'ghost' : ''}" id="again">Play again</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Try level ' + (level + 1) + '</button>' : ''}</div>`;
     $('again').onclick = newGame;
     if ($('harder')) $('harder').onclick = () => { level++; renderLevels(); newGame(); };
     $('status').textContent = 'Game over';
@@ -209,7 +226,41 @@
     if (chess.turn() !== myColor) { refresh(); return engineMove(); }
     refresh(); save();
   };
-  $('resign').onclick = () => { if (!over && chess.history().length) finish('loss', 'resignation'); };
+  const note = text => { const m = $('msg'); m.textContent = text; m.className = 'msg show'; clearTimeout(note.t); note.t = setTimeout(() => m.className = 'msg', 4000); };
+  let confirmResign = false;
+  $('resign').onclick = () => {
+    if (over) return;
+    if (!confirmResign) {
+      confirmResign = true; $('resign').textContent = 'Really resign?'; $('resign').classList.replace('ghost', 'danger');
+      setTimeout(() => { confirmResign = false; $('resign').textContent = '⚑ Resign'; $('resign').classList.replace('danger', 'ghost'); }, 4000);
+      return;
+    }
+    confirmResign = false; $('resign').textContent = '⚑ Resign'; $('resign').classList.replace('danger', 'ghost');
+    finish('loss', 'resignation');
+  };
+
+  // Offer a draw: Stockfish takes a look and accepts only if it isn't better
+  $('draw').onclick = () => {
+    if (over || thinking) return;
+    if (chess.history().length < 10) return note('Play a few more moves before offering a draw.');
+    cancelSearch();
+    const id = ++searchId;
+    thinking = true; $('draw').disabled = true; $('thinking').textContent = 'Thinking about your draw offer…';
+    engine.postMessage('setoption name Skill Level value 20');
+    engine.postMessage('position fen ' + chess.fen());
+    lastScore = null;
+    onBest = () => {
+      if (id !== searchId) return;
+      thinking = false; $('draw').disabled = false; $('thinking').innerHTML = '&nbsp;';
+      // Score is from the side to move's point of view; turn it into Stockfish's point of view
+      let s = lastScore == null ? 0 : lastScore;
+      if (chess.turn() === myColor) s = -s;
+      if (s <= 30) finish('draw', 'agreement');
+      else { note('Stockfish declined your draw offer.'); engineMove(); }
+    };
+    searching = true;
+    engine.postMessage('go depth 12 movetime 1200');
+  };
 
   // Show the player's own name and picture if they're logged in
   getMyProfile().then(({ profile }) => {
