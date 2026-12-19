@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Player — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=18">
+<link rel="stylesheet" href="pages.css?v=19">
 </head>
 <body>
 
@@ -99,7 +99,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=12"></script>
+<script src="auth.js?v=13"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -329,10 +329,14 @@
   // ---------- Club ratings and games ----------
   function renderClubRatings() {
     const cls = [['bullet', 'Bullet', '•'], ['blitz', 'Blitz', '⚡'], ['rapid', 'Rapid', '⏱']];
-    $('clubRatingsBox').innerHTML = '<div class="ratings">' + cls.map(([k, label, icon]) =>
-      `<div class="rating"><div class="label">${label}</div><div class="value" id="club-${k}">${player['rating_' + k] || 1200}</div><div class="sub2 source" id="club-${k}-n"></div></div>`).join('') +
+    $('clubRatingsBox').innerHTML = '<div class="ratings">' + cls.map(([k, label, icon]) => 
+      {
+        const n = player['games_' + k] || 0, rated = n >= RATED_AFTER;
+        return `<div class="rating"><div class="label">${label}</div><div class="value${rated ? '' : ' unrated'}" id="club-${k}">${rated ? player['rating_' + k] : 'Unrated'}</div>
+          <div class="sub2 source" id="club-${k}-n">${rated ? n + ' rated games' : n + ' of ' + RATED_AFTER + ' games played'}</div></div>`;
+      }).join('') +
       `<div class="rating"><div class="label">Practice</div><div class="value" style="font-size:1.05rem;margin-top:6px"><a href="computer.html" style="color:var(--accent)">Play Stockfish →</a></div></div></div>
-      <div class="source" style="margin-top:8px">Club ratings from games on Chess Is A Vibe. Everyone starts at 1200.</div>`;
+      <div class="source" style="margin-top:8px">Club ratings from rated games on Chess Is A Vibe. You get a rating in a time control after ${RATED_AFTER} rated games in it.</div>`;
   }
 
   async function loadClubGames() {
@@ -340,9 +344,6 @@
       .or(`white.eq.${player.id},black.eq.${player.id}`).in('status', ['active', 'finished'])
       .order('created_at', { ascending: false }).limit(50);
     const games = data || [];
-    const counts = {};
-    games.filter(g => g.status === 'finished' && g.rated).forEach(g => counts[g.time_class] = (counts[g.time_class] || 0) + 1);
-    ['bullet', 'blitz', 'rapid'].forEach(k => { const el = $('club-' + k + '-n'); if (el) el.textContent = counts[k] ? counts[k] + ' rated game' + (counts[k] === 1 ? '' : 's') : 'No games yet'; });
     $('clubGameCount').textContent = games.length ? '(' + games.length + ')' : '';
     if (!games.length) {
       const own = me === player.id;
@@ -362,14 +363,16 @@
         res = `<span class="res ${r}" title="${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span>`;
       }
       const tc = `${g.base_seconds >= 60 ? g.base_seconds / 60 : (g.base_seconds / 60).toFixed(1)} + ${g.increment_seconds}`;
-      const side = (id, rating) => `<div class="${id === player.id ? 'me' : ''}">${nm(id)} <span class="muted">${rating ? '(' + rating + ')' : ''}</span></div>`;
-      const d = g.rating_change == null ? '' : (isWhite ? g.rating_change : -g.rating_change);
+      // A rating shows only if that player already had 5 rated games in this time control
+      const side = (id, rating, n) => `<div class="${id === player.id ? 'me' : ''}">${nm(id)} <span class="muted">${rating && n >= RATED_AFTER ? '(' + rating + ')' : ''}</span></div>`;
+      const myBefore = isWhite ? g.white_games : g.black_games;
+      const d = g.rating_change == null || myBefore == null || myBefore + 1 < RATED_AFTER ? '' : (isWhite ? g.rating_change : (g.black_rating_change ?? -g.rating_change));
       const url = g.status === 'finished' ? `review.html?id=${g.id}` : `game.html?id=${g.id}`;
       const acc = v => v == null ? '<span class="muted">—</span>' : Number(v).toFixed(1);
       const accCell = g.status === 'finished' ? `<div>${acc(g.white_accuracy)}</div><div>${acc(g.black_accuracy)}</div>` : '<span class="muted">—</span>';
       return `<tr class="click" data-url="${url}">
         <td class="muted">${g.time_class[0].toUpperCase() + g.time_class.slice(1)}<div style="font-size:.78rem">${tc}</div></td>
-        <td class="players"><a href="${url}">${side(g.white, g.white_rating)}${side(g.black, g.black_rating)}</a></td>
+        <td class="players"><a href="${url}">${side(g.white, g.white_rating, g.white_games)}${side(g.black, g.black_rating, g.black_games)}</a></td>
         <td>${res}</td>
         <td class="num acc">${accCell}</td>
         <td class="hide-sm ${d === '' ? '' : d >= 0 ? 'up' : 'down'}">${d === '' ? '<span class="muted">—</span>' : (d >= 0 ? '+' : '') + d}</td>

@@ -14,7 +14,9 @@ window.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
-const PROFILE_FIELDS = 'id, username, display_name, chesscom_username, status, country, avatar_url, views, created_at, rating_bullet, rating_blitz, rating_rapid';
+const PROFILE_FIELDS = 'id, username, display_name, chesscom_username, status, country, avatar_url, views, created_at, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
+// A player gets a rating in a time control only after this many rated games in it
+const RATED_AFTER = 5;
 
 async function getMyProfile() {
   const { data: { session } } = await sb.auth.getSession();
@@ -205,7 +207,7 @@ window.updateAuthLink = updateAuthLink;
       const q = input.value.trim().replace(/[^\p{L}\p{N}_ .-]/gu, '');
       if (!q) return close();
       const my = ++seq;
-      const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, rating_blitz')
+      const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, rating_blitz, games_blitz')
         .not('username', 'is', null)
         .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).order('username').limit(8);
       if (my !== seq) return;   // a newer search already answered
@@ -213,7 +215,7 @@ window.updateAuthLink = updateAuthLink;
       // Exact and starts-with matches first
       const ql = q.toLowerCase(), score = p => p.username.toLowerCase() === ql ? 0 : p.username.toLowerCase().startsWith(ql) ? 1 : 2;
       people.sort((a, b) => score(a) - score(b));
-      list.innerHTML = people.length ? people.map(p => `<a href="${playerURL(p.username)}" role="option">${avatarHTML(p, 26)}<span>${escapeHTML(p.username)}<div class="hs-sub">${p.display_name ? escapeHTML(p.display_name) + ' · ' : ''}Blitz ${p.rating_blitz || 1200}</div></span></a>`).join('')
+      list.innerHTML = people.length ? people.map(p => `<a href="${playerURL(p.username)}" role="option">${avatarHTML(p, 26)}<span>${escapeHTML(p.username)}<div class="hs-sub">${p.display_name ? escapeHTML(p.display_name) + ' · ' : ''}Blitz ${(p.games_blitz || 0) >= RATED_AFTER ? p.rating_blitz : 'unrated'}</div></span></a>`).join('')
         : '<div class="hs-empty">No members found.</div>';
       list.hidden = false; input.setAttribute('aria-expanded', 'true'); active = -1;
     }

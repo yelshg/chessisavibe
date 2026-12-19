@@ -331,3 +331,5 @@ footer a{color:var(--muted)}
 .rv-start:disabled{opacity:.45;cursor:default}
 #progressBox{margin-bottom:14px}
 #movesPanel .moves{max-height:max(220px, calc(var(--bs) - 170px))}
+/* Club rating before 5 rated games */
+.rating .value.unrated{font-size:1.05rem;color:var(--muted);margin-top:6px}

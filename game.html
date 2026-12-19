@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=18">
+<link rel="stylesheet" href="pages.css?v=19">
 </head>
 <body>
 
@@ -48,7 +48,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=12"></script>
+<script src="auth.js?v=13"></script>
 <script src="board.js?v=18"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
@@ -74,7 +74,7 @@
     if (serverNow) offset = new Date(serverNow) - (t0 + t1) / 2;
     const { data } = await sb.from('games').select('*').eq('id', gameId).maybeSingle();
     if (!data) return showMissing();
-    const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid').in('id', [data.white, data.black]);
+    const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid').in('id', [data.white, data.black]);
     (ps || []).forEach(p => players[p.id] = p);
     myColor = me === data.white ? 'white' : me === data.black ? 'black' : null;
     board.setOrientation(myColor || 'white');
@@ -125,14 +125,18 @@
     const id = g[color], p = players[id] || { username: 'Player' };
     const rating = color === 'white' ? g.white_rating : g.black_rating;
     const liveRating = p['rating_' + g.time_class];
+    // Rated games this player had in this time control before the game; under 5 means no rating yet
+    const before = color === 'white' ? g.white_games : g.black_games;
+    const n = g.status === 'finished' && before != null ? before : (p['games_' + g.time_class] || 0);
+    const rated = n >= RATED_AFTER;
     let change = '';
-    if (g.status === 'finished' && g.rating_change != null) {
-      const d = color === 'white' ? g.rating_change : -g.rating_change;
+    if (rated && g.status === 'finished' && g.rating_change != null) {
+      const d = color === 'white' ? g.rating_change : (g.black_rating_change ?? -g.rating_change);
       change = ` <span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${d}</span>`;
     }
     return `${avatarHTML(p, 40)}
       <div class="who"><a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a> ${flagHTML(p.country, 13)}
-        <div class="sub2">${rating || liveRating || ''}${change} · ${color === 'white' ? 'White' : 'Black'}</div></div>
+        <div class="sub2">${rated ? (rating || liveRating || '') : 'Unrated'}${change} · ${color === 'white' ? 'White' : 'Black'}</div></div>
       <div class="clock" id="clock-${color}">--:--</div>`;
   }
   function renderBars() {
@@ -231,9 +235,13 @@
       let title = winner ? `${escapeHTML(name(g[winner]))} won` : 'Draw';
       if (myColor) title = !winner ? 'Draw' : winner === myColor ? 'You won! 🎉' : 'You lost';
       const why = REASON_TEXT[g.termination] || '';
-      const d = myColor && g.rating_change != null ? (myColor === 'white' ? g.rating_change : -g.rating_change) : null;
+      const d = myColor && g.rating_change != null ? (myColor === 'white' ? g.rating_change : (g.black_rating_change ?? -g.rating_change)) : null;
+      const myBefore = myColor ? g[myColor + '_games'] : null;
+      let rtxt = d != null ? ` · Rating ${d >= 0 ? '+' : ''}${d}` : '';
+      if (d != null && myBefore != null && myBefore + 1 < RATED_AFTER) rtxt = ` · ${myBefore + 1} of ${RATED_AFTER} rated games played`;
+      else if (d != null && myBefore != null && myBefore + 1 === RATED_AFTER) rtxt = ` · You now have a ${g.time_class} rating`;
       b.hidden = false;
-      b.innerHTML = `<h3>${title}</h3><p>${g.result.replace('1/2', '½').replace('1/2', '½')} · ${winner || !why ? '' : 'Draw '}${why}${d != null ? ` · Rating ${d >= 0 ? '+' : ''}${d}` : ''}</p>
+      b.innerHTML = `<h3>${title}</h3><p>${g.result.replace('1/2', '½').replace('1/2', '½')} · ${winner || !why ? '' : 'Draw '}${why}${rtxt}</p>
         <div class="row"><a class="btn small" href="review.html?id=${gameId}">★ Game review</a>${myColor ? '<button class="btn small ghost" id="rematch">Rematch</button>' : ''}<a class="btn small ghost" href="play.html">Back to Play</a></div>`;
       if ($('rematch')) $('rematch').onclick = rematch;
       return;
