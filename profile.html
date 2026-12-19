@@ -193,26 +193,28 @@
         </form>
         <div class="cc-link" id="ccBox" hidden>
           <h3>Chess.com account <span class="meta">(optional)</span></h3>
-          <p class="help">Link your Chess.com account to show your Chess.com ratings and games on your profile. To keep people from adding someone else's account, you'll prove it's yours with a one-time code.</p>
+          <p class="help">Link your Chess.com account to show your Chess.com ratings and games on your profile. To keep people from adding someone else's account, we'll open Chess.com in a new tab so you can prove it's yours.</p>
           <div id="ccLinked" hidden>
             <div class="cc-row"><span class="cc-ok">✓ Verified</span><a id="ccName" target="_blank" rel="noopener"></a>
               <button class="btn ghost small" type="button" id="ccUnlink">Unlink</button></div>
           </div>
           <form id="ccStart" class="cc-row" novalidate hidden>
             <input id="chesscom" maxlength="50" placeholder="Your Chess.com username" autocomplete="off" spellcheck="false" aria-label="Chess.com username">
-            <button class="btn" type="submit">Link account</button>
+            <button class="btn" type="submit">Connect with Chess.com ↗</button>
           </form>
           <p class="help" id="ccOld" hidden></p>
           <div id="ccSteps" class="cc-steps" hidden>
+            <p class="cc-status" id="ccStatus"><i></i><span id="ccStatusText">Waiting for Chess.com…</span></p>
             <ol>
-              <li>Open your <a href="https://www.chess.com/settings/profile" target="_blank" rel="noopener">Chess.com profile settings</a> (signed in as <b id="ccWho"></b>).</li>
-              <li>Put this code in the <b>Location</b> field and save:
+              <li>In the Chess.com tab we opened, sign in as <b id="ccWho"></b> if it asks you to.</li>
+              <li>Paste this code into the <b>Location</b> field and click Save. We've already copied it for you.
                 <div class="cc-code"><code id="ccCode"></code><button class="btn ghost small" type="button" id="ccCopy">Copy</button></div></li>
-              <li>Come back here and click Verify. You can change your Location back afterwards.</li>
+              <li>Come back to this tab. We'll connect your account automatically, and then you can change your Location back.</li>
             </ol>
-            <div class="row"><button class="btn" type="button" id="ccVerify">Verify</button><button class="btn ghost" type="button" id="ccCancel">Cancel</button></div>
+            <div class="row"><button class="btn ghost" type="button" id="ccReopen">Open Chess.com again ↗</button><button class="btn ghost" type="button" id="ccVerify">Check now</button><button class="btn ghost" type="button" id="ccCancel">Cancel</button></div>
             <p class="meta">The code works for 1 hour.</p>
           </div>
+        </div>
         </div>
       </section>
 
@@ -483,35 +485,73 @@
       $('ccName').href = 'https://www.chess.com/member/' + encodeURIComponent(profile.chesscom_username);
     } else if (!code && profile.chesscom_username) {
       $('chesscom').value = profile.chesscom_username;
-      $('ccOld').textContent = profile.chesscom_username + ' isn\'t verified yet, so it\'s hidden from your profile. Click Link account to verify it.';
+      $('ccOld').textContent = profile.chesscom_username + ' isn\'t verified yet, so it\'s hidden from your profile. Click Connect with Chess.com to verify it.';
       $('ccOld').hidden = false;
     }
     if (code) { $('ccCode').textContent = code; $('ccWho').textContent = $('chesscom').value.trim(); }
+  }
+  // Opens Chess.com's profile settings in a new tab (Chess.com asks them to sign in there if they aren't),
+  // copies the code, then checks by itself whenever the player is looking at this tab, until the code shows up.
+  const CC_SETTINGS = 'https://www.chess.com/settings/profile';
+  let ccWatch = null, ccBusy = false, ccTries = 0;
+  function openChesscom(tab) {
+    tab = tab || window.open('', '_blank');
+    if (!tab) { setCcStatus('Your browser blocked the new tab. Click "Open Chess.com again".'); return; }
+    try { tab.opener = null; } catch {}
+    tab.location.href = CC_SETTINGS;
+  }
+  function setCcStatus(text, ok) { $('ccStatusText').textContent = text; $('ccStatus').classList.toggle('done', !!ok); }
+  function stopCcWatch() { clearInterval(ccWatch); ccWatch = null; }
+  function startCcWatch() {
+    stopCcWatch(); ccTries = 0;
+    setCcStatus('Waiting for the code on your Chess.com profile…');
+    ccWatch = setInterval(() => { if (document.visibilityState === 'visible') checkChesscom(true); }, 8000);
+  }
+  document.addEventListener('visibilitychange', () => { if (ccWatch && document.visibilityState === 'visible') checkChesscom(true); });
+  async function copyCode(quiet) {
+    try { await navigator.clipboard.writeText($('ccCode').textContent); $('ccCopy').textContent = 'Copied'; setTimeout(() => $('ccCopy').textContent = 'Copy', 1500); }
+    catch { if (!quiet) msg('Select the code and copy it.'); }
+  }
+  async function checkChesscom(auto) {
+    if (ccBusy) return;
+    ccBusy = true; $('ccVerify').disabled = true;
+    if (!auto) setCcStatus('Checking Chess.com…');
+    const { data, error } = await sb.rpc('verify_chesscom_link');
+    ccBusy = false; $('ccVerify').disabled = false;
+    if (error) {
+      const waiting = /couldn't find|didn't answer/i.test(error.message);
+      if (waiting && (auto || ccWatch)) {
+        // Chess.com can take a minute to show a new Location; keep waiting (about 10 minutes of checks)
+        if (++ccTries > 75) { stopCcWatch(); setCcStatus('Still no code on your Chess.com profile. Save it in Location, then click Check now.'); }
+        else setCcStatus(auto ? 'Waiting for the code on your Chess.com profile…' : 'Not there yet. Chess.com can take a minute to update, so we\'ll keep checking.');
+        return;
+      }
+      stopCcWatch(); setCcStatus(error.message);
+      return msg(error.message);
+    }
+    stopCcWatch();
+    profile.chesscom_username = data; profile.chesscom_verified_at = new Date().toISOString();
+    renderChesscom();
+    msg('Connected! Your Chess.com account ' + data + ' now shows on your profile. You can change your Location back.', true);
   }
   $('ccStart').addEventListener('submit', async e => {
     e.preventDefault();
     const name = $('chesscom').value.trim();
     if (!name) return msg('Enter your Chess.com username.');
+    const tab = window.open('', '_blank'); // opened right away, inside the click, so pop-up blockers allow it
     const btn = e.target.querySelector('button'); btn.disabled = true;
     const { data, error } = await sb.rpc('start_chesscom_link', { p_username: name });
     btn.disabled = false;
-    if (error) return msg(error.message);
+    if (error) { if (tab) tab.close(); return msg(error.message); }
     renderChesscom(data);
+    copyCode(true);
+    openChesscom(tab);
+    startCcWatch();
   });
-  $('ccCopy').onclick = async () => {
-    try { await navigator.clipboard.writeText($('ccCode').textContent); $('ccCopy').textContent = 'Copied'; setTimeout(() => $('ccCopy').textContent = 'Copy', 1500); }
-    catch { msg('Select the code and copy it.'); }
-  };
-  $('ccCancel').onclick = () => renderChesscom();
-  $('ccVerify').onclick = async () => {
-    const btn = $('ccVerify'); btn.disabled = true; btn.textContent = 'Checking Chess.com…';
-    const { data, error } = await sb.rpc('verify_chesscom_link');
-    btn.disabled = false; btn.textContent = 'Verify';
-    if (error) return msg(error.message);
-    profile.chesscom_username = data; profile.chesscom_verified_at = new Date().toISOString();
-    renderChesscom();
-    msg('Linked! Your Chess.com account ' + data + ' now shows on your profile. You can change your Location back.', true);
-  };
+  $('ccCopy').onclick = () => copyCode();
+  $('ccReopen').onclick = () => { openChesscom(); if (!ccWatch) startCcWatch(); };
+  $('ccCancel').onclick = () => { stopCcWatch(); renderChesscom(); };
+  $('ccVerify').onclick = () => checkChesscom(false);
   $('ccUnlink').onclick = async () => {
     const btn = $('ccUnlink');
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Unlink?'; btn.classList.add('danger'); setTimeout(() => { btn.dataset.sure = ''; btn.textContent = 'Unlink'; btn.classList.remove('danger'); }, 4000); return; }
