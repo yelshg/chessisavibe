@@ -48,7 +48,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=13"></script>
+<script src="auth.js?v=14"></script>
 <script src="board.js?v=18"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
@@ -242,8 +242,10 @@
       else if (d != null && myBefore != null && myBefore + 1 === RATED_AFTER) rtxt = ` · You now have a ${g.time_class} rating`;
       b.hidden = false;
       b.innerHTML = `<h3>${title}</h3><p>${g.result.replace('1/2', '½').replace('1/2', '½')} · ${winner || !why ? '' : 'Draw '}${why}${rtxt}</p>
-        <div class="row"><a class="btn small" href="review.html?id=${gameId}">★ Game review</a>${myColor ? '<button class="btn small ghost" id="rematch">Rematch</button>' : ''}<a class="btn small ghost" href="play.html">Back to Play</a></div>`;
+        <div class="row"><a class="btn small" href="review.html?id=${gameId}">★ Game review</a>${myColor ? '<button class="btn small ghost" id="rematch">Rematch</button>' : ''}<a class="btn small ghost" href="play.html">Back to Play</a>${myColor ? '<button class="btn small ghost" id="reportBtn" title="Tell the club admins you think your opponent cheated">⚑ Report</button>' : ''}</div>
+        <div id="reportBox"></div>`;
       if ($('rematch')) $('rematch').onclick = rematch;
+      if ($('reportBtn')) $('reportBtn').onclick = showReport;
       return;
     }
     // Active game: show a draw offer if there is one
@@ -287,6 +289,39 @@
       sb.rpc('resign_game', { p_game: gameId }).then(reload);
     };
   }
+  // ---------- Fair play ----------
+  // Report: tells the club admins privately. The opponent isn't told.
+  function showReport() {
+    const opp = name(g[myColor === 'white' ? 'black' : 'white']);
+    $('reportBox').innerHTML = `<div class="report-form">
+        <label class="field-label" for="reportReason">Why do you think ${escapeHTML(opp)} cheated? (optional)</label>
+        <textarea id="reportReason" maxlength="500" rows="3" placeholder="For example: played perfectly, then took the same time on every move"></textarea>
+        <div class="row"><button class="btn small" id="sendReport">Send report</button><button class="btn small ghost" id="cancelReport">Cancel</button></div>
+        <p class="meta">Only club admins see reports. ${escapeHTML(opp)} won't be told who reported them.</p></div>`;
+    $('cancelReport').onclick = () => $('reportBox').innerHTML = '';
+    $('sendReport').onclick = async () => {
+      $('sendReport').disabled = true;
+      const { error } = await sb.rpc('report_player', { p_game: gameId, p_reason: $('reportReason').value.trim() });
+      if (error) { $('sendReport').disabled = false; return msg(error.message); }
+      $('reportBox').innerHTML = '<p class="meta" style="color:#3fae5a">Thanks. The club admins will look at this game.</p>';
+      if ($('reportBtn')) $('reportBtn').remove();
+    };
+  }
+  // Leaving the game tab during your own turn is recorded (time away, which move)
+  let awayStart = 0, awayPly = 0;
+  function goneAway() {
+    if (awayStart || !g || g.status !== 'active' || !myColor || chess.turn() !== myColor[0]) return;
+    awayStart = Date.now(); awayPly = g.moves.length;
+  }
+  function cameBack() {
+    if (!awayStart) return;
+    const away = Date.now() - awayStart; awayStart = 0;
+    if (away >= 300) sb.rpc('log_focus_loss', { p_game: gameId, p_ply: awayPly, p_away_ms: Math.min(away, 3600000) }).then(() => {}, () => {});
+  }
+  document.addEventListener('visibilitychange', () => document.hidden ? goneAway() : cameBack());
+  window.addEventListener('blur', goneAway);
+  window.addEventListener('focus', cameBack);
+
   async function reload() {
     const { data } = await sb.from('games').select('*').eq('id', gameId).maybeSingle();
     if (data) apply(data);

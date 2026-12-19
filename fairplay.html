@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fair play — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=19">
+<style>
+  .fp main{padding:24px 0 40px}
+  .fp .panel{margin-bottom:18px}
+  .fp-intro{color:var(--muted);font-size:.86rem;line-height:1.6;margin:0}
+  .fp-score{display:inline-block;min-width:46px;text-align:center;padding:3px 8px;border-radius:6px;font-family:var(--mono);font-weight:700}
+  .fp-score.review{background:#7a1f1f;color:#ffd7d7}
+  .fp-score.watch{background:#6b4a12;color:#ffe2b0}
+  .fp-score.ok{background:var(--soft2);color:var(--muted)}
+  .fp-why{display:flex;flex-wrap:wrap;gap:4px}
+  .fp-tag{font-size:.74rem;padding:2px 7px;border-radius:10px;background:var(--soft2);border:1px solid var(--line);color:var(--text);white-space:nowrap}
+  .fp-tag.hot{border-color:#e0453a;color:#ffb4ae}
+  .games td.who a{color:var(--text);font-weight:600}
+  .fp-games td{vertical-align:top}
+  .fp-small{font-size:.78rem;color:var(--faint)}
+  .fp-check b{font-family:var(--mono)}
+  .fp-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .fp-legend{font-size:.8rem;color:var(--faint);line-height:1.7;margin-top:12px}
+  .fp-legend b{color:var(--muted)}
+  #detail[hidden]{display:none}
+</style>
+</head>
+<body class="fp">
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="events.html">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div id="gate" class="panel"><div class="panel-body empty">Checking…</div></div>
+
+  <div id="app" hidden>
+    <section class="panel">
+      <div class="panel-head"><h2>Fair play</h2><span class="meta" id="summary"></span></div>
+      <div class="panel-body">
+        <p class="fp-intro">Players with signs of possible cheating over their recent rated games (last 90 days). A score is a reason to look closer, never proof.
+          Open a player and run <b>Deep check</b> on their games: Stockfish runs in your browser and compares their moves with its own. Nothing happens to anyone automatically.</p>
+        <div class="fp-bar" style="margin-top:12px">
+          <label class="check"><input type="checkbox" id="showAll"> Show every player, including those with no signs</label>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="games" id="players"></table></div>
+      <div class="panel-body">
+        <div class="fp-legend">
+          <b>Review</b> 40+ · <b>Watch</b> 20–39 · <b>OK</b> under 20.<br>
+          <b>Engine match</b>: from deep checks, how often their moves were Stockfish's first choice (strong human players are usually 50–70% after the opening).
+          <b>Move times</b>: how much their thinking time varies; engine users often take nearly the same time on every move (not counted for bullet).
+          <b>Tab switches</b>: leaving the game tab during their own turn.
+          <b>Rating jump</b>: points gained within 7 days. <b>Upsets</b>: wins against players rated 250+ higher. <b>Reports</b>: different opponents who reported them.
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="detail" hidden>
+      <div class="panel-head"><h2 id="detailTitle">Player</h2>
+        <div class="fp-bar"><button class="btn small" id="checkAll">Deep check all unchecked games</button><button class="btn small ghost" id="closeDetail">Close</button></div></div>
+      <div class="panel-body" id="detailWhy"></div>
+      <div class="table-wrap"><table class="games fp-games" id="detailGames"></table></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Latest reports</h2></div>
+      <div class="table-wrap"><table class="games" id="reports"></table></div>
+    </section>
+    <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPLv3), running in your browser.</p>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=14"></script>
+<script type="module">
+  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
+  const $ = id => document.getElementById(id);
+  const DAYS = 90;
+  let games = [], events = [], reports = [], checks = [], people = {}, stats = [], open = null;
+
+  // ---------- Loading ----------
+  async function start() {
+    const { session } = await getMyProfile();
+    if (!session) return gate('Log in with an admin account to see this page. <a href="account.html">Log in</a>');
+    const { data: admin } = await sb.rpc('is_admin');
+    if (admin !== true) return gate('This page is only for club admins.');
+    $('gate').hidden = true; $('app').hidden = false;
+    await loadAll();
+  }
+  function gate(html) { $('gate').querySelector('.panel-body').innerHTML = html; }
+
+  async function loadAll() {
+    const since = new Date(Date.now() - DAYS * 864e5).toISOString();
+    const [g, e, r, c] = await Promise.all([
+      sb.from('games').select('id, white, black, time_class, base_seconds, increment_seconds, moves, move_ms, result, rated, white_rating, black_rating, rating_change, black_rating_change, white_games, black_games, ended_at')
+        .eq('status', 'finished').gte('ended_at', since).order('ended_at', { ascending: false }).limit(1000),
+      sb.from('fair_play_events').select('game_id, player, ply, away_ms, created_at').gte('created_at', since).limit(5000),
+      sb.from('fair_play_reports').select('id, game_id, reporter, reported, reason, created_at').order('created_at', { ascending: false }).limit(500),
+      sb.from('fair_play_checks').select('*')
+    ]);
+    games = g.data || []; events = e.data || []; reports = r.data || []; checks = c.data || [];
+    const ids = new Set();
+    games.forEach(x => { ids.add(x.white); ids.add(x.black); });
+    reports.forEach(x => { ids.add(x.reporter); ids.add(x.reported); });
+    if (ids.size) {
+      const { data } = await sb.from('profiles').select('id, username, avatar_url, display_name').in('id', [...ids]);
+      (data || []).forEach(p => people[p.id] = p);
+    }
+    computeAll(); drawPlayers(); drawReports();
+    if (open) drawDetail(open);
+  }
+
+  // ---------- Signals and score ----------
+  const nm = id => (people[id] || { username: 'Player' }).username;
+  const isW = (g, id) => g.white === id;
+  // The player's own thinking times, after their first 5 moves (openings are played fast by everyone)
+  function ownTimes(g, id) {
+    const out = [], start = isW(g, id) ? 0 : 1;
+    for (let i = start; i < (g.move_ms || []).length; i += 2) if ((i - start) / 2 >= 5) out.push(g.move_ms[i]);
+    return out;
+  }
+  function spread(times) {   // coefficient of variation: 0 = always the same time
+    if (times.length < 10) return null;
+    const m = times.reduce((a, b) => a + b, 0) / times.length;
+    if (m < 300) return null;
+    const sd = Math.sqrt(times.reduce((a, t) => a + (t - m) ** 2, 0) / times.length);
+    return sd / m;
+  }
+  const myChange = (g, id) => isW(g, id) ? g.rating_change : (g.black_rating_change ?? (g.rating_change == null ? null : -g.rating_change));
+  const won = (g, id) => (g.result === '1-0' && isW(g, id)) || (g.result === '0-1' && !isW(g, id));
+
+  function playerStats(id) {
+    const mine = games.filter(g => g.rated && (g.white === id || g.black === id));
+    const recent = mine.slice(0, 20);
+    const tags = []; let score = 0;
+    const add = (pts, text, hot) => { score += pts; tags.push({ text, hot: hot || pts >= 15 }); };
+
+    // Engine match (deep checks)
+    const ch = checks.filter(c => c.player === id && c.moves >= 12);
+    let engine = null;
+    if (ch.length) {
+      const tot = ch.reduce((a, c) => a + c.moves, 0);
+      const top1 = ch.reduce((a, c) => a + c.top1 * c.moves, 0) / tot;
+      const acpl = ch.reduce((a, c) => a + +c.acpl * c.moves, 0) / tot;
+      engine = { n: ch.length, top1, acpl };
+      if (ch.length >= 2 && top1 >= 85) add(40, `Engine match ${top1.toFixed(0)}%`);
+      else if (ch.length >= 2 && top1 >= 75) add(20, `Engine match ${top1.toFixed(0)}%`);
+      else if (ch.length === 1 && top1 >= 90 && ch[0].moves >= 20) add(20, `Engine match ${top1.toFixed(0)}% (1 game)`);
+      if (ch.length >= 2 && acpl <= 15) add(10, `Loses only ${acpl.toFixed(0)} points per move`);
+    }
+
+    // Move times (not bullet)
+    const spreads = recent.filter(g => g.time_class !== 'bullet').map(g => spread(ownTimes(g, id))).filter(v => v != null);
+    const avgSpread = spreads.length ? spreads.reduce((a, b) => a + b, 0) / spreads.length : null;
+    if (spreads.length >= 3 && avgSpread < 0.4) add(20, 'Same time on almost every move');
+    else if (spreads.length >= 3 && avgSpread < 0.55) add(10, 'Very even move times');
+
+    // Tab switches during their own turn
+    const recentIds = new Set(recent.map(g => g.id));
+    const ev = events.filter(e => e.player === id && recentIds.has(e.game_id));
+    const perGame = {};
+    ev.forEach(e => { const p = perGame[e.game_id] || (perGame[e.game_id] = { n: 0, ms: 0 }); p.n++; p.ms += e.away_ms; });
+    const heavy = Object.values(perGame).filter(p => p.n >= 3 || p.ms >= 20000).length;
+    if (recent.length >= 3 && heavy / recent.length >= 0.5) add(20, `Leaves the tab in ${heavy} of ${recent.length} games`);
+    else if (Object.values(perGame).some(p => p.n >= 5)) add(10, 'Left the tab 5+ times in one game');
+
+    // Rating jump: most points gained within any 7 days, per time control
+    let jump = 0;
+    for (const cls of ['bullet', 'blitz', 'rapid']) {
+      const list = mine.filter(g => g.time_class === cls && myChange(g, id) != null).map(g => ({ t: new Date(g.ended_at), d: myChange(g, id) }));
+      for (const a of list) { const s = list.filter(b => b.t <= a.t && a.t - b.t <= 7 * 864e5).reduce((x, b) => x + b.d, 0); jump = Math.max(jump, s); }
+    }
+    if (jump >= 200) add(15, `+${jump} rating in 7 days`);
+    else if (jump >= 120) add(8, `+${jump} rating in 7 days`);
+
+    // Upsets: wins against opponents rated 250+ higher (opponent already had a rating)
+    const upsets = recent.filter(g => {
+      if (!won(g, id)) return false;
+      const meR = isW(g, id) ? g.white_rating : g.black_rating, oppR = isW(g, id) ? g.black_rating : g.white_rating;
+      const oppGames = isW(g, id) ? g.black_games : g.white_games;
+      return oppR - meR >= 250 && (oppGames ?? 0) >= 5;
+    }).length;
+    if (upsets >= 3) add(10, `${upsets} wins against much stronger players`);
+
+    // Reports from different opponents
+    const rep = reports.filter(r => r.reported === id);
+    const reporters = new Set(rep.map(r => r.reporter)).size;
+    if (reporters >= 3) add(30, `Reported by ${reporters} opponents`);
+    else if (reporters === 2) add(20, 'Reported by 2 opponents');
+    else if (reporters === 1) add(10, 'Reported once', false);
+
+    return { id, score, tags, games: mine.length, recent, engine, avgSpread, spreads: spreads.length, switches: ev.length, reporters, jump, upsets };
+  }
+  function computeAll() {
+    const ids = new Set();
+    games.filter(g => g.rated).forEach(g => { ids.add(g.white); ids.add(g.black); });
+    reports.forEach(r => ids.add(r.reported));
+    stats = [...ids].map(playerStats).sort((a, b) => b.score - a.score || b.games - a.games);
+  }
+  const level = s => s >= 40 ? 'review' : s >= 20 ? 'watch' : 'ok';
+  const levelText = s => s >= 40 ? 'Review' : s >= 20 ? 'Watch' : 'OK';
+
+  // ---------- Drawing ----------
+  function drawPlayers() {
+    const list = $('showAll').checked ? stats : stats.filter(s => s.score > 0);
+    const flagged = stats.filter(s => s.score >= 40).length, watch = stats.filter(s => s.score >= 20 && s.score < 40).length;
+    $('summary').textContent = `${stats.length} players · ${flagged} to review · ${watch} to watch`;
+    if (!list.length) {
+      $('players').innerHTML = `<tbody><tr><td class="empty">${stats.length ? 'No signs of cheating in recent games.' : 'No rated games in the last ' + DAYS + ' days yet.'}</td></tr></tbody>`;
+      return;
+    }
+    $('players').innerHTML = `<thead><tr><th>Player</th><th>Score</th><th>Why</th><th class="hide-sm">Rated games</th><th class="hide-sm">Engine match</th><th class="hide-sm">Reports</th><th></th></tr></thead><tbody>` +
+      list.map(s => `<tr class="click" data-id="${s.id}">
+        <td class="who"><a href="${playerURL(nm(s.id))}">${avatarHTML(people[s.id] || {}, 24)} ${escapeHTML(nm(s.id))}</a></td>
+        <td><span class="fp-score ${level(s.score)}" title="${levelText(s.score)}">${s.score}</span></td>
+        <td><div class="fp-why">${s.tags.map(t => `<span class="fp-tag${t.hot ? ' hot' : ''}">${escapeHTML(t.text)}</span>`).join('') || '<span class="muted">—</span>'}</div></td>
+        <td class="hide-sm">${s.games}</td>
+        <td class="hide-sm">${s.engine ? `${s.engine.top1.toFixed(0)}% <span class="fp-small">(${s.engine.n} checked)</span>` : '<span class="muted">not checked</span>'}</td>
+        <td class="hide-sm">${s.reporters || '<span class="muted">0</span>'}</td>
+        <td><button class="btn small ghost" data-open="${s.id}">Open</button></td></tr>`).join('') + '</tbody>';
+    $('players').querySelectorAll('tr.click').forEach(tr => tr.onclick = e => { if (e.target.closest('a')) return; drawDetail(tr.dataset.id); });
+  }
+
+  function drawReports() {
+    if (!reports.length) { $('reports').innerHTML = '<tbody><tr><td class="empty">No reports yet.</td></tr></tbody>'; return; }
+    $('reports').innerHTML = '<thead><tr><th>Reported</th><th>By</th><th>Reason</th><th>Game</th><th>Date</th></tr></thead><tbody>' +
+      reports.slice(0, 30).map(r => `<tr><td class="who"><a href="#" data-open="${r.reported}">${escapeHTML(nm(r.reported))}</a></td><td>${escapeHTML(nm(r.reporter))}</td>
+        <td>${r.reason ? escapeHTML(r.reason) : '<span class="muted">No reason given</span>'}</td>
+        <td><a href="review.html?id=${r.game_id}">Review</a></td><td class="muted">${fmtDay(r.created_at)}</td></tr>`).join('') + '</tbody>';
+    $('reports').querySelectorAll('[data-open]').forEach(a => a.onclick = e => { e.preventDefault(); drawDetail(a.dataset.open); });
+  }
+  const fmtDay = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const secs = ms => (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + 's';
+
+  function drawDetail(id) {
+    open = id;
+    const s = stats.find(x => x.id === id) || playerStats(id);
+    $('detail').hidden = false;
+    $('detailTitle').textContent = `${nm(id)} · score ${s.score} (${levelText(s.score)})`;
+    const rep = reports.filter(r => r.reported === id);
+    $('detailWhy').innerHTML = `<div class="fp-why">${s.tags.map(t => `<span class="fp-tag${t.hot ? ' hot' : ''}">${escapeHTML(t.text)}</span>`).join('') || '<span class="muted">No signs so far.</span>'}</div>
+      <p class="fp-small" style="margin:10px 0 0">Move-time spread ${s.avgSpread == null ? '—' : s.avgSpread.toFixed(2)} (humans are usually above 0.7) ·
+        ${s.switches} tab switches in recent games · biggest 7-day gain ${s.jump > 0 ? '+' + s.jump : '0'} · <a href="${playerURL(nm(id))}">Profile</a></p>
+      ${rep.length ? `<p class="fp-small" style="margin:8px 0 0">Reports: ${rep.map(r => `“${escapeHTML(r.reason || 'no reason')}” (${escapeHTML(nm(r.reporter))})`).join(' · ')}</p>` : ''}`;
+    const rows = s.recent.map(g => {
+      const opp = isW(g, id) ? g.black : g.white;
+      const res = g.result === '1/2-1/2' ? 'Draw' : won(g, id) ? 'Won' : 'Lost';
+      const t = ownTimes(g, id), sp = spread(t);
+      const ev = events.filter(e => e.game_id === g.id && e.player === id);
+      const away = ev.reduce((a, e) => a + e.away_ms, 0);
+      const c = checks.find(x => x.game_id === g.id && x.player === id);
+      const chk = c ? `<div class="fp-check">Top choice <b>${(+c.top1).toFixed(0)}%</b> · top 3 <b>${(+c.top3).toFixed(0)}%</b><div class="fp-small">${(+c.acpl).toFixed(0)} points lost per move · ${c.moves} moves${c.hard_moves ? ` · found ${(+c.hard_top1).toFixed(0)}% of ${c.hard_moves} only-moves` : ''}</div></div>` : '';
+      return `<tr>
+        <td class="muted">${fmtDay(g.ended_at)}<div class="fp-small">${g.time_class}</div></td>
+        <td>vs <a href="${playerURL(nm(opp))}">${escapeHTML(nm(opp))}</a><div class="fp-small">${res} · ${Math.ceil(g.moves.length / 2)} moves</div></td>
+        <td>${sp == null ? '<span class="muted">—</span>' : `spread ${sp.toFixed(2)}`}<div class="fp-small">${t.length ? 'avg ' + secs(t.reduce((a, b) => a + b, 0) / t.length) : ''}</div></td>
+        <td>${ev.length ? `${ev.length}× away<div class="fp-small">${secs(away)} total</div>` : '<span class="muted">none</span>'}</td>
+        <td id="chk-${g.id}">${chk || `<button class="btn small" data-check="${g.id}">Deep check</button>`}</td>
+        <td><a href="review.html?id=${g.id}">Review</a></td></tr>`;
+    });
+    $('detailGames').innerHTML = rows.length
+      ? '<thead><tr><th>Date</th><th>Game</th><th>Move times</th><th>Tab switches</th><th>Engine match</th><th></th></tr></thead><tbody>' + rows.join('') + '</tbody>'
+      : '<tbody><tr><td class="empty">No rated games in the last ' + DAYS + ' days.</td></tr></tbody>';
+    $('detailGames').querySelectorAll('[data-check]').forEach(b => b.onclick = () => runCheck(+b.dataset.check, id));
+    $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---------- Deep check: Stockfish in this browser ----------
+  const engine = new Worker(URL.createObjectURL(new Blob(
+    ["importScripts('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js');"], { type: 'application/javascript' })));
+  engine.postMessage('uci');
+  let onLine = null;
+  engine.onmessage = e => { if (onLine) onLine(String(e.data)); };
+  let queue = Promise.resolve();
+  // Top lines for a position, scores from the side to move's point of view
+  function analyse(fen, multipv, go) {
+    const job = () => new Promise(resolve => {
+      const lines = [];
+      onLine = line => {
+        if (line.startsWith('info') && / pv /.test(line) && / score /.test(line)) {
+          const k = +(line.match(/ multipv (\d+)/) || [0, 1])[1];
+          const s = line.match(/ score (cp|mate) (-?\d+)/);
+          const pv = line.match(/ pv (\S+)/);
+          if (s && pv && !/ (lower|upper)bound /.test(line)) {
+            const n = +s[2];
+            lines[k - 1] = { uci: pv[1], cp: s[1] === 'cp' ? n : (n > 0 ? 10000 - n : -10000 - n) };
+          }
+        } else if (line.startsWith('bestmove')) { onLine = null; resolve(lines.filter(Boolean)); }
+      };
+      engine.postMessage('setoption name MultiPV value ' + multipv);
+      engine.postMessage('position fen ' + fen);
+      engine.postMessage(go);
+    });
+    return (queue = queue.then(job, job));
+  }
+
+  async function runCheck(gameId, id) {
+    const g = games.find(x => x.id === gameId); if (!g) return;
+    const cell = $('chk-' + gameId);
+    const color = isW(g, id) ? 'w' : 'b';
+    const c = new Chess(), fens = [], ucis = [];
+    for (const san of g.moves) { fens.push(c.fen()); const m = c.move(san); ucis.push(m.from + m.to + (m.promotion || '')); }
+    fens.push(c.fen());
+    const plies = [];
+    for (let i = 0; i < ucis.length; i++) if ((i % 2 === 0) === (color === 'w') && Math.floor(i / 2) >= 5) plies.push(i);
+    if (!plies.length) { cell.innerHTML = '<span class="muted">Too short to check</span>'; return; }
+    engine.postMessage('ucinewgame');
+    let n = 0, top1 = 0, top3 = 0, loss = 0, hard = 0, hardHit = 0, done = 0;
+    for (const i of plies) {
+      cell.innerHTML = `<span class="meta">Checking… ${Math.round(done / plies.length * 100)}%</span>`;
+      done++;
+      const lines = await analyse(fens[i], 3, 'go depth 12 movetime 900');
+      if (!lines.length) continue;
+      const best = lines[0].cp;
+      if (Math.abs(best) > 600) continue;            // already decided: not informative
+      const k = lines.findIndex(l => l.uci === ucis[i]);
+      let played;
+      if (k >= 0) played = lines[k].cp;
+      else {
+        const after = new Chess(fens[i + 1]);
+        if (after.isCheckmate()) played = 10000;
+        else if (after.isGameOver()) played = 0;
+        else { const r = await analyse(fens[i + 1], 1, 'go depth 11 movetime 700'); played = r.length ? -r[0].cp : best; }
+      }
+      n++;
+      if (k === 0) top1++;
+      if (k >= 0) top3++;
+      loss += Math.min(1000, Math.max(0, best - played));
+      if (lines.length >= 2 && best - lines[1].cp >= 70) { hard++; if (k === 0) hardHit++; }
+    }
+    if (!n) { cell.innerHTML = '<span class="muted">Nothing to check (position decided early)</span>'; return; }
+    const res = { p_game: gameId, p_player: id, p_moves: n, p_top1: +(top1 / n * 100).toFixed(1), p_top3: +(top3 / n * 100).toFixed(1),
+                  p_acpl: +(loss / n).toFixed(1), p_hard_moves: hard, p_hard_top1: hard ? +(hardHit / hard * 100).toFixed(1) : null };
+    const { error } = await sb.rpc('save_fair_play_check', res);
+    if (error) { cell.innerHTML = `<span class="err">${escapeHTML(error.message)}</span>`; return; }
+    const i = checks.findIndex(x => x.game_id === gameId && x.player === id);
+    const row = { game_id: gameId, player: id, moves: n, top1: res.p_top1, top3: res.p_top3, acpl: res.p_acpl, hard_moves: hard, hard_top1: res.p_hard_top1 };
+    if (i >= 0) checks[i] = row; else checks.push(row);
+    computeAll(); drawPlayers(); drawDetail(id);
+  }
+
+  $('checkAll').onclick = async () => {
+    if (!open) return;
+    $('checkAll').disabled = true;
+    const ids = [...$('detailGames').querySelectorAll('[data-check]')].map(b => +b.dataset.check);
+    for (const gid of ids) await runCheck(gid, open);
+    $('checkAll').disabled = false;
+  };
+  $('closeDetail').onclick = () => { $('detail').hidden = true; open = null; };
+  $('showAll').onchange = drawPlayers;
+  start();
+</script>
+</body>
+</html>

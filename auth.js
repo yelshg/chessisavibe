@@ -159,9 +159,21 @@ async function updateAuthLink() {
       if (bar && bar.classList.contains('userbar')) bar.remove();
     }
   });
-  if (session) { refreshBadges(); listenForNotifications(); }
+  if (session) { refreshBadges(); listenForNotifications(); addAdminLink(); }
 }
 window.updateAuthLink = updateAuthLink;
+
+// Club admins get a "Fair play" link in the menu
+async function addAdminLink() {
+  if (document.querySelector('.links a[data-admin-link]')) return;
+  const { data } = await sb.rpc('is_admin');
+  if (data !== true || document.querySelector('.links a[data-admin-link]')) return;
+  const auth = document.querySelector('.links [data-auth-link]');
+  if (!auth) return;
+  const a = document.createElement('a');
+  a.href = 'fairplay.html'; a.textContent = 'Fair play'; a.setAttribute('data-admin-link', '');
+  auth.before(a);
+}
 
 // ---------- Member search in the header ----------
 (function addHeaderSearch() {
