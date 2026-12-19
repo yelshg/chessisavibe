@@ -8,7 +8,7 @@
 <script>try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script>
 <title>Player — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=32">
+<link rel="stylesheet" href="pages.css?v=36">
 </head>
 <body>
 
@@ -40,7 +40,10 @@
           <p class="p-status" id="pStatus" hidden></p>
           <div class="p-stats" id="pStats"></div>
         </div>
-        <div class="p-actions" id="pActions"></div>
+        <div class="p-hside">
+          <div class="p-actions" id="pActions"></div>
+          <a class="p-theme" id="pTheme" hidden></a>
+        </div>
       </div>
       <div class="msg" id="msg" role="status" style="margin:0 24px 16px"></div>
       <div class="p-tabs" role="tablist">
@@ -103,14 +106,15 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=23"></script>
+<script src="auth.js?v=24"></script>
+<script src="board.js?v=21"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
   const fmtDate = d => new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const CLUB_ICON = '<span class="avatar" style="width:40px;height:40px;background:#fb8b1e;color:#000;font-size:20px">♞</span>';
-  let me = null, player = null, relation = null, confirmRemove = false;
+  let me = null, player = null, relation = null, confirmRemove = false, liveGame = null;
 
   // ---------- Tabs ----------
   function showTab(name) {
@@ -155,7 +159,8 @@
     showTab(['games', 'stats', 'friends', 'clubs'].includes(tab) ? tab : 'overview');
     renderClubs();
     renderClubRatings();
-    await Promise.all([loadFriends(), loadRelation(), loadChesscom(), loadClubGames()]);
+    await Promise.all([loadFriends(), loadRelation(), loadChesscom(), loadClubGames(), loadLive(), loadTheme()]);
+    setInterval(() => { if (!document.hidden) loadLive(); }, 30000);   // Watch appears and goes as games start and end
   }
 
   // ---------- Profile picture (your own profile: hover to change) ----------
@@ -244,10 +249,42 @@
     renderActions();
   }
 
+  // ---------- Theme: the board and pieces this player uses (from their saved Settings) ----------
+  async function loadTheme() {
+    const { data } = await sb.from('profiles').select('board:settings->board').eq('id', player.id).maybeSingle();
+    const prefs = (data && data.board && typeof data.board === 'object') ? data.board : {};
+    const boardId = BOARD_THEMES[prefs.board] ? prefs.board : 'sand';
+    const set = PIECE_SETS[prefs.pieces] ? prefs.pieces : 'cburnett';
+    const t = BOARD_THEMES[boardId], own = me === player.id;
+    // Two ranks of the board, with a few pieces on the right: black on top, white below
+    const pieces = { 5: 'bQ', 6: 'bB', 7: 'bP', 13: 'wK', 14: 'wN', 15: 'wR' };
+    let sq = '';
+    for (let i = 0; i < 16; i++) {
+      const light = (Math.floor(i / 8) + i) % 2 === 0;
+      sq += `<span style="background:${light ? t.l : t.d}">${pieces[i] ? pieceImg(pieces[i], '', set) : ''}</span>`;
+    }
+    const box = $('pTheme');
+    box.innerHTML = `<span class="p-theme-board" aria-hidden="true">${sq}</span><span class="p-theme-txt"><b>${escapeHTML(player.username)}'s</b>Theme</span>`;
+    box.title = `Board: ${t.label} · Pieces: ${PIECE_SETS[set].label}${own ? ' — click to change' : ''}`;
+    box.setAttribute('aria-label', `${player.username}'s theme: ${t.label} board, ${PIECE_SETS[set].label} pieces`);
+    if (own) box.href = 'profile.html#board'; else box.removeAttribute('href');
+    box.hidden = false;
+  }
+
+  // ---------- Watch: the game this player is playing right now ----------
+  async function loadLive() {
+    const { data } = await sb.from('games').select('id').eq('status', 'active')
+      .or(`white.eq.${player.id},black.eq.${player.id}`).order('started_at', { ascending: false }).limit(1).maybeSingle();
+    const id = data ? data.id : null;
+    if (id === (liveGame && liveGame.id)) return;
+    liveGame = data; renderActions();
+  }
+
   function renderActions() {
     const box = $('pActions');
-    if (me === player.id) { box.innerHTML = '<a class="btn ghost" href="profile.html">Edit profile</a>'; return; }
-    if (!me) { box.innerHTML = '<a class="btn" href="account.html">Log in to add friend</a>'; return; }
+    const watch = liveGame ? `<a class="btn ghost p-watch" href="game.html?id=${liveGame.id}" title="${me === player.id ? 'Open your game in progress' : 'Watch the game ' + escapeHTML(player.username) + ' is playing now'}"><span class="live-dot" aria-hidden="true"></span>${me === player.id ? 'Your game' : 'Watch'}</a>` : '';
+    if (me === player.id) { box.innerHTML = watch + '<a class="btn ghost" href="profile.html">Edit profile</a>'; return; }
+    if (!me) { box.innerHTML = watch + '<a class="btn" href="account.html">Log in to add friend</a>'; return; }
     const message = `<a class="btn ghost" href="play.html?opponent=${encodeURIComponent(player.username)}">♟ Challenge</a>` +
       `<a class="btn ghost" href="messages.html?u=${encodeURIComponent(player.username)}">Message</a>`;
     let friend;
@@ -257,7 +294,7 @@
       : '<button class="btn ghost" data-act="ask-remove">✓ Friends</button>';
     else if (relation.requester === me) friend = '<button class="btn ghost" data-act="remove">Cancel request</button>';
     else friend = '<button class="btn" data-act="accept">Accept request</button><button class="btn ghost" data-act="remove">Decline</button>';
-    box.innerHTML = friend + message;
+    box.innerHTML = watch + friend + message;
     box.querySelectorAll('button').forEach(b => b.onclick = () => act(b.dataset.act, b));
   }
 

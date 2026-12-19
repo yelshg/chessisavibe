@@ -368,6 +368,7 @@ async function onNewNotification(n) {
   const tc = (g.base_seconds >= 60 ? g.base_seconds / 60 : (g.base_seconds / 60).toFixed(1)) + '+' + g.increment_seconds;
   const who = '<b>' + escapeHTML(actor.username) + '</b>';
   const here = location.pathname.split('/').pop();
+  if (typeof window.onGameNotice === 'function' && window.onGameNotice(n, g)) return;   // the page shows it itself (a rematch offer)
   if (n.type === 'challenge' && g.status === 'pending') {
     showToast(avatarHTML(actor, 36) + '<div><p>' + who + ' challenged you to a ' + tc + ' ' + (g.rated ? 'rated' : 'casual') + ' game</p><div class="t-acts"><button class="t-btn" data-a="yes">Accept</button><button class="t-btn ghost" data-a="no">Decline</button></div></div>', t => {
       t.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {

@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=32">
+<link rel="stylesheet" href="pages.css?v=36">
 </head>
 <body>
 
@@ -54,7 +54,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=23"></script>
+<script src="auth.js?v=24"></script>
 <script src="board.js?v=21"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -189,7 +189,7 @@
     // Arena games are cancelled if the first move takes more than 30 seconds
     const firstLeft = arena && first ? Math.max(0, Math.ceil(30 - (Date.now() + offset - new Date(g.last_move_at)) / 1000)) : null;
     $('status').textContent = g.status === 'active'
-      ? (first ? (chess.turn() === 'w' ? 'White' : 'Black') + ' to make the first move' + (firstLeft != null ? ` (${firstLeft}s)` : '') : (myColor ? (chess.turn() === myColor[0] ? 'Your move' : 'Their move') : ''))
+      ? (myColor ? '' : 'Watching live · ') + (first ? (chess.turn() === 'w' ? 'White' : 'Black') + ' to make the first move' + (firstLeft != null ? ` (${firstLeft}s)` : '') : (myColor ? (chess.turn() === myColor[0] ? 'Your move' : 'Their move') : (chess.turn() === 'w' ? 'White' : 'Black') + ' to move'))
       : '';
   }
 
@@ -260,9 +260,9 @@
       else if (d != null && myBefore != null && myBefore + 1 === RATED_AFTER) rtxt = ` · You now have a ${g.time_class} rating`;
       b.hidden = false;
       b.innerHTML = `<h3>${title}</h3><p>${g.result.replace('1/2', '½').replace('1/2', '½')} · ${winner || !why ? '' : 'Draw '}${why}${rtxt}</p>
-        <div class="row"><a class="btn small" href="review.html?id=${gameId}">★ Game review</a>${myColor ? '<button class="btn small ghost" id="rematch">Rematch</button>' : ''}<a class="btn small ghost" href="play.html">Back to Play</a>${myColor ? '<button class="btn small ghost" id="reportBtn" title="Tell the club admins you think your opponent cheated">⚑ Report</button>' : ''}</div>
+        <div class="row"><a class="btn small" href="review.html?id=${gameId}">★ Game review</a>${myColor ? '<span class="rm-ask" id="rmBox"></span>' : ''}<a class="btn small ghost" href="play.html">Back to Play</a>${myColor ? '<button class="btn small ghost" id="reportBtn" title="Tell the club admins you think your opponent cheated">⚑ Report</button>' : ''}</div>
         <div id="reportBox"></div>`;
-      if ($('rematch')) $('rematch').onclick = rematch;
+      if (myColor) { renderRematch(); watchRematch(); }
       if ($('reportBtn')) $('reportBtn').onclick = showReport;
       return;
     }
@@ -389,15 +389,94 @@
     if (!accept) location.href = 'play.html'; else reload();
   }
 
+  // ---------- Rematch: offer the same game again, colours swapped, without leaving this page ----------
+  // rm.out = the rematch I offered (game id), rm.in = the opponent's offer (game row)
+  const rm = { out: null, in: null, note: '', busy: false, watching: false };
+  const oppId = () => g[myColor === 'white' ? 'black' : 'white'];
+
+  function renderRematch() {
+    const box = $('rmBox');
+    if (!box) return;
+    if (rm.in) {
+      box.innerHTML = `<b>${escapeHTML(name(oppId()))} wants a rematch</b><button class="btn small" id="rmYes">Accept</button><button class="btn small ghost" id="rmNo">Decline</button>`;
+      $('rmYes').onclick = () => answerRematch(true);
+      $('rmNo').onclick = () => answerRematch(false);
+    } else if (rm.out) {
+      box.innerHTML = `<span class="rm-note">Rematch offered…</span><button class="btn small ghost" id="rmCancel">Cancel</button>`;
+      $('rmCancel').onclick = cancelRematch;
+    } else {
+      box.innerHTML = `<button class="btn small ghost" id="rematch">Rematch</button>${rm.note ? `<span class="rm-note">${rm.note}</span>` : ''}`;
+      $('rematch').onclick = rematch;
+    }
+    box.querySelectorAll('button').forEach(b => b.disabled = rm.busy);
+  }
+
   async function rematch() {
-    const opp = g[myColor === 'white' ? 'black' : 'white'];
+    if (rm.in) return answerRematch(true);   // they asked first: just accept theirs
+    rm.busy = true; rm.note = ''; renderRematch();
     const { data, error } = await sb.rpc('create_challenge', {
-      p_opponent: opp, p_base_seconds: g.base_seconds, p_increment_seconds: g.increment_seconds,
+      p_opponent: oppId(), p_base_seconds: g.base_seconds, p_increment_seconds: g.increment_seconds,
       p_color: myColor === 'white' ? 'black' : 'white', p_rated: g.rated
     });
-    if (error) return msg(error.message);
-    location.href = 'game.html?id=' + data;
+    rm.busy = false;
+    if (error) { msg(error.message); return renderRematch(); }
+    rm.out = data; renderRematch();
   }
+  async function answerRematch(yes) {
+    const id = rm.in.id;
+    rm.busy = true; renderRematch();
+    const { error } = await sb.rpc('respond_challenge', { p_game: id, p_accept: yes });
+    rm.busy = false;
+    if (error) { msg(error.message); rm.in = null; return syncRematch(); }
+    if (yes) {
+      if (rm.out) await sb.rpc('cancel_challenge', { p_game: rm.out });   // both asked: drop my copy
+      location.href = 'game.html?id=' + id;
+      return;
+    }
+    rm.in = null; rm.note = ''; renderRematch();
+    if (typeof refreshBadges === 'function') refreshBadges();
+  }
+  async function cancelRematch() {
+    rm.busy = true; renderRematch();
+    await sb.rpc('cancel_challenge', { p_game: rm.out });
+    rm.busy = false; rm.out = null; renderRematch();
+  }
+
+  // Look for an offer from the opponent, and see what happened to mine
+  async function syncRematch() {
+    if (!myColor || !g || g.status !== 'finished') return;
+    const opp = oppId();
+    const [{ data: incoming }, mine] = await Promise.all([
+      sb.from('games').select('id, status, created_at').eq('status', 'pending').eq('challenger', opp)
+        .or(`white.eq.${me},black.eq.${me}`).gte('created_at', g.ended_at || g.created_at)
+        .order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      rm.out ? sb.from('games').select('id, status').eq('id', rm.out).maybeSingle() : Promise.resolve({ data: null })
+    ]);
+    const out = mine.data;
+    if (out && out.status === 'active') { location.href = 'game.html?id=' + out.id; return; }
+    if (rm.out && out && out.status !== 'pending') { rm.out = null; rm.note = out.status === 'declined' ? `${escapeHTML(name(opp))} declined the rematch` : ''; }
+    rm.in = incoming || null;
+    if (rm.in) rm.note = '';
+    renderRematch();
+  }
+  // Live: offers arrive and answers come back while this page is open (with a slow check as a backup)
+  function watchRematch() {
+    if (rm.watching) return;
+    rm.watching = true;
+    syncRematch();
+    const onChange = p => { const r = p.new || {}; if (r.id === rm.out || r.challenger === oppId() || (rm.in && r.id === rm.in.id)) syncRematch(); };
+    sb.channel('rematch-' + gameId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'games', filter: 'white=eq.' + me }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'games', filter: 'black=eq.' + me }, onChange)
+      .subscribe();
+    setInterval(() => { if (!document.hidden) syncRematch(); }, 6000);
+  }
+  // The site-wide challenge pop-up stays quiet for a rematch: it shows up here instead
+  window.onGameNotice = (n, row) => {
+    if (!myColor || !g || g.status !== 'finished') return false;
+    if ((n.type === 'challenge' && n.actor === oppId()) || (n.type === 'challenge_accepted' && row.id === rm.out)) { syncRematch(); return true; }
+    return false;
+  };
 
   load();
 </script>

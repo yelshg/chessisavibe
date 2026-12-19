@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=32">
+<link rel="stylesheet" href="pages.css?v=36">
 </head>
 <body>
 
@@ -37,7 +37,7 @@
       <div class="pbar" id="topBar"></div>
       <div class="rv-row">
         <div class="evalbar" id="evalbar" title="Evaluation"><div class="evalfill" id="evalfill"></div><span id="evaltext">0.0</span></div>
-        <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
+        <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="coll-pop" id="collPop" role="dialog" aria-label="Add to saved games" hidden></div></div>
       </div>
       <div class="pbar" id="bottomBar"></div>
     </div>
@@ -71,7 +71,6 @@
             <button class="btn ghost" id="last" title="Last move (↓)" aria-label="Last move"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
             <button class="btn ghost" id="flip" title="Flip the board" aria-label="Flip the board"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3 3 7h3v10h2V7h3zM17 21l4-4h-3V7h-2v10h-3z"/></svg></button>
           </div>
-          <div class="coll-pop" id="collPop" role="dialog" aria-label="Add to saved games" hidden></div>
           <div class="rv-tools">
             <button class="rv-tool" type="button" id="saveGame" title="Add to saved games" aria-label="Add to saved games" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7v12a1 1 0 0 0 1 1h11"/><rect x="8" y="3" width="13" height="13" rx="1.5"/><path d="M14.5 6.5v6M11.5 9.5h6"/></svg></button>
             <button class="rv-tool" type="button" id="reloadBoard" title="Reload board" aria-label="Reload board"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
@@ -87,7 +86,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=23"></script>
+<script src="auth.js?v=24"></script>
 <script src="board.js?v=21"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -116,6 +115,7 @@
   // Exploring: the player can move any piece from the shown position; Resume goes back to the review.
   // ex = { base: review position it started from, chess, moves: [SAN], line: { pv: [uci], idx } | null }
   let ex = null, exEval = null, exSeq = 0, started = false;
+  const vars = [];   // side lines tried on the board: { base: half-moves before it, moves: [san] }
   const shown = () => ex ? ex.chess : new Chess(fens[ply]);
   const board = new Board($('board'), {
     canMove: color => started && fens.length > 0 && shown().turn() === color,
@@ -440,10 +440,20 @@
   }
 
   function renderList() {
+    // Side lines the player tried, grouped by the move they replace
+    const at = {};
+    vars.forEach((v, vi) => { if (v.moves.length) (at[v.base] ||= []).push(vi); });
+    const lines = b => (at[b] || []).map(varLine).join('');
     let html = '';
     for (let i = 0; i < sans.length; i += 2) {
-      html += `<li><span class="mn">${i / 2 + 1}.</span>${cell(i)}${i + 1 < sans.length ? cell(i + 1) : '<span></span>'}</li>`;
+      const n = i / 2 + 1, dots = '<span class="rv-dots">…</span>';
+      if (at[i]) {   // a side line instead of White's move: split the row around it
+        html += `<li><span class="mn">${n}.</span>${cell(i)}${i + 1 < sans.length ? dots : '<span></span>'}</li>${lines(i)}`;
+        if (i + 1 < sans.length) html += `<li><span class="mn">${n}.</span>${dots}${cell(i + 1)}</li>`;
+      } else html += `<li><span class="mn">${n}.</span>${cell(i)}${i + 1 < sans.length ? cell(i + 1) : '<span></span>'}</li>`;
+      html += lines(i + 1);
     }
+    if (sans.length % 2 === 0) html += lines(sans.length);   // tried after the game's last move
     $('moves').innerHTML = html;
     const cur = $('moves').querySelector('.cur');
     if (cur) {   // keep the current move visible inside the list without moving the page
@@ -452,13 +462,23 @@
       else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight;
     }
     $('moves').querySelectorAll('[data-ply]').forEach(b => b.onclick = () => go(+b.dataset.ply));
+    $('moves').querySelectorAll('[data-var]').forEach(b => b.onclick = () => enterVar(vars[+b.dataset.var], +b.dataset.k));
 
     drawGraph();
   }
   function cell(i) {
     const r = results[i], K = r ? KINDS[r.kind] : null;
     const mark = K && ['inaccuracy', 'mistake', 'blunder', 'best'].includes(r.kind) ? `<span class="rv-mark" style="color:${K.color}">${K.sym}</span>` : '';
-    return `<button type="button" class="rv-mv${ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}">${sans[i]}${mark}</button>`;
+    return `<button type="button" class="rv-mv${!ex && ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}">${sans[i]}${mark}</button>`;
+  }
+  function varLine(vi) {
+    const v = vars[vi];
+    return '<li class="rv-var">' + v.moves.map((s, k) => {
+      const p = v.base + k, n = Math.floor(p / 2) + 1;
+      const num = p % 2 === 0 ? `${n}.` : k === 0 ? `${n}...` : '';
+      const cur = ex && ex.v === v && ex.moves.length === k + 1;
+      return `${num ? `<span class="rv-vn">${num}</span>` : ''}<button type="button" class="rv-mv${cur ? ' cur' : ''}" data-var="${vi}" data-k="${k}">${s}</button>`;
+    }).join('') + '</li>';
   }
   function uciToSan(fen, uci) {
     try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san; } catch { return uci; }
@@ -509,7 +529,37 @@
     let mv; try { mv = ex.chess.move(m); } catch { mv = null; }
     if (!mv) return render();
     ex.moves.push(mv.san); ex.line = null;   // a move of your own leaves the best line
+    syncVar();
     playMoveSound(mv);
+    evalExplore(); render();
+  }
+  // Keep the side line in the move list up to date with what's on the board
+  function syncVar() {
+    const m = ex.moves, starts = (a, b) => b.every((s, i) => a[i] === s);   // does a start with b?
+    let v = ex.v;
+    if (v && starts(v.moves, m)) return;                        // stepped back or forward along it
+    if (v && starts(m, v.moves)) { v.moves = m.slice(); return; } // carried it on
+    v = vars.find(x => x.base === ex.base && (starts(x.moves, m) || starts(m, x.moves)));
+    if (v) { if (m.length > v.moves.length) v.moves = m.slice(); }
+    else { v = { base: ex.base, moves: m.slice() }; vars.push(v); if (vars.length > 40) vars.shift(); }
+    ex.v = v;
+  }
+  // Clicking a move in a side line: show the board at that move
+  function enterVar(v, k) {
+    if (!v) return;
+    setPlay(false);
+    ex = { base: v.base, chess: new Chess(fens[v.base]), moves: [], line: null, v };
+    for (const s of v.moves.slice(0, k + 1)) { try { ex.chess.move(s); ex.moves.push(s); } catch { break; } }
+    evalExplore(); render();
+  }
+  // → along a side line (or the best line)
+  function exploreNext() {
+    if (ex.line) return stepLine();
+    const v = ex.v, k = ex.moves.length;
+    if (!v || k >= v.moves.length) return;
+    let mv; try { mv = ex.chess.move(v.moves[k]); } catch { return; }
+    ex.moves.push(mv.san); playMoveSound(mv);
+    board.anim = { from: mv.from, to: mv.to };
     evalExplore(); render();
   }
   function exploreBack() {
@@ -552,7 +602,8 @@
       if (e.pv[0] === mine.line.pv[0]) mine.line.pv = e.pv.slice(0, 8);
       else if (mine.line.idx <= 1) {
         // A deeper look preferred another move: start the line again with it
-        mine.chess = new Chess(fen); mine.moves = [];
+        if (mine.v && mine.v.moves.length <= 1) vars.splice(vars.indexOf(mine.v), 1);   // drop the replaced first guess
+        mine.chess = new Chess(fen); mine.moves = []; mine.v = null;
         mine.line = { pv: e.pv.slice(0, 8), idx: 0, loading: false };
         return stepLine();
       }
@@ -566,6 +617,7 @@
     let mv; try { mv = ex.chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); } catch { mv = null; }
     if (!mv) { L.pv = L.pv.slice(0, L.idx); return render(); }
     ex.moves.push(mv.san); L.idx++;
+    syncVar();
     playMoveSound(mv);
     board.anim = { from: mv.from, to: mv.to };
     evalExplore(); render();
@@ -646,7 +698,7 @@
   }
   $('first').onclick = () => go(0);
   $('prev').onclick = () => ex ? exploreBack() : go(ply - 1);
-  $('next').onclick = () => ex && ex.line ? stepLine() : go(ply + 1);
+  $('next').onclick = () => ex ? exploreNext() : go(ply + 1);
   $('resume').onclick = resume;
   $('last').onclick = () => go(fens.length - 1);
   $('flip').onclick = () => { board.flip(); render(); };
@@ -678,7 +730,7 @@
     }
     if (e.key === ' ') { if (!e.target.closest('button, a')) setPlay(!playing); return; }
     if (e.key === 'ArrowLeft') { ex ? exploreBack() : go(ply - 1); e.preventDefault(); }
-    else if (e.key === 'ArrowRight') { ex && ex.line ? stepLine() : go(ply + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { ex ? exploreNext() : go(ply + 1); e.preventDefault(); }
     else if (e.key === 'Escape' && ex) resume();
     else if (e.key === 'Home' || e.key === 'ArrowUp') go(0);                    // ↑ start of the game
     else if (e.key === 'End' || e.key === 'ArrowDown') go(fens.length - 1);    // ↓ end of the game
