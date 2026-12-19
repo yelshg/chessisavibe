@@ -8,13 +8,13 @@
 <script>try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script>
 <title>Player — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=36">
+<link rel="stylesheet" href="pages.css?v=37">
 </head>
 <body>
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home">Chess Is A <span>Vibe</span></a>
     <div class="links">
       <a href="index.html#about">About</a>
       <a href="play.html">Play</a>
@@ -32,6 +32,7 @@
 
   <div id="player" hidden>
     <section class="panel">
+      <div class="p-cover" aria-hidden="true"></div>
       <div class="p-head">
         <div id="pAvatar"></div>
         <div class="p-info">
@@ -87,7 +88,7 @@
 
       <aside class="p-side">
         <section class="panel">
-          <div class="side-item"><span style="font-size:1.6rem">♞</span><div><div class="big">Club member</div><div class="sub2" id="sideJoined"></div></div></div>
+          <div class="side-item"><span class="side-ico">♞</span><div><div class="big">Club member</div><div class="sub2" id="sideJoined"></div></div></div>
           <div class="side-item" id="sideChesscom" hidden></div>
         </section>
         <section class="panel">
@@ -106,14 +107,27 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=26"></script>
+<script src="auth.js?v=27"></script>
 <script src="board.js?v=21"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
   const fmtDate = d => new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-  const CLUB_ICON = '<span class="avatar" style="width:40px;height:40px;background:#fb8b1e;color:#000;font-size:20px">♞</span>';
+  const CLUB_ICON = '<span class="side-ico" style="width:40px;height:40px;font-size:20px">♞</span>';
+  // Small line icons (drawn for this site)
+  const IC = {
+    cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+    users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c3 .2 5 2.3 5 5.3"/></svg>',
+    eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg>',
+    bullet: '<svg viewBox="0 0 24 24"><path d="M9 7.5h5.5a4.5 4.5 0 0 1 0 9H9z"/><path d="M9 7.5v9M2.5 9.5h3.5M1.5 12h4.5M2.5 14.5h3.5"/></svg>',
+    blitz: '<svg viewBox="0 0 24 24"><path d="M13.5 2.5 4.5 13.5h6.5l-1 8 9-11h-6.5z"/></svg>',
+    rapid: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/></svg>',
+    daily: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
+    puzzle: '<svg viewBox="0 0 24 24"><path d="M9 4.5a2.2 2.2 0 0 1 4.4 0V6H18v4.6h1.5a2.2 2.2 0 0 1 0 4.4H18V20H5v-4.6h1.5a2.2 2.2 0 0 0 0-4.4H5V6h4z"/></svg>',
+    bot: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4.5V8M9 13h.01M15 13h.01M9.5 16.5h5M2.5 12.5v3M21.5 12.5v3"/><circle cx="12" cy="4" r="1"/></svg>'
+  };
   let me = null, player = null, relation = null, confirmRemove = false, liveGame = null;
 
   // ---------- Tabs ----------
@@ -225,7 +239,7 @@
     $('sideJoined').textContent = 'Chess Is A Vibe · since ' + fmtDate(p.created_at);
     if (p.chesscom_username) {
       $('sideChesscom').hidden = false;
-      $('sideChesscom').innerHTML = `<span style="font-size:1.5rem">♟</span><div><div class="big">On Chess.com</div><div class="sub2"><a href="https://www.chess.com/member/${encodeURIComponent(p.chesscom_username)}" target="_blank" rel="noopener" style="color:var(--accent)">${escapeHTML(p.chesscom_username)}</a></div></div>`;
+      $('sideChesscom').innerHTML = `<span class="side-ico alt">♟</span><div><div class="big">On Chess.com</div><div class="sub2"><a href="https://www.chess.com/member/${encodeURIComponent(p.chesscom_username)}" target="_blank" rel="noopener" style="color:var(--accent)">${escapeHTML(p.chesscom_username)}</a></div></div>`;
     }
     renderStats(null);
   }
@@ -233,10 +247,10 @@
   function renderStats(friendCount) {
     const p = player;
     $('pStats').innerHTML =
-      `<span>Member since <b>${fmtDate(p.created_at)}</b></span>` +
-      (friendCount == null ? '' : `<span><b>${friendCount}</b> Friend${friendCount === 1 ? '' : 's'}</span>`) +
-      `<span><b>${p.views || 0}</b> View${p.views === 1 ? '' : 's'}</span>` +
-      (p.country ? `<span>${escapeHTML(countryName(p.country))}</span>` : '');
+      `<span>${IC.cal}Joined <b>${fmtDate(p.created_at)}</b></span>` +
+      (friendCount == null ? '' : `<span>${IC.users}<b>${friendCount}</b> Friend${friendCount === 1 ? '' : 's'}</span>`) +
+      `<span>${IC.eye}<b>${p.views || 0}</b> View${p.views === 1 ? '' : 's'}</span>` +
+      (p.country ? `<span>${IC.globe}${escapeHTML(countryName(p.country))}</span>` : '');
   }
 
   // ---------- Friend / message buttons ----------
@@ -285,7 +299,7 @@
     const watch = liveGame ? `<a class="btn ghost p-watch" href="game.html?id=${liveGame.id}" title="${me === player.id ? 'Open your game in progress' : 'Watch the game ' + escapeHTML(player.username) + ' is playing now'}"><span class="live-dot" aria-hidden="true"></span>${me === player.id ? 'Your game' : 'Watch'}</a>` : '';
     if (me === player.id) { box.innerHTML = watch + '<a class="btn ghost" href="profile.html">Edit profile</a>'; return; }
     if (!me) { box.innerHTML = watch + '<a class="btn" href="account.html">Log in to add friend</a>'; return; }
-    const message = `<a class="btn ghost" href="play.html?opponent=${encodeURIComponent(player.username)}">♟ Challenge</a>` +
+    const message = `<a class="btn ghost" href="play.html?opponent=${encodeURIComponent(player.username)}">Challenge</a>` +
       `<a class="btn ghost" href="messages.html?u=${encodeURIComponent(player.username)}">Message</a>`;
     let friend;
     if (!relation) friend = '<button class="btn" data-act="add">Add friend</button>';
@@ -348,14 +362,12 @@
   }
 
   // ---------- Ratings and games (from Chess.com's public data) ----------
-  const CLASSES = [
-    ['rapid', 'Rapid', '⏱'], ['blitz', 'Blitz', '⚡'], ['bullet', 'Bullet', '•'], ['daily', 'Daily', '☀']
-  ];
+  const CLASSES = [['rapid', 'Rapid'], ['blitz', 'Blitz'], ['bullet', 'Bullet'], ['daily', 'Daily']];
   function sparkline(points) {
     if (points.length < 2) return '';
     const min = Math.min(...points), max = Math.max(...points), span = max - min || 1;
     const xy = points.map((v, i) => `${(i / (points.length - 1) * 100).toFixed(1)},${(30 - (v - min) / span * 26 - 2).toFixed(1)}`);
-    return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polygon points="0,30 ${xy.join(' ')} 100,30" fill="rgba(251,139,30,.1)"/><polyline points="${xy.join(' ')}" fill="none" stroke="#fb8b1e" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+    return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polygon points="0,30 ${xy.join(' ')} 100,30" fill="currentColor" opacity=".12"/><polyline points="${xy.join(' ')}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
   }
 
   function noChesscom() {
@@ -363,21 +375,23 @@
     $('chesscomGames').remove();
     $('chesscomRecords').remove();
     $('ratingsBox').innerHTML = me === player.id
-      ? '<p class="source">Tip: add your Chess.com username in <a href="profile.html">Settings</a> to also show your Chess.com ratings and games.</p>'
+      ? '<div class="p-tip"><b>Tip</b> Add your Chess.com username in <a href="profile.html">Settings</a> to show your Chess.com ratings and games here too.</div>'
       : '';
   }
 
   // ---------- Club ratings and games ----------
   function renderClubRatings() {
-    const cls = [['bullet', 'Bullet', '•'], ['blitz', 'Blitz', '⚡'], ['rapid', 'Rapid', '⏱']];
-    $('clubRatingsBox').innerHTML = '<div class="ratings">' + cls.map(([k, label, icon]) => 
+    const cls = [['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid']];
+    $('clubRatingsBox').innerHTML = '<h2 class="p-sec">Club ratings</h2><div class="ratings">' + cls.map(([k, label]) =>
       {
         const n = player['games_' + k] || 0, rated = n >= RATED_AFTER;
-        return `<div class="rating"><div class="label">${label}</div><div class="value${rated ? '' : ' unrated'}" id="club-${k}">${rated ? player['rating_' + k] : 'Unrated'}</div>
-          <div class="sub2 source" id="club-${k}-n">${rated ? n + ' rated games' : n + ' of ' + RATED_AFTER + ' games played'}</div></div>`;
+        return `<div class="rating rt-${k}"><div class="label"><span class="rt-ico">${IC[k]}</span>${label}</div>
+          <div class="value${rated ? '' : ' unrated'}" id="club-${k}">${rated ? player['rating_' + k] : 'Unrated'}</div>
+          ${rated ? `<div class="rt-sub" id="club-${k}-n">${n} rated games</div>`
+            : `<div class="rt-bar" title="${n} of ${RATED_AFTER} rated games"><i style="width:${Math.min(100, n / RATED_AFTER * 100)}%"></i></div><div class="rt-sub" id="club-${k}-n">${n} of ${RATED_AFTER} games to a rating</div>`}</div>`;
       }).join('') +
-      `<div class="rating"><div class="label">Practice</div><div class="value" style="font-size:1.05rem;margin-top:6px"><a href="computer.html" style="color:var(--accent)">Play Stockfish →</a></div></div></div>
-      <div class="source" style="margin-top:8px">Club ratings from rated games on Chess Is A Vibe. You get a rating in a time control after ${RATED_AFTER} rated games in it.</div>`;
+      `<a class="rating rt-link rt-bot" href="computer.html"><div class="label"><span class="rt-ico">${IC.bot}</span>Practice</div><div class="rt-sub" style="margin-top:12px">Play Stockfish at any level</div><div class="rt-go">Play Stockfish →</div></a></div>
+      <div class="source" style="margin-top:10px">Club ratings come from rated games on Chess Is A Vibe. You get one in a time control after ${RATED_AFTER} rated games.</div>`;
   }
 
   async function loadClubGames() {
@@ -463,20 +477,20 @@
   function renderRatings(stats, games) {
     const user = player.chesscom_username;
     const cards = [];
-    for (const [key, label, icon] of CLASSES) {
+    for (const [key, label] of CLASSES) {
       const s = stats['chess_' + key];
       if (!s || !s.last) continue;
       const history = games.filter(g => g.time_class === key && g.rated).map(g => myRating(g, user)).reverse();
       const change = history.length > 1 ? history[history.length - 1] - history[0] : 0;
-      cards.push(`<div class="rating"><div class="label">${label}</div>
+      cards.push(`<div class="rating rt-${key}"><div class="label"><span class="rt-ico">${IC[key]}</span>${label}</div>
         <div class="value">${s.last.rating}${change ? `<span class="change ${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change)}</span>` : ''}</div>
-        ${sparkline(history)}</div>`);
+        <span class="rt-spark">${sparkline(history)}</span></div>`);
     }
     if (stats.tactics && stats.tactics.highest) {
-      cards.push(`<div class="rating"><div class="label">Puzzles (best)</div><div class="value">${stats.tactics.highest.rating}</div></div>`);
+      cards.push(`<div class="rating rt-puzzle"><div class="label"><span class="rt-ico">${IC.puzzle}</span>Puzzles (best)</div><div class="value">${stats.tactics.highest.rating}</div></div>`);
     }
     $('ratingsBox').innerHTML = cards.length
-      ? `<div class="field-label" style="margin:0 0 8px">On Chess.com</div><div class="ratings">${cards.join('')}</div><div class="source" style="margin-top:8px">Ratings ${$('gameSource').innerHTML}</div>`
+      ? `<h2 class="p-sec">On Chess.com</h2><div class="ratings">${cards.join('')}</div><div class="source" style="margin-top:8px">Ratings ${$('gameSource').innerHTML}</div>`
       : '<div class="panel empty">No Chess.com ratings yet.</div>';
   }
 
