@@ -298,6 +298,18 @@ async function onNewNotification(n) {
       escapeHTML(t.name) + '</b></p><div class="t-acts"><a class="t-btn" href="tournament.html?id=' + t.id + '">Open arena</a></div></div>');
     return;
   }
+  if ((n.type === 'event_invite' || n.type === 'event_started') && n.event_id) {
+    const [{ data: actor }, { data: e }] = await Promise.all([
+      sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle(),
+      sb.from('events').select('id, name').eq('id', n.event_id).maybeSingle()
+    ]);
+    if (!actor || !e) return;
+    showToast(avatarHTML(actor, 36) + '<div><p>' + (n.type === 'event_invite'
+      ? '<b>' + escapeHTML(actor.username) + '</b> invited you to the knockout event <b>' + escapeHTML(e.name) + '</b>'
+      : 'The knockout event <b>' + escapeHTML(e.name) + '</b> has started!') +
+      '</p><div class="t-acts"><a class="t-btn" href="event.html?id=' + e.id + '">' + (n.type === 'event_invite' ? 'Open event' : 'See bracket') + '</a></div></div>');
+    return;
+  }
   if (!n.game_id || !['challenge', 'challenge_accepted'].includes(n.type)) return;
   const [{ data: actor }, { data: g }] = await Promise.all([
     sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle(),

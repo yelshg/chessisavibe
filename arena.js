@@ -21,8 +21,13 @@
 
   // Every arena column members may read (the entry code stays secret on the server)
   const ARENA_FIELDS = 'id, created_by, name, description, base_seconds, increment_seconds, time_class, rated, starts_at, ends_at, ' +
-    'minutes, berserkable, streaks, chat, min_rated_games, min_rating, max_rating, min_account_days, allowed_usernames, created_at';
+    'minutes, berserkable, streaks, chat, min_rated_games, min_rating, max_rating, min_account_days, allowed_usernames, created_at, event_id';
 
-  Object.assign(window, { ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
+  // Knockout events
+  const MATCH_LENGTHS = [5, 8, 10, 12, 15, 20, 25, 30, 40, 45, 60, 90, 120];
+  const EVENT_FIELDS = 'id, created_by, name, description, format, third_place, bracket_reset, seeding, time_class, rated, max_players, ' +
+    'base_seconds, increment_seconds, match_minutes, starts_at, status, champion, started_at, finished_at, created_at';
+
+  Object.assign(window, { MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
   if (!window.formatClock) window.formatClock = fmtClock;
 })();

@@ -44,6 +44,7 @@
   const PIECE_RAW = 'https://raw.githubusercontent.com/lichess-org/lila/master/public/piece/';
   const PIECE_SETS = {
     cburnett:   { label: 'Classic', by: 'Colin M.L. Burnett', license: 'GPLv2+' },
+    staunty:    { label: 'Staunty', by: 'sadsnake1', license: 'CC BY-NC-SA 4.0' },
     merida:     { label: 'Merida', by: 'Armando Hernandez Marroquin', license: 'GPLv2+' },
     chessnut:   { label: 'Chessnut', by: 'Alexis Luengas', license: 'Apache 2.0' },
     mpchess:    { label: 'MPChess', by: 'Maxime Chupin', license: 'GPLv3+' },

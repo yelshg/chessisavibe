@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=23">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="tournaments.html">Tournaments</a>
+      <a href="events.html" aria-current="page">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <p class="meta" id="loading">Loading event…</p>
+  <div class="empty" id="missing" hidden>This event doesn't exist or was deleted. <br><a class="btn" href="events.html">All events</a></div>
+
+  <div id="view" hidden>
+    <div class="ar-head panel">
+      <div class="ar-head-main">
+        <p class="eyebrow" style="margin:0 0 4px"><a href="events.html" style="color:inherit;text-decoration:none">Events</a> · <span id="fmtLabel"></span></p>
+        <h1 id="eName" style="margin:0 0 6px"></h1>
+        <div class="meta" id="eInfo"></div>
+        <div class="meta" id="eBy" style="margin-top:4px"></div>
+      </div>
+      <div class="ar-clock">
+        <span class="ar-clock-label" id="stLabel"></span>
+        <span class="ar-clock-time" id="stValue" style="font-size:1.5rem"></span>
+      </div>
+    </div>
+
+    <section class="panel" style="margin-bottom:20px">
+      <div class="panel-body">
+        <div id="myBox"></div>
+        <div class="msg" id="msg" role="status" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- Organizer tools while the bracket runs -->
+    <section class="panel" id="orgPanel" hidden style="margin-bottom:20px">
+      <div class="panel-head"><h2>Organizer</h2><span class="meta" id="readyCount"></span></div>
+      <div class="panel-body">
+        <p class="meta" style="margin:0 0 10px">Add an arena to every match that's ready (both players known, no arena yet). Players are entered automatically and get a notification.</p>
+        <div class="ev-arena-form" id="bulkForm"></div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="bulkGo" type="button">Add arenas to ready matches</button>
+          <span class="meta">Click a match in the bracket to add its arena, set the winner yourself, or undo a result.</span></div>
+      </div>
+    </section>
+
+    <div id="podium"></div>
+
+    <section class="panel" id="bracketPanel" hidden style="margin-bottom:20px">
+      <div class="panel-head"><h2>Bracket</h2><span class="meta" id="bracketNote"></span></div>
+      <div id="brackets"></div>
+    </section>
+
+    <div class="ar-layout">
+      <div class="ar-left">
+        <section class="panel">
+          <div class="panel-head"><h2>Players</h2><span class="meta" id="countText"></span></div>
+          <div class="table-wrap"><table class="games ar-table">
+            <thead><tr><th style="width:48px" id="seedHead">#</th><th>Player</th><th style="text-align:right">Rating</th><th style="text-align:right" id="statusHead"></th></tr></thead>
+            <tbody id="players"></tbody>
+          </table></div>
+        </section>
+      </div>
+      <div class="ar-right">
+        <section class="panel" id="invitePanel">
+          <div class="panel-head"><h2>Invite players</h2></div>
+          <div class="panel-body">
+            <label for="inviteLink">Invite link</label>
+            <div class="row" style="flex-wrap:nowrap"><input id="inviteLink" readonly><button class="btn small" id="copyLink" type="button">Copy</button></div>
+            <div class="help" id="codeNote"></div>
+            <button class="btn small ghost" id="shareBtn" type="button" hidden style="margin-top:8px">Share…</button>
+            <form id="inviteForm" novalidate style="margin-top:14px;gap:6px" hidden>
+              <label for="inviteUser" style="margin:0">Invite a member</label>
+              <div class="row" style="flex-wrap:nowrap"><input id="inviteUser" list="friendList" placeholder="Username" autocomplete="off"><button class="btn small" type="submit">Invite</button></div>
+              <datalist id="friendList"></datalist>
+            </form>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>About this event</h2></div>
+          <div class="panel-body ar-about" id="about"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- One match: details and organizer actions -->
+<dialog class="ev-dialog" id="matchDlg">
+  <form method="dialog" class="ev-dlg-head"><h2 id="dlgTitle"></h2><button class="linkbtn" value="close" aria-label="Close">✕</button></form>
+  <div id="dlgBody"></div>
+  <div class="msg" id="dlgMsg" role="status"></div>
+</dialog>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=18"></script>
+<script src="arena.js?v=2"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const say = (el, text, ok) => { const m = $(el); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); clearTimeout(m.t); m.t = setTimeout(() => m.className = 'msg', 8000); };
+  const msg = (t, ok) => say('msg', t, ok);
+  const eid = +new URLSearchParams(location.search).get('id');
+  const PROFILE = 'id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
+  let ev = null, me = null, players = [], matches = [], arenas = {}, arenaScores = {}, people = {}, hasCode = false, offset = 0;
+  const now = () => Date.now() + offset;
+  const isOrg = () => me && ev && me === ev.created_by;
+  const nm = id => id ? escapeHTML((people[id] || {}).username || 'Player') : '';
+
+  async function load() {
+    if (!eid) return missing();
+    const t0 = Date.now();
+    const [{ session }, { data: srv }] = await Promise.all([getMyProfile(), sb.rpc('server_now')]);
+    if (srv) offset = new Date(srv) - (t0 + Date.now()) / 2;
+    me = session ? session.user.id : null;
+    const [{ data }, { data: hc }] = await Promise.all([
+      sb.from('events').select(EVENT_FIELDS).eq('id', eid).maybeSingle(),
+      sb.rpc('event_has_code', { p_e: eid })
+    ]);
+    if (!data) return missing();
+    ev = data; hasCode = !!hc;
+    $('loading').hidden = true; $('view').hidden = false;
+    document.title = `${ev.name} — Events — Chess Is A Vibe`;
+    if (ev.status === 'running') await sb.rpc('event_sync', { p_e: eid });
+    await refresh();
+    renderInvite();
+    subscribe();
+    setInterval(tickTimes, 1000);
+    setInterval(async () => {
+      if (document.hidden || !ev) return;
+      if (ev.status === 'running') await sb.rpc('event_sync', { p_e: eid });
+      refresh();
+    }, 15000);
+    if (new URLSearchParams(location.search).get('new')) {
+      msg('Your event is ready. Share the invite link, then start the bracket once everyone has joined.', true);
+      history.replaceState(null, '', 'event.html?id=' + eid);
+    }
+  }
+  function missing() { $('loading').hidden = true; $('missing').hidden = false; }
+
+  async function refresh() {
+    const [{ data: e }, { data: ps }, { data: ms }] = await Promise.all([
+      sb.from('events').select(EVENT_FIELDS).eq('id', eid).maybeSingle(),
+      sb.from('event_players').select('*').eq('event_id', eid),
+      sb.from('event_matches').select('*').eq('event_id', eid).order('num')
+    ]);
+    if (!e) return missing();
+    ev = e; players = ps || []; matches = ms || [];
+    const need = [...new Set(players.map(p => p.player).concat([ev.created_by, ev.champion]).filter(id => id && !people[id]))];
+    if (need.length) { const { data: pr } = await sb.from('profiles').select(PROFILE).in('id', need); (pr || []).forEach(p => people[p.id] = p); }
+    const aids = matches.map(m => m.arena_id).filter(Boolean);
+    if (aids.length) {
+      const [{ data: ts }, { data: tps }] = await Promise.all([
+        sb.from('tournaments').select('id, starts_at, ends_at, base_seconds, increment_seconds, minutes').in('id', aids),
+        sb.from('tournament_players').select('tournament_id, player, score').in('tournament_id', aids)
+      ]);
+      arenas = {}; (ts || []).forEach(t => arenas[t.id] = t);
+      arenaScores = {}; (tps || []).forEach(r => (arenaScores[r.tournament_id] ||= {})[r.player] = r.score);
+    }
+    render();
+  }
+
+  // ---------- Rendering ----------
+  const ratingOf = id => { const p = people[id]; if (!p) return ''; const c = ev.time_class; return (p['games_' + c] || 0) >= RATED_AFTER ? p['rating_' + c] : p['rating_' + c] + '?'; };
+  const seedOf = id => (players.find(p => p.player === id) || {}).seed;
+  const lossesOf = id => matches.filter(m => m.status === 'done' && m.winner && m.winner !== id && (m.p1 === id || m.p2 === id)).length;
+  const myMatch = () => matches.find(m => m.status === 'ready' && me && (m.p1 === me || m.p2 === me));
+
+  function render() {
+    renderHead(); renderMine(); renderAbout(); renderPlayers(); renderBracket(); renderPodium(); renderOrg();
+    $('invitePanel').hidden = ev.status !== 'registration';
+  }
+
+  function renderHead() {
+    $('fmtLabel').textContent = ev.format === 'double' ? 'Double elimination' : 'Single elimination';
+    $('eName').textContent = ev.name;
+    $('eInfo').innerHTML = `Match arenas: <b>${clockLabel(ev.base_seconds)}+${ev.increment_seconds}</b> ${ev.time_class}, ${ev.match_minutes} minutes · ${ev.rated ? 'Rated' : 'Casual'} · Seeded ${ev.seeding === 'rating' ? 'by rating' : 'at random'}`;
+    $('eBy').innerHTML = `Organized by <a href="${playerURL((people[ev.created_by] || {}).username || '')}" style="color:var(--text)">${nm(ev.created_by)}</a>` +
+      (ev.starts_at && ev.status === 'registration' ? ` · Planned start ${new Date(ev.starts_at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '');
+    $('stLabel').textContent = ev.status === 'registration' ? 'Registration' : ev.status === 'running' ? 'In progress' : 'Champion';
+    $('stValue').innerHTML = ev.status === 'registration' ? `${players.length}/${ev.max_players}` : ev.status === 'running' ? `${matches.filter(m => ['done', 'bye'].includes(m.status)).length}/${matches.filter(m => m.status !== 'void').length}` : `🏆 ${nm(ev.champion)}`;
+    $('stValue').classList.toggle('live', ev.status === 'running');
+    $('stValue').title = ev.status === 'running' ? 'Matches decided' : '';
+  }
+
+  function renderAbout() {
+    const items = [];
+    if (ev.description) items.push(`<p style="white-space:pre-wrap;margin:0 0 12px">${escapeHTML(ev.description)}</p>`);
+    items.push(`<ul class="ar-facts">
+      <li><span>Format</span><b>${ev.format === 'double' ? 'Double elimination' : 'Single elimination'}</b></li>
+      ${ev.format === 'single' ? `<li><span>Third place</span><b>${ev.third_place ? 'Play-off between losing semi-finalists' : 'No play-off'}</b></li>` : `<li><span>Grand final</span><b>${ev.bracket_reset ? 'Reset if the losers\' bracket winner wins' : 'One match'}</b></li>`}
+      <li><span>Seeding</span><b>${ev.seeding === 'rating' ? `By ${ev.time_class} rating` : 'Random draw'}</b></li>
+      <li><span>Matches</span><b>${ev.match_minutes}-minute arenas, ${clockLabel(ev.base_seconds)}+${ev.increment_seconds}</b></li>
+      <li><span>Going through</span><b>Higher arena score, then more wins, then the last decisive game</b></li>
+      <li><span>Who can join</span><b>${hasCode ? '🔒 Entry code needed' : 'Any member'} · up to ${ev.max_players}</b></li></ul>`);
+    $('about').innerHTML = items.join('');
+  }
+
+  function renderMine() {
+    const box = $('myBox'), mine = players.find(p => p.player === me);
+    const delBtn = isOrg() ? `<button class="btn small danger" id="delBtn" type="button">Delete event</button>` : '';
+    let html = '';
+    if (ev.status === 'registration') {
+      const n = players.length;
+      if (!me) html = `<div class="ar-cta"><div><b>Registration is open</b><div class="meta">Log in to join this event.</div></div><a class="btn" href="account.html">Log in</a></div>`;
+      else if (mine) html = `<div class="ar-cta"><div><b>You're registered ✓</b><div class="meta">The bracket appears here when the organizer starts the event. You'll get a notification.</div></div>
+        <div class="row"><button class="btn ghost" id="leaveBtn" type="button">Leave</button></div></div>`;
+      else if (n >= ev.max_players) html = `<div class="ar-cta"><div><b>This event is full</b><div class="meta">${n} of ${ev.max_players} places taken.</div></div></div>`;
+      else html = `<div class="ar-cta"><div><b>Registration is open</b><div class="meta">${ev.max_players - n} place${ev.max_players - n === 1 ? '' : 's'} left.</div></div>
+        <div class="row" style="flex-wrap:nowrap">${hasCode && !isOrg() ? '<input id="joinCode" placeholder="Entry code" autocomplete="off" style="max-width:160px">' : ''}<button class="btn" id="joinBtn" type="button">Join event</button></div></div>`;
+      if (isOrg()) {
+        const size = n >= 2 ? 1 << Math.ceil(Math.log2(n)) : 0, byes = size - n;
+        const can = n >= (ev.format === 'double' ? 3 : 2);
+        html += `<div class="ar-cta ev-org-row"><div><b>Organizer</b><div class="meta">${can ? `${n} players → a ${size}-player bracket${byes ? ` with ${byes} bye${byes === 1 ? '' : 's'} for the top seed${byes === 1 ? '' : 's'}` : ''}. Registration closes when you start.` : `You need at least ${ev.format === 'double' ? 3 : 2} players to start.`}</div></div>
+          <div class="row"><button class="btn" id="startBtn" type="button" ${can ? '' : 'disabled'}>Start the event</button>${delBtn}</div></div>`;
+      }
+    } else if (ev.status === 'running') {
+      const m = myMatch();
+      if (m) {
+        const opp = m.p1 === me ? m.p2 : m.p1, a = m.arena_id && arenas[m.arena_id];
+        let sub = 'Waiting for the organizer to set up your arena.', btn = '';
+        if (a && new Date(a.ends_at) > now()) {
+          const live = new Date(a.starts_at) <= now();
+          sub = live ? `Your arena is live. ${countdown(new Date(a.ends_at) - now())} left.` : `Your arena starts in ${countdown(new Date(a.starts_at) - now())}. Be on the arena page to get paired.`;
+          btn = `<a class="btn" href="tournament.html?id=${a.id}">${live ? 'Play now' : 'Go to arena'}</a>`;
+        } else if (m.note) sub = escapeHTML(m.note) + '. The organizer will decide.';
+        html = `<div class="ar-cta"><div><b>Your match ${matchName(m)}: vs ${nm(opp)}</b><div class="meta" data-live-sub>${sub}</div></div>${btn}</div>`;
+      } else if (mine) {
+        const out = lossesOf(me) >= (ev.format === 'double' ? 2 : 1);
+        html = `<div class="ar-cta"><div><b>${out ? 'You\'re out' : 'You\'re through, waiting for your next opponent'}</b><div class="meta">${out ? 'Thanks for playing! Follow the rest of the bracket below.' : 'Your next match appears here once your opponent is known.'}</div></div></div>`;
+      } else html = `<div class="ar-cta"><div><b>The event is in progress</b><div class="meta">Follow the bracket below. Matches update automatically.</div></div></div>`;
+      if (isOrg()) html += `<div class="ar-cta ev-org-row"><div><span class="meta">You're the organizer.</span></div><div class="row">${delBtn}</div></div>`;
+    } else {
+      const place = placeOf(me);
+      html = `<div class="ar-cta"><div><b>${me && place ? `You finished ${place}` : 'This event is over'}</b><div class="meta">Champion: ${nm(ev.champion)}. Congratulations!</div></div>${isOrg() ? delBtn : ''}</div>`;
+    }
+    box.innerHTML = html;
+    if ($('joinBtn')) $('joinBtn').onclick = join;
+    if ($('leaveBtn')) $('leaveBtn').onclick = async () => { const { error } = await sb.rpc('event_leave', { p_e: eid, p_player: null }); if (error) return msg(error.message); refresh(); };
+    if ($('startBtn')) $('startBtn').onclick = confirmBtn($('startBtn'), 'Start now? Registration closes.', async () => {
+      const { error } = await sb.rpc('event_start', { p_e: eid });
+      if (error) return msg(error.message);
+      msg('The bracket is ready! Click a match to add its arena, or add arenas to all ready matches at once.', true);
+      refresh();
+    });
+    if ($('delBtn')) $('delBtn').onclick = confirmBtn($('delBtn'), 'Really delete it?', async () => {
+      const { error } = await sb.rpc('event_delete', { p_e: eid });
+      if (error) return msg(error.message);
+      location.href = 'events.html';
+    });
+  }
+  // Two-step buttons: first click asks, second click acts
+  function confirmBtn(b, ask, act) {
+    return () => {
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.dataset.label = b.textContent; b.textContent = ask; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = b.dataset.label; } }, 4000); return; }
+      b.disabled = true; act();
+    };
+  }
+  async function join() {
+    const code = $('joinCode') ? $('joinCode').value.trim() : null;
+    if ($('joinCode') && !code) return msg('Enter the entry code first.');
+    $('joinBtn').disabled = true;
+    const { error } = await sb.rpc('event_join', { p_e: eid, p_code: code });
+    if (error) { $('joinBtn').disabled = false; return msg(error.message); }
+    msg('You\'re in! See you in the bracket.', true);
+    refresh();
+  }
+
+  // Final places: 1st, 2nd, 3rd (third-place match or losers' final), then by the round you went out
+  function placeOf(id) {
+    if (!id || ev.status !== 'finished') return null;
+    if (id === ev.champion) return '1st 🏆';
+    const final = finalMatch();
+    if (final && (final.p1 === id || final.p2 === id)) return '2nd';
+    const p3 = matches.find(m => m.bracket === 'P3' && m.status === 'done');
+    if (p3 && p3.winner === id) return '3rd';
+    if (ev.format === 'double') { const lf = lastLosersMatch(); if (lf && lf.status === 'done' && (lf.p1 === id || lf.p2 === id) && lf.winner !== id) return '3rd'; }
+    return players.some(p => p.player === id) ? 'in the knockout rounds' : null;
+  }
+  const finalMatch = () => ev.format === 'double'
+    ? [...matches].reverse().find(m => m.bracket === 'GF' && m.status === 'done')
+    : matches.filter(m => m.bracket === 'W').sort((a, b) => b.rnd - a.rnd)[0];
+  const lastLosersMatch = () => matches.filter(m => m.bracket === 'L').sort((a, b) => b.rnd - a.rnd)[0];
+
+  function renderPodium() {
+    if (ev.status !== 'finished' || !ev.champion) { $('podium').innerHTML = ''; return; }
+    const f = finalMatch();
+    const second = f ? (f.winner === f.p1 ? f.p2 : f.p1) : null;
+    let third = null;
+    const p3 = matches.find(m => m.bracket === 'P3' && m.status === 'done');
+    if (p3) third = p3.winner;
+    else if (ev.format === 'double') { const lf = lastLosersMatch(); if (lf && lf.status === 'done') third = lf.winner === lf.p1 ? lf.p2 : lf.p1; }
+    const card = (id, i) => id ? `<div class="ar-pod p${i + 1}"><div class="ar-medal">${['🥇', '🥈', '🥉'][i]}</div>${avatarHTML(people[id] || { username: '?' }, i ? 44 : 56)}
+      <a href="${playerURL((people[id] || {}).username || '')}">${nm(id)}</a><span class="meta">Seed ${seedOf(id) || '—'}</span></div>` : '';
+    $('podium').innerHTML = `<section class="panel" style="margin-bottom:20px"><div class="panel-head"><h2>Winners</h2></div><div class="ar-podium">${card(ev.champion, 0)}${card(second, 1)}${card(third, 2)}</div></section>`;
+  }
+
+  function renderPlayers() {
+    const reg = ev.status === 'registration';
+    $('countText').textContent = `${players.length}${reg ? ' / ' + ev.max_players : ''} player${players.length === 1 ? '' : 's'}`;
+    $('seedHead').textContent = reg ? '#' : 'Seed';
+    $('statusHead').textContent = reg ? '' : 'Status';
+    const list = [...players].sort((a, b) => reg ? new Date(a.joined_at) - new Date(b.joined_at) : (a.seed || 99) - (b.seed || 99));
+    const out = ev.format === 'double' ? 2 : 1;
+    $('players').innerHTML = list.length ? list.map((p, i) => {
+      const pr = people[p.player] || { username: 'Player' };
+      let status = '';
+      if (!reg) {
+        const l = lossesOf(p.player);
+        status = ev.champion === p.player ? '<b style="color:var(--accent)">🏆 Champion</b>' : l >= out ? '<span class="muted">Out</span>'
+          : ev.status === 'finished' ? '' : l === 1 ? '<span class="muted">Losers\' bracket</span>' : '<span style="color:var(--good)">Still in</span>';
+      } else if (isOrg() && p.player !== me) status = `<button class="linkbtn" data-remove="${p.player}" type="button">Remove</button>`;
+      return `<tr class="${p.player === me ? 'ar-me' : ''}"><td class="ar-rank">${reg ? i + 1 : p.seed || ''}</td>
+        <td><div class="ar-player">${avatarHTML(pr, 26)}<a href="${playerURL(pr.username)}">${escapeHTML(pr.username)}</a></div></td>
+        <td class="muted" style="text-align:right">${ratingOf(p.player)}</td><td style="text-align:right">${status}</td></tr>`;
+    }).join('') : `<tr><td colspan="4"><div class="empty" style="padding:20px">No players yet. Share the invite link!</div></td></tr>`;
+    document.querySelectorAll('[data-remove]').forEach(b => b.onclick = async () => {
+      const { error } = await sb.rpc('event_leave', { p_e: eid, p_player: b.dataset.remove });
+      if (error) return msg(error.message);
+      refresh();
+    });
+  }
+
+  // ---------- The bracket ----------
+  const kRounds = () => Math.max(...matches.filter(m => m.bracket === 'W').map(m => m.rnd), 1);
+  function roundName(b, r) {
+    const k = kRounds();
+    if (b === 'W') {
+      if (ev.format === 'double') return r === k ? 'Winners final' : r === k - 1 ? 'Winners semis' : `Winners round ${r}`;
+      return r === k ? 'Final' : r === k - 1 ? 'Semifinals' : r === k - 2 ? 'Quarterfinals' : `Round of ${1 << (k - r + 1)}`;
+    }
+    if (b === 'L') { const last = Math.max(...matches.filter(m => m.bracket === 'L').map(m => m.rnd)); return r === last ? 'Losers final' : `Losers round ${r}`; }
+    if (b === 'GF') return r === 1 ? 'Grand final' : 'Reset (if needed)';
+    return 'Third place';
+  }
+  const matchName = m => `M${m.num}`;
+
+  function arenaLine(m) {
+    const a = m.arena_id && arenas[m.arena_id];
+    if (m.status === 'bye') return '<span class="muted">Bye</span>';
+    if (m.status === 'void') return '';
+    if (m.status === 'done') return `<span class="muted">${escapeHTML(m.note || '')}</span>`;
+    if (m.status === 'pending') return '<span class="faint">Waiting for players</span>';
+    if (a && new Date(a.ends_at) > now()) {
+      return new Date(a.starts_at) <= now()
+        ? `<a class="ev-live" href="tournament.html?id=${a.id}">● Arena live · <span data-cd="${a.ends_at}">${countdown(new Date(a.ends_at) - now())}</span> left</a>`
+        : `<a href="tournament.html?id=${a.id}">Arena in <span data-cd="${a.starts_at}">${countdown(new Date(a.starts_at) - now())}</span></a>`;
+    }
+    if (m.note) return `<span style="color:var(--accent)">${escapeHTML(m.note)}</span>`;
+    if (a) return '<span class="muted">Arena over, deciding…</span>';
+    return `<span class="faint">${isOrg() ? 'Ready: add an arena' : 'Ready, waiting for an arena'}</span>`;
+  }
+
+  function slotHTML(m, side) {
+    const id = side === 1 ? m.p1 : m.p2, ready = side === 1 ? m.p1_ready : m.p2_ready;
+    const a = m.arena_id && arenaScores[m.arena_id];
+    const score = m.status === 'done' && m.p1_score != null ? (side === 1 ? m.p1_score : m.p2_score) : a && id && a[id] != null && new Date(arenas[m.arena_id].starts_at) <= now() ? a[id] : '';
+    const cls = !id ? 'empty' : m.winner ? (m.winner === id ? 'win' : 'lose') : '';
+    let label;
+    if (id) label = nm(id);
+    else if (ready) label = 'Bye';
+    else {
+      // Who will come here: "Winner of M3" / "Loser of M5"
+      const fw = matches.find(x => x.win_to === m.id && x.win_side === side), fl = matches.find(x => x.lose_to === m.id && x.lose_side === side);
+      label = m.bracket === 'GF' && m.rnd === 2 ? (side === 1 ? 'If needed' : '') : fw ? `Winner of ${matchName(fw)}` : fl ? `Loser of ${matchName(fl)}` : 'TBD';
+    }
+    return `<div class="ev-slot ${cls} ${id && id === me ? 'me' : ''}"><span class="ev-seed">${id ? seedOf(id) || '' : ''}</span><span class="ev-name">${label}</span><span class="ev-score">${score}</span></div>`;
+  }
+
+  function renderBracket() {
+    $('bracketPanel').hidden = !matches.length;
+    if (!matches.length) return;
+    const groups = ev.format === 'double'
+      ? [['W', 'Winners bracket'], ['L', 'Losers bracket'], ['GF', 'Grand final']]
+      : [['W', ''], ['P3', '']];
+    let html = '';
+    for (const [b, title] of groups) {
+      const ms = matches.filter(m => m.bracket === b && !(b === 'GF' && m.rnd === 2 && m.status === 'void'));
+      if (!ms.length) continue;
+      const rounds = [...new Set(ms.map(m => m.rnd))].sort((x, y) => x - y);
+      html += `${title ? `<h3 class="ev-bk-title">${title}</h3>` : b === 'P3' ? '<h3 class="ev-bk-title">Third place</h3>' : ''}<div class="ev-scroll"><div class="ev-bracket">` +
+        rounds.map(r => `<div class="ev-round"><div class="ev-round-name">${roundName(b, r)}</div><div class="ev-matches">` +
+          ms.filter(m => m.rnd === r).sort((x, y) => x.slot - y.slot).map(m => `
+            <button class="ev-match st-${m.status} ${me && (m.p1 === me || m.p2 === me) && m.status === 'ready' ? 'mine' : ''}" data-m="${m.id}" type="button" ${m.status === 'void' ? 'disabled' : ''}>
+              <span class="ev-mnum">${matchName(m)}</span>${slotHTML(m, 1)}${slotHTML(m, 2)}<span class="ev-line">${arenaLine(m)}</span></button>`).join('') +
+          `</div></div>`).join('') + `</div></div>`;
+    }
+    $('brackets').innerHTML = html;
+    $('bracketNote').textContent = ev.status === 'running' ? 'Updates automatically' : '';
+    document.querySelectorAll('.ev-match').forEach(el => el.addEventListener('click', e => { if (e.target.closest('a')) return; openMatch(+el.dataset.m); }));
+  }
+
+  // ---------- Organizer: arenas for all ready matches ----------
+  function arenaFields(prefix) {
+    const sel = (id, list, v) => `<select id="${prefix + id}">${list.map(([a, b]) => `<option value="${a}"${String(a) === String(v) ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
+    return `<div class="ar-grid">
+      <div><label for="${prefix}Clock">Clock (minutes)</label>${sel('Clock', ARENA_CLOCKS.map(s => [s, clockLabel(s)]), ev.base_seconds)}</div>
+      <div><label for="${prefix}Inc">Increment (seconds)</label>${sel('Inc', ARENA_INCS.map(s => [s, s]), ev.increment_seconds)}</div>
+      <div><label for="${prefix}Len">Arena length</label>${sel('Len', MATCH_LENGTHS.map(m => [m, m + ' minutes']), ev.match_minutes)}</div>
+      <div><label for="${prefix}Start">Starts</label>${sel('Start', [[0, 'Right away'], [1, 'In 1 minute'], [2, 'In 2 minutes'], [5, 'In 5 minutes'], [10, 'In 10 minutes'], [15, 'In 15 minutes'], [30, 'In 30 minutes'], [60, 'In 1 hour']], 2)}</div></div>`;
+  }
+  const arenaArgs = p => ({ p_minutes: +$(p + 'Len').value, p_base: +$(p + 'Clock').value, p_inc: +$(p + 'Inc').value, p_start_in: +$(p + 'Start').value });
+  let bulkBuilt = false;
+  function renderOrg() {
+    const show = isOrg() && ev.status === 'running';
+    $('orgPanel').hidden = !show;
+    if (!show) return;
+    if (!bulkBuilt) { $('bulkForm').innerHTML = arenaFields('b'); bulkBuilt = true; }
+    const n = matches.filter(m => m.status === 'ready' && !m.arena_id).length;
+    $('readyCount').textContent = n ? `${n} match${n === 1 ? '' : 'es'} ready` : '';
+    $('bulkGo').disabled = !n;
+  }
+  $('bulkGo').onclick = async () => {
+    $('bulkGo').disabled = true;
+    const { data, error } = await sb.rpc('event_make_arenas', { p_e: eid, ...arenaArgs('b') });
+    if (error) { $('bulkGo').disabled = false; return msg(error.message); }
+    msg(`${data} arena${data === 1 ? '' : 's'} added. The players have been notified.`, true);
+    refresh();
+  };
+
+  // ---------- One match ----------
+  function openMatch(id) {
+    const m = matches.find(x => x.id === id);
+    if (!m) return;
+    const a = m.arena_id && arenas[m.arena_id];
+    const arenaOpen = a && new Date(a.ends_at) > now();
+    $('dlgTitle').textContent = `${matchName(m)} · ${roundName(m.bracket, m.rnd)}`;
+    let h = `<div class="ev-dlg-players">${slotHTML(m, 1)}${slotHTML(m, 2)}</div><p class="meta" style="margin:8px 0 14px">${arenaLine(m) || 'Nothing to play: no players reached this match.'}</p>`;
+    if (a) h += `<p style="margin:0 0 14px"><a class="btn small ghost" href="tournament.html?id=${a.id}">Open the match arena</a></p>`;
+    if (isOrg() && m.status === 'ready') {
+      if (!arenaOpen) h += `<h3 class="ev-dlg-sub">${a ? 'Add another arena' : 'Add an arena'}</h3>${arenaFields('d')}<button class="btn" id="dArena" type="button" style="margin-top:10px">${a ? 'Add a new arena' : 'Add arena'}</button>`;
+      h += `<h3 class="ev-dlg-sub">Or set the winner yourself</h3><p class="meta" style="margin:0 0 8px">For a game played elsewhere, a no-show or a tie-break.</p>
+        <div class="row"><button class="btn small ghost" data-win="${m.p1}" type="button">${nm(m.p1)} wins</button><button class="btn small ghost" data-win="${m.p2}" type="button">${nm(m.p2)} wins</button></div>`;
+    }
+    if (isOrg() && m.status === 'done') h += `<h3 class="ev-dlg-sub">Change the result</h3><p class="meta" style="margin:0 0 8px">Only possible while the next match${m.lose_to ? 'es haven\'t' : ' hasn\'t'} started.</p><button class="btn small ghost" id="dUndo" type="button">Undo this result</button>`;
+    $('dlgBody').innerHTML = h;
+    $('dlgMsg').className = 'msg';
+    if ($('dArena')) $('dArena').onclick = async () => {
+      $('dArena').disabled = true;
+      const { error } = await sb.rpc('event_make_arena', { p_m: m.id, ...arenaArgs('d') });
+      if (error) { $('dArena').disabled = false; return say('dlgMsg', error.message); }
+      $('matchDlg').close(); msg(`Arena added for ${matchName(m)}. Both players have been notified.`, true); refresh();
+    };
+    document.querySelectorAll('[data-win]').forEach(b => b.onclick = confirmBtn(b, 'Confirm?', async () => {
+      const { error } = await sb.rpc('event_report', { p_m: m.id, p_winner: b.dataset.win });
+      if (error) { b.disabled = false; return say('dlgMsg', error.message); }
+      $('matchDlg').close(); refresh();
+    }));
+    if ($('dUndo')) $('dUndo').onclick = confirmBtn($('dUndo'), 'Really undo?', async () => {
+      const { error } = await sb.rpc('event_undo', { p_m: m.id });
+      if (error) { $('dUndo').disabled = false; return say('dlgMsg', error.message); }
+      $('matchDlg').close(); refresh();
+    });
+    $('matchDlg').showModal();
+  }
+
+  // Countdowns on the page
+  function tickTimes() {
+    document.querySelectorAll('[data-cd]').forEach(el => {
+      const ms = new Date(el.dataset.cd) - now();
+      el.textContent = countdown(ms);
+      if (ms <= 0 && !tickTimes.pending) { tickTimes.pending = true; setTimeout(async () => { tickTimes.pending = false; if (ev.status === 'running') await sb.rpc('event_sync', { p_e: eid }); refresh(); }, 2500); }
+    });
+  }
+
+  function renderInvite() {
+    const link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'event.html?id=' + eid;
+    $('inviteLink').value = link;
+    $('codeNote').textContent = hasCode ? 'This event needs an entry code: send it along with the link.' : '';
+    $('copyLink').onclick = async () => {
+      try { await navigator.clipboard.writeText(link); } catch { $('inviteLink').select(); document.execCommand('copy'); }
+      $('copyLink').textContent = 'Copied!'; setTimeout(() => $('copyLink').textContent = 'Copy', 1800);
+    };
+    if (navigator.share) { $('shareBtn').hidden = false; $('shareBtn').onclick = () => navigator.share({ title: ev.name, text: `Join the ${ev.name} knockout on Chess Is A Vibe`, url: link }).catch(() => {}); }
+    if (me) {
+      $('inviteForm').hidden = false;
+      sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`).then(async ({ data }) => {
+        const ids = (data || []).map(f => f.requester === me ? f.addressee : f.requester);
+        if (!ids.length) return;
+        const { data: ps } = await sb.from('profiles').select('username').in('id', ids);
+        $('friendList').innerHTML = (ps || []).map(p => `<option value="${escapeHTML(p.username)}">`).join('');
+      });
+    }
+    $('inviteForm').onsubmit = async e => {
+      e.preventDefault();
+      const u = $('inviteUser').value.trim().replace(/^@/, '');
+      if (!u) return;
+      const { error } = await sb.rpc('event_invite', { p_e: eid, p_username: u });
+      if (error) return msg(error.message);
+      $('inviteUser').value = '';
+      msg(`Invite sent to ${u}.`, true);
+    };
+  }
+
+  let rt = null;
+  function subscribe() {
+    const again = () => { clearTimeout(rt); rt = setTimeout(refresh, 400); };
+    sb.channel('event-' + eid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_matches', filter: 'event_id=eq.' + eid }, again)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_players', filter: 'event_id=eq.' + eid }, again)
+      .subscribe();
+  }
+
+  load();
+</script>
+</body>
+</html>

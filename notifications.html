@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notifications — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=22">
+<link rel="stylesheet" href="pages.css?v=23">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=17"></script>
+<script src="auth.js?v=18"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -54,7 +54,7 @@
   }
 
   async function render() {
-    const { data } = await sb.from('notifications').select('id, actor, type, created_at, read_at, game_id, tournament_id')
+    const { data } = await sb.from('notifications').select('id, actor, type, created_at, read_at, game_id, tournament_id, event_id')
       .eq('user_id', me).order('created_at', { ascending: false }).limit(100);
     const notes = data || [];
     const ids = [...new Set(notes.map(n => n.actor).filter(Boolean))];
@@ -79,6 +79,13 @@
     if (tIds.length) {
       const { data: ts } = await sb.from('tournaments').select('id, name, ends_at').in('id', tIds);
       (ts || []).forEach(x => arenas[x.id] = x);
+    }
+    // Knockout events that notifications point to
+    const eIds = [...new Set(notes.map(n => n.event_id).filter(Boolean))];
+    const events = {};
+    if (eIds.length) {
+      const { data: es } = await sb.from('events').select('id, name, status').in('id', eIds);
+      (es || []).forEach(x => events[x.id] = x);
     }
     const tcText = x => `${x.base_seconds >= 60 ? x.base_seconds / 60 : (x.base_seconds / 60).toFixed(1)}+${x.increment_seconds} ${x.rated ? 'rated' : 'casual'}`;
 
@@ -108,6 +115,11 @@
         const t = arenas[n.tournament_id];
         text = t ? `${name} invited you to the arena <a href="tournament.html?id=${t.id}">${escapeHTML(t.name)}</a>` : `${name} invited you to an arena that was cancelled`;
         if (t) acts = `<a class="btn small ${new Date(t.ends_at) > new Date() ? '' : 'ghost'}" href="tournament.html?id=${t.id}">${new Date(t.ends_at) > new Date() ? 'Open arena' : 'See results'}</a>`;
+      } else if (n.type === 'event_invite' || n.type === 'event_started') {
+        const x = events[n.event_id];
+        const link = x ? `<a href="event.html?id=${x.id}">${escapeHTML(x.name)}</a>` : 'an event that was deleted';
+        text = n.type === 'event_invite' ? `${name} invited you to the knockout event ${link}` : `The knockout event ${link} has started. The bracket is ready!`;
+        if (x) acts = `<a class="btn small ${x.status === 'finished' ? 'ghost' : ''}" href="event.html?id=${x.id}">${x.status === 'registration' ? 'Join' : x.status === 'running' ? 'See bracket' : 'See results'}</a>`;
       } else text = escapeHTML(n.type.replace(/_/g, ' '));
       return `<div class="person ${n.read_at ? '' : 'unread'}">${avatarHTML(p, 40)}
         <div class="who" style="white-space:normal">${text}<div class="sub2">${timeAgo(n.created_at)}</div></div>

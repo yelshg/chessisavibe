@@ -4,48 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Events — Chess Is A Vibe</title>
-<meta name="description" content="Events and tournament brackets from Chess Is A Vibe, an online chess club.">
+<meta name="description" content="Knockout tournaments from Chess Is A Vibe, an online chess club: single and double elimination brackets.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=22">
-<style>
-  .intro{padding:56px 0 28px}
-  .eyebrow{color:var(--accent);font-size:.72rem;margin:0 0 10px;text-transform:uppercase;letter-spacing:.1em;font-weight:600}
-  h1{font-size:clamp(1.9rem,4vw,2.6rem);letter-spacing:-.035em;margin-bottom:12px}
-  .lead{color:var(--muted);max-width:60ch;margin:0 0 20px}
-  .notice{display:inline-block;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.8rem;margin-bottom:18px}
-  .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:28px}
-  .toolbar .hint{color:var(--muted);font-size:.86rem}
-  .bracket-scroll{overflow-x:auto;padding-bottom:12px;margin-bottom:56px}
-  .bracket{display:grid;grid-template-columns:repeat(4,minmax(190px,1fr)) minmax(170px,.8fr);gap:0 28px;min-width:1000px}
-  .round{display:flex;flex-direction:column}
-  .round h2{font-size:.76rem;color:var(--faint);font-weight:500;margin:0 0 12px;text-align:center;letter-spacing:0}
-  .matches{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
-  .match{border:1px solid var(--line);border-radius:8px;overflow:visible;position:relative;background:var(--bg)}
-  .match .label{font-size:.66rem;color:var(--faint);padding:4px 10px 0}
-  .slot{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;background:none;border:0;color:var(--text);font:inherit;font-size:.88rem;text-align:left;cursor:pointer}
-  .slot + .slot{border-top:1px solid var(--line)}
-  .slot:hover:not(:disabled){background:var(--soft)}
-  .slot:disabled{cursor:default}
-  .slot .seed{min-width:20px;color:var(--faint);font-size:.72rem;font-variant-numeric:tabular-nums}
-  .slot .name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .slot.empty .name{color:var(--faint)}
-  .slot.win .name{font-weight:600}
-  .slot.win .seed{color:var(--accent)}.slot.win .name{color:var(--accent)}
-  .slot.lose .name{color:var(--faint);text-decoration:line-through}
-  .round:not(:last-child) .match::after{content:"";position:absolute;right:-29px;top:50%;width:28px;border-top:1px solid var(--line)}
-  .champion{flex:1;display:flex;align-items:center}
-  .champ-card{width:100%;text-align:center;border:1px dashed var(--line);border-radius:var(--radius);padding:22px 14px}
-  .champ-card .trophy{font-size:1.6rem;filter:grayscale(1);opacity:.6}
-  .champ-card .who{font-weight:600;font-size:1.05rem;margin-top:6px}
-  .champ-card .who.tbd{color:var(--faint);font-weight:400}
-  .champ-card.won{border-style:solid;border-color:var(--accent)}
-  .champ-card.won .trophy{filter:none;opacity:1}
-  .how{border-top:1px solid var(--line);padding:32px 0 0;margin-bottom:56px}
-  .how h3{margin:0 0 10px;font-size:1rem}
-  .how ul{margin:0;padding-left:18px;color:var(--muted)}
-  .how li{margin-bottom:4px}
-  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
-</style>
+<link rel="stylesheet" href="pages.css?v=23">
 </head>
 <body>
 
@@ -57,116 +18,177 @@
       <a href="play.html">Play</a>
       <a href="tournaments.html">Tournaments</a>
       <a href="events.html" aria-current="page">Events</a>
-      <a href="index.html#puzzle">Puzzle</a>
       <a data-auth-link href="account.html">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
 </header>
 
-<main class="wrap">
-  <div class="intro">
-    <p class="eyebrow">Events</p>
-    <h1>Tournaments &amp; brackets</h1>
-    <p class="lead">We don't have any events scheduled yet. When we do, they'll show up here. In the meantime, here's how our knockout tournaments will look.</p>
-    <span class="notice">Sample bracket: not a real event</span>
-    <div class="toolbar">
-      <button class="btn ghost" id="reset">Reset bracket</button>
-      <span class="hint">Click a player to send them through to the next round.</span>
+<main class="wrap page">
+  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <h1 style="margin:0">Knockout events</h1>
+    <button class="btn" id="newBtn">＋ Create an event</button>
+  </div>
+  <p class="meta" style="margin:0 0 24px;max-width:70ch">Single and double elimination brackets. Players register, the organizer starts the bracket, and each match is played as a short arena between the two players.</p>
+
+  <!-- Create an event -->
+  <section class="panel" id="createPanel" hidden style="margin-bottom:24px">
+    <div class="panel-head"><h2>New knockout event</h2><button class="linkbtn" id="closeCreate" type="button">Close</button></div>
+    <div class="panel-body">
+      <p class="meta" id="createLogin" hidden>Log in to create an event. <a href="account.html" style="color:var(--accent)">Log in</a></p>
+      <form id="createForm" novalidate>
+        <div class="ar-grid">
+          <div class="ar-wide"><label for="eName">Name</label><input id="eName" maxlength="40" placeholder="e.g. Winter Knockout" required></div>
+        </div>
+
+        <div>
+          <label>Format</label>
+          <div class="ev-formats">
+            <label class="ev-format"><input type="radio" name="fmt" value="single" checked>
+              <span><b>Single elimination</b><span class="meta">Lose once and you're out. Quick and dramatic.</span></span></label>
+            <label class="ev-format"><input type="radio" name="fmt" value="double">
+              <span><b>Double elimination</b><span class="meta">A first loss drops you to the losers' bracket. Lose twice and you're out.</span></span></label>
+          </div>
+        </div>
+
+        <div class="ar-grid">
+          <div><label for="eMax">Most players</label><select id="eMax"></select></div>
+          <div><label for="eSeed">Seeding</label>
+            <select id="eSeed"><option value="rating">By rating (top seeds meet last)</option><option value="random">Random draw</option></select></div>
+          <div><label for="eWhen">Planned start <span class="meta">(optional)</span></label><input id="eWhen" type="datetime-local"></div>
+          <div><label for="eCode">Entry code <span class="meta">(optional)</span></label><input id="eCode" maxlength="30" autocomplete="off" placeholder="Leave empty for an open event"></div>
+        </div>
+
+        <div class="ar-checks">
+          <label class="check" id="thirdBox"><input type="checkbox" id="eThird"> <span><b>Third-place match</b><br><span class="meta">The two losing semi-finalists play for 3rd</span></span></label>
+          <label class="check" id="resetBox" hidden><input type="checkbox" id="eReset" checked> <span><b>Grand final reset</b><br><span class="meta">If the losers' bracket winner wins the final, it's one loss each: play a second final</span></span></label>
+          <label class="check"><input type="checkbox" id="eRated" checked> <span><b>Rated</b><br><span class="meta">Match games change club ratings</span></span></label>
+        </div>
+
+        <details class="ar-more" open>
+          <summary>Match arenas</summary>
+          <p class="meta" style="margin:10px 0 0">Each match is a short arena between the two players: the higher score when it ends goes through. These are the defaults; you can change them for any match.</p>
+          <div class="ar-grid" style="margin-top:12px">
+            <div><label for="eClock">Clock initial time (minutes)</label><select id="eClock"></select></div>
+            <div><label for="eInc">Clock increment (seconds)</label><select id="eInc"></select></div>
+            <div><label for="eLen">Match arena length</label><select id="eLen"></select></div>
+          </div>
+          <div class="ar-tc" id="tcSummary" style="margin-top:8px"></div>
+        </details>
+
+        <div><label for="eDesc">Description <span class="meta">(optional)</span></label><textarea id="eDesc" maxlength="600" rows="3" placeholder="Prizes, schedule, anything players should know"></textarea></div>
+
+        <div class="row"><button class="btn" type="submit" id="createGo">Create event</button><span class="meta">Players can register as soon as it's created. You start the bracket when you're ready.</span></div>
+        <div class="msg" id="createMsg" role="status"></div>
+      </form>
     </div>
-  </div>
+  </section>
 
-  <div class="bracket-scroll">
-    <div class="bracket" id="bracket"></div>
-  </div>
+  <div id="lists"><p class="meta">Loading events…</p></div>
 
-  <div class="how">
-    <h3>How a single-elimination tournament works</h3>
-    <ul>
-      <li>16 players are seeded by rating: the top seed plays the lowest seed in round one.</li>
-      <li>Win your match and you move on. Lose and you're out.</li>
-      <li>Four rounds later, one player is left standing as champion.</li>
-    </ul>
-  </div>
+  <section class="panel" style="margin-top:24px">
+    <div class="panel-head"><h2>How knockout events work</h2></div>
+    <div class="panel-body ar-rules">
+      <ul>
+        <li><b>Register:</b> join from the event page while registration is open. Organizers can share an invite link or invite members by name.</li>
+        <li><b>Seeding:</b> by rating, the top seed plays the lowest seed, and the top two can only meet in the final. If the number of players isn't 4, 8, 16, 32 or 64, the top seeds get a bye to round 2.</li>
+        <li><b>Matches:</b> once both players are known, the organizer adds an arena for the match. Play as many games as you can before it ends: arena scoring applies (win 2, draw 1, streaks and berserk).</li>
+        <li><b>Going through:</b> the higher arena score wins the match, then more wins, then whoever won the last decisive game. If it's still level, the organizer adds another arena or decides.</li>
+        <li><b>Double elimination:</b> a first loss sends you to the losers' bracket. The winners of both brackets meet in the grand final.</li>
+      </ul>
+    </div>
+  </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <span>© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></span>
-    <a href="index.html">Back to home</a>
-  </div>
-</footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=18"></script>
+<script src="arena.js?v=2"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const msg = (text, ok) => { const m = $('createMsg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
+  const opts = (el, list, sel) => { el.innerHTML = list.map(([v, t]) => `<option value="${v}"${String(v) === String(sel) ? ' selected' : ''}>${t}</option>`).join(''); };
 
-  // Sample players, seeded 1–16. Replace with real names when there's a real event.
-  const PLAYERS = Array.from({length: 16}, (_, i) => ({ seed: i + 1, name: 'Player ' + (i + 1) }));
-  // Standard 16-player seeding order: 1v16, 8v9, 5v12, 4v13, 6v11, 3v14, 7v10, 2v15
-  const ORDER = [1,16, 8,9, 5,12, 4,13, 6,11, 3,14, 7,10, 2,15];
-  const ROUNDS = ['Round of 16', 'Quarterfinals', 'Semifinals', 'Final'];
-
-  // winners[r][m] = player who won match m of round r (or null)
-  let winners;
-  function reset(){ winners = [new Array(8).fill(null), new Array(4).fill(null), new Array(2).fill(null), [null]]; render(); }
-
-  function entrants(r, m){
-    if (r === 0) return [PLAYERS[ORDER[m*2] - 1], PLAYERS[ORDER[m*2+1] - 1]];
-    return [winners[r-1][m*2], winners[r-1][m*2+1]];
+  opts($('eMax'), [4, 6, 8, 12, 16, 24, 32, 48, 64].map(n => [n, n + ' players']), 16);
+  opts($('eClock'), ARENA_CLOCKS.map(s => [s, clockLabel(s)]), 180);
+  opts($('eInc'), ARENA_INCS.map(s => [s, s]), 2);
+  opts($('eLen'), MATCH_LENGTHS.map(m => [m, m + ' minutes']), 10);
+  const fmt = () => document.querySelector('input[name=fmt]:checked').value;
+  function refresh() {
+    const b = +$('eClock').value, i = +$('eInc').value;
+    $('tcSummary').innerHTML = `${clockLabel(b)}+${i} · <b>${timeClassOf(b, i)}</b> · ${$('eLen').value}-minute arena per match`;
+    $('thirdBox').hidden = fmt() !== 'single';
+    $('resetBox').hidden = fmt() !== 'double';
   }
+  ['eClock', 'eInc', 'eLen'].forEach(id => $(id).addEventListener('change', refresh));
+  document.querySelectorAll('input[name=fmt]').forEach(r => r.addEventListener('change', refresh));
+  refresh();
 
-  function pick(r, m, player){
-    if (!player) return;
-    const [a, b] = entrants(r, m);
-    if (!a || !b) return; // both players must be known first
-    if (winners[r][m] && winners[r][m].seed !== player.seed) clearForward(r, m);
-    winners[r][m] = player;
-    render();
-  }
+  let session = null;
+  $('newBtn').onclick = () => { $('createPanel').hidden = false; $('createPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('eName').focus(); };
+  $('closeCreate').onclick = () => { $('createPanel').hidden = true; };
 
-  // Changing a result removes that player's later results
-  function clearForward(r, m){
-    for (let rr = r + 1, mm = m >> 1; rr < 4; rr++, mm >>= 1) winners[rr][mm] = null;
-  }
-
-  function render(){
-    const el = document.getElementById('bracket');
-    el.innerHTML = '';
-    ROUNDS.forEach((title, r) => {
-      const col = document.createElement('div'); col.className = 'round';
-      col.innerHTML = '<h2>' + title + '</h2>';
-      const list = document.createElement('div'); list.className = 'matches';
-      winners[r].forEach((_, m) => {
-        const [a, b] = entrants(r, m), w = winners[r][m];
-        const match = document.createElement('div'); match.className = 'match';
-        const label = document.createElement('div'); label.className = 'label';
-        label.textContent = r === 3 ? 'Final' : 'Match ' + (m + 1);
-        match.appendChild(label);
-        [a, b].forEach(p => {
-          const s = document.createElement('button'); s.type = 'button';
-          s.className = 'slot' + (!p ? ' empty' : '') + (w && p && w.seed === p.seed ? ' win' : '') + (w && p && w.seed !== p.seed ? ' lose' : '');
-          s.innerHTML = '<span class="seed">' + (p ? p.seed : '') + '</span><span class="name"></span>';
-          s.querySelector('.name').textContent = p ? p.name : 'Winner of previous match';
-          s.disabled = !(a && b);
-          s.addEventListener('click', () => pick(r, m, p));
-          match.appendChild(s);
-        });
-        list.appendChild(match);
-      });
-      col.appendChild(list);
-      el.appendChild(col);
+  $('createForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!session) return msg('Please log in first.');
+    const name = $('eName').value.trim();
+    if (name.length < 2) return msg('Please give the event a name.');
+    let when = null;
+    if ($('eWhen').value) { when = new Date($('eWhen').value); if (when < new Date()) return msg('The planned start is in the past.'); }
+    const btn = $('createGo'); btn.disabled = true;
+    const { data, error } = await sb.rpc('create_event', {
+      p_name: name, p_description: $('eDesc').value.trim() || null, p_format: fmt(),
+      p_third_place: $('eThird').checked, p_bracket_reset: $('eReset').checked, p_seeding: $('eSeed').value,
+      p_rated: $('eRated').checked, p_max_players: +$('eMax').value, p_entry_code: $('eCode').value.trim() || null,
+      p_starts_at: when ? when.toISOString() : null, p_base_seconds: +$('eClock').value,
+      p_increment_seconds: +$('eInc').value, p_match_minutes: +$('eLen').value
     });
-    const champ = winners[3][0];
-    const col = document.createElement('div'); col.className = 'round';
-    col.innerHTML = '<h2>Champion</h2><div class="champion"><div class="champ-card' + (champ ? ' won' : '') + '"><div class="trophy">🏆</div><div class="who' + (champ ? '' : ' tbd') + '"></div></div></div>';
-    col.querySelector('.who').textContent = champ ? champ.name : 'To be decided';
-    el.appendChild(col);
-  }
+    btn.disabled = false;
+    if (error) return msg(error.message);
+    location.href = 'event.html?id=' + data + '&new=1';
+  });
 
-  document.getElementById('reset').onclick = reset;
-  reset();
+  // ---------- Lists ----------
+  async function loadLists() {
+    const since = new Date(Date.now() - 60 * 864e5).toISOString();
+    const { data: es } = await sb.from('events').select(EVENT_FIELDS).or(`status.neq.finished,finished_at.gte.${since}`).order('created_at', { ascending: false }).limit(100);
+    const list = es || [];
+    const counts = {};
+    if (list.length) {
+      const { data: ep } = await sb.from('event_players').select('event_id').in('event_id', list.map(e => e.id));
+      (ep || []).forEach(r => counts[r.event_id] = (counts[r.event_id] || 0) + 1);
+    }
+    const ids = [...new Set(list.flatMap(e => [e.created_by, e.champion]).filter(Boolean))];
+    const names = {};
+    if (ids.length) { const { data: ps } = await sb.from('profiles').select('id, username').in('id', ids); (ps || []).forEach(p => names[p.id] = p.username); }
+    const row = e => {
+      const n = counts[e.id] || 0;
+      const right = e.status === 'registration'
+        ? `<span>${e.starts_at ? 'Starts ' + whenText(new Date(e.starts_at)) : 'Registration open'}</span><span class="sub2">${n} / ${e.max_players} players</span>`
+        : e.status === 'running' ? `<span class="ar-live">● In progress</span><span class="sub2">${n} players</span>`
+        : `<span>🏆 ${escapeHTML(names[e.champion] || '—')}</span><span class="sub2">Finished ${timeAgo(e.finished_at)}</span>`;
+      return `<a class="ar-row" href="event.html?id=${e.id}">
+        <span class="ar-ico">${e.format === 'double' ? '⧉' : '⊢'}</span>
+        <span class="ar-main"><b>${escapeHTML(e.name)}</b><span class="sub2">${e.format === 'double' ? 'Double' : 'Single'} elimination · ${clockLabel(e.base_seconds)}+${e.increment_seconds} ${e.time_class} · by ${escapeHTML(names[e.created_by] || 'a member')}</span></span>
+        <span class="ar-when">${right}</span></a>`;
+    };
+    const block = (title, arr, empty) => `<section class="panel" style="margin-bottom:20px"><div class="panel-head"><h2>${title}</h2><span class="meta">${arr.length || ''}</span></div>
+      ${arr.length ? arr.map(row).join('') : `<div class="empty">${empty}</div>`}</section>`;
+    const reg = list.filter(e => e.status === 'registration'), run = list.filter(e => e.status === 'running'), done = list.filter(e => e.status === 'finished');
+    $('lists').innerHTML = block('Registration open', reg, 'No events open for registration. Create one and invite the club!') +
+      (run.length ? block('In progress', run, '') : '') + (done.length ? block('Finished', done, '') : '');
+  }
+  const whenText = d => d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+  (async () => {
+    ({ session } = await getMyProfile());
+    if (!session) { $('createLogin').hidden = false; $('createForm').hidden = true; }
+    if (location.hash === '#new') $('newBtn').click();
+    loadLists();
+    setInterval(() => { if (!document.hidden) loadLists(); }, 30000);
+  })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=17"></script>
 </body>
 </html>

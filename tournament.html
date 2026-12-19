@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Arena — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=22">
+<link rel="stylesheet" href="pages.css?v=23">
 </head>
 <body>
 
@@ -40,6 +40,8 @@
         <span class="ar-clock-time" id="clockTime"></span>
       </div>
     </div>
+
+    <a class="panel ev-banner" id="eventBanner" hidden></a>
 
     <div class="ar-layout">
       <div class="ar-left">
@@ -102,8 +104,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=17"></script>
-<script src="arena.js?v=1"></script>
+<script src="auth.js?v=18"></script>
+<script src="arena.js?v=2"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -131,7 +133,7 @@
     hasCode = !!hc; blockReason = block.data;
     $('loading').hidden = true; $('view').hidden = false;
     document.title = `${t.name} — Arena — Chess Is A Vibe`;
-    renderHead(); renderAbout(); renderInvite();
+    renderHead(); renderAbout(); renderInvite(); loadEvent();
     await loadPlayers();
     setupChat();
     subscribe();
@@ -146,6 +148,26 @@
   function missing() { $('loading').hidden = true; $('missing').hidden = false; }
 
   // ---------- Header and clock ----------
+  // Knockout match arenas: show the match and send the result to the bracket when the arena ends
+  async function loadEvent() {
+    if (!t.event_id) return;
+    $('inviteForm').closest('.panel').hidden = true;
+    const [{ data: e }, { data: m }] = await Promise.all([
+      sb.from('events').select('id, name, format').eq('id', t.event_id).maybeSingle(),
+      sb.from('event_matches').select('id, num, p1, p2, status, winner, note').eq('arena_id', tid).maybeSingle()
+    ]);
+    if (!e) return;
+    const ids = m ? [m.p1, m.p2].filter(Boolean) : [];
+    if (ids.length) { const { data: ps } = await sb.from('profiles').select(RATING_FIELDS).in('id', ids); (ps || []).forEach(p => people[p.id] = p); }
+    const n = id => escapeHTML((people[id] || {}).username || 'Player');
+    const res = m && m.status === 'done' ? ` · <b>${n(m.winner)} goes through</b>` : m && m.note ? ` · ${escapeHTML(m.note)}` : '';
+    $('eventBanner').href = 'event.html?id=' + e.id;
+    $('eventBanner').innerHTML = `<span class="ar-ico">⊢</span><span><b>Knockout match${m ? ' M' + m.num : ''} of ${escapeHTML(e.name)}</b>
+      <span class="meta">${m ? `${n(m.p1)} vs ${n(m.p2)}. The higher score when the arena ends goes through.` : ''}${res}</span></span><span class="meta" style="margin-left:auto">View bracket →</span>`;
+    $('eventBanner').hidden = false;
+  }
+  async function syncEvent() { await sb.rpc('event_sync', { p_e: t.event_id }); loadEvent(); }
+
   function renderHead() {
     $('tName').textContent = t.name;
     $('tInfo').innerHTML = `<b>${clockLabel(t.base_seconds)}+${t.increment_seconds}</b> ${t.time_class} · ${t.rated ? 'Rated' : 'Casual'} · ${t.minutes} minute arena` +
@@ -159,7 +181,7 @@
     $('clockTime').textContent = p === 'soon' ? countdown(new Date(t.starts_at) - n) : p === 'live' ? countdown(new Date(t.ends_at) - n) : '🏁';
     $('clockTime').classList.toggle('live', p === 'live');
     // Redraw the buttons when the arena starts or ends
-    if (tickClock.last !== p) { tickClock.last = p; if (players) renderMine(); renderPodium(); }
+    if (tickClock.last !== p) { tickClock.last = p; if (players) renderMine(); renderPodium(); if (p === 'done' && t.event_id) setTimeout(syncEvent, 1500); }
   }
 
   function renderAbout() {
