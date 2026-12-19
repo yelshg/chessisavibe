@@ -85,7 +85,7 @@
       <div class="panel-head"><h2>Latest reports</h2></div>
       <div class="table-wrap"><table class="games" id="reports"></table></div>
     </section>
-    <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPLv3), running in your browser.</p>
+    <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser.</p>
   </div>
 </main>
 
@@ -93,7 +93,7 @@
 
 <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=24"></script>
+<script src="auth.js?v=26"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   const $ = id => document.getElementById(id);
@@ -330,7 +330,7 @@
     for (const i of plies) {
       cell.innerHTML = `<span class="meta">Checking… ${Math.round(done / plies.length * 100)}%</span>`;
       done++;
-      const lines = await analyse(fens[i], 3, 'go depth 12 movetime 900');
+      const lines = await analyse(fens[i], 3, 'go depth 16 movetime 900');
       if (!lines.length) continue;
       const best = lines[0].cp;
       if (Math.abs(best) > 600) continue;            // already decided: not informative

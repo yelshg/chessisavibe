@@ -294,9 +294,17 @@ async function addAdminLink() {
 })();
 
 // ---------- Stockfish engine ----------
-// The engine is downloaded with an integrity check, so a changed or tampered file is refused.
-const STOCKFISH = { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', integrity: 'sha384-VtbI9eXlyH0iLETxBo+yJZD0egEZcin9R4ntQlcrrKjRYSTQmdhoiY/jGV9SGw4Q' };
+// Stockfish 19 (WebAssembly, single-threaded), served from this site: engine/ (see engine/README.md).
+// The .js file runs as a worker and loads the .wasm file next to it.
+const STOCKFISH_URL = 'engine/stockfish-19-lite-single.js';
 function makeStockfish() {
+  if (typeof WebAssembly === 'object') return new Worker(STOCKFISH_URL);
+  return makeStockfishOld();
+}
+// Fallback for browsers without WebAssembly: the older Stockfish 10 (plain JavaScript).
+// It is downloaded with an integrity check, so a changed or tampered file is refused.
+const STOCKFISH = { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', integrity: 'sha384-VtbI9eXlyH0iLETxBo+yJZD0egEZcin9R4ntQlcrrKjRYSTQmdhoiY/jGV9SGw4Q' };
+function makeStockfishOld() {
   // Messages sent before the engine has loaded are kept and passed on once it's ready
   const boot = 'var q=[];onmessage=function(e){q.push(e)};' +
     'fetch(' + JSON.stringify(STOCKFISH.url) + ',{integrity:' + JSON.stringify(STOCKFISH.integrity) + '})' +
