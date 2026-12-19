@@ -196,6 +196,7 @@ function syncSettings(profile) {
   const put = (key, val) => { if (val && typeof val === 'object') { const j = JSON.stringify(val); if (localStorage.getItem(key) !== j) { localStorage.setItem(key, j); changed = true; } } };
   put('boardPrefs', s.board);
   put('soundPick', s.sounds);
+  put('puzzleStats', s.puzzles);
   if (typeof s.sound === 'string' && localStorage.getItem('sound') !== s.sound) { localStorage.setItem('sound', s.sound); changed = true; }
   if (['dark', 'light', 'system'].includes(s.theme) && localStorage.getItem('theme') !== s.theme) { localStorage.setItem('theme', s.theme); applyTheme(); }
   if (changed && window.applyBoardPrefs) window.applyBoardPrefs();
@@ -205,6 +206,7 @@ async function saveSettingsToAccount() {
   if (!session) return { error: null, local: true };
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
   const settings = { board: read('boardPrefs'), sounds: read('soundPick'), sound: localStorage.getItem('sound') || 'on', theme: themeChoice() };
+  const puzzles = read('puzzleStats'); if (puzzles && puzzles.n) settings.puzzles = puzzles;
   const { error } = await sb.from('profiles').update({ settings }).eq('id', session.user.id);
   return { error };
 }

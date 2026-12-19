@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script>
+<title>Puzzles — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
+<link rel="stylesheet" href="pages.css?v=37">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="puzzles.html" aria-current="page">Puzzles</a>
+      <a href="tournaments.html">Tournaments</a>
+      <a href="clubs.html">Clubs</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <h1 class="sr-only">Puzzles</h1>
+  <div class="game">
+    <div class="board-col">
+      <div id="board"></div>
+    </div>
+
+    <div class="side">
+      <section class="panel pz" id="pzPanel">
+        <!-- Choose puzzles -->
+        <div class="pz-view" id="vSetup">
+          <div class="pz-head pz-plain">
+            <span class="pz-head-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4.5a2.2 2.2 0 0 1 4.4 0V6H18v4.6h1.5a2.2 2.2 0 0 1 0 4.4H18V20H5v-4.6h1.5a2.2 2.2 0 0 0 0-4.4H5V6h4z"/></svg></span>
+            <h2>Puzzles</h2>
+          </div>
+          <div class="pz-setup">
+            <div class="pz-filters">
+              <div><label for="include">Include</label>
+                <select id="include"><option value="all">All puzzles</option><option value="new">Ones I haven't seen</option><option value="failed">Ones I got wrong</option></select></div>
+              <div><label for="rMin">Rating range</label>
+                <div class="pz-range"><input id="rMin" type="number" min="400" max="3000" step="50" inputmode="numeric" aria-label="Lowest puzzle rating"><span>–</span><input id="rMax" type="number" min="400" max="3000" step="50" inputmode="numeric" aria-label="Highest puzzle rating"></div></div>
+            </div>
+            <div class="pz-th-head"><b>Themes</b><span>My score</span></div>
+          </div>
+          <div class="pz-themes" id="themes"></div>
+          <div class="pz-foot">
+            <div class="msg" id="setupMsg" role="status"></div>
+            <button class="btn pl-start" id="startBtn" type="button">Start</button>
+          </div>
+        </div>
+
+        <!-- Solving -->
+        <div class="pz-view" id="vSolve" hidden>
+          <div class="pz-head" id="head">
+            <button class="pz-backbtn" type="button" id="toSetup" aria-label="Choose other puzzles">‹</button>
+            <span class="pz-turn" id="turnBox" aria-hidden="true"></span>
+            <h2 id="headText">White to move</h2>
+          </div>
+          <button class="pz-theme" type="button" id="themeBar"><span id="themeText">Mixed</span><span aria-hidden="true">›</span></button>
+          <div class="pz-body">
+            <div class="pz-streak" title="Puzzles solved in a row"><span class="pz-flame" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5c.5 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 .5-8.5z"/></svg></span><b id="streak">0</b></div>
+            <div class="pz-hist" id="hist" aria-label="Your last puzzles"></div>
+            <div class="pz-rating"><span>Puzzle rating</span><b id="myRating">1000</b></div>
+            <div class="pz-info" id="info"></div>
+            <div class="pz-analysis" id="analysis" hidden>
+              <div class="pz-eval"><b id="evalNum">…</b><span id="evalLine">Stockfish is thinking…</span></div>
+              <div class="pz-anav"><button class="btn ghost small" type="button" id="aBack" aria-label="Back a move">‹ Back</button><button class="btn ghost small" type="button" id="aFwd" aria-label="Forward a move">Forward ›</button></div>
+              <p class="meta">Move pieces for either side to explore. The arrow shows Stockfish's best move.</p>
+            </div>
+          </div>
+          <div class="pz-foot">
+            <button class="btn ghost pz-hint" id="hintBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Hint</button>
+            <div class="pz-acts" id="acts" hidden>
+              <button class="pz-act" type="button" id="retryBtn" title="Try again" aria-label="Try again"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>
+              <button class="pz-act" type="button" id="solBtn" title="Show the solution" aria-label="Show the solution"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M8.5 11l2 2 3.5-3.5"/></svg></button>
+              <button class="pz-act" type="button" id="anaBtn" title="Analyse with Stockfish" aria-label="Analyse with Stockfish"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8v6M8 11h6"/></svg></button>
+              <button class="pz-act pz-next" type="button" id="nextBtn" title="Next puzzle" aria-label="Next puzzle"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+            </div>
+            <p class="pz-credit" id="credit"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a> · Puzzles from the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzle database</a> (CC0)</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="auth.js?v=27"></script>
+<script src="board.js?v=21"></script>
+<script type="module">
+  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const setupMsg = t => { const m = $('setupMsg'); m.textContent = t; m.className = t ? 'msg show err' : 'msg'; };
+
+  // ---------- Saved progress ----------
+  // puzzleStats follows a member to every device (it's part of their saved Settings); puzzleSeen stays in this browser.
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+  let stats = Object.assign({ r: 1000, n: 0, s: 0, streak: 0, best: 0, th: {}, failed: [], hist: [] }, read('puzzleStats', {}));
+  let seen = new Set(read('puzzleSeen', []));
+  const setup = Object.assign({ include: 'all', themes: ['all'], min: null, max: null }, read('puzzleSetup', {}));
+  let saveTimer = null;
+  function saveStats() {
+    localStorage.setItem('puzzleStats', JSON.stringify(stats));
+    localStorage.setItem('puzzleSeen', JSON.stringify([...seen].slice(-6000)));
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { if (window.saveSettingsToAccount) saveSettingsToAccount(); }, 1500);
+  }
+
+  // ---------- Theme list ----------
+  const INDEX = await fetch('puzzles/index.json').then(r => r.json());
+  const LABEL = k => k === 'all' ? 'All themes' : (INDEX.themes[k] || {}).label || k;
+  const score = k => {
+    if (k === 'all') return stats.n ? Math.round(stats.s / stats.n * 100) + '%' : '–';
+    const t = stats.th[k]; return t && t[1] ? Math.round(t[0] / t[1] * 100) + '%' : '–';
+  };
+  function renderThemes() {
+    const row = k => `<label class="pz-th"><input type="checkbox" value="${k}" ${setup.themes.includes(k) ? 'checked' : ''}><span>${escapeHTML(LABEL(k))}</span><b>${score(k)}</b></label>`;
+    $('themes').innerHTML = row('all') + INDEX.groups.map(g =>
+      `<div class="pz-group">${escapeHTML(g)}</div>` + Object.keys(INDEX.themes).filter(k => INDEX.themes[k].group === g).map(row).join('')).join('');
+    $('themes').querySelectorAll('input').forEach(c => c.onchange = () => {
+      if (c.value === 'all' && c.checked) setup.themes = ['all'];
+      else {
+        setup.themes = [...$('themes').querySelectorAll('input:checked')].map(x => x.value).filter(v => v !== 'all');
+        if (!setup.themes.length) setup.themes = ['all'];
+      }
+      renderThemes();
+    });
+  }
+  function readSetup() {
+    const def = Math.round(stats.r / 50) * 50;
+    const min = parseInt($('rMin').value, 10), max = parseInt($('rMax').value, 10);
+    setup.min = Number.isFinite(min) ? min : def - 300; setup.max = Number.isFinite(max) ? max : def + 300;
+    if (setup.min > setup.max) [setup.min, setup.max] = [setup.max, setup.min];
+    setup.include = $('include').value;
+    localStorage.setItem('puzzleSetup', JSON.stringify(setup));
+  }
+
+  // ---------- Loading puzzles ----------
+  const files = {};
+  const loadFile = k => files[k] || (files[k] = fetch('puzzles/' + k + '.json').then(r => { if (!r.ok) throw new Error(); return r.json(); }));
+  let pool = [], recent = [];
+  async function buildPool() {
+    const keys = setup.themes.includes('all') ? ['all'] : setup.themes;
+    const lists = await Promise.all(keys.map(loadFile));
+    const byId = new Map();
+    lists.flat().forEach(p => byId.set(p[0], p));
+    const failed = new Set(stats.failed);
+    pool = [...byId.values()].filter(p => p[3] >= setup.min && p[3] <= setup.max &&
+      (setup.include === 'new' ? !seen.has(p[0]) : setup.include === 'failed' ? failed.has(p[0]) : true));
+  }
+  function pickPuzzle() {
+    if (!pool.length) return null;
+    // Prefer puzzles not seen yet, then ones not shown this visit
+    let list = pool.filter(p => !seen.has(p[0]) && !recent.includes(p[0]));
+    if (!list.length) list = pool.filter(p => !recent.includes(p[0]));
+    if (!list.length) { recent = []; list = pool; }
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  $('startBtn').onclick = async () => {
+    readSetup(); setupMsg('');
+    $('startBtn').disabled = true;
+    try { await buildPool(); } catch { $('startBtn').disabled = false; return setupMsg('Couldn\'t load the puzzles. Check your connection and try again.'); }
+    $('startBtn').disabled = false;
+    if (!pool.length) return setupMsg(setup.include === 'failed' ? 'No puzzles you got wrong match these choices yet.' : setup.include === 'new' ? 'You\'ve seen every puzzle that matches. Widen the rating range or pick more themes.' : 'No puzzles match. Widen the rating range or pick more themes.');
+    showView('solve'); nextPuzzle();
+  };
+
+  // ---------- Board ----------
+  let chess = new Chess(), pz = null, sol = [], step = 0, mode = 'idle', counted = false, hinted = 0, failedOnce = false;
+  let last = null, marks = [], myColor = 'w', aHistory = [];
+  const board = new Board($('board'), {
+    orientation: 'white',
+    canMove: c => (mode === 'play' && c === chess.turn() && c === myColor) || (mode === 'analysis' && c === chess.turn()),
+    legal: sq => (mode === 'play' || mode === 'analysis') ? chess.moves({ square: sq, verbose: true }) : [],
+    onMove: m => mode === 'analysis' ? analysisMove(m) : userMove(m)
+  });
+  board.set(chess);
+  function draw(anim) {
+    if (anim) board.anim = anim;
+    board.set(chess, last);
+    marks.forEach(({ sq, ok }) => {
+      const el = $('board').querySelector(`[data-sq="${sq}"]`);
+      if (!el) return;
+      el.classList.add(ok ? 'pz-ok' : 'pz-bad');
+      el.insertAdjacentHTML('beforeend', `<span class="pz-badge ${ok ? 'ok' : 'bad'}" aria-hidden="true">${ok ? '✓' : '✕'}</span>`);
+    });
+  }
+  function playUci(u, animate) {
+    const m = chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined });
+    last = { from: m.from, to: m.to };
+    draw(animate ? { from: m.from, to: m.to } : null);
+    playMoveSound(m);
+    return m;
+  }
+
+  // ---------- A puzzle ----------
+  function nextPuzzle() {
+    const p = pickPuzzle();
+    if (!p) { showView('setup'); return setupMsg('No more puzzles match. Change your choices to keep going.'); }
+    recent.push(p[0]); if (recent.length > 60) recent.shift();
+    loadPuzzle(p);
+  }
+  function loadPuzzle(p) {
+    pz = p; sol = p[2].split(' '); counted = false; hinted = 0; failedOnce = false; marks = []; last = null;
+    chess = new Chess(p[1]);
+    myColor = chess.turn() === 'w' ? 'b' : 'w';   // the first move is the opponent's
+    board.setOrientation(myColor === 'w' ? 'white' : 'black');
+    board.clearShapes();
+    mode = 'wait'; draw(); renderPanel('start');
+    const id = p[0];
+    setTimeout(() => { if (pz && pz[0] === id) { playUci(sol[0], true); step = 1; mode = 'play'; renderPanel('play'); } }, 650);
+  }
+  function resetToStart() {
+    chess = new Chess(pz[1]); last = null; marks = []; board.clearShapes();
+    playUci(sol[0], false); step = 1;
+  }
+  function userMove({ from, to, promotion }) {
+    if (mode !== 'play') return;
+    const u = from + to + (promotion || '');
+    const m = chess.move({ from, to, promotion });
+    if (!m) return;
+    last = { from, to }; board.clearShapes();
+    playMoveSound(m);
+    const ok = u === sol[step] || chess.isCheckmate();   // any checkmate counts, even if it isn't the move in the database
+    if (!ok) { marks = [{ sq: to, ok: false }]; draw(); return fail(); }
+    step++;
+    if (step >= sol.length || chess.isCheckmate()) { marks = [{ sq: to, ok: true }]; draw(); return solved(); }
+    draw(); mode = 'wait'; renderPanel('good');
+    setTimeout(() => { if (mode !== 'wait') return; playUci(sol[step], true); step++; mode = 'play'; renderPanel('play'); }, 450);
+  }
+  function fail() { failedOnce = true; record(false); mode = 'fail'; renderPanel('fail'); }
+  function solved() { record(!failedOnce && hinted === 0); mode = 'done'; renderPanel('done'); }
+
+  // Only the first try changes your rating. Hints and the solution count as a miss.
+  let lastDelta = null;
+  function record(win) {
+    if (counted) return;
+    counted = true; seen.add(pz[0]);
+    const exp = 1 / (1 + Math.pow(10, (pz[3] - stats.r) / 400));
+    const k = stats.n < 20 ? 40 : stats.n < 60 ? 24 : 16;
+    lastDelta = Math.round(k * ((win ? 1 : 0) - exp));
+    stats.r = Math.max(100, stats.r + lastDelta); stats.n++;
+    if (win) { stats.s++; stats.streak++; stats.best = Math.max(stats.best, stats.streak); }
+    else stats.streak = 0;
+    (pz[4] || []).forEach(key => { const t = stats.th[key] || [0, 0]; t[1]++; if (win) t[0]++; stats.th[key] = t; });
+    stats.failed = stats.failed.filter(id => id !== pz[0]);
+    if (!win) stats.failed.push(pz[0]);
+    stats.failed = stats.failed.slice(-150);
+    stats.hist = [...stats.hist, win ? 1 : 0].slice(-10);
+    saveStats();
+  }
+
+  // ---------- Buttons ----------
+  $('hintBtn').onclick = () => {
+    if (mode !== 'play') return;
+    const u = sol[step], from = u.slice(0, 2), to = u.slice(2, 4);
+    hinted++;
+    if (!counted) record(false);
+    board.shapes = hinted === 1 ? [{ from, to: from, color: '#3fae5a' }] : [{ from, to, color: '#3fae5a' }];
+    board.drawShapes();
+    renderPanel('play');
+  };
+  $('retryBtn').onclick = () => { stopShowing(); exitAnalysis(); resetToStart(); mode = 'play'; renderPanel('play'); };
+  let showTimer = null;
+  function stopShowing() { clearTimeout(showTimer); showTimer = null; }
+  $('solBtn').onclick = () => {
+    stopShowing(); exitAnalysis();
+    if (!counted) record(false);
+    if (mode === 'fail' || mode === 'done') { resetToStart(); }
+    mode = 'showing'; renderPanel('showing');
+    const go = () => {
+      if (step >= sol.length) { const t = last && last.to; marks = t ? [{ sq: t, ok: true }] : []; draw(); mode = 'solution'; return renderPanel('solution'); }
+      playUci(sol[step], true); step++;
+      showTimer = setTimeout(go, 750);
+    };
+    showTimer = setTimeout(go, 300);
+  };
+  $('anaBtn').onclick = () => mode === 'analysis' ? exitAnalysis(true) : enterAnalysis();
+  $('nextBtn').onclick = () => { stopShowing(); exitAnalysis(); nextPuzzle(); };
+  $('toSetup').onclick = $('themeBar').onclick = () => { stopShowing(); exitAnalysis(); mode = 'idle'; showView('setup'); };
+  document.addEventListener('keydown', e => {
+    if ($('vSolve').hidden || e.target.closest('input, select, textarea')) return;
+    if ((e.key === 'Enter' || e.key === 'ArrowRight') && ['done', 'fail', 'solution'].includes(mode) && !e.defaultPrevented) { e.preventDefault(); $('nextBtn').click(); }
+  });
+
+  // ---------- Analysis with Stockfish ----------
+  let engine = null, engBusy = false, engFen = null, engNext = null, prevMode = null, snap = [], snapMarks = [], redo = [];
+  function enterAnalysis() {
+    stopShowing();
+    if (mode === 'fail') { chess.undo(); marks = []; }
+    prevMode = mode; mode = 'analysis';
+    snap = chess.history({ verbose: true }).map(m => ({ from: m.from, to: m.to, promotion: m.promotion }));
+    snapMarks = marks; redo = [];
+    renderPanel('analysis'); draw(); analyse();
+  }
+  function lastOf() { const h = chess.history({ verbose: true }); const m = h[h.length - 1]; return m ? { from: m.from, to: m.to } : null; }
+  function exitAnalysis(back) {
+    if (mode !== 'analysis') return;
+    if (engine) engine.postMessage('stop');
+    board.clearShapes();
+    chess = new Chess(pz[1]); snap.forEach(m => chess.move(m)); last = lastOf(); marks = snapMarks;
+    mode = prevMode || 'done';
+    if (back) { draw(); renderPanel(mode); }
+  }
+  function analysisMove({ from, to, promotion }) {
+    const m = chess.move({ from, to, promotion });
+    if (!m) return;
+    redo = []; last = { from, to }; marks = [];
+    draw(); playMoveSound(m); analyse();
+  }
+  function aStep(dir) {
+    if (mode !== 'analysis') return;
+    if (dir < 0) { const m = chess.undo(); if (!m) return; redo.push({ from: m.from, to: m.to, promotion: m.promotion }); }
+    else { const m = redo.pop(); if (!m) return; chess.move(m); }
+    last = lastOf(); marks = []; draw(); analyse();
+  }
+  $('aBack').onclick = () => aStep(-1);
+  $('aFwd').onclick = () => aStep(1);
+  document.addEventListener('keydown', e => {
+    if (mode !== 'analysis' || e.target.closest('input, select, textarea')) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); aStep(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); aStep(1); }
+  });  function analyse() {
+    $('evalNum').textContent = '…'; $('evalLine').textContent = 'Stockfish is thinking…';
+    if (chess.isGameOver()) {
+      $('evalNum').textContent = chess.isCheckmate() ? (chess.turn() === 'w' ? '0-1' : '1-0') : '½-½';
+      $('evalLine').textContent = chess.isCheckmate() ? 'Checkmate' : 'Draw'; board.clearShapes(); return;
+    }
+    if (!engine) {
+      engine = makeStockfish();
+      engine.onmessage = e => onEngine(String(e.data || ''));
+      engine.postMessage('uci');
+    }
+    engNext = chess.fen();
+    if (engBusy) engine.postMessage('stop'); else startEngine();
+  }
+  function startEngine() {
+    if (!engNext) return;
+    engFen = engNext; engNext = null; engBusy = true;
+    engine.postMessage('position fen ' + engFen);
+    engine.postMessage('go depth 18 movetime 1500');
+  }
+  function onEngine(line) {
+    if (line.startsWith('bestmove')) { engBusy = false; if (engNext) startEngine(); return; }
+    if (!line.startsWith('info') || !/ pv /.test(line) || / (lower|upper)bound/.test(line) || engNext || mode !== 'analysis' || engFen !== chess.fen()) return;
+    const cp = line.match(/score cp (-?\d+)/), mate = line.match(/score mate (-?\d+)/);
+    const pv = line.split(' pv ')[1].trim().split(' ');
+    const white = chess.turn() === 'w' ? 1 : -1;
+    $('evalNum').textContent = mate ? (+mate[1] * white > 0 ? '+M' : '−M') + Math.abs(+mate[1]) : cp ? ((+cp[1] * white) / 100 > 0 ? '+' : '') + ((+cp[1] * white) / 100).toFixed(2) : '…';
+    const tmp = new Chess(engFen), sans = [];
+    for (const u of pv.slice(0, 6)) { try { sans.push(tmp.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }).san); } catch { break; } }
+    $('evalLine').textContent = sans.length ? 'Best: ' + sans.join(' ') : '';
+    if (pv[0]) { board.shapes = [{ from: pv[0].slice(0, 2), to: pv[0].slice(2, 4), color: '#3a8fe0' }]; board.drawShapes(); }
+  }
+
+  // ---------- The panel ----------
+  function showView(v) {
+    $('vSetup').hidden = v !== 'setup'; $('vSolve').hidden = v !== 'solve';
+    if (v === 'setup') {
+      renderThemes();
+      $('include').value = setup.include;
+      const def = Math.round(stats.r / 50) * 50;
+      $('rMin').value = setup.min ?? Math.max(400, def - 300); $('rMax').value = setup.max ?? def + 300;
+    }
+  }
+  function renderPanel(state) {
+    const head = $('head');
+    head.className = 'pz-head' + ({ done: ' good', solution: ' good', fail: ' bad', analysis: ' ana' }[state] || '');
+    const toMove = myColor === 'w' ? 'White' : 'Black';
+    $('turnBox').className = 'pz-turn ' + (myColor === 'w' ? 'w' : 'b');
+    $('turnBox').hidden = ['done', 'fail', 'solution', 'analysis'].includes(state);
+    $('headText').textContent = { done: 'Correct', fail: 'Incorrect', solution: 'Solution', analysis: 'Analysis', showing: 'Solution', good: 'Good move, keep going' }[state] || toMove + ' to move';
+    if (state === 'done') $('headText').textContent = failedOnce || hinted ? 'Solved' : 'Correct';
+    // The theme shown: the first of this puzzle's themes that you picked, otherwise its first theme
+    const keys = (pz && pz[4]) || [];
+    const pick = keys.find(k => setup.themes.includes(k)) || keys[0];
+    $('themeText').textContent = pick ? LABEL(pick) : 'Mixed';
+    $('streak').textContent = stats.streak;
+    $('hist').innerHTML = stats.hist.map(w => `<i class="${w ? 'w' : 'l'}">${w ? '✓' : '✕'}</i>`).join('') || '<i class="none"></i>';
+    const finished = ['done', 'fail', 'solution', 'analysis', 'showing'].includes(state);
+    $('myRating').innerHTML = stats.r + (counted && lastDelta !== null && finished ? ` <span class="${lastDelta >= 0 ? 'up' : 'down'}">${lastDelta >= 0 ? '+' : '−'}${Math.abs(lastDelta)}</span>` : '');
+    $('info').innerHTML = finished && pz ? `<span>This puzzle</span><b>${pz[3]}</b>` : '';
+    $('analysis').hidden = state !== 'analysis';
+    $('hintBtn').hidden = finished; $('hintBtn').disabled = state !== 'play';
+    $('acts').hidden = !finished;
+    $('retryBtn').classList.toggle('pz-hot', state === 'fail');
+    $('nextBtn').classList.toggle('pz-hot', state !== 'fail');
+    $('anaBtn').classList.toggle('on', state === 'analysis');
+    $('anaBtn').title = state === 'analysis' ? 'Back to the puzzle' : 'Analyse with Stockfish';
+    $('credit').innerHTML = pz ? `Puzzle <a href="https://lichess.org/training/${encodeURIComponent(pz[0])}" target="_blank" rel="noopener">#${escapeHTML(pz[0])}</a> from Lichess (CC0)` : '';
+  }
+
+  // ---------- Start ----------
+  const { profile } = await getMyProfile();
+  if (profile && profile.settings && profile.settings.puzzles) {
+    stats = Object.assign(stats, profile.settings.puzzles);
+    localStorage.setItem('puzzleStats', JSON.stringify(stats));
+  }
+  showView('setup');
+  const q = new URLSearchParams(location.search).get('theme');
+  if (q && (INDEX.themes[q] || q === 'all')) { setup.themes = [q]; renderThemes(); }
+</script>
+</body>
+</html>
