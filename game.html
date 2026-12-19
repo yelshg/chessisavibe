@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=21">
+<link rel="stylesheet" href="pages.css?v=22">
 </head>
 <body>
 
@@ -15,6 +15,7 @@
     <div class="links">
       <a href="index.html#about">About</a>
       <a href="play.html">Play</a>
+      <a href="tournaments.html">Tournaments</a>
       <a href="events.html">Events</a>
       <a data-auth-link href="account.html">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
@@ -48,7 +49,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=16"></script>
+<script src="auth.js?v=17"></script>
 <script src="board.js?v=20"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
@@ -56,7 +57,7 @@
   const $ = id => document.getElementById(id);
   const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); setTimeout(() => m.className = 'msg', 5000); };
   const gameId = +new URLSearchParams(location.search).get('id');
-  let me = null, g = null, players = {}, myColor = null, chess = new Chess(), offset = 0, sending = false, lastClaim = 0, confirmResign = false, soundPly = -1, lowWarned = false;
+  let me = null, g = null, players = {}, arena = null, backTimer = null, myColor = null, chess = new Chess(), offset = 0, sending = false, lastClaim = 0, confirmResign = false, soundPly = -1, lowWarned = false;
 
   const board = new Board($('board'), {
     canMove: color => g && g.status === 'active' && !sending && myColor && color === myColor[0] && chess.turn() === myColor[0],
@@ -76,6 +77,11 @@
     if (!data) return showMissing();
     const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid').in('id', [data.white, data.black]);
     (ps || []).forEach(p => players[p.id] = p);
+    // Arena games: the arena's name, berserk setting and end time
+    if (data.tournament_id) {
+      const { data: t } = await sb.from('tournaments').select('id, name, berserkable, ends_at').eq('id', data.tournament_id).maybeSingle();
+      arena = t || null;
+    }
     myColor = me === data.white ? 'white' : me === data.black ? 'black' : null;
     board.setOrientation(myColor || 'white');
     $('loading').hidden = true;
@@ -115,7 +121,7 @@
     $('moves').innerHTML = moveListHTML(chess.history());
     $('moves').scrollTop = $('moves').scrollHeight;
     const tc = `${row.base_seconds / 60 >= 1 ? row.base_seconds / 60 : (row.base_seconds / 60).toFixed(1)}+${row.increment_seconds}`;
-    $('gameTitle').textContent = `${tc} · ${row.rated ? 'Rated' : 'Casual'} ${row.time_class}`;
+    $('gameTitle').innerHTML = arena ? `${tc} · <a href="tournament.html?id=${arena.id}" style="color:inherit">⚔ ${escapeHTML(arena.name)}</a>` : `${tc} · ${row.rated ? 'Rated' : 'Casual'} ${row.time_class}`;
     document.title = `${name(row.white)} vs ${name(row.black)} — Chess Is A Vibe`;
     renderBars(); renderBanner(); renderButtons(); tick();
     if (prevStatus === 'active' && row.status === 'finished') { refreshBadges(); setTimeout(() => playSound('end'), 250); }
@@ -136,7 +142,7 @@
       change = ` <span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${d}</span>`;
     }
     return `${avatarHTML(p, 40)}
-      <div class="who"><a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a> ${flagHTML(p.country, 13)}
+      <div class="who"><a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a> ${flagHTML(p.country, 13)}${g[color + '_berserk'] ? '<span class="berserk-tag" title="Went berserk: half the clock, no increment">⚡ Berserk</span>' : ''}
         <div class="sub2">${rated ? (rating || liveRating || '') : 'Unrated'}${change} · ${color === 'white' ? 'White' : 'Black'}</div>
         <div class="caps" data-caps="${color}"></div></div>
       <div class="clock" id="clock-${color}">--:--</div>`;
@@ -175,8 +181,10 @@
       }
     }
     const first = g.status === 'active' && g.moves.length < 2;
+    // Arena games are cancelled if the first move takes more than 30 seconds
+    const firstLeft = arena && first ? Math.max(0, Math.ceil(30 - (Date.now() + offset - new Date(g.last_move_at)) / 1000)) : null;
     $('status').textContent = g.status === 'active'
-      ? (first ? (chess.turn() === 'w' ? 'White' : 'Black') + ' to make the first move' : (myColor ? (chess.turn() === myColor[0] ? 'Your move' : 'Their move') : ''))
+      ? (first ? (chess.turn() === 'w' ? 'White' : 'Black') + ' to make the first move' + (firstLeft != null ? ` (${firstLeft}s)` : '') : (myColor ? (chess.turn() === myColor[0] ? 'Your move' : 'Their move') : ''))
       : '';
   }
 
@@ -229,6 +237,7 @@
       b.innerHTML = `<h3>Challenge ${g.status}</h3><div class="row"><a class="btn small" href="play.html">Back to Play</a></div>`;
       return;
     }
+    if (arena && ['finished', 'aborted'].includes(g.status)) return arenaBanner(b);
     if (g.status === 'aborted') {
       b.hidden = false;
       b.innerHTML = `<h3>Game aborted</h3><p>No result: the game ended before both players moved.</p><div class="row"><a class="btn small" href="play.html">Back to Play</a></div>`;
@@ -263,6 +272,36 @@
     b.hidden = true;
   }
 
+  // After an arena game: go back to the arena for the next pairing (like Lichess)
+  function arenaBanner(b) {
+    const running = new Date(arena.ends_at) > new Date(Date.now() + offset);
+    let title = 'Game aborted', sub = 'No result: someone didn\'t make their first move in time.';
+    if (g.status === 'finished') {
+      const winner = g.result === '1-0' ? 'white' : g.result === '0-1' ? 'black' : null;
+      title = !winner ? 'Draw' : myColor ? (winner === myColor ? 'You won! 🎉' : 'You lost') : `${escapeHTML(name(g[winner]))} won`;
+      sub = `${g.result.replace(/1\/2/g, '½')} · ${REASON_TEXT[g.termination] || ''}`;
+    }
+    b.hidden = false;
+    b.innerHTML = `<h3>${title}</h3><p>${sub}</p>
+      ${myColor && running ? '<p class="meta" id="backCount">Back to the arena in 3…</p>' : ''}
+      <div class="row"><a class="btn small" href="tournament.html?id=${arena.id}">⚔ Back to the arena</a>
+      ${g.status === 'finished' ? `<a class="btn small ghost" href="review.html?id=${gameId}">★ Game review</a>` : ''}
+      ${myColor && running ? '<button class="btn small ghost" id="stayHere">Stay here</button>' : ''}
+      ${myColor && g.status === 'finished' ? '<button class="btn small ghost" id="reportBtn" title="Tell the club admins you think your opponent cheated">⚑ Report</button>' : ''}</div>
+      <div id="reportBox"></div>`;
+    if ($('reportBtn')) $('reportBtn').onclick = () => { stopBack(); showReport(); };
+    if ($('stayHere')) $('stayHere').onclick = stopBack;
+    if (myColor && running && !backTimer && !arenaBanner.stayed) {
+      let n = 3;
+      backTimer = setInterval(() => {
+        n--;
+        if ($('backCount')) $('backCount').textContent = `Back to the arena in ${n}…`;
+        if (n <= 0) { clearInterval(backTimer); location.href = 'tournament.html?id=' + arena.id; }
+      }, 1000);
+    }
+  }
+  function stopBack() { clearInterval(backTimer); backTimer = null; arenaBanner.stayed = true; if ($('backCount')) $('backCount').remove(); if ($('stayHere')) $('stayHere').remove(); }
+
   function wireSound() {
     const b = $('soundBtn'); if (!b) return;
     const show = () => { b.textContent = soundOn() ? '🔊' : '🔇'; b.setAttribute('aria-label', soundOn() ? 'Turn sound off' : 'Turn sound on'); };
@@ -279,12 +318,20 @@
     }
     const canAbort = g.moves.length < 2;
     const offered = g.draw_offer === me;
+    const canBerserk = arena && arena.berserkable && !g[myColor + '_berserk'] && (myColor === 'white' ? g.moves.length === 0 : g.moves.length <= 1);
+    const earlyDraw = arena && g.moves.length < 60;
     box.innerHTML =
       `<button class="btn small ${confirmResign ? 'danger' : 'ghost'}" id="resignBtn">${confirmResign ? 'Really resign?' : '⚑ Resign'}</button>` +
-      `<button class="btn small ghost" id="drawBtn" ${offered ? 'disabled' : ''}>${offered ? 'Draw offered' : '½ Offer draw'}</button>` +
+      (canBerserk ? '<button class="btn small ghost berserk" id="berserkBtn" title="Halve your clock and give up the increment. Win for an extra point.">⚡ Berserk</button>' : '') +
+      `<button class="btn small ghost" id="drawBtn" ${offered || earlyDraw ? 'disabled' : ''} ${earlyDraw ? 'title="In arenas, draws can\'t be offered before move 30"' : ''}>${offered ? 'Draw offered' : '½ Offer draw'}</button>` +
       (canAbort ? '<button class="btn small ghost" id="abortBtn" title="End the game with no result (before both players have moved)">✕ Abort</button>' : '') +
       '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><a class="btn small ghost" href="sounds.html" title="Choose sounds">♪ Sounds</a><button class="btn small ghost" id="flipBtn">⇅ Flip</button>';
     $('flipBtn').onclick = () => board.flip(); wireSound();
+    if ($('berserkBtn')) $('berserkBtn').onclick = async () => {
+      const { error } = await sb.rpc('arena_berserk', { p_game: gameId });
+      if (error) return msg(error.message);
+      reload();
+    };
     if ($('abortBtn')) $('abortBtn').onclick = () => sb.rpc('abort_game', { p_game: gameId }).then(reload);
     if ($('drawBtn')) $('drawBtn').onclick = () => sb.rpc('offer_draw', { p_game: gameId }).then(reload);
     if ($('resignBtn')) $('resignBtn').onclick = () => {

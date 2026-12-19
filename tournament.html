@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=22">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="tournaments.html" aria-current="page">Tournaments</a>
+      <a href="events.html">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <p class="meta" id="loading">Loading arena…</p>
+  <div class="empty" id="missing" hidden>This arena doesn't exist or was cancelled. <br><a class="btn" href="tournaments.html">All tournaments</a></div>
+
+  <div id="view" hidden>
+    <div class="ar-head panel">
+      <div class="ar-head-main">
+        <p class="eyebrow" style="margin:0 0 4px"><a href="tournaments.html" style="color:inherit;text-decoration:none">Tournaments</a> · Arena</p>
+        <h1 id="tName" style="margin:0 0 6px"></h1>
+        <div class="meta" id="tInfo"></div>
+        <div class="meta" id="tBy" style="margin-top:4px"></div>
+      </div>
+      <div class="ar-clock">
+        <span class="ar-clock-label" id="clockLabel"></span>
+        <span class="ar-clock-time" id="clockTime"></span>
+      </div>
+    </div>
+
+    <div class="ar-layout">
+      <div class="ar-left">
+        <section class="panel" id="myPanel">
+          <div class="panel-body">
+            <div id="myBox"></div>
+            <div class="msg" id="msg" role="status" style="margin-top:10px"></div>
+          </div>
+        </section>
+
+        <section class="panel" id="podiumPanel" hidden>
+          <div class="panel-head"><h2>Winners</h2></div>
+          <div class="ar-podium" id="podium"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Standings</h2><span class="meta" id="countText"></span></div>
+          <div class="table-wrap"><table class="games ar-table">
+            <thead><tr><th style="width:42px">#</th><th>Player</th><th class="hide-sm">Games</th><th style="text-align:right">Score</th><th class="hide-sm" style="text-align:right" title="Performance rating (tie-break)">Perf</th></tr></thead>
+            <tbody id="standings"></tbody>
+          </table></div>
+        </section>
+      </div>
+
+      <div class="ar-right">
+        <section class="panel">
+          <div class="panel-head"><h2>Invite players</h2></div>
+          <div class="panel-body">
+            <label for="inviteLink">Invite link</label>
+            <div class="row" style="flex-wrap:nowrap"><input id="inviteLink" readonly><button class="btn small" id="copyLink" type="button">Copy</button></div>
+            <div class="help" id="codeNote"></div>
+            <button class="btn small ghost" id="shareBtn" type="button" hidden style="margin-top:8px">Share…</button>
+            <form id="inviteForm" novalidate style="margin-top:14px;gap:6px" hidden>
+              <label for="inviteUser" style="margin:0">Invite a member</label>
+              <div class="row" style="flex-wrap:nowrap"><input id="inviteUser" list="friendList" placeholder="Username" autocomplete="off"><button class="btn small" type="submit">Invite</button></div>
+              <datalist id="friendList"></datalist>
+              <div class="help">They get a notification with a link to this arena.</div>
+            </form>
+          </div>
+        </section>
+
+        <section class="panel" id="aboutPanel">
+          <div class="panel-head"><h2>About this arena</h2></div>
+          <div class="panel-body ar-about" id="about"></div>
+        </section>
+
+        <section class="panel" id="chatPanel" hidden>
+          <div class="panel-head"><h2>Chat</h2></div>
+          <div class="ar-chat" id="chat"></div>
+          <form id="chatForm" class="ar-chat-form" novalidate hidden>
+            <input id="chatInput" maxlength="300" placeholder="Say something nice" autocomplete="off">
+          </form>
+          <p class="meta" id="chatNote" style="margin:0;padding:10px 14px" hidden></p>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=17"></script>
+<script src="arena.js?v=1"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); clearTimeout(msg.t); msg.t = setTimeout(() => m.className = 'msg', 7000); };
+  const tid = +new URLSearchParams(location.search).get('id');
+  let t = null, me = null, myProfile = null, players = [], people = {}, hasCode = false, blockReason = null, myGame = null, offset = 0;
+  const RATING_FIELDS = 'id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
+
+  const phase = () => { const n = Date.now() + offset; return n < new Date(t.starts_at) ? 'soon' : n < new Date(t.ends_at) ? 'live' : 'done'; };
+  const mine = () => players.find(p => p.player === me);
+
+  async function load() {
+    if (!tid) return missing();
+    const t0 = Date.now();
+    const [{ session, profile }, { data: srv }] = await Promise.all([getMyProfile(), sb.rpc('server_now')]);
+    if (srv) offset = new Date(srv) - (t0 + Date.now()) / 2;
+    me = session ? session.user.id : null; myProfile = profile;
+    const { data } = await sb.from('tournaments').select(ARENA_FIELDS).eq('id', tid).maybeSingle();
+    if (!data) return missing();
+    t = data;
+    const [{ data: hc }, block] = await Promise.all([
+      sb.rpc('arena_has_code', { p_t: tid }),
+      me ? sb.rpc('arena_block_reason', { p_t: tid, p_player: me }) : Promise.resolve({ data: null })
+    ]);
+    hasCode = !!hc; blockReason = block.data;
+    $('loading').hidden = true; $('view').hidden = false;
+    document.title = `${t.name} — Arena — Chess Is A Vibe`;
+    renderHead(); renderAbout(); renderInvite();
+    await loadPlayers();
+    setupChat();
+    subscribe();
+    setInterval(tickClock, 250);
+    tick(); setInterval(tick, 2500);
+    setInterval(() => { if (!document.hidden) loadPlayers(); }, 12000);
+    if (new URLSearchParams(location.search).get('new')) {
+      msg('Your arena is ready. Copy the invite link to bring players in.', true);
+      history.replaceState(null, '', 'tournament.html?id=' + tid);
+    }
+  }
+  function missing() { $('loading').hidden = true; $('missing').hidden = false; }
+
+  // ---------- Header and clock ----------
+  function renderHead() {
+    $('tName').textContent = t.name;
+    $('tInfo').innerHTML = `<b>${clockLabel(t.base_seconds)}+${t.increment_seconds}</b> ${t.time_class} · ${t.rated ? 'Rated' : 'Casual'} · ${t.minutes} minute arena` +
+      `${t.berserkable ? ' · ⚡ Berserk' : ''}${t.streaks ? ' · 🔥 Streaks' : ''}`;
+    $('tBy').innerHTML = `Created by <span id="byName">…</span> · ${new Date(t.starts_at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+  }
+  function tickClock() {
+    if (!t) return;
+    const n = Date.now() + offset, p = phase();
+    $('clockLabel').textContent = p === 'soon' ? 'Starts in' : p === 'live' ? 'Ends in' : 'Finished';
+    $('clockTime').textContent = p === 'soon' ? countdown(new Date(t.starts_at) - n) : p === 'live' ? countdown(new Date(t.ends_at) - n) : '🏁';
+    $('clockTime').classList.toggle('live', p === 'live');
+    // Redraw the buttons when the arena starts or ends
+    if (tickClock.last !== p) { tickClock.last = p; if (players) renderMine(); renderPodium(); }
+  }
+
+  function renderAbout() {
+    const items = [];
+    if (t.description) items.push(`<p style="white-space:pre-wrap;margin:0 0 12px">${escapeHTML(t.description)}</p>`);
+    const conds = [];
+    if (hasCode) conds.push('🔒 Entry code needed');
+    if (t.allowed_usernames) conds.push('Invited players only');
+    if (t.min_rated_games) conds.push(`${t.min_rated_games}+ rated ${t.time_class} games`);
+    if (t.min_rating) conds.push(`${t.time_class} rating ${t.min_rating}+`);
+    if (t.max_rating) conds.push(`${t.time_class} rating ≤ ${t.max_rating}`);
+    if (t.min_account_days) conds.push(`Account ${t.min_account_days}+ days old`);
+    items.push(`<ul class="ar-facts">
+      <li><span>Points</span><b>Win 2 · Draw 1 · Loss 0</b></li>
+      ${t.streaks ? '<li><span>Streaks</span><b>After 2 wins in a row, win 4 · draw 2</b></li>' : ''}
+      ${t.berserkable ? '<li><span>Berserk</span><b>Half the clock, no increment, +1 for a win</b></li>' : ''}
+      <li><span>Draw offers</span><b>Not before move 30</b></li>
+      <li><span>Chat</span><b>${{ everyone: 'Everyone', players: 'Players only', none: 'Off' }[t.chat]}</b></li>
+      <li><span>Who can join</span><b>${conds.length ? conds.join('<br>') : 'Any member'}</b></li></ul>`);
+    $('about').innerHTML = items.join('') + '<p class="meta" style="margin:10px 0 0"><a href="tournaments.html" style="color:var(--accent)">How arenas work</a></p>';
+  }
+
+  function renderInvite() {
+    const link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'tournament.html?id=' + tid;
+    $('inviteLink').value = link;
+    $('codeNote').textContent = hasCode ? 'This arena needs an entry code: send it along with the link.' : '';
+    $('copyLink').onclick = async () => {
+      try { await navigator.clipboard.writeText(link); } catch { $('inviteLink').select(); document.execCommand('copy'); }
+      $('copyLink').textContent = 'Copied!'; setTimeout(() => $('copyLink').textContent = 'Copy', 1800);
+    };
+    if (navigator.share) {
+      $('shareBtn').hidden = false;
+      $('shareBtn').onclick = () => navigator.share({ title: t.name, text: `Join my ${clockLabel(t.base_seconds)}+${t.increment_seconds} arena on Chess Is A Vibe`, url: link }).catch(() => {});
+    }
+    if (me && phase() !== 'done') {
+      $('inviteForm').hidden = false;
+      sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`).then(async ({ data }) => {
+        const ids = (data || []).map(f => f.requester === me ? f.addressee : f.requester);
+        if (!ids.length) return;
+        const { data: ps } = await sb.from('profiles').select('username').in('id', ids);
+        $('friendList').innerHTML = (ps || []).map(p => `<option value="${escapeHTML(p.username)}">`).join('');
+      });
+    }
+    $('inviteForm').onsubmit = async e => {
+      e.preventDefault();
+      const u = $('inviteUser').value.trim().replace(/^@/, '');
+      if (!u) return;
+      const { error } = await sb.rpc('arena_invite', { p_t: tid, p_username: u });
+      if (error) return msg(error.message);
+      $('inviteUser').value = '';
+      msg(`Invite sent to ${u}.`, true);
+    };
+  }
+
+  // ---------- Players and standings ----------
+  async function loadPlayers() {
+    const { data } = await sb.from('tournament_players').select('*').eq('tournament_id', tid);
+    players = data || [];
+    players.forEach(p => p.perf = arenaPerf(p));
+    players.sort((a, b) => b.score - a.score || b.perf - a.perf || new Date(a.joined_at) - new Date(b.joined_at));
+    const need = [...new Set(players.map(p => p.player).concat([t.created_by]))].filter(id => !people[id]);
+    if (need.length) {
+      const { data: ps } = await sb.from('profiles').select(RATING_FIELDS).in('id', need);
+      (ps || []).forEach(p => people[p.id] = p);
+    }
+    const by = people[t.created_by];
+    if ($('byName')) $('byName').innerHTML = by ? `<a href="${playerURL(by.username)}" style="color:var(--text)">${escapeHTML(by.username)}</a>` : 'a member';
+    renderStandings(); renderMine(); renderPodium();
+  }
+
+  const ratingOf = p => {
+    const n = p['games_' + t.time_class] || 0;
+    return n >= RATED_AFTER ? p['rating_' + t.time_class] : p['rating_' + t.time_class] + '?';
+  };
+  function sheetHTML(p) {
+    // Lichess-style score sheet: points per game, doubled (on fire) in orange, berserk underlined
+    return (p.sheet || []).map(s => `<span class="ar-s ${s.f ? 'fire' : ''} ${s.r}" title="${s.r === 'w' ? 'Win' : s.r === 'd' ? 'Draw' : 'Loss'}${s.f ? ' on a streak' : ''}${s.b ? ', berserk' : ''}">${s.p}${s.b ? '<i>⚡</i>' : ''}</span>`).join('');
+  }
+  function renderStandings() {
+    const live = phase() === 'live';
+    $('countText').textContent = players.length ? `${players.length} player${players.length === 1 ? '' : 's'}` : '';
+    $('standings').innerHTML = players.length ? players.map((p, i) => {
+      const pr = people[p.player] || { username: 'Player' };
+      const away = live && (!p.active || Date.now() + offset - new Date(p.last_seen) > 25000);
+      const fire = t.streaks && p.win_streak >= 2;
+      return `<tr class="${p.player === me ? 'ar-me' : ''} ${away ? 'ar-away' : ''}">
+        <td class="ar-rank">${i + 1}</td>
+        <td><div class="ar-player">${avatarHTML(pr, 26)}<div style="min-width:0"><a href="${playerURL(pr.username)}">${escapeHTML(pr.username)}</a>
+          <span class="meta">${ratingOf(pr)}</span>${!p.active && live ? ' <span class="meta" title="Paused">⏸</span>' : ''}
+          <div class="ar-sheet">${sheetHTML(p)}</div></div></div></td>
+        <td class="hide-sm muted">${p.games}</td>
+        <td style="text-align:right"><b class="ar-score ${fire ? 'fire' : ''}">${fire ? '🔥 ' : ''}${p.score}</b></td>
+        <td class="hide-sm muted" style="text-align:right">${p.games ? p.perf : ''}</td></tr>`;
+    }).join('') : `<tr><td colspan="5"><div class="empty" style="padding:20px">No players yet. Be the first to join!</div></td></tr>`;
+  }
+  function renderPodium() {
+    if (!t) return;
+    const show = phase() === 'done' && players.length && players[0].games;
+    $('podiumPanel').hidden = !show;
+    if (!show) return;
+    const medal = ['🥇', '🥈', '🥉'];
+    $('podium').innerHTML = players.slice(0, 3).filter(p => p.games).map((p, i) => {
+      const pr = people[p.player] || { username: 'Player' };
+      return `<div class="ar-pod p${i + 1}"><div class="ar-medal">${medal[i]}</div>${avatarHTML(pr, i ? 44 : 56)}
+        <a href="${playerURL(pr.username)}">${escapeHTML(pr.username)}</a><b>${p.score} pts</b>
+        <span class="meta">${p.wins}W ${p.draws}D ${p.losses}L · perf ${p.perf}</span></div>`;
+    }).join('');
+  }
+
+  // ---------- My panel: join / pause / play ----------
+  function renderMine() {
+    if (!t) return;
+    const p = phase(), m = mine(), box = $('myBox');
+    const creator = me && me === t.created_by;
+    const endBtn = creator && p !== 'done' ? `<button class="btn small danger" id="endBtn" type="button">${p === 'soon' ? 'Cancel arena' : 'End arena now'}</button>` : '';
+    if (!me) {
+      box.innerHTML = p === 'done' ? '<p class="meta" style="margin:0">This arena is over.</p>'
+        : `<div class="ar-cta"><div><b>Want to play?</b><div class="meta">Log in to join this arena.</div></div><a class="btn" href="account.html">Log in</a></div>`;
+      return;
+    }
+    if (p === 'done') {
+      box.innerHTML = m ? `<div class="ar-cta"><div><b>You finished #${players.indexOf(m) + 1} of ${players.length}</b>
+        <div class="meta">${m.score} points from ${m.games} game${m.games === 1 ? '' : 's'} · ${m.wins} won, ${m.draws} drawn, ${m.losses} lost</div></div></div>`
+        : '<p class="meta" style="margin:0">This arena is over. See the final standings below.</p>';
+      return;
+    }
+    if (myGame) {
+      box.innerHTML = `<div class="ar-cta"><div><b>Your game is on!</b><div class="meta">Taking you there…</div></div><a class="btn" href="game.html?id=${myGame}">Play now</a></div>`;
+      return;
+    }
+    if (!m) {
+      const codeField = hasCode && !creator ? '<input id="joinCode" placeholder="Entry code" autocomplete="off" style="max-width:160px">' : '';
+      box.innerHTML = blockReason
+        ? `<div class="ar-cta"><div><b>You can't join this arena</b><div class="meta">${escapeHTML(blockReason)}.</div></div>${endBtn}</div>`
+        : `<div class="ar-cta"><div><b>${p === 'soon' ? 'Join now and you\'ll be paired as soon as it starts' : 'The arena is running: join and get paired right away'}</b>
+            <div class="meta">Keep this page open to get games.</div></div>
+            <div class="row" style="flex-wrap:nowrap">${codeField}<button class="btn" id="joinBtn" type="button">Join arena</button>${endBtn}</div></div>`;
+    } else if (!m.active) {
+      box.innerHTML = `<div class="ar-cta"><div><b>You're paused</b><div class="meta">You keep your ${m.score} points. Resume to get paired again.</div></div>
+        <div class="row"><button class="btn" id="joinBtn" type="button">Resume</button>${endBtn}</div></div>`;
+    } else {
+      const waiting = p === 'live';
+      box.innerHTML = `<div class="ar-cta"><div><b>${waiting ? '<span class="qm-spin" aria-hidden="true" style="display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px"></span>Waiting for your next opponent…' : 'You\'re in! ✓'}</b>
+        <div class="meta">${waiting ? 'You\'ll be paired automatically. Keep this page open.' : 'Keep this page open when the arena starts: games begin automatically.'}</div></div>
+        <div class="row"><button class="btn ghost" id="pauseBtn" type="button">${p === 'soon' ? 'Withdraw' : '⏸ Pause'}</button>${endBtn}</div></div>`;
+    }
+    if ($('joinBtn')) $('joinBtn').onclick = join;
+    if ($('pauseBtn')) $('pauseBtn').onclick = async () => {
+      const { error } = await sb.rpc('arena_pause', { p_t: tid });
+      if (error) return msg(error.message);
+      await loadPlayers();
+    };
+    if ($('endBtn')) $('endBtn').onclick = endArena;
+  }
+  async function join() {
+    const code = $('joinCode') ? $('joinCode').value.trim() : null;
+    if (hasCode && $('joinCode') && !code) return msg('Enter the entry code first.');
+    $('joinBtn').disabled = true;
+    const { error } = await sb.rpc('arena_join', { p_t: tid, p_code: code });
+    if (error) { $('joinBtn').disabled = false; return msg(error.message); }
+    await loadPlayers();
+    tick();
+  }
+  async function endArena() {
+    const b = $('endBtn');
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = phase() === 'soon' ? 'Really cancel?' : 'Really end it?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; renderMine(); } }, 4000); return; }
+    const { data, error } = await sb.rpc('end_arena', { p_t: tid });
+    if (error) return msg(error.message);
+    if (data === 'cancelled') return location.href = 'tournaments.html';
+    location.reload();
+  }
+
+  // Every few seconds: say we're here, let the server pair players, and jump to a new game
+  async function tick() {
+    if (!t || document.hidden && !mine()) return;
+    if (phase() === 'done') return;
+    const { data: gid } = await sb.rpc('arena_tick', { p_t: tid });
+    if (gid && gid !== myGame) {
+      myGame = gid; renderMine();
+      location.href = 'game.html?id=' + gid;
+    } else if (!gid && myGame) { myGame = null; renderMine(); }
+  }
+
+  // ---------- Live updates ----------
+  let reloadT = null;
+  function subscribe() {
+    sb.channel('arena-' + tid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_players', filter: 'tournament_id=eq.' + tid }, () => {
+        clearTimeout(reloadT); reloadT = setTimeout(loadPlayers, 400);
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tournament_messages', filter: 'tournament_id=eq.' + tid }, p => addChat([p.new]))
+      .subscribe();
+  }
+
+  // ---------- Chat ----------
+  async function setupChat() {
+    if (t.chat === 'none') return;
+    $('chatPanel').hidden = false;
+    const canChat = me && (t.chat === 'everyone' || me === t.created_by || mine());
+    $('chatForm').hidden = !canChat;
+    $('chatNote').hidden = !!canChat;
+    $('chatNote').textContent = !me ? 'Log in to chat.' : 'Join the arena to chat.';
+    const { data } = await sb.from('tournament_messages').select('*').eq('tournament_id', tid).order('created_at', { ascending: false }).limit(80);
+    addChat((data || []).reverse());
+    $('chatForm').onsubmit = async e => {
+      e.preventDefault();
+      const body = $('chatInput').value.trim();
+      if (!body) return;
+      $('chatInput').value = '';
+      const { error } = await sb.rpc('arena_say', { p_t: tid, p_body: body });
+      if (error) { $('chatInput').value = body; msg(error.message); }
+    };
+  }
+  const seenMsg = new Set();
+  async function addChat(rows) {
+    rows = rows.filter(r => !seenMsg.has(r.id));
+    if (!rows.length) return;
+    const need = [...new Set(rows.map(r => r.author))].filter(id => !people[id]);
+    if (need.length) { const { data: ps } = await sb.from('profiles').select(RATING_FIELDS).in('id', need); (ps || []).forEach(p => people[p.id] = p); }
+    const box = $('chat'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    rows.forEach(r => {
+      seenMsg.add(r.id);
+      const p = people[r.author] || { username: 'Player' };
+      box.insertAdjacentHTML('beforeend', `<div class="ar-msg"><a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a> ${escapeHTML(r.body)}</div>`);
+    });
+    if (atEnd || rows.length > 5) box.scrollTop = box.scrollHeight;
+  }
+
+  // When the arena ends while the page is open, load the final standings
+  setInterval(() => { if (t && phase() === 'done' && !load.final) { load.final = true; setTimeout(loadPlayers, 1500); } }, 1000);
+
+  load();
+</script>
+</body>
+</html>

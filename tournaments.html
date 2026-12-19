@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tournaments — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=22">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="tournaments.html" aria-current="page">Tournaments</a>
+      <a href="events.html">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <div class="row" style="justify-content:space-between;margin-bottom:24px">
+    <h1 style="margin:0">Tournaments</h1>
+    <button class="btn" id="newBtn">＋ Create an arena</button>
+  </div>
+
+  <!-- Create an arena -->
+  <section class="panel" id="createPanel" hidden style="margin-bottom:24px">
+    <div class="panel-head"><h2>New arena</h2><button class="linkbtn" id="closeCreate" type="button">Close</button></div>
+    <div class="panel-body">
+      <p class="meta" id="createLogin" hidden>Log in to create an arena. <a href="account.html" style="color:var(--accent)">Log in</a></p>
+      <form id="createForm" novalidate>
+        <div class="ar-grid">
+          <div class="ar-wide"><label for="aName">Name</label><input id="aName" maxlength="40" placeholder="e.g. Friday Night Blitz" required></div>
+          <div><label for="aClock">Clock initial time (minutes)</label><select id="aClock"></select></div>
+          <div><label for="aInc">Clock increment (seconds)</label><select id="aInc"></select></div>
+          <div><label for="aMinutes">Arena length</label><select id="aMinutes"></select></div>
+          <div><label for="aStart">Starts</label><select id="aStart"></select></div>
+          <div id="aAtBox" hidden><label for="aAt">Start date and time</label><input id="aAt" type="datetime-local"></div>
+          <div><label for="aChat">Arena chat</label>
+            <select id="aChat"><option value="everyone">Everyone</option><option value="players">Only players in the arena</option><option value="none">No chat</option></select></div>
+        </div>
+        <div class="ar-tc" id="tcSummary"></div>
+
+        <div class="ar-checks">
+          <label class="check"><input type="checkbox" id="aRated" checked> <span><b>Rated</b><br><span class="meta">Games change club ratings</span></span></label>
+          <label class="check"><input type="checkbox" id="aBerserk" checked> <span><b>Allow berserk</b><br><span class="meta">Halve your clock and lose the increment for an extra point on a win</span></span></label>
+          <label class="check"><input type="checkbox" id="aStreaks" checked> <span><b>Arena streaks</b><br><span class="meta">After 2 wins in a row, wins are worth 4 points and draws 2</span></span></label>
+        </div>
+
+        <div><label for="aDesc">Description <span class="meta">(optional)</span></label><textarea id="aDesc" maxlength="600" rows="3" placeholder="Anything players should know"></textarea></div>
+
+        <details class="ar-more">
+          <summary>Who can join</summary>
+          <div class="ar-grid" style="margin-top:12px">
+            <div><label for="aCode">Entry code <span class="meta">(optional)</span></label><input id="aCode" maxlength="30" autocomplete="off" placeholder="Leave empty for an open arena">
+              <div class="help">Players need this code to join. Share it with the people you invite.</div></div>
+            <div><label for="aMinGames">Minimum rated games in this time control</label><select id="aMinGames"></select></div>
+            <div><label for="aMinRating">Minimum rating</label><select id="aMinRating"></select></div>
+            <div><label for="aMaxRating">Maximum rating</label><select id="aMaxRating"></select></div>
+            <div><label for="aAge">Minimum account age</label><select id="aAge"></select></div>
+            <div class="ar-wide"><label for="aAllowed">Only these members <span class="meta">(optional)</span></label>
+              <textarea id="aAllowed" rows="2" placeholder="Usernames, separated by commas or new lines. Leave empty to let anyone join."></textarea></div>
+          </div>
+        </details>
+
+        <div class="row"><button class="btn" type="submit" id="createGo">Create arena</button><span class="meta">You can have up to 3 upcoming or running arenas.</span></div>
+        <div class="msg" id="createMsg" role="status"></div>
+      </form>
+    </div>
+  </section>
+
+  <div id="lists"><p class="meta">Loading tournaments…</p></div>
+
+  <section class="panel" style="margin-top:24px">
+    <div class="panel-head"><h2>How arenas work</h2></div>
+    <div class="panel-body ar-rules">
+      <p>Join any time while the arena runs. As soon as you finish a game you're paired again with someone near you in the standings. Play as many games as you can before the clock runs out.</p>
+      <ul>
+        <li><b>Points:</b> win 2, draw 1, loss 0.</li>
+        <li><b>Streaks 🔥:</b> after two wins in a row, each win is worth 4 and each draw 2, until you don't win a game.</li>
+        <li><b>Berserk ⚡:</b> before your first move, halve your clock and give up the increment. Win and you get an extra point (if you played at least 7 moves).</li>
+        <li><b>Draws:</b> no draw offers before move 30. After a draw, a second draw in a row only scores if it lasted more than 30 moves.</li>
+        <li><b>Stay on the page:</b> you're only paired while the arena page is open. Make your first move within 30 seconds or the game is cancelled and you're paused.</li>
+        <li><b>The end:</b> games still going when the arena ends don't count. Ties are broken by performance rating.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=17"></script>
+<script src="arena.js?v=1"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const msg = (text, ok) => { const m = $('createMsg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
+  const opts = (el, list, sel) => { el.innerHTML = list.map(([v, t]) => `<option value="${v}"${String(v) === String(sel) ? ' selected' : ''}>${t}</option>`).join(''); };
+
+  // ---------- The create form (same choices as Lichess arenas) ----------
+  opts($('aClock'), ARENA_CLOCKS.map(s => [s, clockLabel(s)]), 180);
+  opts($('aInc'), ARENA_INCS.map(s => [s, s]), 0);
+  opts($('aMinutes'), ARENA_LENGTHS.map(m => [m, m < 60 ? m + ' minutes' : (m / 60) + (m === 60 ? ' hour' : ' hours')]), 45);
+  opts($('aStart'), [1, 2, 3, 5, 10, 15, 20, 30, 45, 60].map(m => ['in' + m, `In ${m} minute${m > 1 ? 's' : ''}`]).concat([['at', 'At a set date and time']]), 'in5');
+  opts($('aMinGames'), [0, 1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200].map(n => [n, n ? n + '+' : 'No minimum']), 0);
+  const ratings = []; for (let r = 800; r <= 2600; r += 100) ratings.push(r);
+  opts($('aMinRating'), [['', 'No minimum']].concat(ratings.map(r => [r, r + '+'])), '');
+  opts($('aMaxRating'), [['', 'No maximum']].concat(ratings.slice().reverse().map(r => [r, '≤ ' + r])), '');
+  opts($('aAge'), [0, 1, 3, 7, 14, 30, 60, 90, 180, 365].map(d => [d, d ? d + (d === 1 ? ' day' : ' days') : 'Any']), 0);
+
+  function tcSummary() {
+    const b = +$('aClock').value, i = +$('aInc').value;
+    $('tcSummary').innerHTML = `${clockLabel(b)}+${i} · <b>${timeClassOf(b, i)}</b>${$('aBerserk').checked ? ` · berserk: ${formatClock(b * 500)} with no increment` : ''}`;
+  }
+  ['aClock', 'aInc', 'aBerserk'].forEach(id => $(id).addEventListener('change', tcSummary));
+  tcSummary();
+  $('aStart').onchange = () => { $('aAtBox').hidden = $('aStart').value !== 'at'; };
+
+  let session = null;
+  $('newBtn').onclick = () => { $('createPanel').hidden = false; $('createPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('aName').focus(); };
+  $('closeCreate').onclick = () => { $('createPanel').hidden = true; };
+
+  $('createForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!session) return msg('Please log in first.');
+    const name = $('aName').value.trim();
+    if (name.length < 2) return msg('Please give the arena a name.');
+    let startsAt;
+    if ($('aStart').value === 'at') {
+      if (!$('aAt').value) return msg('Pick a start date and time.');
+      startsAt = new Date($('aAt').value);
+      if (startsAt < new Date()) return msg('The start time is in the past.');
+    } else startsAt = new Date(Date.now() + +$('aStart').value.slice(2) * 60000);
+    const allowed = $('aAllowed').value.split(/[\s,]+/).map(s => s.trim().replace(/^@/, '')).filter(Boolean);
+    const btn = $('createGo'); btn.disabled = true;
+    const { data, error } = await sb.rpc('create_arena', {
+      p_name: name, p_description: $('aDesc').value.trim() || null,
+      p_base_seconds: +$('aClock').value, p_increment_seconds: +$('aInc').value, p_minutes: +$('aMinutes').value,
+      p_starts_at: startsAt.toISOString(), p_rated: $('aRated').checked, p_berserkable: $('aBerserk').checked,
+      p_streaks: $('aStreaks').checked, p_chat: $('aChat').value, p_entry_code: $('aCode').value.trim() || null,
+      p_min_rated_games: +$('aMinGames').value, p_min_rating: $('aMinRating').value ? +$('aMinRating').value : null,
+      p_max_rating: $('aMaxRating').value ? +$('aMaxRating').value : null, p_min_account_days: +$('aAge').value,
+      p_allowed: allowed.length ? allowed : null
+    });
+    btn.disabled = false;
+    if (error) return msg(error.message);
+    location.href = 'tournament.html?id=' + data + '&new=1';
+  });
+
+  // ---------- Lists ----------
+  async function loadLists() {
+    const since = new Date(Date.now() - 14 * 864e5).toISOString();
+    const { data: ts } = await sb.from('tournaments').select(ARENA_FIELDS).gte('ends_at', since).order('starts_at', { ascending: true }).limit(100);
+    const list = ts || [];
+    const ids = list.map(t => t.id);
+    const counts = {}, leaders = {};
+    if (ids.length) {
+      const { data: tp } = await sb.from('tournament_players').select('tournament_id, player, score').in('tournament_id', ids).order('score', { ascending: false });
+      (tp || []).forEach(r => { counts[r.tournament_id] = (counts[r.tournament_id] || 0) + 1; if (!leaders[r.tournament_id]) leaders[r.tournament_id] = r; });
+      const pids = [...new Set(Object.values(leaders).map(r => r.player))];
+      if (pids.length) {
+        const { data: ps } = await sb.from('profiles').select('id, username').in('id', pids);
+        const names = {}; (ps || []).forEach(p => names[p.id] = p.username);
+        Object.values(leaders).forEach(r => r.name = names[r.player]);
+      }
+    }
+    const now = Date.now();
+    const live = list.filter(t => new Date(t.starts_at) <= now && new Date(t.ends_at) > now);
+    const soon = list.filter(t => new Date(t.starts_at) > now);
+    const done = list.filter(t => new Date(t.ends_at) <= now).reverse();
+    const row = t => {
+      const st = new Date(t.starts_at), en = new Date(t.ends_at);
+      const when = st > now ? 'Starts ' + whenText(st) : en > now ? `<span class="ar-live">● Playing now</span> · ends ${whenText(en)}` : 'Finished ' + timeAgo(t.ends_at);
+      const lead = leaders[t.id] && en <= now && leaders[t.id].name ? ` · 🏆 ${escapeHTML(leaders[t.id].name)}` : '';
+      return `<a class="ar-row" href="tournament.html?id=${t.id}">
+        <span class="ar-ico">${t.time_class === 'bullet' ? '•' : t.time_class === 'blitz' ? '⚡' : '◷'}</span>
+        <span class="ar-main"><b>${escapeHTML(t.name)}</b><span class="sub2">${clockLabel(t.base_seconds)}+${t.increment_seconds} ${t.time_class} · ${t.rated ? 'Rated' : 'Casual'} · ${t.minutes} min arena${t.allowed_usernames ? ' · Invite only' : ''}</span></span>
+        <span class="ar-when"><span>${when}${lead}</span><span class="sub2">${counts[t.id] || 0} player${counts[t.id] === 1 ? '' : 's'}</span></span></a>`;
+    };
+    const block = (title, arr, empty) => `<section class="panel" style="margin-bottom:20px"><div class="panel-head"><h2>${title}</h2><span class="meta">${arr.length || ''}</span></div>
+      ${arr.length ? arr.map(row).join('') : `<div class="empty">${empty}</div>`}</section>`;
+    $('lists').innerHTML = block('Playing now', live, 'No arena is running right now.') +
+      block('Starting soon', soon, 'Nothing scheduled yet. Create an arena and invite your friends!') +
+      (done.length ? block('Recently finished', done, '') : '');
+  }
+  const whenText = d => {
+    const ms = d - Date.now(), m = Math.round(ms / 60000);
+    if (Math.abs(ms) < 3600e3) return m <= 0 ? 'now' : `in ${m} min`;
+    return d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  };
+
+  (async () => {
+    ({ session } = await getMyProfile());
+    if (!session) { $('createLogin').hidden = false; $('createForm').hidden = true; }
+    if (location.hash === '#new') $('newBtn').click();
+    loadLists();
+    setInterval(() => { if (!document.hidden) loadLists(); }, 30000);
+  })();
+</script>
+</body>
+</html>
