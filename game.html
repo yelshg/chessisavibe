@@ -49,7 +49,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=12"></script>
-<script src="board.js?v=14"></script>
+<script src="board.js?v=18"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -259,7 +259,7 @@
     const box = $('buttons');
     if (!myColor || g.status !== 'active') {
       box.innerHTML = (g.status === 'finished' ? `<a class="btn small" href="review.html?id=${gameId}">★ Game review</a>` : '') +
-        '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><button class="btn small ghost" id="flipBtn">⇅ Flip board</button>';
+        '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><a class="btn small ghost" href="sounds.html" title="Choose sounds">♪ Sounds</a><button class="btn small ghost" id="flipBtn">⇅ Flip board</button>';
       $('flipBtn').onclick = () => board.flip(); wireSound();
       return;
     }
@@ -269,7 +269,7 @@
       `<button class="btn small ${confirmResign ? 'danger' : 'ghost'}" id="resignBtn">${confirmResign ? 'Really resign?' : '⚑ Resign'}</button>` +
       `<button class="btn small ghost" id="drawBtn" ${offered ? 'disabled' : ''}>${offered ? 'Draw offered' : '½ Offer draw'}</button>` +
       (canAbort ? '<button class="btn small ghost" id="abortBtn" title="End the game with no result (before both players have moved)">✕ Abort</button>' : '') +
-      '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><button class="btn small ghost" id="flipBtn">⇅ Flip</button>';
+      '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><a class="btn small ghost" href="sounds.html" title="Choose sounds">♪ Sounds</a><button class="btn small ghost" id="flipBtn">⇅ Flip</button>';
     $('flipBtn').onclick = () => board.flip(); wireSound();
     if ($('abortBtn')) $('abortBtn').onclick = () => sb.rpc('abort_game', { p_game: gameId }).then(reload);
     if ($('drawBtn')) $('drawBtn').onclick = () => sb.rpc('offer_draw', { p_game: gameId }).then(reload);

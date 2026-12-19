@@ -8,3 +8,9 @@ License: GNU Affero General Public License v3 or later (AGPLv3+),
 https://www.gnu.org/licenses/agpl-3.0.html
 
 Files are unmodified apart from being renamed.
+
+The sound picker (sounds.html) can also play these Lichess sets, streamed from
+https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/sound/<set>/ :
+- nes, piano, futuristic: by Enigmahack, AGPLv3+
+- lisp: by EdinburghCollective (https://lichess.org/@/EdinburghCollective), CC BY-NC-SA 4.0
+The Classic wood, Tournament, Club and Felt sounds are generated in board.js.

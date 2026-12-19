@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sounds — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=18">
+<style>
+  .snd-wrap{overflow-x:auto}
+  .snd{width:100%;border-collapse:collapse;font-size:.88rem;min-width:760px}
+  .snd th{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:600;text-align:center;padding:10px 6px;border-bottom:1px solid var(--line)}
+  .snd th:first-child,.snd td:first-child{text-align:left}
+  .snd td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+  .snd .set b{display:block;font-weight:600}
+  .snd .set span{color:var(--faint);font-size:.76rem}
+  .snd tr:hover td{background:var(--soft)}
+  .cell{display:inline-flex;align-items:center;gap:4px;padding:3px 5px;border:1px solid transparent;border-radius:6px}
+  .cell.on{border-color:var(--accent);background:rgba(251,139,30,.12)}
+  .cell button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--soft2);color:var(--text);cursor:pointer;font-size:.72rem;line-height:1}
+  .cell button:hover{border-color:var(--accent);color:var(--accent)}
+  .cell input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer;margin:0}
+  .snd .all{white-space:nowrap}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 6px}
+  .picked{font-family:var(--mono);font-size:.82rem;color:var(--muted)}
+  .note{color:var(--faint);font-size:.8rem;line-height:1.6;margin-top:14px}
+  .note a{color:var(--accent)}
+  #saved{color:#3fae5a;font-size:.85rem}
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="events.html">Events</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="panel" style="margin-top:24px">
+    <div class="panel-head"><h2>Sounds</h2><span class="meta">Press ▶ to listen, tick the one you want for each</span></div>
+    <div class="panel-body">
+      <div class="bar">
+        <button class="btn" id="demo">▶ Play a sample game with my picks</button>
+        <button class="btn ghost" id="reset">Back to the default (Classic wood)</button>
+        <span id="saved"></span>
+      </div>
+      <p class="picked" id="picked"></p>
+      <div class="snd-wrap"><table class="snd" id="table"></table></div>
+      <p class="note">
+        Your picks are saved in this browser straight away and used in every game here.
+        Lichess sets: SFX, NES, Piano and Futuristic by <a href="https://github.com/Enigmahack" target="_blank" rel="noopener">Enigmahack</a> (AGPLv3+);
+        Lisp by EdinburghCollective (CC BY-NC-SA 4.0). These sets have no castling sound of their own, except Lisp, so castling uses their move sound.
+        Classic wood, Tournament, Club and Felt are made by this site in your browser, in the style of a real wooden board.
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=12"></script>
+<script src="board.js?v=18"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const NAMES = { move: 'Move', capture: 'Capture', castle: 'Castle', check: 'Check', end: 'Game end', lowtime: 'Low time' };
+  let pick = getSoundPick();
+
+  function draw() {
+    let h = '<tr><th>Set</th>' + SOUND_EVENTS.map(ev => `<th>${NAMES[ev]}</th>`).join('') + '<th></th></tr>';
+    for (const [id, S] of Object.entries(SOUND_SETS)) {
+      h += `<tr><td class="set"><b>${S.label}</b><span>${S.by || 'No sound'}</span></td>`;
+      for (const ev of SOUND_EVENTS) {
+        const on = pick[ev] === id;
+        h += `<td><label class="cell${on ? ' on' : ''}" title="${S.label} — ${NAMES[ev]}">` +
+          (S.kind === 'none' ? '' : `<button type="button" data-play="${id}" data-ev="${ev}" aria-label="Play ${S.label} ${NAMES[ev]}">▶</button>`) +
+          `<input type="radio" name="${ev}" value="${id}"${on ? ' checked' : ''} aria-label="Use ${S.label} for ${NAMES[ev]}"></label></td>`;
+      }
+      h += `<td class="all"><button class="btn small ghost" data-all="${id}">Use for all</button></td></tr>`;
+    }
+    $('table').innerHTML = h;
+    $('picked').textContent = 'Your picks: ' + SOUND_EVENTS.map(ev => `${NAMES[ev]} = ${SOUND_SETS[pick[ev]].label}`).join(' · ');
+  }
+  function save(msg) {
+    setSoundPick(pick); draw();
+    $('saved').textContent = msg || 'Saved';
+    clearTimeout(save.t); save.t = setTimeout(() => $('saved').textContent = '', 1500);
+  }
+  $('table').addEventListener('click', e => {
+    const b = e.target.closest('[data-play]');
+    if (b) { e.preventDefault(); previewSound(b.dataset.play, b.dataset.ev); return; }
+    const a = e.target.closest('[data-all]');
+    if (a) { for (const ev of SOUND_EVENTS) pick[ev] = a.dataset.all; previewSound(a.dataset.all, 'move'); save(); }
+  });
+  $('table').addEventListener('change', e => {
+    if (e.target.type !== 'radio') return;
+    pick[e.target.name] = e.target.value;
+    previewSound(e.target.value, e.target.name);
+    save();
+  });
+  $('reset').onclick = () => { for (const ev of SOUND_EVENTS) pick[ev] = 'classic'; save('Back to Classic wood'); };
+  $('demo').onclick = () => {
+    const seq = ['move', 'move', 'move', 'capture', 'castle', 'move', 'check', 'capture', 'lowtime', 'check', 'end'];
+    seq.forEach((ev, i) => setTimeout(() => previewSound(pick[ev], ev), i * 650));
+  };
+  draw();
+</script>
+</body>
+</html>
