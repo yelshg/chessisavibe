@@ -949,3 +949,8 @@ html[data-theme="light"] .pl-tcmenu,html[data-theme="light"] .pl-row{border-colo
 .pz-badge.ok{background:#2fb56b}.pz-badge.bad{background:#e5484d}
 @media (max-width:900px){.pz{height:auto;min-height:0}.pz-themes{max-height:50vh}}.cb-sq.pz-ok,.cb-sq.pz-bad{z-index:3;overflow:visible}
 .pz-anav{display:flex;gap:6px;margin-top:10px}.pz-anav .btn{flex:1}
+.pl-opp{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.pl-opp[hidden],#oppPick[hidden]{display:none}
+.pl-opp-who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.pl-opp-who .meta{font-size:.76rem}
+.pl-opp-who b{font-size:1.02rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

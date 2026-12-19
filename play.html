@@ -8,7 +8,7 @@
 <script>try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script>
 <title>Play — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=38">
+<link rel="stylesheet" href="pages.css?v=39">
 </head>
 <body>
 
@@ -80,9 +80,16 @@
             <a class="btn" href="account.html" style="width:100%">Log in</a>
           </div>
           <form id="challengeForm" novalidate hidden>
-            <label for="opponent">Opponent</label>
-            <input id="opponent" list="friendList" placeholder="Member's username" autocomplete="off" required>
-            <datalist id="friendList"></datalist>
+            <div id="oppPick">
+              <label for="opponent">Opponent</label>
+              <input id="opponent" list="friendList" placeholder="Member's username" autocomplete="off" required>
+              <datalist id="friendList"></datalist>
+            </div>
+            <div class="pl-opp" id="oppCard" hidden>
+              <span id="oppAvatar"></span>
+              <div class="pl-opp-who"><span class="meta">Challenging</span><b id="oppCardName"></b></div>
+              <button class="btn ghost small" type="button" id="oppChange">Change</button>
+            </div>
             <div class="pl-tc-slot" id="slotFriend"></div>
             <div class="field-label">I play as</div>
             <div class="seg" id="colors">
@@ -223,10 +230,20 @@
     const slot = v === 'friend' ? $('slotFriend') : $('slotNew');
     if ($('tcBlock').parentNode !== slot) slot.appendChild($('tcBlock'));
     openMenu(false);
-    if (v === 'friend' && me) setTimeout(() => $('opponent').focus(), 0);
+    if (v === 'friend' && me && $('oppCard').hidden) setTimeout(() => $('opponent').focus(), 0);
   }
   document.querySelectorAll('.pl-tabs [data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
-  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => show(b.dataset.view));
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { if (b.dataset.view === 'friend') clearOpponent(); show(b.dataset.view); });
+  // Coming from a Challenge button the opponent is already chosen: show them, not a name box
+  async function pickOpponent(username, p) {
+    $('opponent').value = username;
+    $('oppCardName').textContent = username;
+    $('oppAvatar').innerHTML = avatarHTML(p || { username }, 40);
+    $('oppPick').hidden = true; $('oppCard').hidden = false;
+    if (!p) { const found = await findProfile(username); if (found && $('opponent').value === username) { $('oppCardName').textContent = found.username; $('oppAvatar').innerHTML = avatarHTML(found, 40); } }
+  }
+  function clearOpponent() { $('opponent').value = ''; $('oppPick').hidden = false; $('oppCard').hidden = true; }
+  $('oppChange').onclick = () => { clearOpponent(); $('opponent').focus(); };
 
   // ---------- Board preview ----------
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
@@ -405,7 +422,7 @@
           <div class="who"><a href="${playerURL(f.username)}">${escapeHTML(f.username)}</a> ${flagHTML(f.country, 13)}</div>
           <div class="acts"><button class="btn small" data-challenge="${escapeHTML(f.username)}">Challenge</button></div></div>`).join('') + '</div>'
       : '<div class="pl-empty">No friends yet.<br><a class="btn small" href="friends.html">Find players</a></div>';
-    $('friendsBox').querySelectorAll('[data-challenge]').forEach(b => b.onclick = () => { $('opponent').value = b.dataset.challenge; show('friend'); });
+    $('friendsBox').querySelectorAll('[data-challenge]').forEach(b => b.onclick = () => { pickOpponent(b.dataset.challenge, friends.find(f => f.username === b.dataset.challenge)); show('friend'); });
   }
 
   async function load() {
@@ -422,7 +439,7 @@
     me = session.user.id; myProfile = profile; renderMe();
     $('challengeForm').hidden = false;
     const wanted = params.get('opponent');
-    if (wanted) { $('opponent').value = wanted; show('friend'); }
+    if (wanted) { pickOpponent(wanted); show('friend'); }
     await Promise.all([loadMyGames(), loadFriends()]);
     // Update when a challenge arrives or is accepted
     const onChange = p => {
