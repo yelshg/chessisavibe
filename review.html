@@ -108,14 +108,15 @@
   // Miss: a forced mate (or the chance to punish the opponent's mistake) was there and the move let it go
   const KINDS = {
     best:       { label: 'Best',       sym: '★',  color: '#3f8f5f', phrase: 'the best move' },
-    excellent:  { label: 'Excellent',  sym: '!',  color: '#6aa57f', phrase: 'an excellent move' },
-    good:       { label: 'Good',       sym: '✓',  color: '#a3a39e', phrase: 'a good move' },
+    excellent:  { label: 'Excellent',  sym: '👍', color: '#5f9f73', phrase: 'an excellent move' },
+    good:       { label: 'Good',       sym: '✓',  color: '#7cae5a', phrase: 'a good move' },
     inaccuracy: { label: 'Inaccuracy', sym: '?!', color: '#d4a017', phrase: 'an inaccuracy' },
     miss:       { label: 'Miss',       sym: '✕',  color: '#d9577a', phrase: 'a miss' },
     mistake:    { label: 'Mistake',    sym: '?',  color: '#e07b2a', phrase: 'a mistake' },
     blunder:    { label: 'Blunder',    sym: '??', color: '#c8372d', phrase: 'a blunder' }
   };
-  const classify = (loss, isBest) => isBest ? 'best' : loss < 2 ? 'excellent' : loss < 5 ? 'good' : loss < 10 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'blunder';
+  // Limits on lost winning chances (percentage points), tuned against Chess.com's Game Review on 13 club games
+  const classify = (loss, isBest) => isBest ? 'best' : loss < 2.5 ? 'excellent' : loss < 5 ? 'good' : loss < 8 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'blunder';
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances
   const moveAccuracy = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
 
@@ -294,8 +295,9 @@
   // Then, for every move that wasn't Stockfish's choice, the position after its choice is checked too, so
   // the move played is compared with the best move in the same kind of position (same side to move).
   // Comparing with the position before the move made every move look a bit worse, more so at low depth.
-  const GAME_GO = 'go depth 18 movetime 1200';
-  const EVAL_V = 4;   // checks saved with an older engine are redone
+  const GAME_GO = 'go depth 18 movetime 1500';
+  const DEEP_GO = 'go depth 21 movetime 4000';
+  const EVAL_V = 5;   // checks saved with an older engine are redone
   async function analyseAll() {
     const cached = JSON.parse(localStorage.getItem(game.key) || 'null');
     if (cached && cached.length === fens.length && cached.every(e => e && e.v === EVAL_V)) { evals = cached; return finishAnalysis(); }
@@ -309,10 +311,10 @@
       if (i >= sans.length || !e || !e.best || e.best === ucis[i]) return null;
       try { const c = new Chess(fens[i]); c.move({ from: e.best.slice(0, 2), to: e.best.slice(2, 4), promotion: e.best[4] || 'q' }); return c.fen(); } catch { return null; }
     };
-    let total = fens.length * 1.6, done = 0;
+    let total = fens.length * 2.6, done = 0, shownPct = 0;   // the second look is guessed at first, then counted
     const tick = i => {
       done++;
-      const pct = Math.min(99, Math.round(done / total * 100));
+      const pct = shownPct = Math.max(shownPct, Math.min(99, Math.round(done / total * 100)));   // never goes backwards
       $('progressBar').style.width = pct + '%';
       $('progressText').textContent = `Stockfish is checking every move… ${pct}%`;
       if (done % 4 === 0 || i === ply) render();
@@ -332,6 +334,32 @@
         tick(i);
       }
     }));
+    // Second look, much deeper, at every move that wasn't excellent (good, inaccuracy, mistake, miss, blunder):
+    // the quick pass can stop short of its depth, pick the wrong "best" move and blame a good move.
+    // The position before, after Stockfish's choice and after the move played are all checked again.
+    rateMoves();
+    // Also when the score swings against the player even though it was the quick pass's own choice: then that choice is suspect
+    const swing = i => { const wb = winPct(evals[i].cp), wa = winPct(evals[i + 1].cp); return i % 2 === 0 ? wb - wa : wa - wb; };
+    const flagged = results.map((r, i) => r && !r.forced && (r.loss >= 2 || r.kind === 'miss' || swing(i) >= 2) ? i : -1).filter(i => i >= 0);
+    total = done + flagged.length * 3;
+    next = 0;
+    await Promise.all(helpers.map(async eng => {
+      while (next < flagged.length) {
+        const i = flagged[next++];
+        const b = await analyse(fens[i], DEEP_GO, eng); tick(i);
+        const deep = { cp: b.cp, mate: b.mate, best: b.best, pv: b.pv };
+        if (b.best && b.best !== ucis[i]) {
+          try {
+            const c = new Chess(fens[i]); c.move({ from: b.best.slice(0, 2), to: b.best.slice(2, 4), promotion: b.best[4] || 'q' });
+            const a = await analyse(c.fen(), DEEP_GO, eng); deep.alt = { cp: a.cp, mate: a.mate };
+          } catch {}
+          tick(i);
+          const p = await analyse(fens[i + 1], DEEP_GO, eng); deep.after = { cp: p.cp, mate: p.mate };
+          tick(i);
+        } else { tick(i); tick(i); }
+        evals[i].deep = deep;
+      }
+    }));
     helpers.slice(1).forEach(h => h.w.terminate());
     try { localStorage.setItem(game.key, JSON.stringify(evals)); } catch {}
     finishAnalysis();
@@ -344,23 +372,39 @@
       const before = evals[i], after = evals[i + 1];
       if (!before || !after) { results[i] = null; continue; }
       const white = i % 2 === 0;
-      const isBest = before.best === ucis[i];
+      // Only one legal move: nothing to choose, so it's the best move
+      if (new Chess(fens[i]).moves().length === 1) { results[i] = { loss: 0, kind: 'best', why: null, acc: 100, forced: true }; continue; }
+      const D = before.deep;
+      const B = D || before, A = D && D.after ? D.after : after;
+      const isBest = B.best === ucis[i];
       // Compare with Stockfish's choice checked from the same side to move; fall back to the position before
-      const wb = winPct(before.alt ? before.alt.cp : before.cp), wa = winPct(after.cp);
+      const wb = winPct(B.alt ? B.alt.cp : B.cp), wa = winPct(A.cp);
       const loss = isBest ? 0 : Math.max(0, white ? wb - wa : wa - wb);
       let kind = classify(loss, isBest), why = null, effLoss = loss;
       const mine = white ? wa : 100 - wa;               // the mover's winning chances after the move
-      const missedMate = !isBest && hasMate(before, white) && !hasMate(after, white);
-      if (missedMate) why = { mateIn: Math.abs(before.mate) };   // said in the comment, even for a blunder
+      const missedMate = !isBest && hasMate(B, white) && !hasMate(A, white);
+      if (missedMate) why = { mateIn: Math.abs(B.mate) };   // said in the comment, even for a blunder
+      // Let the opponent force mate (when they couldn't before): a blunder, unless the game was already lost
+      // (worse than -3 a mistake, worse than -10 an inaccuracy)
+      const allowsMate = !isBest && !missedMate && !hasMate(B, !white) && hasMate(A, !white);
+      if (allowsMate) {
+        const mine0 = white ? B.cp : -B.cp;
+        const worst = mine0 > -300 ? 'blunder' : mine0 > -1000 ? 'mistake' : 'inaccuracy';
+        const order = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
+        if (order.indexOf(worst) > order.indexOf(kind)) { kind = worst; effLoss = Math.max(loss, { inaccuracy: 5, mistake: 10, blunder: 20 }[worst]); }
+        why = { allowsMate: Math.abs(A.mate) };
+      }
       if (missedMate && kind !== 'blunder') {
         // Had a forced mate and played something that isn't: win chances barely move when already
         // winning big, so the percentage alone calls this "excellent"
         kind = 'miss'; effLoss = Math.max(loss, 8);
-      } else if (!missedMate && !isBest && i > 0 && results[i - 1] && results[i - 1].loss >= 10 && loss >= Math.max(10, results[i - 1].loss / 2) && kind !== 'blunder' && mine >= 40) {
-        // The opponent just made a mistake or blunder and this move (itself a mistake) gave most of the gift back
+      } else if (!missedMate && !isBest && i > 0 && results[i - 1] && results[i - 1].loss >= 10 && loss >= 10 && results[i - 1].top != null && mine >= 100 - results[i - 1].top - 5) {
+        // The opponent just made a mistake or blunder, and this move gave the gift back: the mover ends up
+        // about where they were before the opponent's error, so it is a missed chance rather than a blunder
         kind = 'miss'; why = { punish: true };
       }
-      results[i] = { loss, kind, why, acc: moveAccuracy(effLoss) };
+      const top = white ? wb : 100 - wb;                 // the mover's chances with Stockfish's move
+      results[i] = { loss, kind, why, acc: moveAccuracy(effLoss), top };
     }
   }
   // Does the side that just moved (white = true) have a forced mate in this position?
@@ -441,6 +485,7 @@
   $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; if (lineEng) lineEng.postMessage('stop'); lineFen = null; };
 
   // ---------- Drawing ----------
+  const bestOf = i => evals[i] ? (evals[i].deep && evals[i].deep.best) || evals[i].best : null;
   const fmtEval = e => !e ? '' : e.mate === 0 ? '#' : e.mate != null ? (e.mate > 0 ? '+M' : '−M') + Math.abs(e.mate) : (e.cp > 0 ? '+' : e.cp < 0 ? '−' : '') + (Math.abs(e.cp) / 100).toFixed(1);
 
   function playerBar(color) {
@@ -475,7 +520,7 @@
     // Arrow for the better move when the played move wasn't the best
     let arrows = '';
     const r = ply ? results[ply - 1] : null;
-    const prevBest = ply && evals[ply - 1] ? evals[ply - 1].best : null;
+    const prevBest = ply ? bestOf(ply - 1) : null;
     if (r && prevBest && r.kind !== 'best' && r.kind !== 'excellent') arrows = arrow(prevBest, '#3f8f5f');
     if (r) arrows += badge(ucis[ply - 1].slice(2, 4), KINDS[r.kind]);   // the move's symbol on the piece that moved
     $('arrows').innerHTML = arrows;
@@ -488,9 +533,10 @@
       if (!r) $('comment').innerHTML = `${moveTxt} <span class="meta">· checking…</span>`;
       else {
         const K = KINDS[r.kind];
-        let txt = `<span class="rv-sym" style="background:${K.color}">${K.sym}</span>${moveTxt} is ${K.phrase}.`;
+        let txt = `<span class="rv-sym" style="background:${K.color}">${K.sym}</span>${moveTxt} is ${r.forced ? 'the only legal move' : K.phrase}.`;
         const bestSan = prevBest ? uciToSan(fens[ply - 1], prevBest) : '';
         if (r.why && r.why.mateIn) txt += r.why.mateIn === 1 ? ` <b>${bestSan}</b> was checkmate.` : ` There was a forced mate in ${r.why.mateIn}, starting with <b>${bestSan}</b>.`;
+        else if (r.why && r.why.allowsMate) txt += ` This lets your opponent force mate${r.why.allowsMate > 1 ? ' in ' + r.why.allowsMate : ''}. Best was <b>${bestSan}</b>.`;
         else if (r.why && r.why.punish) txt += ` The move before was a mistake; <b>${bestSan}</b> would have punished it.`;
         else if (prevBest && r.kind !== 'best') txt += ` Best was <b>${bestSan}</b>.`;
         // Less than excellent: offer to show the best move and Stockfish's line
@@ -566,7 +612,7 @@
     const flip = board.orientation === 'black';
     let f = 'abcdefgh'.indexOf(sq[0]), r = 8 - +sq[1];
     if (flip) { f = 7 - f; r = 7 - r; }
-    const cx = f + .79, cy = r + .21, size = K.sym.length > 1 ? .19 : .23;
+    const cx = f + .79, cy = r + .21, size = K.sym === '👍' ? .2 : K.sym.length > 1 ? .19 : .23;
     return `<g><circle cx="${cx}" cy="${cy}" r=".19" fill="${K.color}" stroke="#000" stroke-width=".02"/>
       <text x="${cx}" y="${cy}" fill="#fff" font-size="${size}" font-weight="700" font-family="system-ui,sans-serif" text-anchor="middle" dominant-baseline="central">${K.sym}</text></g>`;
   }
@@ -730,9 +776,9 @@
   // "Best": go back to the position before the move, play Stockfish's best move,
   // then a clickable arrow plays the rest of its line (up to 4 moves each).
   async function showBestLine() {
-    const base = ply - 1, fen = fens[base], stored = evals[base] || {};
-    const have = stored.pv && stored.pv.length > 1;
-    ex = { base, chess: new Chess(fen), moves: [], line: { pv: have ? stored.pv.slice(0, 8) : [stored.best], idx: 0, loading: !have } };
+    const base = ply - 1, fen = fens[base], stored = evals[base] || {}, src = stored.deep && stored.deep.best ? stored.deep : stored;
+    const have = src.pv && src.pv.length > 1;
+    ex = { base, chess: new Chess(fen), moves: [], line: { pv: have ? src.pv.slice(0, 8) : [src.best], idx: 0, loading: !have } };
     const mine = ex;
     stepLine();
     if (have) return;
