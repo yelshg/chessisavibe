@@ -14,7 +14,7 @@
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home">Chess Is A <span>Vibe</span></a>
+    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
       <a href="index.html#about">About</a>
       <a href="play.html">Play</a>
@@ -43,7 +43,7 @@
         </div>
         <div class="p-hside">
           <div class="p-actions" id="pActions"></div>
-          <a class="p-theme" id="pTheme" hidden></a>
+          <div class="p-theme" id="pTheme" role="img" hidden></div>
         </div>
       </div>
       <div class="msg" id="msg" role="status" style="margin:0 24px 16px"></div>
@@ -96,7 +96,7 @@
           <div class="panel-body" id="friendsSide"></div>
         </section>
         <section class="panel">
-          <div class="panel-head"><h2>Clubs <span class="count">1</span></h2></div>
+          <div class="panel-head"><h2>Clubs <span class="count" id="clubsCount"></span></h2></div>
           <div class="people" id="clubsSide"></div>
         </section>
       </aside>
@@ -108,6 +108,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=27"></script>
+<script src="arena.js?v=3"></script>
 <script src="board.js?v=21"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -150,6 +151,7 @@
       return location.replace('account.html');
     }
     player = await findProfile(wanted);
+    if (player && !player.chesscom_verified_at) player.chesscom_username = null; // only show Chess.com accounts the player proved are theirs
     $('loading').hidden = true;
     if (!player) {
       $('notFound').hidden = false;
@@ -171,9 +173,8 @@
     renderHead();
     const tab = location.hash.slice(1);
     showTab(['games', 'stats', 'friends', 'clubs'].includes(tab) ? tab : 'overview');
-    renderClubs();
     renderClubRatings();
-    await Promise.all([loadFriends(), loadRelation(), loadChesscom(), loadClubGames(), loadLive(), loadTheme()]);
+    await Promise.all([loadFriends(), loadRelation(), loadChesscom(), loadClubGames(), loadLive(), loadTheme(), renderClubs()]);
     setInterval(() => { if (!document.hidden) loadLive(); }, 30000);   // Watch appears and goes as games start and end
   }
 
@@ -269,7 +270,7 @@
     const prefs = (data && data.board && typeof data.board === 'object') ? data.board : {};
     const boardId = BOARD_THEMES[prefs.board] ? prefs.board : 'sand';
     const set = PIECE_SETS[prefs.pieces] ? prefs.pieces : 'cburnett';
-    const t = BOARD_THEMES[boardId], own = me === player.id;
+    const t = BOARD_THEMES[boardId];
     // Two ranks of the board, with a few pieces on the right: black on top, white below
     const pieces = { 5: 'bQ', 6: 'bB', 7: 'bP', 13: 'wK', 14: 'wN', 15: 'wR' };
     let sq = '';
@@ -279,9 +280,8 @@
     }
     const box = $('pTheme');
     box.innerHTML = `<span class="p-theme-board" aria-hidden="true">${sq}</span><span class="p-theme-txt"><b>${escapeHTML(player.username)}'s</b>Theme</span>`;
-    box.title = `Board: ${t.label} · Pieces: ${PIECE_SETS[set].label}${own ? ' — click to change' : ''}`;
+    box.title = `Board: ${t.label} · Pieces: ${PIECE_SETS[set].label}`;
     box.setAttribute('aria-label', `${player.username}'s theme: ${t.label} board, ${PIECE_SETS[set].label} pieces`);
-    if (own) box.href = 'profile.html#board'; else box.removeAttribute('href');
     box.hidden = false;
   }
 
@@ -353,11 +353,21 @@
   }
 
   // ---------- Clubs ----------
-  function renderClubs() {
-    const club = `<a class="person" href="index.html" style="text-decoration:none;color:inherit">${CLUB_ICON}
-      <div class="who"><b>Chess Is A Vibe</b><div class="sub2">Member since ${fmtDate(player.created_at)}</div></div></a>`;
-    $('clubsSide').innerHTML = club;
-    $('clubsList').innerHTML = club + `<a class="person" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${CLUB_ICON}
+  async function renderClubs() {
+    const { data: mem } = await sb.from('club_members').select('club_id, role, joined_at').eq('player', player.id);
+    const ids = (mem || []).map(m => m.club_id);
+    const { data: cs } = ids.length ? await sb.from('clubs').select(CLUB_FIELDS).in('id', ids) : { data: [] };
+    const joined = {}; (mem || []).forEach(m => joined[m.club_id] = m);
+    const ROLE = { owner: 'Owner', admin: 'Admin' };
+    const clubs = (cs || []).sort((a, b) => (b.member_count || 0) - (a.member_count || 0));
+    const rows = clubs.map(c => { const m = joined[c.id] || {};
+      return `<a class="person" href="${clubURL(c)}" style="text-decoration:none;color:inherit">${clubBadge(c, 40)}
+      <div class="who"><b>${escapeHTML(c.name)}</b><div class="sub2">${ROLE[m.role] ? ROLE[m.role] + ' · ' : ''}${m.joined_at ? 'Joined ' + fmtDate(m.joined_at) : (c.member_count || 0) + ' members'}</div></div></a>`; }).join('');
+    const own = me === player.id;
+    const none = `<div class="empty" style="padding:16px">${own ? 'You haven\'t joined a club yet.<br><a class="btn small" href="clubs.html">Find a club</a>' : 'Not in any clubs yet.'}</div>`;
+    $('clubsCount').textContent = clubs.length;
+    $('clubsSide').innerHTML = rows || none;
+    $('clubsList').innerHTML = (rows || none) + `<a class="person" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${CLUB_ICON}
       <div class="who"><b>Chess Is A Vibe on Chess.com</b><div class="sub2">Our club page on Chess.com ↗</div></div></a>`;
   }
 
@@ -375,7 +385,7 @@
     $('chesscomGames').remove();
     $('chesscomRecords').remove();
     $('ratingsBox').innerHTML = me === player.id
-      ? '<div class="p-tip"><b>Tip</b> Add your Chess.com username in <a href="profile.html">Settings</a> to show your Chess.com ratings and games here too.</div>'
+      ? '<div class="p-tip"><b>Tip</b> Link your Chess.com account in <a href="profile.html#profile">Settings</a> to show your Chess.com ratings and games here too.</div>'
       : '';
   }
 

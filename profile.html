@@ -98,7 +98,7 @@
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home">Chess Is A <span>Vibe</span></a>
+    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
       <a href="index.html#about">About</a>
       <a href="play.html">Play</a>
@@ -188,10 +188,32 @@
           <div><label for="status">Status <span class="meta">(optional)</span></label><input id="status" maxlength="100" placeholder="e.g. Looking for blitz partners">
             <div class="help">A short line shown under your name.</div></div>
           <div><label for="country">Country <span class="meta">(optional)</span></label><select id="country"><option value="">Don't show</option></select></div>
-          <div><label for="chesscom">Chess.com username <span class="meta">(optional)</span></label><input id="chesscom" maxlength="50"></div>
           <p class="help">To change your picture, hover over it on <a id="picLink" href="player.html" style="color:var(--accent)">your profile</a>.</p>
           <div class="row"><button class="btn" type="submit">Save changes</button></div>
         </form>
+        <div class="cc-link" id="ccBox" hidden>
+          <h3>Chess.com account <span class="meta">(optional)</span></h3>
+          <p class="help">Link your Chess.com account to show your Chess.com ratings and games on your profile. To keep people from adding someone else's account, you'll prove it's yours with a one-time code.</p>
+          <div id="ccLinked" hidden>
+            <div class="cc-row"><span class="cc-ok">✓ Verified</span><a id="ccName" target="_blank" rel="noopener"></a>
+              <button class="btn ghost small" type="button" id="ccUnlink">Unlink</button></div>
+          </div>
+          <form id="ccStart" class="cc-row" novalidate hidden>
+            <input id="chesscom" maxlength="50" placeholder="Your Chess.com username" autocomplete="off" spellcheck="false" aria-label="Chess.com username">
+            <button class="btn" type="submit">Link account</button>
+          </form>
+          <p class="help" id="ccOld" hidden></p>
+          <div id="ccSteps" class="cc-steps" hidden>
+            <ol>
+              <li>Open your <a href="https://www.chess.com/settings/profile" target="_blank" rel="noopener">Chess.com profile settings</a> (signed in as <b id="ccWho"></b>).</li>
+              <li>Put this code in the <b>Location</b> field and save:
+                <div class="cc-code"><code id="ccCode"></code><button class="btn ghost small" type="button" id="ccCopy">Copy</button></div></li>
+              <li>Come back here and click Verify. You can change your Location back afterwards.</li>
+            </ol>
+            <div class="row"><button class="btn" type="button" id="ccVerify">Verify</button><button class="btn ghost" type="button" id="ccCancel">Cancel</button></div>
+            <p class="meta">The code works for 1 hour.</p>
+          </div>
+        </div>
       </section>
 
       <!-- Account -->
@@ -396,11 +418,11 @@
       return show(location.hash.slice(1) || 'board');
     }
     userId = session.user.id;
-    $('profileForm').hidden = false; $('accountBox').hidden = false;
+    $('profileForm').hidden = false; $('accountBox').hidden = false; $('ccBox').hidden = false;
     if (!profile) { show('profile'); return msg('We couldn\'t find your profile. Please log out and sign up again, or contact the club.'); }
     $('username').value = profile.username || '';
     $('displayName').value = profile.display_name || '';
-    $('chesscom').value = profile.chesscom_username || '';
+    renderChesscom();
     $('status').value = profile.status || '';
     fillCountries(profile.country);
     $('viewProfile').href = $('picLink').href = playerURL(profile.username);
@@ -430,13 +452,12 @@
     e.preventDefault();
     const username = $('username').value.trim();
     const display_name = $('displayName').value.trim() || username;
-    const chesscom_username = $('chesscom').value.trim() || null;
     const status = $('status').value.trim() || null;
     const country = $('country').value || null;
     if (!username) return msg('Please choose a username.');
     if (!USERNAME_RE.test(username)) return msg('Usernames are 3–20 characters: letters, numbers and underscores only.');
     const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
-    const { error } = await sb.from('profiles').update({ username, display_name, chesscom_username, status, country }).eq('id', userId);
+    const { error } = await sb.from('profiles').update({ username, display_name, status, country }).eq('id', userId);
     btn.disabled = false;
     if (error) return msg(error.code === '23505' ? 'That username is already taken. Please choose another.' : 'Couldn\'t save: ' + error.message);
     $('displayName').value = display_name;
@@ -449,6 +470,59 @@
     $('profileSub').innerHTML = 'Edit how other players see you. <a id="viewProfile" href="' + playerURL(username) + '" style="color:var(--accent)">View my profile</a>';
     updateAuthLink();
   });
+
+  // ---------- Chess.com account: linked only after the player proves it's theirs (code in their Chess.com Location) ----------
+  function renderChesscom(code) {
+    const linked = profile.chesscom_username && profile.chesscom_verified_at;
+    $('ccLinked').hidden = !linked;
+    $('ccStart').hidden = linked || !!code;
+    $('ccSteps').hidden = !code;
+    $('ccOld').hidden = true;
+    if (linked) {
+      $('ccName').textContent = profile.chesscom_username;
+      $('ccName').href = 'https://www.chess.com/member/' + encodeURIComponent(profile.chesscom_username);
+    } else if (!code && profile.chesscom_username) {
+      $('chesscom').value = profile.chesscom_username;
+      $('ccOld').textContent = profile.chesscom_username + ' isn\'t verified yet, so it\'s hidden from your profile. Click Link account to verify it.';
+      $('ccOld').hidden = false;
+    }
+    if (code) { $('ccCode').textContent = code; $('ccWho').textContent = $('chesscom').value.trim(); }
+  }
+  $('ccStart').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('chesscom').value.trim();
+    if (!name) return msg('Enter your Chess.com username.');
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    const { data, error } = await sb.rpc('start_chesscom_link', { p_username: name });
+    btn.disabled = false;
+    if (error) return msg(error.message);
+    renderChesscom(data);
+  });
+  $('ccCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('ccCode').textContent); $('ccCopy').textContent = 'Copied'; setTimeout(() => $('ccCopy').textContent = 'Copy', 1500); }
+    catch { msg('Select the code and copy it.'); }
+  };
+  $('ccCancel').onclick = () => renderChesscom();
+  $('ccVerify').onclick = async () => {
+    const btn = $('ccVerify'); btn.disabled = true; btn.textContent = 'Checking Chess.com…';
+    const { data, error } = await sb.rpc('verify_chesscom_link');
+    btn.disabled = false; btn.textContent = 'Verify';
+    if (error) return msg(error.message);
+    profile.chesscom_username = data; profile.chesscom_verified_at = new Date().toISOString();
+    renderChesscom();
+    msg('Linked! Your Chess.com account ' + data + ' now shows on your profile. You can change your Location back.', true);
+  };
+  $('ccUnlink').onclick = async () => {
+    const btn = $('ccUnlink');
+    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Unlink?'; btn.classList.add('danger'); setTimeout(() => { btn.dataset.sure = ''; btn.textContent = 'Unlink'; btn.classList.remove('danger'); }, 4000); return; }
+    btn.disabled = true;
+    const { error } = await sb.rpc('unlink_chesscom');
+    btn.disabled = false; btn.dataset.sure = ''; btn.textContent = 'Unlink'; btn.classList.remove('danger');
+    if (error) return msg(error.message);
+    profile.chesscom_username = null; profile.chesscom_verified_at = null; $('chesscom').value = '';
+    renderChesscom();
+    msg('Your Chess.com account is unlinked.', true);
+  };
 
   // ---------- Account ----------
   $('pwForm').addEventListener('submit', async e => {
