@@ -799,8 +799,8 @@ html[data-theme="light"] .ev-bar{background:linear-gradient(90deg,#2e3640 0%,#1b
 @media (max-width:900px){.game:has(#playPanel){grid-template-columns:minmax(0,var(--bs))}.game:has(#playPanel) .side{order:-1}}
 .pl-anon{color:var(--faint)}
 .pl-anon svg{width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:1.8}
-.pl{overflow:visible;display:flex;flex-direction:column;min-height:min(var(--bs),640px)}
-.pl svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.panel.pl{overflow:visible;display:flex;flex-direction:column;min-height:min(var(--bs),640px)}
+.panel.pl svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pl-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
 .pl-tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px 10px;background:none;border:0;color:var(--muted);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;border-radius:var(--radius) var(--radius) 0 0}
 .pl-tabs button svg{width:22px;height:22px}
@@ -861,8 +861,8 @@ html[data-theme="light"] .ev-bar{background:linear-gradient(90deg,#2e3640 0%,#1b
 .pl-back button{width:34px;height:34px;border-radius:9px;border:0;background:var(--soft);color:var(--text);font-size:1.4rem;line-height:1;cursor:pointer}
 .pl-back button:hover{background:var(--soft2)}
 .pl-group h3{margin:4px 0 6px;font-size:.82rem;color:var(--muted);font-weight:700}
-.pl .person{padding:10px 4px;gap:10px}
-.pl .person:last-child{border-bottom:0}
+.panel.pl .person{padding:10px 4px;gap:10px}
+.panel.pl .person:last-child{border-bottom:0}
 .pl-urgent{padding:4px 12px;border-radius:12px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
 .pl-urgent .person{border-color:color-mix(in srgb,var(--accent) 20%,transparent)}
 .pl-empty{padding:28px 10px;text-align:center;color:var(--muted);line-height:1.8}
