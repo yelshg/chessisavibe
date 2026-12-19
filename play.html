@@ -27,86 +27,116 @@
 </header>
 
 <main class="wrap page">
-  <h1>Play</h1>
-
-  <div id="myGames" style="display:grid;gap:20px;margin-bottom:20px"></div>
-
-  <section class="panel" id="quickPanel" style="margin-bottom:20px">
-    <div class="panel-head"><h2>Quick match</h2><span class="meta">Get paired with a member who wants the same time control</span></div>
-    <div class="panel-body">
-      <div id="quickForm">
-        <div class="choice-grid qm-grid" id="quickControls"></div>
-        <div class="row" style="align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap">
-          <label class="check" style="margin:0"><input type="checkbox" id="quickRated" checked> Rated</label>
-          <button class="btn" id="quickGo" style="flex:1;min-width:200px">Find opponent</button>
-        </div>
+  <h1 class="sr-only">Play</h1>
+  <div class="game">
+    <!-- The board: a preview of the game you're about to start -->
+    <div class="board-col">
+      <div class="pbar">
+        <span class="avatar pl-anon" style="width:34px;height:34px" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5"/></svg></span>
+        <div class="who"><b id="oppName">Opponent</b></div>
+        <div class="clock" id="clockTop">5:00</div>
       </div>
-      <div id="quickWait" class="qm-wait" hidden>
-        <span class="qm-spin" aria-hidden="true"></span>
-        <div style="flex:1"><b id="quickWaitText">Looking for an opponent…</b><div class="meta" id="quickWaitSub">The game starts as soon as someone else picks the same time control.</div></div>
-        <button class="btn small ghost" id="quickCancel">Cancel</button>
+      <div id="board"></div>
+      <div class="pbar">
+        <span id="meAvatar"><span class="avatar pl-anon" style="width:34px;height:34px" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5"/></svg></span></span>
+        <div class="who"><b id="meName">You</b> <span class="sub2" id="meRating"></span></div>
+        <div class="clock" id="clockBottom">5:00</div>
       </div>
-      <div class="msg" id="quickMsg" role="status"></div>
     </div>
-  </section>
 
-  <section class="panel" style="margin-bottom:20px">
-    <div class="panel-head"><h2>Arena tournaments</h2><a class="meta" href="tournaments.html" style="color:var(--accent)">All tournaments →</a></div>
-    <div class="panel-body ar-cta">
-      <div><b>Play as many games as you can before the clock runs out</b><div class="meta">Join an arena, or create one and send the invite link to your friends.</div></div>
-      <div class="row"><a class="btn ghost" href="tournaments.html">Browse arenas</a><a class="btn" href="tournaments.html#new">＋ Create an arena</a></div>
-    </div>
-  </section>
-
-  <div class="play-grid">
-    <section class="panel">
-      <div class="panel-head"><h2>Challenge a member</h2></div>
-      <div class="panel-body">
-        <div id="loggedOut" hidden>
-          <p class="meta" style="margin:0 0 12px">Log in to play other club members. Results and ratings are saved to your profile.</p>
-          <a class="btn" href="account.html">Log in</a>
+    <!-- The side panel -->
+    <div class="side">
+      <section class="panel pl" id="playPanel">
+        <div class="pl-tabs" role="tablist" aria-label="Play">
+          <button role="tab" type="button" data-tab="new" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>New game</button>
+          <button role="tab" type="button" data-tab="games" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></svg>Games<span class="pl-badge" id="gamesBadge" hidden></span></button>
+          <button role="tab" type="button" data-tab="friends" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c3 .2 5 2.3 5 5.3"/></svg>Friends</button>
         </div>
-        <form id="challengeForm" novalidate hidden>
-          <label for="opponent">Opponent</label>
-          <input id="opponent" list="friendList" placeholder="Username" autocomplete="off" required>
-          <datalist id="friendList"></datalist>
-          <div class="help" id="opponentHelp">Type a member's username, or pick one of your friends.</div>
 
-          <div class="field-label">Time control <span id="tcLabel"></span></div>
-          <div class="choice-grid" id="timeControls"></div>
-          <div class="row" id="customRow" hidden style="margin-top:10px">
-            <div style="flex:1"><label for="customMin">Minutes</label><input id="customMin" type="number" min="0.5" max="180" step="0.5" value="10"></div>
-            <div style="flex:1"><label for="customInc">Increment (sec)</label><input id="customInc" type="number" min="0" max="180" value="0"></div>
+        <!-- New game -->
+        <div class="pl-view" id="vNew">
+          <div id="urgent"></div>
+          <div class="pl-tc-slot" id="slotNew"></div>
+          <button class="btn pl-start" id="startBtn" type="button">Start game</button>
+          <div class="pl-seek" id="seekBox" hidden>
+            <span class="qm-spin" aria-hidden="true"></span>
+            <div><b id="seekText">Looking for an opponent…</b><div class="meta">The game starts as soon as a member picks the same time control.</div></div>
+            <button class="btn small ghost" id="seekCancel" type="button">Cancel</button>
           </div>
+          <div class="msg" id="quickMsg" role="status"></div>
+          <div class="pl-list">
+            <button class="pl-row" type="button" data-view="friend"><span class="pl-ico"><svg viewBox="0 0 24 24"><path d="M7 11.5 4.5 9a2 2 0 0 1 0-2.8l1.7-1.7a2 2 0 0 1 2.8 0L12 7.5l3-3a2 2 0 0 1 2.8 0l1.7 1.7a2 2 0 0 1 0 2.8l-7.3 7.3a2 2 0 0 1-2.8 0L7 14"/><path d="m10 12.5 2 2M12.5 10l2 2"/></svg></span><span class="pl-row-t"><b>Play a friend</b><span>Send a challenge to a member</span></span><span class="pl-chev" aria-hidden="true">›</span></button>
+            <button class="pl-row" type="button" data-view="bot"><span class="pl-ico"><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4.5V8M9 13h.01M15 13h.01M9.5 16.5h5M2.5 12.5v3M21.5 12.5v3"/><circle cx="12" cy="4" r="1"/></svg></span><span class="pl-row-t"><b>Play the computer</b><span>Stockfish, at the strength you pick</span></span><span class="pl-chev" aria-hidden="true">›</span></button>
+            <a class="pl-row" href="tournaments.html"><span class="pl-ico"><svg viewBox="0 0 24 24"><path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.5a3 3 0 0 0 3 4M16.5 6h3a3 3 0 0 1-3 4M12 13.5V17M8.5 20.5h7M9.5 17h5v3.5h-5z"/></svg></span><span class="pl-row-t"><b>Tournaments</b><span>Join or create an arena</span></span><span class="pl-chev" aria-hidden="true">›</span></a>
+          </div>
+        </div>
 
-          <div class="field-label">Your color</div>
-          <div class="seg" id="colors">
+        <!-- Play a friend -->
+        <div class="pl-view" id="vFriend" hidden>
+          <div class="pl-back"><button type="button" data-view="new" aria-label="Back">‹</button><h2>Play a friend</h2></div>
+          <div id="friendLoggedOut" hidden>
+            <p class="meta" style="margin:0 0 12px">Log in to play other club members. Results and ratings are saved to your profile.</p>
+            <a class="btn" href="account.html" style="width:100%">Log in</a>
+          </div>
+          <form id="challengeForm" novalidate hidden>
+            <label for="opponent">Opponent</label>
+            <input id="opponent" list="friendList" placeholder="Member's username" autocomplete="off" required>
+            <datalist id="friendList"></datalist>
+            <div class="pl-tc-slot" id="slotFriend"></div>
+            <div class="field-label">I play as</div>
+            <div class="seg" id="colors">
+              <button class="choice" type="button" data-color="white">White</button>
+              <button class="choice" type="button" data-color="random" aria-pressed="true">Random</button>
+              <button class="choice" type="button" data-color="black">Black</button>
+            </div>
+            <button class="btn pl-start" type="submit">Send challenge</button>
+            <div class="msg" id="msg" role="status"></div>
+          </form>
+        </div>
+
+        <!-- Play the computer -->
+        <div class="pl-view" id="vBot" hidden>
+          <div class="pl-back"><button type="button" data-view="new" aria-label="Back">‹</button><h2>Play the computer</h2></div>
+          <div class="field-label" style="margin-top:0">Strength</div>
+          <div class="pl-grid" id="levels"></div>
+          <div class="field-label">I play as</div>
+          <div class="seg" id="botColors">
             <button class="choice" type="button" data-color="white">White</button>
             <button class="choice" type="button" data-color="random" aria-pressed="true">Random</button>
             <button class="choice" type="button" data-color="black">Black</button>
           </div>
-          <label class="check"><input type="checkbox" id="rated" checked> Rated game (changes club ratings)</label>
-          <button class="btn" type="submit" style="width:100%;margin-top:16px">Send challenge</button>
-          <div class="msg" id="msg" role="status"></div>
-        </form>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head"><h2>Play the computer</h2></div>
-      <div class="panel-body">
-        <p class="meta" style="margin:0 0 4px">Practice against Stockfish, one of the strongest chess engines, at the strength you pick.</p>
-        <div class="field-label">Strength</div>
-        <div class="choice-grid" id="levels" style="grid-template-columns:repeat(4,1fr)"></div>
-        <div class="field-label">Your color</div>
-        <div class="seg" id="botColors">
-          <button class="choice" type="button" data-color="white">White</button>
-          <button class="choice" type="button" data-color="random" aria-pressed="true">Random</button>
-          <button class="choice" type="button" data-color="black">Black</button>
+          <a class="btn pl-start" id="playBot" href="computer.html">Play</a>
         </div>
-        <a class="btn" id="playBot" href="computer.html" style="display:block;text-align:center;margin-top:16px">Play</a>
-      </div>
-    </section>
+
+        <!-- Your games -->
+        <div class="pl-view" id="vGames" hidden>
+          <div id="myGames"></div>
+        </div>
+
+        <!-- Friends -->
+        <div class="pl-view" id="vFriends" hidden>
+          <div id="friendsBox"></div>
+        </div>
+
+        <!-- The time control picker (moved between "New game" and "Play a friend") -->
+        <div class="pl-tc-wrap" id="tcBlock">
+          <button class="pl-tc" id="tcToggle" type="button" aria-expanded="false" aria-controls="tcMenu">
+            <span class="pl-tc-ico" id="tcIco"></span><b id="tcText">5 min</b><span class="pl-tc-kind" id="tcKind">Blitz</span>
+            <svg class="pl-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="pl-tcmenu" id="tcMenu" hidden>
+            <label class="pl-switch"><span>Rated <span class="meta" id="ratedHint">changes club ratings</span></span><input type="checkbox" id="rated" checked role="switch"><i aria-hidden="true"></i></label>
+            <div id="tcGroups"></div>
+            <div class="pl-sec"><span class="pl-sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9.5 2.5h5"/></svg></span>Custom</div>
+            <form class="pl-custom" id="customForm" novalidate>
+              <input id="customMin" type="number" min="0.5" max="180" step="0.5" placeholder="min" aria-label="Minutes">
+              <input id="customInc" type="number" min="0" max="180" step="1" placeholder="inc" aria-label="Seconds added per move">
+              <button class="btn ghost" type="submit" aria-label="Use this time control">→</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 </main>
 
@@ -114,30 +144,151 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=27"></script>
+<script src="board.js?v=21"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
-  const TIME_CONTROLS = [
-    [1, 0, 'Bullet'], [2, 1, 'Bullet'], [3, 0, 'Blitz'], [3, 2, 'Blitz'], [5, 0, 'Blitz'], [5, 3, 'Blitz'],
-    [10, 0, 'Rapid'], [10, 5, 'Rapid'], [15, 10, 'Rapid'], [30, 0, 'Rapid'], [60, 0, 'Rapid'], ['custom', 0, 'Your choice']
+  const quickMsg = text => { const m = $('quickMsg'); m.textContent = text; m.className = text ? 'msg show err' : 'msg'; };
+
+  const IC = {
+    bullet: '<svg viewBox="0 0 24 24"><path d="M9 7.5h5.5a4.5 4.5 0 0 1 0 9H9z"/><path d="M9 7.5v9M2.5 9.5h3.5M1.5 12h4.5M2.5 14.5h3.5"/></svg>',
+    blitz: '<svg viewBox="0 0 24 24"><path d="M13.5 2.5 4.5 13.5h6.5l-1 8 9-11h-6.5z"/></svg>',
+    rapid: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/></svg>'
+  };
+  // [base minutes, increment seconds]
+  const GROUPS = [
+    ['bullet', 'Bullet', [[1, 0], [1, 1], [2, 1]]],
+    ['blitz', 'Blitz', [[3, 0], [3, 2], [5, 0], [5, 3]]],
+    ['rapid', 'Rapid', [[10, 0], [10, 5], [15, 10], [20, 0], [30, 0], [60, 0]]]
   ];
   const BOT_ELO = [800, 1000, 1200, 1400, 1700, 2000, 2300, 2700];
-  let me = null, tc = [5, 0], color = 'random', botLevel = 3, botColor = 'random';
+  const TC_KEY = 'playTimeControl';
 
-  // ---------- Time controls ----------
-  function renderTimeControls() {
-    $('timeControls').innerHTML = TIME_CONTROLS.map(([m, inc, label], i) => {
-      const on = m === 'custom' ? tc === 'custom' : tc !== 'custom' && tc[0] === m && tc[1] === inc;
-      return `<button class="choice" type="button" data-i="${i}" aria-pressed="${on}">${m === 'custom' ? 'Custom' : m + ' + ' + inc}<small>${label}</small></button>`;
-    }).join('');
-    $('timeControls').querySelectorAll('button').forEach(b => b.onclick = () => {
-      const [m, inc] = TIME_CONTROLS[+b.dataset.i];
-      tc = m === 'custom' ? 'custom' : [m, inc];
-      $('customRow').hidden = tc !== 'custom';
-      renderTimeControls();
-    });
+  let me = null, myProfile = null, color = 'random', botLevel = 3, botColor = 'random';
+  let tc = (() => { try { const v = JSON.parse(localStorage.getItem(TC_KEY)); if (v && v.base >= 30 && v.base <= 10800 && v.inc >= 0 && v.inc <= 180) return v; } catch {} return { base: 300, inc: 0 }; })();
+
+  // ---------- Time control ----------
+  const kindOf = (base, inc) => { const est = base + 40 * inc; return est < 180 ? 'bullet' : est < 600 ? 'blitz' : 'rapid'; };
+  const KIND_LABEL = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
+  const minText = base => base % 60 ? (base / 60).toFixed(1).replace(/\.0$/, '') : String(base / 60);
+  const tcLabel = (base, inc) => inc ? `${minText(base)} + ${inc}` : base < 60 ? `${base} sec` : `${minText(base)} min`;
+  const clockText = base => `${Math.floor(base / 60)}:${String(base % 60).padStart(2, '0')}`;
+  let waiting = {};
+  const wKey = (base, inc) => base + '+' + inc;
+
+  function renderTc() {
+    const kind = kindOf(tc.base, tc.inc);
+    $('tcIco').innerHTML = IC[kind]; $('tcIco').className = 'pl-tc-ico k-' + kind;
+    $('tcText').textContent = tcLabel(tc.base, tc.inc);
+    $('tcKind').textContent = KIND_LABEL[kind];
+    $('clockTop').textContent = $('clockBottom').textContent = clockText(tc.base);
+    $('tcGroups').innerHTML = GROUPS.map(([k, label, list]) => `
+      <div class="pl-sec"><span class="pl-sec-ico k-${k}" aria-hidden="true">${IC[k]}</span>${label}</div>
+      <div class="pl-tcgrid">${list.map(([m, inc]) => {
+        const base = m * 60, on = base === tc.base && inc === tc.inc, n = waiting[wKey(base, inc)] || 0;
+        return `<button type="button" class="pl-tcb" data-base="${base}" data-inc="${inc}" aria-pressed="${on}">${tcLabel(base, inc)}${n ? `<span class="pl-wait" title="${n} waiting">${n}</span>` : ''}</button>`;
+      }).join('')}</div>`).join('');
+    $('tcGroups').querySelectorAll('.pl-tcb').forEach(b => b.onclick = () => { setTc(+b.dataset.base, +b.dataset.inc); openMenu(false); });
+    renderMe();
   }
+  function setTc(base, inc) {
+    if (seeking) return;
+    tc = { base, inc }; localStorage.setItem(TC_KEY, JSON.stringify(tc)); renderTc();
+  }
+  function openMenu(on) {
+    $('tcMenu').hidden = !on; $('tcToggle').setAttribute('aria-expanded', on);
+    $('playPanel').classList.toggle('pl-menu-open', on);
+  }
+  $('tcToggle').onclick = () => openMenu($('tcMenu').hidden);
+  $('customForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const base = Math.round(parseFloat($('customMin').value) * 60), inc = parseInt($('customInc').value || '0', 10);
+    if (!(base >= 30 && base <= 10800) || !(inc >= 0 && inc <= 180)) return alertTc('Custom games can be 0.5 to 180 minutes, with 0 to 180 seconds added per move.');
+    setTc(base, inc); openMenu(false);
+  });
+  function alertTc(text) { if (view === 'friend') msg(text); else quickMsg(text); }
+  $('rated').onchange = () => { $('ratedHint').textContent = $('rated').checked ? 'changes club ratings' : 'casual, no rating change'; };
+
+  // ---------- Views and tabs ----------
+  let view = 'new';
+  const VIEWS = { new: 'vNew', friend: 'vFriend', bot: 'vBot', games: 'vGames', friends: 'vFriends' };
+  const TAB_OF = { new: 'new', friend: 'new', bot: 'new', games: 'games', friends: 'friends' };
+  function show(v) {
+    view = v;
+    for (const k in VIEWS) $(VIEWS[k]).hidden = k !== v;
+    document.querySelectorAll('.pl-tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === TAB_OF[v]));
+    // The time control picker lives in whichever view uses it
+    const slot = v === 'friend' ? $('slotFriend') : $('slotNew');
+    if ($('tcBlock').parentNode !== slot) slot.appendChild($('tcBlock'));
+    openMenu(false);
+    if (v === 'friend' && me) setTimeout(() => $('opponent').focus(), 0);
+  }
+  document.querySelectorAll('.pl-tabs [data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => show(b.dataset.view));
+
+  // ---------- Board preview ----------
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+  const startBoard = () => START.split('/').map((row, r) => {
+    const out = []; for (const ch of row) {
+      if (/\d/.test(ch)) for (let i = 0; i < +ch; i++) out.push(null);
+      else out.push({ type: ch.toLowerCase(), color: ch === ch.toUpperCase() ? 'w' : 'b', square: 'abcdefgh'[out.length] + (8 - r) });
+    } return out;
+  });
+  const preview = { board: startBoard, inCheck: () => false, turn: () => 'w', fen: () => START };
+  const board = new Board($('board'), { orientation: 'white', canMove: () => false, legal: () => [] });
+  board.set(preview);
+
+  function renderMe() {
+    if (!myProfile) return;
+    $('meName').textContent = myProfile.username;
+    $('meAvatar').innerHTML = avatarHTML(myProfile, 34);
+    const kind = kindOf(tc.base, tc.inc), r = myProfile['rating_' + kind];
+    $('meRating').textContent = r ? `(${r})` : '';
+  }
+
+  // ---------- Quick match ----------
+  let seeking = false, seekStart = 0, pingTimer = null;
+  async function loadWaiting() {
+    if (document.hidden) return;
+    const { data } = await sb.rpc('seek_counts');
+    waiting = {};
+    (data || []).forEach(r => waiting[wKey(r.base_seconds, r.increment_seconds)] = r.waiting);
+    if (seeking) { const k = wKey(tc.base, tc.inc); if (waiting[k]) waiting[k]--; }  // don't count yourself
+    if (!$('tcMenu').hidden) renderTc();
+  }
+  function showSeeking(on) {
+    seeking = on;
+    $('startBtn').hidden = on; $('seekBox').hidden = !on;
+    $('tcToggle').disabled = on;
+    $('oppName').textContent = on ? 'Searching…' : 'Opponent';
+    clearInterval(pingTimer);
+    if (on) { seekStart = Date.now(); pingTimer = setInterval(ping, 2000); updateSeekText(); }
+  }
+  function updateSeekText() {
+    const s = Math.floor((Date.now() - seekStart) / 1000);
+    $('seekText').textContent = `Looking for a ${tcLabel(tc.base, tc.inc)} opponent… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+  async function seek() {
+    quickMsg('');
+    const { data, error } = await sb.rpc('find_match', { p_base_seconds: tc.base, p_increment_seconds: tc.inc, p_rated: $('rated').checked });
+    if (error) { showSeeking(false); return quickMsg(error.message); }
+    if (data) { location.href = 'game.html?id=' + data; return; }
+    if (!seeking) showSeeking(true);
+  }
+  async function ping() {
+    if (!seeking) return;
+    updateSeekText();
+    const { data, error } = await sb.rpc('seek_ping');
+    if (!seeking || error) return;
+    if (data > 0) { seeking = false; location.href = 'game.html?id=' + data; }
+    else if (data === 0) seek();          // dropped out of the queue (e.g. the tab was asleep): join again
+  }
+  $('startBtn').onclick = () => { if (!me) return location.href = 'account.html'; openMenu(false); seek(); };
+  $('seekCancel').onclick = async () => { showSeeking(false); await sb.rpc('cancel_seek'); loadWaiting(); };
+  window.addEventListener('pagehide', () => { if (seeking) sb.rpc('cancel_seek'); });
+
+  // ---------- Play a friend ----------
   function choose(groupId, set) {
     $(groupId).querySelectorAll('button').forEach(b => b.onclick = () => {
       $(groupId).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -147,94 +298,36 @@
   choose('colors', c => color = c);
   choose('botColors', c => { botColor = c; updateBotLink(); });
 
-  function renderLevels() {
-    $('levels').innerHTML = BOT_ELO.map((elo, i) =>
-      `<button class="choice" type="button" data-level="${i + 1}" aria-pressed="${i + 1 === botLevel}">${i + 1}<small>~${elo}</small></button>`).join('');
-    $('levels').querySelectorAll('button').forEach(b => b.onclick = () => { botLevel = +b.dataset.level; renderLevels(); updateBotLink(); });
-  }
-  function updateBotLink() { $('playBot').href = `computer.html?level=${botLevel}&color=${botColor}`; }
-
-  // ---------- Quick match ----------
-  const QUICK = TIME_CONTROLS.filter(t => t[0] !== 'custom');
-  let quickTc = [5, 0], waiting = {}, seeking = false, seekStart = 0, pingTimer = null;
-  const tcKey = (base, inc) => base + '+' + inc;
-  const quickMsg = text => { const m = $('quickMsg'); m.textContent = text; m.className = 'msg show err'; };
-
-  function renderQuick() {
-    $('quickControls').innerHTML = QUICK.map(([m, inc, label], i) => {
-      const n = waiting[tcKey(m * 60, inc)] || 0;
-      const on = quickTc[0] === m && quickTc[1] === inc;
-      return `<button class="choice" type="button" data-i="${i}" aria-pressed="${on}">${m} + ${inc}<small>${label}</small>${n ? `<span class="qm-n">${n} waiting</span>` : ''}</button>`;
-    }).join('');
-    $('quickControls').querySelectorAll('button').forEach(b => b.onclick = () => {
-      if (seeking) return;
-      const [m, inc] = QUICK[+b.dataset.i]; quickTc = [m, inc]; renderQuick();
-    });
-  }
-  async function loadWaiting() {
-    if (document.hidden) return;
-    const { data } = await sb.rpc('seek_counts');
-    waiting = {};
-    (data || []).forEach(r => waiting[tcKey(r.base_seconds, r.increment_seconds)] = r.waiting);
-    // Don't count yourself while you're the one waiting
-    if (seeking) { const k = tcKey(quickTc[0] * 60, quickTc[1]); if (waiting[k]) waiting[k]--; }
-    renderQuick();
-  }
-
-  function showWaiting(on) {
-    seeking = on;
-    $('quickForm').hidden = on; $('quickWait').hidden = !on;
-    clearInterval(pingTimer);
-    if (on) { seekStart = Date.now(); pingTimer = setInterval(ping, 2000); updateWaitText(); }
-  }
-  function updateWaitText() {
-    const s = Math.floor((Date.now() - seekStart) / 1000);
-    $('quickWaitText').textContent = `Looking for a ${quickTc[0]} + ${quickTc[1]} opponent… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  }
-  async function seek() {
-    $('quickMsg').className = 'msg';
-    const { data, error } = await sb.rpc('find_match', { p_base_seconds: quickTc[0] * 60, p_increment_seconds: quickTc[1], p_rated: $('quickRated').checked });
-    if (error) { showWaiting(false); return quickMsg(error.message); }
-    if (data) { location.href = 'game.html?id=' + data; return; }
-    if (!seeking) showWaiting(true);
-  }
-  async function ping() {
-    if (!seeking) return;
-    updateWaitText();
-    const { data, error } = await sb.rpc('seek_ping');
-    if (!seeking || error) return;
-    if (data > 0) { seeking = false; location.href = 'game.html?id=' + data; }
-    else if (data === 0) seek();          // dropped out of the queue (e.g. the tab was asleep): join again
-  }
-  $('quickGo').onclick = () => { if (!me) return location.href = 'account.html'; seek(); };
-  $('quickCancel').onclick = async () => { showWaiting(false); await sb.rpc('cancel_seek'); loadWaiting(); };
-  window.addEventListener('pagehide', () => { if (seeking) sb.rpc('cancel_seek'); });
-
-  // ---------- Send a challenge ----------
   $('challengeForm').addEventListener('submit', async e => {
     e.preventDefault();
     const username = $('opponent').value.trim();
     if (!username) return msg('Type the username of the member you want to play.');
-    let base, inc;
-    if (tc === 'custom') {
-      base = Math.round(parseFloat($('customMin').value) * 60); inc = parseInt($('customInc').value, 10) || 0;
-      if (!(base >= 30 && base <= 10800) || inc < 0 || inc > 180) return msg('Custom games can be 0.5 to 180 minutes, with 0 to 180 seconds added per move.');
-    } else { base = tc[0] * 60; inc = tc[1]; }
     const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
     const opp = await findProfile(username);
     if (!opp) { btn.disabled = false; return msg('No member called ' + username + '.'); }
     if (opp.id === me) { btn.disabled = false; return msg('You can\'t challenge yourself. Try the computer instead!'); }
     const { data, error } = await sb.rpc('create_challenge', {
-      p_opponent: opp.id, p_base_seconds: base, p_increment_seconds: inc, p_color: color, p_rated: $('rated').checked
+      p_opponent: opp.id, p_base_seconds: tc.base, p_increment_seconds: tc.inc, p_color: color, p_rated: $('rated').checked
     });
     btn.disabled = false;
     if (error) return msg(error.message);
     location.href = 'game.html?id=' + data;
   });
 
-  // ---------- Your challenges and games ----------
+  // ---------- Play the computer ----------
+  function renderLevels() {
+    $('levels').innerHTML = BOT_ELO.map((elo, i) =>
+      `<button class="pl-tcb" type="button" data-level="${i + 1}" aria-pressed="${i + 1 === botLevel}">${i + 1}<small>~${elo}</small></button>`).join('');
+    $('levels').querySelectorAll('button').forEach(b => b.onclick = () => { botLevel = +b.dataset.level; renderLevels(); updateBotLink(); });
+  }
+  function updateBotLink() { $('playBot').href = `computer.html?level=${botLevel}&color=${botColor}`; }
+
+  // ---------- Your games ----------
   async function loadMyGames() {
-    if (!me) return;
+    if (!me) {
+      $('myGames').innerHTML = '<div class="pl-empty">Log in to see your games and challenges.<br><a class="btn small" href="account.html">Log in</a></div>';
+      return;
+    }
     const { data } = await sb.from('games').select('*')
       .or(`white.eq.${me},black.eq.${me}`).in('status', ['pending', 'active', 'finished', 'aborted'])
       .order('created_at', { ascending: false }).limit(30);
@@ -246,63 +339,90 @@
       (ps || []).forEach(p => people[p.id] = p);
     }
     const opp = g => people[g.white === me ? g.black : g.white] || { username: 'Player' };
-    const tcText = g => `${g.base_seconds >= 60 ? g.base_seconds / 60 : (g.base_seconds / 60).toFixed(1)}+${g.increment_seconds}`;
-    const desc = g => `${tcText(g)} · ${g.rated ? 'Rated' : 'Casual'} · You play ${g.white === me ? 'White' : 'Black'}`;
-    const row = (g, acts, sub) => `<div class="person">${avatarHTML(opp(g), 40)}
+    const tcText = g => tcLabel(g.base_seconds, g.increment_seconds);
+    const desc = g => `${tcText(g)} · ${g.rated ? 'Rated' : 'Casual'} · ${g.white === me ? 'White' : 'Black'}`;
+    const row = (g, acts, sub) => `<div class="person">${avatarHTML(opp(g), 34)}
       <div class="who"><a href="${playerURL(opp(g).username)}">${escapeHTML(opp(g).username)}</a><div class="sub2">${sub || desc(g)}</div></div>
       <div class="acts">${acts}</div></div>`;
-
     const incoming = games.filter(g => g.status === 'pending' && g.challenger !== me);
     const sent = games.filter(g => g.status === 'pending' && g.challenger === me);
     const active = games.filter(g => g.status === 'active');
-    const recent = games.filter(g => ['finished', 'aborted'].includes(g.status)).slice(0, 8);
-    const section = (title, rows) => rows.length ? `<section class="panel"><div class="panel-head"><h2>${title} <span class="count">${rows.length}</span></h2></div><div class="people">${rows.join('')}</div></section>` : '';
+    const recent = games.filter(g => ['finished', 'aborted'].includes(g.status)).slice(0, 10);
+    const section = (title, rows) => rows.length ? `<div class="pl-group"><h3>${title} <span class="count">${rows.length}</span></h3><div class="people">${rows.join('')}</div></div>` : '';
     const resultFor = g => {
       if (g.status === 'aborted') return '<span class="meta">Aborted</span>';
       const mine = g.white === me ? '1-0' : '0-1';
       const r = g.result === '1/2-1/2' ? 'draw' : g.result === mine ? 'win' : 'loss';
       return `<span class="res ${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span>`;
     };
+    const incomingRows = incoming.map(g => row(g, `<button class="btn small" data-accept="${g.id}">Accept</button><button class="btn small ghost" data-decline="${g.id}" aria-label="Decline">✕</button>`));
+    const activeRows = active.map(g => row(g, `<a class="btn small" href="game.html?id=${g.id}">Open</a>`));
 
+    // Challenges for you and games in progress also show at the top of "New game"
+    $('urgent').innerHTML = (incomingRows.length || activeRows.length) ? `<div class="pl-urgent">
+      ${section('Challenges for you', incomingRows)}${section('In progress', activeRows)}</div>` : '';
     $('myGames').innerHTML =
-      section('Challenges for you', incoming.map(g => row(g,
-        `<button class="btn small" data-accept="${g.id}">Accept</button><button class="btn small ghost" data-decline="${g.id}">Decline</button>`))) +
-      section('Your games in progress', active.map(g => row(g, `<a class="btn small" href="game.html?id=${g.id}">Open</a>`))) +
+      section('Challenges for you', incomingRows) +
+      section('In progress', activeRows) +
       section('Challenges you sent', sent.map(g => row(g,
-        `<a class="btn small ghost" href="game.html?id=${g.id}">View</a><button class="btn small ghost" data-cancel="${g.id}">Cancel</button>`, 'Waiting · ' + desc(g)))) +
-      section('Recent games', recent.map(g => row(g, `${resultFor(g)} <a class="btn small ghost" href="game.html?id=${g.id}">View</a>`, desc(g) + ' · ' + timeAgo(g.ended_at || g.created_at))));
+        `<a class="btn small ghost" href="game.html?id=${g.id}">View</a><button class="btn small ghost" data-cancel="${g.id}" aria-label="Cancel challenge">✕</button>`, 'Waiting · ' + desc(g)))) +
+      section('Recent games', recent.map(g => row(g, `${resultFor(g)} <a class="btn small ghost" href="game.html?id=${g.id}">View</a>`, desc(g) + ' · ' + timeAgo(g.ended_at || g.created_at)))) ||
+      '<div class="pl-empty">No games yet. Start one from New game.</div>';
+    const n = incoming.length + active.length;
+    $('gamesBadge').hidden = !n; $('gamesBadge').textContent = n;
 
-    $('myGames').querySelectorAll('[data-accept]').forEach(b => b.onclick = async () => {
+    document.querySelectorAll('#playPanel [data-accept]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       const { error } = await sb.rpc('respond_challenge', { p_game: +b.dataset.accept, p_accept: true });
       if (error) { alert(error.message); return loadMyGames(); }
       location.href = 'game.html?id=' + b.dataset.accept;
     });
-    $('myGames').querySelectorAll('[data-decline]').forEach(b => b.onclick = async () => {
+    document.querySelectorAll('#playPanel [data-decline]').forEach(b => b.onclick = async () => {
       b.disabled = true; await sb.rpc('respond_challenge', { p_game: +b.dataset.decline, p_accept: false }); loadMyGames(); refreshBadges();
     });
-    $('myGames').querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+    document.querySelectorAll('#playPanel [data-cancel]').forEach(b => b.onclick = async () => {
       b.disabled = true; await sb.rpc('cancel_challenge', { p_game: +b.dataset.cancel }); loadMyGames();
     });
   }
 
-  async function load() {
-    renderTimeControls(); renderLevels(); updateBotLink(); renderQuick();
-    loadWaiting(); setInterval(loadWaiting, 5000);
-    const { session } = await getMyProfile();
-    if (!session) { $('loggedOut').hidden = false; $('quickGo').textContent = 'Log in to play'; return; }
-    me = session.user.id;
-    $('challengeForm').hidden = false;
-    const wanted = new URLSearchParams(location.search).get('opponent');
-    if (wanted) { $('opponent').value = wanted; $('opponent').focus(); }
-    // Suggest friends as opponents
+  // ---------- Friends ----------
+  async function loadFriends() {
+    if (!me) {
+      $('friendsBox').innerHTML = '<div class="pl-empty">Log in to see your friends.<br><a class="btn small" href="account.html">Log in</a></div>';
+      return;
+    }
     const { data: fr } = await sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`);
     const fids = (fr || []).map(r => r.requester === me ? r.addressee : r.requester);
+    let friends = [];
     if (fids.length) {
-      const { data: ps } = await sb.from('profiles').select('username').in('id', fids);
-      $('friendList').innerHTML = (ps || []).map(p => `<option value="${escapeHTML(p.username)}">`).join('');
+      const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url, country').in('id', fids);
+      friends = (ps || []).sort((a, b) => a.username.localeCompare(b.username));
     }
-    await loadMyGames();
+    $('friendList').innerHTML = friends.map(p => `<option value="${escapeHTML(p.username)}">`).join('');
+    $('friendsBox').innerHTML = friends.length
+      ? '<div class="people">' + friends.map(f => `<div class="person">${avatarHTML(f, 34)}
+          <div class="who"><a href="${playerURL(f.username)}">${escapeHTML(f.username)}</a> ${flagHTML(f.country, 13)}</div>
+          <div class="acts"><button class="btn small" data-challenge="${escapeHTML(f.username)}">Challenge</button></div></div>`).join('') + '</div>'
+      : '<div class="pl-empty">No friends yet.<br><a class="btn small" href="friends.html">Find players</a></div>';
+    $('friendsBox').querySelectorAll('[data-challenge]').forEach(b => b.onclick = () => { $('opponent').value = b.dataset.challenge; show('friend'); });
+  }
+
+  async function load() {
+    renderTc(); renderLevels(); updateBotLink(); show('new');
+    loadWaiting(); setInterval(loadWaiting, 5000);
+    const params = new URLSearchParams(location.search);
+    const { session, profile } = await getMyProfile();
+    if (!session) {
+      $('friendLoggedOut').hidden = false; $('startBtn').textContent = 'Log in to play';
+      loadMyGames(); loadFriends();
+      if (params.get('opponent')) show('friend');
+      return;
+    }
+    me = session.user.id; myProfile = profile; renderMe();
+    $('challengeForm').hidden = false;
+    const wanted = params.get('opponent');
+    if (wanted) { $('opponent').value = wanted; show('friend'); }
+    await Promise.all([loadMyGames(), loadFriends()]);
     // Update when a challenge arrives or is accepted
     const onChange = p => {
       const g = p.new;
