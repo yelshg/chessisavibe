@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script>try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script>
 <title>Game review — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=25">
+<link rel="stylesheet" href="pages.css?v=27">
 </head>
 <body>
 
@@ -39,15 +40,6 @@
         <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg></div>
       </div>
       <div class="pbar" id="bottomBar"></div>
-      <div class="game-ctrl">
-        <button class="btn small ghost" id="first" aria-label="First move">⏮</button>
-        <button class="btn small ghost" id="prev" aria-label="Previous move">◀</button>
-        <button class="btn small ghost" id="next" aria-label="Next move">▶</button>
-        <button class="btn small ghost" id="last" aria-label="Last move">⏭</button>
-        <button class="btn small ghost" id="flip">⇅ Flip</button>
-        <button class="btn small rv-resume" id="resume" hidden>▶ Resume review</button>
-      </div>
-      <div class="rv-comment" id="comment"></div>
     </div>
 
     <div class="side">
@@ -66,8 +58,20 @@
       <!-- Shown once the review starts -->
       <section class="panel" id="movesPanel" hidden>
         <div class="panel-head"><h2>Moves</h2><button class="btn small ghost" id="backSummary">Summary</button></div>
+        <div class="rv-comment" id="comment"></div>
         <ol class="moves rv-moves" id="moves"></ol>
         <svg class="rv-graph" id="graph" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
+        <div class="rv-ctrl">
+          <button class="btn rv-resume" id="resume" hidden>▶ Resume review</button>
+          <div class="rv-nav">
+            <button class="btn ghost" id="first" title="First move (Home)" aria-label="First move"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+            <button class="btn ghost" id="prev" title="Previous move (←)" aria-label="Previous move"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 4v16L5 12z"/></svg></button>
+            <button class="btn rv-play" id="play" title="Play through the game (Space)" aria-label="Play"><span class="pl"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></span><span class="pa"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></span></button>
+            <button class="btn ghost" id="next" title="Next move (→)" aria-label="Next move"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4v16l11-8z"/></svg></button>
+            <button class="btn ghost" id="last" title="Last move (End)" aria-label="Last move"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+            <button class="btn ghost" id="flip" title="Flip the board" aria-label="Flip the board"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3 3 7h3v10h2V7h3zM17 21l4-4h-3V7h-2v10h-3z"/></svg></button>
+          </div>
+        </div>
       </section>
       <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPLv3), running in your browser.</p>
     </div>
@@ -77,7 +81,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=20"></script>
+<script src="auth.js?v=21"></script>
 <script src="board.js?v=21"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -288,7 +292,9 @@
   function summaryHTML(W, B) {
     const pic = p => p.bot ? '<span class="avatar bot" style="width:56px;height:56px;font-size:26px">🤖</span>' : avatarHTML(p, 56);
     const acc = S => S ? S.acc.toFixed(1) : '—';
-    const n = (S, k) => S ? S.counts[k] : '·';
+    // A count above zero is a button: click it to jump to that kind of move (click again for the next one)
+    const n = (S, k, side) => !S ? '·' : S.counts[k]
+      ? `<button type="button" class="rv-jump" data-kind="${k}" data-side="${side}" title="Go to ${S.counts[k] === 1 ? 'the' : 'a'} ${KINDS[k].label.toLowerCase()} move${S.counts[k] === 1 ? '' : ' (click again for the next one)'}">${S.counts[k]}</button>` : 0;
     return `<div class="rv-players">
         <div class="rv-lbl">Players</div>
         <div class="rv-p">${pic(game.white)}<div class="rv-name">${escapeHTML(game.white.username)}</div></div>
@@ -298,7 +304,7 @@
         <div class="rv-p"><span class="rv-accbox b">${acc(B)}</span></div>
       </div>
       <table class="rv-counts">${Object.entries(KINDS).map(([k, K]) =>
-        `<tr><td class="lbl">${K.label}</td><td class="n" style="color:${K.color}">${n(W, k)}</td><td class="ic"><span class="rv-sym" style="background:${K.color}">${K.sym}</span></td><td class="n" style="color:${K.color}">${n(B, k)}</td></tr>`).join('')}
+        `<tr><td class="lbl">${K.label}</td><td class="n" style="color:${K.color}">${n(W, k, 'w')}</td><td class="ic"><span class="rv-sym" style="background:${K.color}">${K.sym}</span></td><td class="n" style="color:${K.color}">${n(B, k, 'b')}</td></tr>`).join('')}
       </table>`;
   }
   function showReview() {
@@ -313,6 +319,18 @@
     showReview();
     if (first) go(fens.length > 1 ? 1 : 0); else render();
   };
+  // Jump from a summary count to the next move of that kind
+  $('summary').addEventListener('click', e => {
+    const b = e.target.closest('.rv-jump'); if (!b) return;
+    const white = b.dataset.side === 'w';
+    const list = results.map((r, i) => r && r.kind === b.dataset.kind && (i % 2 === 0) === white ? i + 1 : 0).filter(Boolean);
+    if (!list.length) return;
+    // When already on one of these moves, go to the next; otherwise start at the first
+    const target = list.find(p => p > ply) || list[0];
+    if (!started) { started = true; $('startReview').textContent = 'Back to review'; }
+    showReview();
+    go(target);
+  });
   $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; };
 
   // ---------- Drawing ----------
@@ -355,7 +373,7 @@
     $('arrows').innerHTML = arrows;
 
     // Comment about the current move
-    if (!ply) $('comment').innerHTML = '<span class="meta">Starting position. Use ◀ ▶ or your arrow keys to step through the game.</span>';
+    if (!ply) $('comment').innerHTML = '<span class="meta">Starting position. Use the buttons below, your ← → arrow keys, or ▶ to play through the game.</span>';
     else {
       const num = Math.ceil(ply / 2) + (ply % 2 ? '.' : '...');
       const moveTxt = `<b>${num} ${sans[ply - 1]}</b>`;
@@ -552,7 +570,25 @@
   });
 
   // ---------- Navigation ----------
-  function go(p) {
+  // Play: step forward one move every second until paused, or until the last move
+  let playing = null;
+  function setPlay(on) {
+    clearInterval(playing); playing = null;
+    if (on) {
+      if (ex) resume();
+      if (ply >= fens.length - 1) go(0, true);
+      playing = setInterval(() => { if (ex || ply >= fens.length - 1) return setPlay(false); go(ply + 1, true); }, 1000);
+    }
+    $('play').classList.toggle('on', !!playing);
+    $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    $('play').title = playing ? 'Pause (Space)' : 'Play through the game (Space)';
+  }
+  $('play').onclick = () => setPlay(!playing);
+  // Any other way of moving stops it
+  ['first', 'prev', 'next', 'last', 'moves', 'graph', 'board', 'backSummary'].forEach(id => $(id).addEventListener('pointerdown', () => playing && setPlay(false)));
+
+  function go(p, auto) {
+    if (!auto && playing) setPlay(false);
     if (ex) { ex = null; exSeq++; }
     const next = Math.max(0, Math.min(fens.length - 1, p));
     if (next === ply + 1) playMoveSound({ san: sans[next - 1] });   // sound when stepping forward one move
@@ -568,7 +604,19 @@
   $('last').onclick = () => go(fens.length - 1);
   $('flip').onclick = () => { board.flip(); render(); };
   document.addEventListener('keydown', e => {
-    if (!game || !started || e.target.closest('input, textarea')) return;
+    if (!game || e.target.closest('input, textarea, select')) return;
+    const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' '];
+    if (!keys.includes(e.key)) { if (e.key === 'Escape' && ex) resume(); return; }
+    // Arrow keys belong to the review here: never scroll the page with them
+    if (e.key !== ' ' || !e.target.closest('button, a')) e.preventDefault();
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return;
+    // Still on the summary: a key starts the review (once Stockfish has finished)
+    if (!started || !$('sumPanel').hidden) {
+      if (!done) return;
+      $('startReview').click();
+      if (e.key === 'ArrowRight' || e.key === ' ') return;   // Start review already shows the first move
+    }
+    if (e.key === ' ') { if (!e.target.closest('button, a')) setPlay(!playing); return; }
     if (e.key === 'ArrowLeft') { ex ? exploreBack() : go(ply - 1); e.preventDefault(); }
     else if (e.key === 'ArrowRight') { ex && ex.line ? stepLine() : go(ply + 1); e.preventDefault(); }
     else if (e.key === 'Escape' && ex) resume();

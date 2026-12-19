@@ -165,7 +165,21 @@ async function updateAuthLink() {
 }
 window.updateAuthLink = updateAuthLink;
 
-// A member's saved Settings (board, pieces, sounds, gameplay) follow them to every device
+// ---------- Light / dark mode ----------
+// 'dark' (default), 'light' or 'system' (follow the device). Each page also sets it in <head> so it doesn't flash.
+const themeChoice = () => { const t = localStorage.getItem('theme'); return t === 'light' || t === 'system' ? t : 'dark'; };
+const lightQuery = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
+function applyTheme() {
+  const c = themeChoice();
+  document.documentElement.dataset.theme = c === 'system' ? (lightQuery && lightQuery.matches ? 'light' : 'dark') : c;
+}
+function setTheme(c) { localStorage.setItem('theme', c); applyTheme(); }
+if (lightQuery && lightQuery.addEventListener) lightQuery.addEventListener('change', applyTheme);
+window.addEventListener('storage', e => { if (e.key === 'theme') applyTheme(); });
+applyTheme();
+Object.assign(window, { themeChoice, setTheme, applyTheme });
+
+// A member's saved Settings (board, pieces, sounds, gameplay, theme) follow them to every device
 function syncSettings(profile) {
   const s = profile && profile.settings;
   if (!s || typeof s !== 'object') return;
@@ -174,13 +188,14 @@ function syncSettings(profile) {
   put('boardPrefs', s.board);
   put('soundPick', s.sounds);
   if (typeof s.sound === 'string' && localStorage.getItem('sound') !== s.sound) { localStorage.setItem('sound', s.sound); changed = true; }
+  if (['dark', 'light', 'system'].includes(s.theme) && localStorage.getItem('theme') !== s.theme) { localStorage.setItem('theme', s.theme); applyTheme(); }
   if (changed && window.applyBoardPrefs) window.applyBoardPrefs();
 }
 async function saveSettingsToAccount() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return { error: null, local: true };
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
-  const settings = { board: read('boardPrefs'), sounds: read('soundPick'), sound: localStorage.getItem('sound') || 'on' };
+  const settings = { board: read('boardPrefs'), sounds: read('soundPick'), sound: localStorage.getItem('sound') || 'on', theme: themeChoice() };
   const { error } = await sb.from('profiles').update({ settings }).eq('id', session.user.id);
   return { error };
 }
