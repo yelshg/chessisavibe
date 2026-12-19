@@ -310,6 +310,21 @@ async function onNewNotification(n) {
       '</p><div class="t-acts"><a class="t-btn" href="event.html?id=' + e.id + '">' + (n.type === 'event_invite' ? 'Open event' : 'See bracket') + '</a></div></div>');
     return;
   }
+  if (n.type && n.type.startsWith('club_') && n.club_id) {
+    const [{ data: actor }, { data: c }] = await Promise.all([
+      sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle(),
+      sb.from('clubs').select('id, slug, name').eq('id', n.club_id).maybeSingle()
+    ]);
+    if (!actor || !c) return;
+    const who = '<b>' + escapeHTML(actor.username) + '</b>', club = '<b>' + escapeHTML(c.name) + '</b>';
+    const text = { club_invite: who + ' invited you to join the club ' + club, club_request: who + ' asked to join ' + club,
+      club_accepted: 'Welcome! You\'re now a member of ' + club, club_post: who + ' posted an announcement in ' + club }[n.type];
+    if (!text) return;
+    const tab = n.type === 'club_request' ? '&tab=settings' : '';
+    showToast(avatarHTML(actor, 36) + '<div><p>' + text + '</p><div class="t-acts"><a class="t-btn" href="club.html?c=' +
+      encodeURIComponent(c.slug) + tab + '">' + (n.type === 'club_request' ? 'Review' : 'Open club') + '</a></div></div>');
+    return;
+  }
   if (!n.game_id || !['challenge', 'challenge_accepted'].includes(n.type)) return;
   const [{ data: actor }, { data: g }] = await Promise.all([
     sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle(),

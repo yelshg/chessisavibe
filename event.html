@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Event — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=24">
+<link rel="stylesheet" href="pages.css?v=25">
 </head>
 <body>
 
@@ -16,7 +16,7 @@
       <a href="index.html#about">About</a>
       <a href="play.html">Play</a>
       <a href="tournaments.html">Tournaments</a>
-      <a href="events.html" aria-current="page">Events</a>
+      <a href="clubs.html" aria-current="page">Clubs</a>
       <a data-auth-link href="account.html">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
@@ -30,7 +30,7 @@
   <div id="view" hidden>
     <div class="ar-head panel">
       <div class="ar-head-main">
-        <p class="eyebrow" style="margin:0 0 4px"><a href="events.html" style="color:inherit;text-decoration:none">Events</a> · <span id="fmtLabel"></span></p>
+        <p class="eyebrow" style="margin:0 0 6px"><span id="clubLink"><a href="events.html" style="color:inherit;text-decoration:none">Events</a></span> · <span id="fmtLabel"></span></p>
         <h1 id="eName" style="margin:0 0 6px"></h1>
         <div class="meta" id="eInfo"></div>
         <div class="meta" id="eBy" style="margin-top:4px"></div>
@@ -85,7 +85,7 @@
             <div class="help" id="codeNote"></div>
             <button class="btn small ghost" id="shareBtn" type="button" hidden style="margin-top:8px">Share…</button>
             <form id="inviteForm" novalidate style="margin-top:14px;gap:6px" hidden>
-              <label for="inviteUser" style="margin:0">Invite a member</label>
+              <label for="inviteUser" style="margin:0">Invite a club member</label>
               <div class="row" style="flex-wrap:nowrap"><input id="inviteUser" list="friendList" placeholder="Username" autocomplete="off"><button class="btn small" type="submit">Invite</button></div>
               <datalist id="friendList"></datalist>
             </form>
@@ -110,8 +110,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=18"></script>
-<script src="arena.js?v=2"></script>
+<script src="auth.js?v=19"></script>
+<script src="arena.js?v=3"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -119,6 +119,7 @@
   const msg = (t, ok) => say('msg', t, ok);
   const eid = +new URLSearchParams(location.search).get('id');
   const PROFILE = 'id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
+  let club = null, inClub = false;
   let ev = null, me = null, players = [], matches = [], arenas = {}, arenaScores = {}, people = {}, hasCode = false, offset = 0;
   const now = () => Date.now() + offset;
   const isOrg = () => me && ev && me === ev.created_by;
@@ -136,6 +137,14 @@
     ]);
     if (!data) return missing();
     ev = data; hasCode = !!hc;
+    if (ev.club_id) {
+      const [{ data: c }, { data: cm }] = await Promise.all([
+        sb.from('clubs').select(CLUB_FIELDS).eq('id', ev.club_id).maybeSingle(),
+        me ? sb.from('club_members').select('role').eq('club_id', ev.club_id).eq('player', me).maybeSingle() : { data: null }
+      ]);
+      club = c; inClub = !!cm;
+      if (club) $('clubLink').innerHTML = `<a class="ev-club" href="${clubURL(club)}">${clubBadge(club, 22)} ${escapeHTML(club.name)}</a>`;
+    }
     $('loading').hidden = true; $('view').hidden = false;
     document.title = `${ev.name} — Events — Chess Is A Vibe`;
     if (ev.status === 'running') await sb.rpc('event_sync', { p_e: eid });
@@ -209,7 +218,7 @@
       <li><span>Seeding</span><b>${ev.seeding === 'rating' ? `By ${ev.time_class} rating` : 'Random draw'}</b></li>
       <li><span>Matches</span><b>${ev.match_minutes}-minute arenas, ${clockLabel(ev.base_seconds)}+${ev.increment_seconds}</b></li>
       <li><span>Going through</span><b>Higher arena score, then more wins, then the last decisive game</b></li>
-      <li><span>Who can join</span><b>${hasCode ? '🔒 Entry code needed' : 'Any member'} · up to ${ev.max_players}</b></li></ul>`);
+      <li><span>Who can join</span><b>${club ? `Members of ${escapeHTML(club.name)}` : 'Any member'}${hasCode ? ' · 🔒 entry code' : ''} · up to ${ev.max_players}</b></li></ul>`);
     $('about').innerHTML = items.join('');
   }
 
@@ -222,6 +231,7 @@
       if (!me) html = `<div class="ar-cta"><div><b>Registration is open</b><div class="meta">Log in to join this event.</div></div><a class="btn" href="account.html">Log in</a></div>`;
       else if (mine) html = `<div class="ar-cta"><div><b>You're registered ✓</b><div class="meta">The bracket appears here when the organizer starts the event. You'll get a notification.</div></div>
         <div class="row"><button class="btn ghost" id="leaveBtn" type="button">Leave</button></div></div>`;
+      else if (club && !inClub) html = `<div class="ar-cta"><div><b>This event is for members of ${escapeHTML(club.name)}</b><div class="meta">Join the club first, then come back to register.</div></div><a class="btn" href="${clubURL(club)}">Open club</a></div>`;
       else if (n >= ev.max_players) html = `<div class="ar-cta"><div><b>This event is full</b><div class="meta">${n} of ${ev.max_players} places taken.</div></div></div>`;
       else html = `<div class="ar-cta"><div><b>Registration is open</b><div class="meta">${ev.max_players - n} place${ev.max_players - n === 1 ? '' : 's'} left.</div></div>
         <div class="row" style="flex-wrap:nowrap">${hasCode && !isOrg() ? '<input id="joinCode" placeholder="Entry code" autocomplete="off" style="max-width:160px">' : ''}<button class="btn" id="joinBtn" type="button">Join event</button></div></div>`;
@@ -263,7 +273,7 @@
     if ($('delBtn')) $('delBtn').onclick = confirmBtn($('delBtn'), 'Really delete it?', async () => {
       const { error } = await sb.rpc('event_delete', { p_e: eid });
       if (error) return msg(error.message);
-      location.href = 'events.html';
+      location.href = club ? clubURL(club) + '&tab=tournaments' : 'events.html';
     });
   }
   // Two-step buttons: first click asks, second click acts

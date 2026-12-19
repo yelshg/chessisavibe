@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clubs — Chess Is A Vibe</title>
+<meta name="description" content="Chess clubs on Chess Is A Vibe: join a club, chat with members and play club tournaments and knockout events.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=25">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="tournaments.html">Tournaments</a>
+      <a href="clubs.html" aria-current="page">Clubs</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <h1 style="margin:0">Clubs</h1>
+    <button class="btn" id="newBtn">＋ Create a club</button>
+  </div>
+  <p class="meta" style="margin:0 0 24px;max-width:70ch">Clubs bring players together: members chat, read announcements and play the club's own arenas and knockout events. <a href="events.html" style="color:var(--accent)">See all club events</a></p>
+
+  <!-- Create a club -->
+  <section class="panel" id="createPanel" hidden style="margin-bottom:24px">
+    <div class="panel-head"><h2>New club</h2><button class="linkbtn" id="closeCreate" type="button">Close</button></div>
+    <div class="panel-body">
+      <p class="meta" id="createLogin" hidden>Log in to create a club. <a href="account.html" style="color:var(--accent)">Log in</a></p>
+      <form id="createForm" novalidate>
+        <div class="club-preview" id="preview"></div>
+
+        <div class="ar-grid">
+          <div><label for="cName">Club name</label><input id="cName" maxlength="40" placeholder="e.g. Friday Night Blitz" required></div>
+          <div><label for="cSlug">Club address</label>
+            <div class="slug-field"><span>club.html?c=</span><input id="cSlug" maxlength="30" autocomplete="off" spellcheck="false" placeholder="friday-night-blitz"></div></div>
+          <div><label for="cLoc">Location <span class="meta">(optional)</span></label><input id="cLoc" maxlength="60" placeholder="e.g. London, or Online"></div>
+        </div>
+
+        <div class="ar-grid">
+          <div><label>Icon</label><div class="club-icons" id="icons"></div></div>
+          <div><label>Colour</label><div class="club-colors" id="colors"></div></div>
+        </div>
+
+        <div>
+          <label>Who can join</label>
+          <div class="ev-formats ev-formats-3">
+            <label class="ev-format"><input type="radio" name="pol" value="open" checked>
+              <span><b>Open</b><span class="meta">Anyone who meets the requirements joins straight away.</span></span></label>
+            <label class="ev-format"><input type="radio" name="pol" value="request">
+              <span><b>By request</b><span class="meta">Players ask to join and an admin approves them.</span></span></label>
+            <label class="ev-format"><input type="radio" name="pol" value="invite">
+              <span><b>Invite only</b><span class="meta">Only players an admin invites can join.</span></span></label>
+          </div>
+        </div>
+
+        <details class="ar-more">
+          <summary>Requirements</summary>
+          <p class="meta" style="margin:10px 0 0">Optional limits on who can join. Invited players still need to meet the rating and games requirements.</p>
+          <div class="ar-grid" style="margin-top:12px">
+            <div><label for="cTc">Rating used</label><select id="cTc"><option value="bullet">Bullet</option><option value="blitz" selected>Blitz</option><option value="rapid">Rapid</option></select></div>
+            <div><label for="cMin">Minimum rating</label><select id="cMin"></select></div>
+            <div><label for="cMax">Maximum rating</label><select id="cMax"></select></div>
+            <div><label for="cGames">Minimum rated games</label><select id="cGames"></select></div>
+            <div><label for="cDays">Minimum account age</label><select id="cDays"></select></div>
+            <div><label for="cCode">Entry code <span class="meta">(optional)</span></label><input id="cCode" maxlength="30" autocomplete="off" placeholder="Players type this to join"></div>
+          </div>
+        </details>
+
+        <div class="ar-checks">
+          <label class="check"><input type="checkbox" id="cChat" checked> <span><b>Members chat</b><br><span class="meta">A chat room only members can read</span></span></label>
+        </div>
+
+        <div><label for="cDesc">About the club <span class="meta">(optional)</span></label><textarea id="cDesc" maxlength="2000" rows="4" placeholder="What the club is about, when you play, how to take part"></textarea></div>
+
+        <div class="row"><button class="btn" type="submit" id="createGo">Create club</button><span class="meta">You'll be the owner. You can change everything later in the club's settings.</span></div>
+        <div class="msg" id="createMsg" role="status"></div>
+      </form>
+    </div>
+  </section>
+
+  <div id="mine"></div>
+
+  <section class="panel">
+    <div class="panel-head"><h2>All clubs</h2><input id="search" class="club-search" type="search" placeholder="Search clubs" aria-label="Search clubs"></div>
+    <div id="all"><div class="empty">Loading clubs…</div></div>
+  </section>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=19"></script>
+<script src="arena.js?v=3"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const msg = (text, ok) => { const m = $('createMsg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
+  const opts = (el, list, sel) => { el.innerHTML = list.map(([v, t]) => `<option value="${v}"${String(v) === String(sel) ? ' selected' : ''}>${t}</option>`).join(''); };
+
+  const CLUB_ICONS = ['♞', '♛', '♜', '♝', '♚', '♟', '⚡', '🔥', '🏆', '👑', '🎯', '🌙', '☕', '🧠', '🦉', '🐺'];
+  const CLUB_COLORS = ['#fb8b1e', '#e5484d', '#e93d82', '#8e4ec6', '#3e63dd', '#0090ff', '#12a594', '#30a46c', '#99a1ad', '#c2a55b'];
+  let icon = CLUB_ICONS[0], color = CLUB_COLORS[0];
+  $('icons').innerHTML = CLUB_ICONS.map(i => `<button type="button" class="club-pick" data-i="${i}" aria-label="Icon ${i}">${i}</button>`).join('');
+  $('colors').innerHTML = CLUB_COLORS.map(c => `<button type="button" class="club-swatch" data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
+  const RATINGS = [['', 'None']].concat(Array.from({ length: 27 }, (_, k) => [k * 100 + 400, k * 100 + 400]));
+  opts($('cMin'), RATINGS, ''); opts($('cMax'), RATINGS, '');
+  opts($('cGames'), [0, 5, 10, 15, 20, 30, 50, 75, 100, 150, 200].map(n => [n, n ? n + ' games' : 'None']), 0);
+  opts($('cDays'), [0, 1, 3, 7, 14, 30, 60, 90, 180, 365].map(n => [n, n ? n + (n === 1 ? ' day' : ' days') : 'None']), 0);
+
+  const slugify = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
+  let slugTouched = false;
+  const policyText = { open: 'Open to all', request: 'Join by request', invite: 'Invite only' };
+  function refresh() {
+    document.querySelectorAll('.club-pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === icon));
+    document.querySelectorAll('.club-swatch').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === color));
+    const pol = document.querySelector('input[name=pol]:checked').value;
+    $('preview').innerHTML = `${clubBadge({ icon, color }, 64)}<div><b>${escapeHTML($('cName').value.trim() || 'Your club')}</b>
+      <span class="sub2">${escapeHTML($('cLoc').value.trim() || 'Online')} · 1 member · ${policyText[pol]}</span></div>`;
+  }
+  $('icons').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { icon = b.dataset.i; refresh(); } };
+  $('colors').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { color = b.dataset.c; refresh(); } };
+  $('cName').addEventListener('input', () => { if (!slugTouched) $('cSlug').value = slugify($('cName').value); refresh(); });
+  $('cSlug').addEventListener('input', () => { slugTouched = true; $('cSlug').value = $('cSlug').value.toLowerCase().replace(/[^a-z0-9-]/g, ''); });
+  $('cLoc').addEventListener('input', refresh);
+  document.querySelectorAll('input[name=pol]').forEach(r => r.addEventListener('change', refresh));
+  refresh();
+
+  let session = null;
+  $('newBtn').onclick = () => { $('createPanel').hidden = false; $('createPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('cName').focus(); };
+  $('closeCreate').onclick = () => { $('createPanel').hidden = true; };
+
+  $('createForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!session) return msg('Please log in first.');
+    const name = $('cName').value.trim(), slug = $('cSlug').value.trim();
+    if (name.length < 3) return msg('The club name needs at least 3 characters.');
+    if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug)) return msg('The club address can use 3 to 30 lowercase letters, numbers and dashes.');
+    const min = $('cMin').value ? +$('cMin').value : null, max = $('cMax').value ? +$('cMax').value : null;
+    if (min && max && min > max) return msg('The minimum rating is above the maximum rating.');
+    const btn = $('createGo'); btn.disabled = true;
+    const { data, error } = await sb.rpc('create_club', {
+      p_name: name, p_slug: slug, p_description: $('cDesc').value.trim() || null, p_icon: icon, p_color: color,
+      p_location: $('cLoc').value.trim() || null, p_join_policy: document.querySelector('input[name=pol]:checked').value,
+      p_entry_code: $('cCode').value.trim() || null, p_time_class: $('cTc').value, p_min_rating: min, p_max_rating: max,
+      p_min_rated_games: +$('cGames').value, p_min_account_days: +$('cDays').value, p_chat: $('cChat').checked
+    });
+    btn.disabled = false;
+    if (error) return msg(error.message);
+    location.href = 'club.html?c=' + encodeURIComponent(data) + '&new=1';
+  });
+
+  // ---------- Lists ----------
+  let all = [], myIds = new Map();
+  const row = c => `<a class="ar-row club-row" href="${clubURL(c)}">
+      ${clubBadge(c, 44)}
+      <span class="ar-main"><b>${escapeHTML(c.name)}</b><span class="sub2">${escapeHTML(c.location || 'Online')} · ${policyText[c.join_policy]}${c.min_rating ? ' · ' + c.min_rating + '+ ' + c.time_class : ''}</span></span>
+      <span class="ar-when"><span>${c.member_count} member${c.member_count === 1 ? '' : 's'}</span>${myIds.has(c.id) ? `<span class="sub2">${myIds.get(c.id) === 'member' ? 'Member' : myIds.get(c.id) === 'owner' ? 'Owner' : 'Admin'}</span>` : ''}</span></a>`;
+  function renderAll() {
+    const q = $('search').value.trim().toLowerCase();
+    const list = q ? all.filter(c => (c.name + ' ' + (c.location || '') + ' ' + (c.description || '')).toLowerCase().includes(q)) : all;
+    $('all').innerHTML = list.length ? list.map(row).join('') : `<div class="empty">${q ? 'No clubs match your search.' : 'No clubs yet. Create the first one!'}</div>`;
+  }
+  $('search').addEventListener('input', renderAll);
+
+  async function load() {
+    const { data } = await sb.from('clubs').select(CLUB_FIELDS).order('member_count', { ascending: false }).order('created_at').limit(300);
+    all = data || [];
+    if (session) {
+      const { data: mem } = await sb.from('club_members').select('club_id, role').eq('player', session.user.id);
+      myIds = new Map((mem || []).map(r => [r.club_id, r.role]));
+      const mine = all.filter(c => myIds.has(c.id));
+      $('mine').innerHTML = mine.length ? `<section class="panel" style="margin-bottom:20px"><div class="panel-head"><h2>Your clubs</h2><span class="meta">${mine.length}</span></div>${mine.map(row).join('')}</section>` : '';
+    }
+    renderAll();
+  }
+
+  (async () => {
+    ({ session } = await getMyProfile());
+    if (!session) { $('createLogin').hidden = false; $('createForm').hidden = true; }
+    if (location.hash === '#new') $('newBtn').click();
+    load();
+  })();
+</script>
+</body>
+</html>

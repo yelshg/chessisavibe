@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tournaments — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=24">
+<link rel="stylesheet" href="pages.css?v=25">
 </head>
 <body>
 
@@ -16,7 +16,7 @@
       <a href="index.html#about">About</a>
       <a href="play.html">Play</a>
       <a href="tournaments.html" aria-current="page">Tournaments</a>
-      <a href="events.html">Events</a>
+      <a href="clubs.html">Clubs</a>
       <a data-auth-link href="account.html">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
@@ -35,6 +35,7 @@
     <div class="panel-body">
       <p class="meta" id="createLogin" hidden>Log in to create an arena. <a href="account.html" style="color:var(--accent)">Log in</a></p>
       <form id="createForm" novalidate>
+        <div class="ar-cta" id="clubNote" hidden></div>
         <div class="ar-grid">
           <div class="ar-wide"><label for="aName">Name</label><input id="aName" maxlength="40" placeholder="e.g. Friday Night Blitz" required></div>
           <div><label for="aClock">Clock initial time (minutes)</label><select id="aClock"></select></div>
@@ -96,8 +97,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=18"></script>
-<script src="arena.js?v=2"></script>
+<script src="auth.js?v=19"></script>
+<script src="arena.js?v=3"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -123,7 +124,7 @@
   tcSummary();
   $('aStart').onchange = () => { $('aAtBox').hidden = $('aStart').value !== 'at'; };
 
-  let session = null;
+  let session = null, forClub = null;
   $('newBtn').onclick = () => { $('createPanel').hidden = false; $('createPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('aName').focus(); };
   $('closeCreate').onclick = () => { $('createPanel').hidden = true; };
 
@@ -147,7 +148,7 @@
       p_streaks: $('aStreaks').checked, p_chat: $('aChat').value, p_entry_code: $('aCode').value.trim() || null,
       p_min_rated_games: +$('aMinGames').value, p_min_rating: $('aMinRating').value ? +$('aMinRating').value : null,
       p_max_rating: $('aMaxRating').value ? +$('aMaxRating').value : null, p_min_account_days: +$('aAge').value,
-      p_allowed: allowed.length ? allowed : null
+      p_allowed: allowed.length ? allowed : null, p_club: forClub ? forClub.id : null
     });
     btn.disabled = false;
     if (error) return msg(error.message);
@@ -171,6 +172,8 @@
         Object.values(leaders).forEach(r => r.name = names[r.player]);
       }
     }
+    const cids = [...new Set(list.map(t => t.club_id).filter(Boolean))], clubs = {};
+    if (cids.length) { const { data: cs } = await sb.from('clubs').select(CLUB_FIELDS).in('id', cids); (cs || []).forEach(c => clubs[c.id] = c); }
     const now = Date.now();
     const live = list.filter(t => new Date(t.starts_at) <= now && new Date(t.ends_at) > now);
     const soon = list.filter(t => new Date(t.starts_at) > now);
@@ -180,8 +183,8 @@
       const when = st > now ? 'Starts ' + whenText(st) : en > now ? `<span class="ar-live">● Playing now</span> · ends ${whenText(en)}` : 'Finished ' + timeAgo(t.ends_at);
       const lead = leaders[t.id] && en <= now && leaders[t.id].name ? ` · 🏆 ${escapeHTML(leaders[t.id].name)}` : '';
       return `<a class="ar-row" href="tournament.html?id=${t.id}">
-        <span class="ar-ico">${t.time_class === 'bullet' ? '•' : t.time_class === 'blitz' ? '⚡' : '◷'}</span>
-        <span class="ar-main"><b>${escapeHTML(t.name)}</b><span class="sub2">${clockLabel(t.base_seconds)}+${t.increment_seconds} ${t.time_class} · ${t.rated ? 'Rated' : 'Casual'} · ${t.minutes} min arena${t.allowed_usernames ? ' · Invite only' : ''}</span></span>
+        ${clubs[t.club_id] ? clubBadge(clubs[t.club_id], 34) : `<span class="ar-ico">${t.time_class === 'bullet' ? '•' : t.time_class === 'blitz' ? '⚡' : '◷'}</span>`}
+        <span class="ar-main"><b>${escapeHTML(t.name)}</b><span class="sub2">${clockLabel(t.base_seconds)}+${t.increment_seconds} ${t.time_class} · ${t.rated ? 'Rated' : 'Casual'} · ${t.minutes} min arena${t.allowed_usernames ? ' · Invite only' : ''}${clubs[t.club_id] ? ' · ' + escapeHTML(clubs[t.club_id].name) + ' members' : ''}</span></span>
         <span class="ar-when"><span>${when}${lead}</span><span class="sub2">${counts[t.id] || 0} player${counts[t.id] === 1 ? '' : 's'}</span></span></a>`;
     };
     const block = (title, arr, empty) => `<section class="panel" style="margin-bottom:20px"><div class="panel-head"><h2>${title}</h2><span class="meta">${arr.length || ''}</span></div>
@@ -199,6 +202,19 @@
   (async () => {
     ({ session } = await getMyProfile());
     if (!session) { $('createLogin').hidden = false; $('createForm').hidden = true; }
+    const cq = +new URLSearchParams(location.search).get('club');
+    if (cq && session) {
+      const [{ data: c }, { data: r }] = await Promise.all([
+        sb.from('clubs').select(CLUB_FIELDS).eq('id', cq).maybeSingle(),
+        sb.from('club_members').select('role').eq('club_id', cq).eq('player', session.user.id).maybeSingle()
+      ]);
+      if (c && r && r.role !== 'member') {
+        forClub = c;
+        $('clubNote').hidden = false;
+        $('clubNote').innerHTML = `<div class="row">${clubBadge(c, 36)}<div><b>Club arena for ${escapeHTML(c.name)}</b><div class="meta">Only club members can join. All members get a notification.</div></div></div><a class="linkbtn" href="${clubURL(c)}&tab=tournaments">Back to club</a>`;
+        document.querySelector('#createPanel h2').textContent = 'New club arena';
+      }
+    }
     if (location.hash === '#new') $('newBtn').click();
     loadLists();
     setInterval(() => { if (!document.hidden) loadLists(); }, 30000);

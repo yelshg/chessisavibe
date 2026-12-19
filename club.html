@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Club — Chess Is A Vibe</title>
+<meta name="description" content="A chess club on Chess Is A Vibe.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=25">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="tournaments.html">Tournaments</a>
+      <a href="clubs.html" aria-current="page">Clubs</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <p class="meta" style="margin:0 0 14px"><a href="clubs.html" style="color:var(--muted)">← All clubs</a></p>
+  <div id="notFound" hidden class="panel"><div class="empty">This club doesn't exist, or it was deleted. <a href="clubs.html" style="color:var(--accent)">See all clubs</a></div></div>
+
+  <div id="club" hidden>
+    <section class="club-hero" id="hero"></section>
+    <div class="msg" id="joinMsg" role="status"></div>
+
+    <div class="tabs club-tabs" role="tablist" id="tabs">
+      <button role="tab" data-tab="overview">Overview</button>
+      <button role="tab" data-tab="tournaments">Tournaments</button>
+      <button role="tab" data-tab="members">Members</button>
+      <button role="tab" data-tab="chat" id="chatTab">Chat</button>
+      <button role="tab" data-tab="settings" id="settingsTab" hidden>Settings <span class="club-count" id="reqCount" hidden></span></button>
+    </div>
+
+    <!-- Overview -->
+    <div data-pane="overview" class="club-grid">
+      <div>
+        <section class="panel" id="newPostPanel" hidden style="margin-bottom:20px">
+          <div class="panel-head"><h2>New announcement</h2></div>
+          <div class="panel-body">
+            <form id="postForm" novalidate>
+              <div><label for="pTitle">Title</label><input id="pTitle" maxlength="100" placeholder="e.g. Club championship this Saturday"></div>
+              <div><label for="pBody">Message</label><textarea id="pBody" maxlength="4000" rows="4"></textarea></div>
+              <div class="row">
+                <label class="check"><input type="checkbox" id="pPin"> <span>Pin to the top</span></label>
+                <label class="check"><input type="checkbox" id="pNotify" checked> <span>Notify all members</span></label>
+                <button class="btn" type="submit" id="postGo" style="margin-left:auto">Post</button>
+              </div>
+              <div class="msg" id="postMsg" role="status"></div>
+            </form>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Announcements</h2><button class="linkbtn" id="newPostBtn" hidden type="button">＋ New</button></div>
+          <div id="posts"><div class="empty">Loading…</div></div>
+        </section>
+      </div>
+      <div>
+        <section class="panel" style="margin-bottom:20px">
+          <div class="panel-head"><h2>About</h2></div>
+          <div class="panel-body" id="about"></div>
+        </section>
+        <section class="panel" style="margin-bottom:20px">
+          <div class="panel-head"><h2>Up next</h2><button class="linkbtn" data-go="tournaments" type="button">All tournaments</button></div>
+          <div id="upNext"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Top players</h2><button class="linkbtn" data-go="members" type="button">All members</button></div>
+          <div id="topPlayers"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Tournaments -->
+    <div data-pane="tournaments" hidden>
+      <div class="row" id="adminTourney" hidden style="margin-bottom:18px">
+        <button class="btn" id="newEventBtn" type="button">＋ Knockout event</button>
+        <a class="btn ghost" id="newArenaBtn" href="#">＋ Club arena</a>
+        <span class="meta">Only club members can join club tournaments, and members are notified when you create one.</span>
+      </div>
+
+      <section class="panel" id="eventPanel" hidden style="margin-bottom:24px">
+        <div class="panel-head"><h2>New knockout event</h2><button class="linkbtn" id="closeEvent" type="button">Close</button></div>
+        <div class="panel-body">
+          <form id="eventForm" novalidate>
+            <div class="ar-grid"><div class="ar-wide"><label for="eName">Name</label><input id="eName" maxlength="40" placeholder="e.g. Winter Knockout"></div></div>
+            <div>
+              <label>Format</label>
+              <div class="ev-formats">
+                <label class="ev-format"><input type="radio" name="fmt" value="single" checked>
+                  <span><b>Single elimination</b><span class="meta">Lose once and you're out. Quick and dramatic.</span></span></label>
+                <label class="ev-format"><input type="radio" name="fmt" value="double">
+                  <span><b>Double elimination</b><span class="meta">A first loss drops you to the losers' bracket. Lose twice and you're out.</span></span></label>
+              </div>
+            </div>
+            <div class="ar-grid">
+              <div><label for="eMax">Most players</label><select id="eMax"></select></div>
+              <div><label for="eSeed">Seeding</label>
+                <select id="eSeed"><option value="rating">By rating (top seeds meet last)</option><option value="random">Random draw</option></select></div>
+              <div><label for="eWhen">Planned start <span class="meta">(optional)</span></label><input id="eWhen" type="datetime-local"></div>
+              <div><label for="eCode">Entry code <span class="meta">(optional)</span></label><input id="eCode" maxlength="30" autocomplete="off" placeholder="Leave empty: any member can join"></div>
+            </div>
+            <div class="ar-checks">
+              <label class="check" id="thirdBox"><input type="checkbox" id="eThird"> <span><b>Third-place match</b><br><span class="meta">The two losing semi-finalists play for 3rd</span></span></label>
+              <label class="check" id="resetBox" hidden><input type="checkbox" id="eReset" checked> <span><b>Grand final reset</b><br><span class="meta">If the losers' bracket winner wins the final, play a second final</span></span></label>
+              <label class="check"><input type="checkbox" id="eRated" checked> <span><b>Rated</b><br><span class="meta">Match games change ratings</span></span></label>
+            </div>
+            <details class="ar-more" open>
+              <summary>Match arenas</summary>
+              <p class="meta" style="margin:10px 0 0">Each match is a short arena between the two players: the higher score when it ends goes through.</p>
+              <div class="ar-grid" style="margin-top:12px">
+                <div><label for="eClock">Clock initial time (minutes)</label><select id="eClock"></select></div>
+                <div><label for="eInc">Clock increment (seconds)</label><select id="eInc"></select></div>
+                <div><label for="eLen">Match arena length</label><select id="eLen"></select></div>
+              </div>
+              <div class="ar-tc" id="tcSummary" style="margin-top:8px"></div>
+            </details>
+            <div><label for="eDesc">Description <span class="meta">(optional)</span></label><textarea id="eDesc" maxlength="600" rows="3" placeholder="Prizes, schedule, anything players should know"></textarea></div>
+            <div class="row"><button class="btn" type="submit" id="eventGo">Create event</button><span class="meta">Members can register straight away. You start the bracket when you're ready.</span></div>
+            <div class="msg" id="eventMsg" role="status"></div>
+          </form>
+        </div>
+      </section>
+
+      <div id="tourneys"><div class="empty">Loading…</div></div>
+    </div>
+
+    <!-- Members -->
+    <div data-pane="members" hidden>
+      <section class="panel" id="invitePanel" hidden style="margin-bottom:20px">
+        <div class="panel-head"><h2>Invite players</h2></div>
+        <div class="panel-body">
+          <form id="inviteForm" class="row" novalidate>
+            <input id="inviteName" placeholder="Username" autocomplete="off" style="flex:1;min-width:180px">
+            <button class="btn" type="submit">Send invite</button>
+            <button class="btn ghost" type="button" id="copyLink">Copy club link</button>
+          </form>
+          <div class="msg" id="inviteMsg" role="status"></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2 id="membersTitle">Members</h2><input id="memberSearch" class="club-search" type="search" placeholder="Search members" aria-label="Search members"></div>
+        <div class="table-wrap"><table class="club-table" id="membersTable"></table></div>
+        <div class="msg" id="memberMsg" role="status" style="margin:0 18px 14px"></div>
+      </section>
+    </div>
+
+    <!-- Chat -->
+    <div data-pane="chat" hidden>
+      <section class="panel">
+        <div class="panel-head"><h2>Members chat</h2><span class="meta" id="chatNote"></span></div>
+        <div class="ar-chat club-chat" id="chatLog"></div>
+        <form class="ar-chat-form" id="chatForm" novalidate>
+          <div class="row"><input id="chatInput" maxlength="300" placeholder="Say something to the club" autocomplete="off" style="flex:1"><button class="btn" type="submit">Send</button></div>
+        </form>
+        <div class="empty" id="chatLocked" hidden></div>
+      </section>
+    </div>
+
+    <!-- Settings (admins) -->
+    <div data-pane="settings" hidden>
+      <section class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><h2>Join requests</h2><span class="meta" id="reqMeta"></span></div>
+        <div id="requests"></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><h2>Club settings</h2></div>
+        <div class="panel-body">
+          <form id="setForm" novalidate>
+            <div class="ar-grid">
+              <div><label for="sName">Club name</label><input id="sName" maxlength="40"></div>
+              <div><label for="sLoc">Location</label><input id="sLoc" maxlength="60"></div>
+            </div>
+            <div class="ar-grid">
+              <div><label>Icon</label><div class="club-icons" id="sIcons"></div></div>
+              <div><label>Colour</label><div class="club-colors" id="sColors"></div></div>
+            </div>
+            <div>
+              <label>Who can join</label>
+              <div class="ev-formats ev-formats-3">
+                <label class="ev-format"><input type="radio" name="spol" value="open"><span><b>Open</b><span class="meta">Anyone who meets the requirements joins straight away.</span></span></label>
+                <label class="ev-format"><input type="radio" name="spol" value="request"><span><b>By request</b><span class="meta">Players ask to join and an admin approves them.</span></span></label>
+                <label class="ev-format"><input type="radio" name="spol" value="invite"><span><b>Invite only</b><span class="meta">Only players an admin invites can join.</span></span></label>
+              </div>
+            </div>
+            <div class="ar-grid">
+              <div><label for="sTc">Rating used</label><select id="sTc"><option value="bullet">Bullet</option><option value="blitz">Blitz</option><option value="rapid">Rapid</option></select></div>
+              <div><label for="sMin">Minimum rating</label><select id="sMin"></select></div>
+              <div><label for="sMax">Maximum rating</label><select id="sMax"></select></div>
+              <div><label for="sGames">Minimum rated games</label><select id="sGames"></select></div>
+              <div><label for="sDays">Minimum account age</label><select id="sDays"></select></div>
+              <div><label for="sCode">Entry code</label><input id="sCode" maxlength="30" autocomplete="off"><span class="meta" id="sCodeNote"></span></div>
+            </div>
+            <div class="ar-checks"><label class="check"><input type="checkbox" id="sChat"> <span><b>Members chat</b></span></label></div>
+            <div><label for="sDesc">About the club</label><textarea id="sDesc" maxlength="2000" rows="5"></textarea></div>
+            <div class="row"><button class="btn" type="submit" id="setGo">Save settings</button><span class="meta">The club address stays the same so links keep working.</span></div>
+            <div class="msg" id="setMsg" role="status"></div>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-bottom:20px">
+        <div class="panel-head"><h2>Banned players</h2></div>
+        <div id="bans"></div>
+      </section>
+
+      <section class="panel" id="ownerPanel" hidden>
+        <div class="panel-head"><h2>Owner</h2></div>
+        <div class="panel-body">
+          <div class="row"><label for="xferTo" style="margin:0">Hand the club to</label><select id="xferTo" style="flex:1;min-width:180px"></select><button class="btn ghost" id="xferGo" type="button">Transfer ownership</button></div>
+          <p class="meta" style="margin:8px 0 18px">You'll become an admin. Only the new owner can undo this.</p>
+          <div class="row"><button class="btn danger" id="deleteGo" type="button">Delete club</button><span class="meta">Deletes the club, its announcements, chat and tournaments. This can't be undone.</span></div>
+          <div class="msg" id="ownerMsg" role="status"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=19"></script>
+<script src="arena.js?v=3"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const show = (id, text, ok) => { const m = $(id); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); if (ok) setTimeout(() => m.classList.remove('show'), 4000); };
+  const opts = (el, list, sel) => { el.innerHTML = list.map(([v, t]) => `<option value="${v}"${String(v) === String(sel) ? ' selected' : ''}>${t}</option>`).join(''); };
+  const params = new URLSearchParams(location.search);
+  const slug = (params.get('c') || '').toLowerCase();
+  const policyText = { open: 'Open to all', request: 'Join by request', invite: 'Invite only' };
+  const roleText = { owner: 'Owner', admin: 'Admin', member: 'Member' };
+  const whenText = d => d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const paras = t => escapeHTML(t || '').split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+  // Two clicks to confirm anything destructive
+  function confirmClick(btn, label, action) {
+    if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = label; return action(); }
+    btn.dataset.armed = 1; btn.textContent = 'Click again to confirm';
+    setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = label; } }, 4000);
+  }
+
+  let session = null, me = null, club = null, myRole = null, members = [], people = {}, hasCode = false, invited = false, requested = false;
+  const isAdmin = () => myRole === 'owner' || myRole === 'admin';
+  const ratingOf = p => p ? p['rating_' + club.time_class] : null;
+  const gamesOf = p => p ? p['games_' + club.time_class] || 0 : 0;
+  const ratingText = p => gamesOf(p) >= RATED_AFTER ? ratingOf(p) : `${ratingOf(p)}?`;
+  const PFIELDS = 'id, username, display_name, avatar_url, country, created_at, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
+
+  async function loadPeople(ids) {
+    ids = [...new Set(ids)].filter(id => id && !people[id]);
+    if (!ids.length) return;
+    for (let i = 0; i < ids.length; i += 150) {
+      const { data } = await sb.from('profiles').select(PFIELDS).in('id', ids.slice(i, i + 150));
+      (data || []).forEach(p => people[p.id] = p);
+    }
+  }
+  const nameLink = p => p ? `<a href="${playerURL(p.username)}">${escapeHTML(p.display_name || p.username)}</a>` : 'A former member';
+
+  // ---------- Tabs ----------
+  function setTab(t) {
+    if (t === 'settings' && !isAdmin()) t = 'overview';
+    document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+    document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t);
+    const u = new URL(location); if (t === 'overview') u.searchParams.delete('tab'); else u.searchParams.set('tab', t);
+    u.searchParams.delete('new'); history.replaceState(null, '', u);
+    if (t === 'chat') openChat();
+  }
+  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); };
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => setTab(b.dataset.go));
+
+  // ---------- Header and joining ----------
+  function renderHero() {
+    document.title = club.name + ' — Clubs — Chess Is A Vibe';
+    const reqs = [];
+    if (club.min_rating) reqs.push(`${club.min_rating}+ ${club.time_class}`);
+    if (club.max_rating) reqs.push(`under ${club.max_rating + 1} ${club.time_class}`);
+    if (club.min_rated_games) reqs.push(`${club.min_rated_games} rated ${club.time_class} games`);
+    if (club.min_account_days) reqs.push(`account ${club.min_account_days}+ days old`);
+    let action = '';
+    if (!session) action = `<a class="btn" href="account.html">Log in to join</a>`;
+    else if (myRole) action = `<span class="club-role">${roleText[myRole]}</span>` + (myRole !== 'owner' ? `<button class="btn ghost small" id="leaveBtn">Leave club</button>` : '');
+    else if (requested) action = `<span class="club-role">Request sent</span><button class="btn ghost small" id="cancelReq">Cancel request</button>`;
+    else if (club.join_policy === 'invite' && !invited) action = `<span class="club-role">Invite only</span>`;
+    else {
+      const codeBox = hasCode && !invited ? `<input id="joinCode" placeholder="Entry code" autocomplete="off" class="club-code">` : '';
+      const note = club.join_policy === 'request' && !invited ? `<textarea id="joinNote" maxlength="300" rows="2" placeholder="Message to the admins (optional)"></textarea>` : '';
+      action = `<div class="club-join">${note}<div class="row">${codeBox}<button class="btn" id="joinBtn">${invited ? 'Accept invite' : club.join_policy === 'request' ? 'Ask to join' : 'Join club'}</button></div></div>`;
+    }
+    $('hero').style.setProperty('--cc', club.color);
+    $('hero').innerHTML = `${clubBadge(club, 96)}
+      <div class="club-hero-main">
+        <h1>${escapeHTML(club.name)}</h1>
+        <div class="club-facts"><span>📍 ${escapeHTML(club.location || 'Online')}</span><span>👥 ${club.member_count} member${club.member_count === 1 ? '' : 's'}</span><span>🔑 ${policyText[club.join_policy]}${hasCode ? ' · entry code' : ''}</span><span>Since ${new Date(club.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span></div>
+        ${reqs.length ? `<div class="meta">Requirements: ${reqs.join(' · ')}</div>` : ''}
+      </div>
+      <div class="club-hero-act">${action}</div>`;
+    const j = $('joinBtn');
+    if (j) j.onclick = async () => {
+      j.disabled = true;
+      const { data, error } = await sb.rpc('club_join', { p_club: club.id, p_code: $('joinCode') ? $('joinCode').value : null, p_message: $('joinNote') ? $('joinNote').value : null });
+      j.disabled = false;
+      if (error) return show('joinMsg', error.message);
+      show('joinMsg', data === 'requested' ? 'Request sent. An admin will review it soon.' : `Welcome to ${club.name}!`, true);
+      await reload();
+    };
+    const l = $('leaveBtn');
+    if (l) l.onclick = () => confirmClick(l, 'Leave club', async () => {
+      const { error } = await sb.rpc('club_leave', { p_club: club.id });
+      if (error) return show('joinMsg', error.message);
+      await reload();
+    });
+    const c = $('cancelReq');
+    if (c) c.onclick = async () => { await sb.rpc('club_leave', { p_club: club.id }); await reload(); };
+  }
+
+  // ---------- Overview ----------
+  async function loadPosts() {
+    const { data } = await sb.from('club_posts').select('id, author, title, body, pinned, created_at').eq('club_id', club.id)
+      .order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(30);
+    const posts = data || [];
+    await loadPeople(posts.map(p => p.author));
+    $('posts').innerHTML = posts.length ? posts.map(p => `<article class="club-post">
+        <div class="club-post-head">${avatarHTML(people[p.author] || {}, 32)}<div><b>${escapeHTML(p.title)}</b>${p.pinned ? ' <span class="club-pin">📌 Pinned</span>' : ''}
+          <span class="sub2">${nameLink(people[p.author])} · ${timeAgo(p.created_at)}</span></div>
+          ${isAdmin() ? `<span class="club-post-acts"><button class="linkbtn" data-pin="${p.id}" data-on="${!p.pinned}">${p.pinned ? 'Unpin' : 'Pin'}</button><button class="linkbtn" data-del="${p.id}">Delete</button></span>` : ''}</div>
+        <div class="club-post-body">${paras(p.body)}</div></article>`).join('')
+      : `<div class="empty">No announcements yet.${isAdmin() ? ' Post one to welcome your members!' : ''}</div>`;
+    $('posts').querySelectorAll('[data-pin]').forEach(b => b.onclick = async () => { await sb.rpc('club_pin_post', { p_post: +b.dataset.pin, p_pinned: b.dataset.on === 'true' }); loadPosts(); });
+    $('posts').querySelectorAll('[data-del]').forEach(b => b.onclick = () => confirmClick(b, 'Delete', async () => { await sb.rpc('club_delete_post', { p_post: +b.dataset.del }); loadPosts(); }));
+  }
+  $('newPostBtn').onclick = () => { $('newPostPanel').hidden = !$('newPostPanel').hidden; if (!$('newPostPanel').hidden) $('pTitle').focus(); };
+  $('postForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('postGo'); btn.disabled = true;
+    const { error } = await sb.rpc('club_post', { p_club: club.id, p_title: $('pTitle').value, p_body: $('pBody').value, p_pinned: $('pPin').checked, p_notify: $('pNotify').checked });
+    btn.disabled = false;
+    if (error) return show('postMsg', error.message);
+    $('pTitle').value = $('pBody').value = ''; $('pPin').checked = false; $('newPostPanel').hidden = true;
+    loadPosts();
+  });
+
+  function renderAbout() {
+    $('about').innerHTML = (club.description ? `<div class="club-about">${paras(club.description)}</div>` : `<p class="meta">No description yet.</p>`) +
+      `<p class="meta" style="margin:12px 0 0">Owner: ${nameLink(people[club.owner])} · Ratings shown: ${club.time_class}</p>`;
+  }
+
+  // ---------- Tournaments ----------
+  let events = [], arenas = [], eventCounts = {}, arenaCounts = {};
+  async function loadTourneys() {
+    const since = new Date(Date.now() - 60 * 864e5).toISOString();
+    const [{ data: es }, { data: ts }] = await Promise.all([
+      sb.from('events').select(EVENT_FIELDS).eq('club_id', club.id).or(`status.neq.finished,finished_at.gte.${since}`).order('created_at', { ascending: false }).limit(60),
+      sb.from('tournaments').select(ARENA_FIELDS).eq('club_id', club.id).gte('ends_at', since).order('starts_at').limit(60)
+    ]);
+    events = es || []; arenas = ts || [];
+    eventCounts = {}; arenaCounts = {};
+    const [{ data: ep }, { data: tp }] = await Promise.all([
+      events.length ? sb.from('event_players').select('event_id').in('event_id', events.map(e => e.id)) : { data: [] },
+      arenas.length ? sb.from('tournament_players').select('tournament_id').in('tournament_id', arenas.map(t => t.id)) : { data: [] }
+    ]);
+    (ep || []).forEach(r => eventCounts[r.event_id] = (eventCounts[r.event_id] || 0) + 1);
+    (tp || []).forEach(r => arenaCounts[r.tournament_id] = (arenaCounts[r.tournament_id] || 0) + 1);
+    await loadPeople(events.map(e => e.champion));
+    renderTourneys();
+  }
+  const eventRow = e => {
+    const n = eventCounts[e.id] || 0;
+    const right = e.status === 'registration'
+      ? `<span>${e.starts_at ? 'Starts ' + whenText(new Date(e.starts_at)) : 'Registration open'}</span><span class="sub2">${n} / ${e.max_players} players</span>`
+      : e.status === 'running' ? `<span class="ar-live">● In progress</span><span class="sub2">${n} players</span>`
+      : `<span>🏆 ${escapeHTML((people[e.champion] || {}).username || '—')}</span><span class="sub2">Finished ${timeAgo(e.finished_at)}</span>`;
+    return `<a class="ar-row" href="event.html?id=${e.id}"><span class="ar-ico">${e.format === 'double' ? '⧉' : '⊢'}</span>
+      <span class="ar-main"><b>${escapeHTML(e.name)}</b><span class="sub2">Knockout · ${e.format === 'double' ? 'Double' : 'Single'} elimination · ${clockLabel(e.base_seconds)}+${e.increment_seconds} ${e.time_class}</span></span>
+      <span class="ar-when">${right}</span></a>`;
+  };
+  const arenaRow = t => {
+    const now = Date.now(), s = new Date(t.starts_at), en = new Date(t.ends_at), n = arenaCounts[t.id] || 0;
+    const right = now < s ? `<span>Starts ${whenText(s)}</span><span class="sub2">${n} joined</span>`
+      : now < en ? `<span class="ar-live">● Live</span><span class="sub2">${n} playing</span>` : `<span>Finished</span><span class="sub2">${timeAgo(t.ends_at)}</span>`;
+    return `<a class="ar-row" href="tournament.html?id=${t.id}"><span class="ar-ico">⚡</span>
+      <span class="ar-main"><b>${escapeHTML(t.name)}</b><span class="sub2">Arena · ${clockLabel(t.base_seconds)}+${t.increment_seconds} ${t.time_class} · ${t.minutes} min</span></span>
+      <span class="ar-when">${right}</span></a>`;
+  };
+  function renderTourneys() {
+    const now = Date.now();
+    const clubArenas = arenas.filter(t => !t.event_id);
+    const soon = [...events.filter(e => e.status !== 'finished').map(e => ({ t: e.starts_at ? +new Date(e.starts_at) : now, h: eventRow(e) })),
+      ...clubArenas.filter(t => +new Date(t.ends_at) > now).map(t => ({ t: +new Date(t.starts_at), h: arenaRow(t) }))].sort((a, b) => a.t - b.t);
+    const past = [...events.filter(e => e.status === 'finished').map(e => ({ t: +new Date(e.finished_at), h: eventRow(e) })),
+      ...clubArenas.filter(t => +new Date(t.ends_at) <= now).map(t => ({ t: +new Date(t.ends_at), h: arenaRow(t) }))].sort((a, b) => b.t - a.t);
+    const block = (title, arr, empty) => `<section class="panel" style="margin-bottom:20px"><div class="panel-head"><h2>${title}</h2><span class="meta">${arr.length || ''}</span></div>
+      ${arr.length ? arr.map(x => x.h).join('') : `<div class="empty">${empty}</div>`}</section>`;
+    $('tourneys').innerHTML = block('Upcoming and live', soon, isAdmin() ? 'Nothing scheduled. Create a knockout event or an arena for the club!' : 'Nothing scheduled yet.') + (past.length ? block('Recent results', past, '') : '');
+    $('upNext').innerHTML = soon.length ? soon.slice(0, 3).map(x => x.h).join('') : `<div class="empty">Nothing scheduled yet.</div>`;
+  }
+
+  // Knockout event form
+  opts($('eMax'), [4, 6, 8, 12, 16, 24, 32, 48, 64].map(n => [n, n + ' players']), 16);
+  opts($('eClock'), ARENA_CLOCKS.map(s => [s, clockLabel(s)]), 180);
+  opts($('eInc'), ARENA_INCS.map(s => [s, s]), 2);
+  opts($('eLen'), MATCH_LENGTHS.map(m => [m, m + ' minutes']), 10);
+  const fmt = () => document.querySelector('input[name=fmt]:checked').value;
+  function refreshEvent() {
+    const b = +$('eClock').value, i = +$('eInc').value;
+    $('tcSummary').innerHTML = `${clockLabel(b)}+${i} · <b>${timeClassOf(b, i)}</b> · ${$('eLen').value}-minute arena per match`;
+    $('thirdBox').hidden = fmt() !== 'single'; $('resetBox').hidden = fmt() !== 'double';
+  }
+  ['eClock', 'eInc', 'eLen'].forEach(id => $(id).addEventListener('change', refreshEvent));
+  document.querySelectorAll('input[name=fmt]').forEach(r => r.addEventListener('change', refreshEvent));
+  refreshEvent();
+  $('newEventBtn').onclick = () => { $('eventPanel').hidden = false; $('eName').focus(); };
+  $('closeEvent').onclick = () => { $('eventPanel').hidden = true; };
+  $('eventForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('eName').value.trim();
+    if (name.length < 2) return show('eventMsg', 'Please give the event a name.');
+    let when = null;
+    if ($('eWhen').value) { when = new Date($('eWhen').value); if (when < new Date()) return show('eventMsg', 'The planned start is in the past.'); }
+    const btn = $('eventGo'); btn.disabled = true;
+    const { data, error } = await sb.rpc('create_event', {
+      p_club: club.id, p_name: name, p_description: $('eDesc').value.trim() || null, p_format: fmt(),
+      p_third_place: $('eThird').checked, p_bracket_reset: $('eReset').checked, p_seeding: $('eSeed').value,
+      p_rated: $('eRated').checked, p_max_players: +$('eMax').value, p_entry_code: $('eCode').value.trim() || null,
+      p_starts_at: when ? when.toISOString() : null, p_base_seconds: +$('eClock').value,
+      p_increment_seconds: +$('eInc').value, p_match_minutes: +$('eLen').value
+    });
+    btn.disabled = false;
+    if (error) return show('eventMsg', error.message);
+    location.href = 'event.html?id=' + data + '&new=1';
+  });
+
+  // ---------- Members ----------
+  async function loadMembers() {
+    const { data } = await sb.from('club_members').select('player, role, joined_at').eq('club_id', club.id).limit(1000);
+    members = data || [];
+    await loadPeople(members.map(m => m.player).concat(club.owner));
+    const rank = m => { const p = people[m.player]; return gamesOf(p) >= RATED_AFTER ? ratingOf(p) : -1; };
+    members.sort((a, b) => rank(b) - rank(a) || (people[a.player]?.username || '').localeCompare(people[b.player]?.username || ''));
+    renderMembers();
+    const ranked = members.filter(m => rank(m) > 0).slice(0, 5);
+    $('topPlayers').innerHTML = ranked.length ? ranked.map((m, i) => { const p = people[m.player];
+      return `<div class="person"><span class="club-rank">${i + 1}</span>${avatarHTML(p, 32)}<div class="who">${nameLink(p)}<div class="sub2">@${escapeHTML(p.username)}</div></div><b>${ratingOf(p)}</b></div>`; }).join('')
+      : `<div class="empty">No rated ${club.time_class} players yet.</div>`;
+    renderAbout();
+    if (myRole === 'owner') opts($('xferTo'), members.filter(m => m.player !== me).map(m => [m.player, escapeHTML(people[m.player]?.username || '?') + ' (' + roleText[m.role] + ')']), '');
+  }
+  function renderMembers() {
+    const q = $('memberSearch').value.trim().toLowerCase();
+    const list = members.filter(m => { const p = people[m.player]; return !q || (p && (p.username + ' ' + (p.display_name || '')).toLowerCase().includes(q)); });
+    $('membersTitle').textContent = `Members · ${members.length}`;
+    const tc = club.time_class[0].toUpperCase() + club.time_class.slice(1);
+    $('membersTable').innerHTML = `<thead><tr><th>#</th><th>Player</th><th>${tc}</th><th>Games</th><th>Role</th><th>Joined</th>${isAdmin() ? '<th></th>' : ''}</tr></thead><tbody>` +
+      list.map(m => {
+        const p = people[m.player] || { username: '?' };
+        const i = members.indexOf(m) + 1;
+        let acts = '';
+        if (isAdmin() && m.player !== me && m.role !== 'owner' && (m.role === 'member' || myRole === 'owner')) {
+          acts = (myRole === 'owner' ? `<button class="linkbtn" data-role="${m.player}" data-to="${m.role === 'admin' ? 'member' : 'admin'}">${m.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>` : '') +
+            `<button class="linkbtn" data-kick="${m.player}">Remove</button><button class="linkbtn" data-ban="${m.player}">Ban</button>`;
+        }
+        return `<tr class="${m.player === me ? 'me' : ''}"><td class="meta">${i}</td>
+          <td><span class="club-player">${avatarHTML(p, 30)}<span>${nameLink(p)}<span class="sub2">@${escapeHTML(p.username)}</span></span></span></td>
+          <td><b>${ratingText(p)}</b></td><td>${gamesOf(p)}</td>
+          <td>${m.role === 'member' ? '<span class="meta">Member</span>' : `<span class="club-role small">${roleText[m.role]}</span>`}</td>
+          <td class="meta">${new Date(m.joined_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+          ${isAdmin() ? `<td class="club-acts">${acts}</td>` : ''}</tr>`;
+      }).join('') + '</tbody>';
+    const t = $('membersTable');
+    t.querySelectorAll('[data-role]').forEach(b => b.onclick = async () => {
+      const { error } = await sb.rpc('club_set_role', { p_club: club.id, p_player: b.dataset.role, p_role: b.dataset.to });
+      if (error) return show('memberMsg', error.message);
+      loadMembers();
+    });
+    t.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => confirmClick(b, 'Remove', async () => {
+      const { error } = await sb.rpc('club_kick', { p_club: club.id, p_player: b.dataset.kick, p_ban: false });
+      if (error) return show('memberMsg', error.message);
+      await reload();
+    }));
+    t.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => confirmClick(b, 'Ban', async () => {
+      const { error } = await sb.rpc('club_kick', { p_club: club.id, p_player: b.dataset.ban, p_ban: true });
+      if (error) return show('memberMsg', error.message);
+      await reload();
+    }));
+  }
+  $('memberSearch').addEventListener('input', renderMembers);
+  $('inviteForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const u = $('inviteName').value.trim().replace(/^@/, '');
+    if (!u) return;
+    const { error } = await sb.rpc('club_invite', { p_club: club.id, p_username: u });
+    if (error) return show('inviteMsg', error.message);
+    $('inviteName').value = ''; show('inviteMsg', `Invite sent to ${u}.`, true);
+  });
+  $('copyLink').onclick = async () => {
+    const url = location.origin + location.pathname + '?c=' + encodeURIComponent(club.slug);
+    try { await navigator.clipboard.writeText(url); show('inviteMsg', 'Club link copied.', true); } catch { show('inviteMsg', url, true); }
+  };
+
+  // ---------- Chat ----------
+  let chatOpen = false, chatChannel = null;
+  function chatLine(m) {
+    const p = people[m.author];
+    const del = (isAdmin() || m.author === me) ? `<button class="linkbtn club-x" data-msg="${m.id}" aria-label="Delete message">×</button>` : '';
+    return `<div class="ar-msg club-msg" data-id="${m.id}"><span class="meta club-time">${new Date(m.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span>${p ? `<a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>` : '<b>?</b> '}${escapeHTML(m.body)}${del}</div>`;
+  }
+  async function openChat() {
+    if (!club.chat) { $('chatLog').hidden = $('chatForm').hidden = true; $('chatLocked').hidden = false; $('chatLocked').textContent = 'Chat is turned off in this club.'; return; }
+    if (!myRole) { $('chatLog').hidden = $('chatForm').hidden = true; $('chatLocked').hidden = false; $('chatLocked').textContent = 'Join the club to read and post in the members chat.'; return; }
+    $('chatLog').hidden = $('chatForm').hidden = false; $('chatLocked').hidden = true;
+    if (chatOpen) return;
+    chatOpen = true;
+    const { data } = await sb.from('club_messages').select('id, author, body, created_at').eq('club_id', club.id).order('created_at', { ascending: false }).limit(100);
+    const list = (data || []).reverse();
+    await loadPeople(list.map(m => m.author));
+    $('chatLog').innerHTML = list.map(chatLine).join('');
+    $('chatLog').scrollTop = $('chatLog').scrollHeight;
+    $('chatNote').textContent = 'Only members can see this';
+    chatChannel = sb.channel('club-chat-' + club.id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'club_messages', filter: 'club_id=eq.' + club.id }, async p => {
+        if ($('chatLog').querySelector(`[data-id="${p.new.id}"]`)) return;
+        await loadPeople([p.new.author]);
+        const log = $('chatLog'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+        log.insertAdjacentHTML('beforeend', chatLine(p.new));
+        if (atEnd) log.scrollTop = log.scrollHeight;
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'club_messages' }, p => {
+        const el = $('chatLog').querySelector(`[data-id="${p.old.id}"]`); if (el) el.remove();
+      })
+      .subscribe();
+  }
+  $('chatLog').onclick = async e => {
+    const b = e.target.closest('[data-msg]'); if (!b) return;
+    const { error } = await sb.rpc('club_delete_message', { p_msg: +b.dataset.msg });
+    if (!error) b.closest('.club-msg').remove();
+  };
+  $('chatForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const text = $('chatInput').value.trim(); if (!text) return;
+    $('chatInput').value = '';
+    const { error } = await sb.rpc('club_say', { p_club: club.id, p_body: text });
+    if (error) { $('chatInput').value = text; $('chatNote').textContent = error.message; }
+  });
+
+  // ---------- Settings ----------
+  const CLUB_ICONS = ['♞', '♛', '♜', '♝', '♚', '♟', '⚡', '🔥', '🏆', '👑', '🎯', '🌙', '☕', '🧠', '🦉', '🐺'];
+  const CLUB_COLORS = ['#fb8b1e', '#e5484d', '#e93d82', '#8e4ec6', '#3e63dd', '#0090ff', '#12a594', '#30a46c', '#99a1ad', '#c2a55b'];
+  let sIcon, sColor;
+  $('sIcons').innerHTML = CLUB_ICONS.map(i => `<button type="button" class="club-pick" data-i="${i}" aria-label="Icon ${i}">${i}</button>`).join('');
+  $('sColors').innerHTML = CLUB_COLORS.map(c => `<button type="button" class="club-swatch" data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
+  const markPicks = () => {
+    document.querySelectorAll('#sIcons .club-pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === sIcon));
+    document.querySelectorAll('#sColors .club-swatch').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === sColor));
+  };
+  $('sIcons').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { sIcon = b.dataset.i; markPicks(); } };
+  $('sColors').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { sColor = b.dataset.c; markPicks(); } };
+  const RATINGS = [['', 'None']].concat(Array.from({ length: 27 }, (_, k) => [k * 100 + 400, k * 100 + 400]));
+  function fillSettings() {
+    $('sName').value = club.name; $('sLoc').value = club.location || ''; $('sDesc').value = club.description || '';
+    sIcon = club.icon; sColor = club.color; markPicks();
+    document.querySelector(`input[name=spol][value=${club.join_policy}]`).checked = true;
+    $('sTc').value = club.time_class;
+    opts($('sMin'), RATINGS, club.min_rating || ''); opts($('sMax'), RATINGS, club.max_rating || '');
+    opts($('sGames'), [0, 5, 10, 15, 20, 30, 50, 75, 100, 150, 200].map(n => [n, n ? n + ' games' : 'None']), club.min_rated_games);
+    opts($('sDays'), [0, 1, 3, 7, 14, 30, 60, 90, 180, 365].map(n => [n, n ? n + (n === 1 ? ' day' : ' days') : 'None']), club.min_account_days);
+    $('sCode').value = ''; $('sCode').placeholder = hasCode ? 'Unchanged (type a new code to replace it)' : 'None';
+    $('sCodeNote').innerHTML = hasCode ? ` <button type="button" class="linkbtn" id="clearCode">Remove the code</button>` : '';
+    if ($('clearCode')) $('clearCode').onclick = () => { $('sCode').dataset.clear = 1; $('sCode').placeholder = 'The code will be removed when you save'; };
+    $('sChat').checked = club.chat;
+  }
+  $('setForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = $('sCode').value.trim();
+    const keep = !code && hasCode && !$('sCode').dataset.clear;
+    const btn = $('setGo'); btn.disabled = true;
+    const { error } = await sb.rpc('update_club', {
+      p_club: club.id, p_name: $('sName').value, p_description: $('sDesc').value, p_icon: sIcon, p_color: sColor,
+      p_location: $('sLoc').value, p_join_policy: document.querySelector('input[name=spol]:checked').value,
+      p_entry_code: code || null, p_keep_code: keep, p_time_class: $('sTc').value,
+      p_min_rating: $('sMin').value ? +$('sMin').value : null, p_max_rating: $('sMax').value ? +$('sMax').value : null,
+      p_min_rated_games: +$('sGames').value, p_min_account_days: +$('sDays').value, p_chat: $('sChat').checked
+    });
+    btn.disabled = false;
+    if (error) return show('setMsg', error.message);
+    delete $('sCode').dataset.clear;
+    await reload();
+    show('setMsg', 'Settings saved.', true);
+  });
+
+  async function loadAdmin() {
+    const [{ data: rq }, { data: bn }] = await Promise.all([
+      sb.from('club_requests').select('player, message, created_at').eq('club_id', club.id).order('created_at'),
+      sb.from('club_bans').select('player, created_at').eq('club_id', club.id).order('created_at', { ascending: false })
+    ]);
+    const reqs = rq || [], bans = bn || [];
+    await loadPeople(reqs.map(r => r.player).concat(bans.map(b => b.player)));
+    $('reqCount').hidden = !reqs.length; $('reqCount').textContent = reqs.length;
+    $('reqMeta').textContent = club.join_policy === 'request' ? '' : 'Players only ask to join when "By request" is chosen';
+    $('requests').innerHTML = reqs.length ? reqs.map(r => { const p = people[r.player] || { username: '?' };
+      return `<div class="person">${avatarHTML(p, 40)}<div class="who" style="white-space:normal">${nameLink(p)} <span class="meta">@${escapeHTML(p.username)} · ${ratingText(p)} ${club.time_class} · ${gamesOf(p)} games · asked ${timeAgo(r.created_at)}</span>
+        ${r.message ? `<div class="club-req-note">“${escapeHTML(r.message)}”</div>` : ''}</div>
+        <div class="acts"><button class="btn small" data-yes="${r.player}">Accept</button><button class="btn small ghost" data-no="${r.player}">Decline</button></div></div>`; }).join('')
+      : `<div class="empty">No requests waiting.</div>`;
+    $('requests').querySelectorAll('[data-yes],[data-no]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      await sb.rpc('club_respond', { p_club: club.id, p_player: b.dataset.yes || b.dataset.no, p_accept: !!b.dataset.yes });
+      await reload();
+    });
+    $('bans').innerHTML = bans.length ? bans.map(x => { const p = people[x.player] || { username: '?' };
+      return `<div class="person">${avatarHTML(p, 32)}<div class="who">${nameLink(p)}<div class="sub2">Banned ${timeAgo(x.created_at)}</div></div><div class="acts"><button class="btn small ghost" data-unban="${x.player}">Unban</button></div></div>`; }).join('')
+      : `<div class="empty">Nobody is banned.</div>`;
+    $('bans').querySelectorAll('[data-unban]').forEach(b => b.onclick = async () => { await sb.rpc('club_unban', { p_club: club.id, p_player: b.dataset.unban }); loadAdmin(); });
+  }
+  $('xferGo').onclick = () => confirmClick($('xferGo'), 'Transfer ownership', async () => {
+    if (!$('xferTo').value) return show('ownerMsg', 'Pick a member first.');
+    const { error } = await sb.rpc('club_transfer', { p_club: club.id, p_player: $('xferTo').value });
+    if (error) return show('ownerMsg', error.message);
+    await reload(); setTab('overview');
+  });
+  $('deleteGo').onclick = () => confirmClick($('deleteGo'), 'Delete club', async () => {
+    const { error } = await sb.rpc('club_delete', { p_club: club.id });
+    if (error) return show('ownerMsg', error.message);
+    location.href = 'clubs.html';
+  });
+
+  // ---------- Loading ----------
+  async function reload() {
+    const { data: c } = await sb.from('clubs').select(CLUB_FIELDS).eq('slug', slug).maybeSingle();
+    if (!c) { $('club').hidden = true; $('notFound').hidden = false; return false; }
+    club = c;
+    const [{ data: code }, mine, inv, req] = await Promise.all([
+      sb.rpc('club_has_code', { p_club: club.id }),
+      me ? sb.from('club_members').select('role').eq('club_id', club.id).eq('player', me).maybeSingle() : { data: null },
+      me ? sb.from('notifications').select('id').eq('user_id', me).eq('type', 'club_invite').eq('club_id', club.id).limit(1) : { data: [] },
+      me ? sb.from('club_requests').select('player').eq('club_id', club.id).eq('player', me).maybeSingle() : { data: null }
+    ]);
+    hasCode = !!code; myRole = mine.data ? mine.data.role : null; invited = !!(inv.data && inv.data.length); requested = !!req.data;
+    $('club').hidden = false;
+    renderHero();
+    $('settingsTab').hidden = !isAdmin();
+    $('chatTab').hidden = !club.chat;
+    $('newPostBtn').hidden = !isAdmin();
+    $('adminTourney').hidden = !isAdmin();
+    $('newArenaBtn').href = 'tournaments.html?club=' + club.id + '#new';
+    $('invitePanel').hidden = !(myRole && (club.join_policy === 'open' || isAdmin()));
+    $('ownerPanel').hidden = myRole !== 'owner';
+    await loadMembers();
+    loadPosts(); loadTourneys();
+    if (isAdmin()) { fillSettings(); loadAdmin(); }
+    if (chatOpen && !myRole) { chatOpen = false; if (chatChannel) sb.removeChannel(chatChannel); }
+    return true;
+  }
+
+  (async () => {
+    if (!slug) { $('notFound').hidden = false; return; }
+    ({ session } = await getMyProfile());
+    me = session ? session.user.id : null;
+    if (!await reload()) return;
+    setTab(params.get('tab') || 'overview');
+    if (params.get('new')) show('joinMsg', 'Your club is ready! Post a welcome announcement and invite players from the Members tab.', true);
+    setInterval(() => { if (!document.hidden) loadTourneys(); }, 30000);
+  })();
+</script>
+</body>
+</html>
