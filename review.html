@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=40">
+<link rel="stylesheet" href="pages.css?v=41">
 </head>
 <body>
 
@@ -57,25 +57,33 @@
         </div>
       </section>
       <!-- Shown once the review starts -->
-      <section class="panel" id="movesPanel" hidden>
-        <div class="panel-head"><h2>Moves</h2><button class="btn small ghost" id="backSummary">Summary</button></div>
+      <section class="panel rv-panel" id="movesPanel" hidden>
+        <div class="rv-tabs" role="tablist" aria-label="Review">
+          <button type="button" role="tab" aria-selected="true">Moves</button>
+          <button type="button" role="tab" aria-selected="false" id="backSummary">Summary</button>
+        </div>
+        <div class="rv-eng">
+          <label class="pl-switch rv-sw"><input type="checkbox" id="engOn" role="switch"><i aria-hidden="true"></i><span>Engine lines</span></label>
+          <span class="rv-depth" id="engDepth">Stockfish 19</span>
+        </div>
+        <div class="rv-lines" id="lines"></div>
         <div class="rv-comment" id="comment"></div>
-        <ol class="moves rv-moves" id="moves"></ol>
+        <div class="rv-accrow" id="accRow"></div>
         <svg class="rv-graph" id="graph" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
+        <ol class="moves rv-moves" id="moves"></ol>
         <div class="rv-ctrl">
           <button class="btn rv-resume" id="resume" hidden>▶ Resume review</button>
-          <div class="rv-nav">
-            <button class="btn ghost" id="first" title="First move (↑)" aria-label="First move"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-            <button class="btn ghost" id="prev" title="Previous move (←)" aria-label="Previous move"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 4v16L5 12z"/></svg></button>
-            <button class="btn rv-play" id="play" title="Play through the game (Space)" aria-label="Play"><span class="pl"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></span><span class="pa"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></span></button>
-            <button class="btn ghost" id="next" title="Next move (→)" aria-label="Next move"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4v16l11-8z"/></svg></button>
-            <button class="btn ghost" id="last" title="Last move (↓)" aria-label="Last move"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-            <button class="btn ghost" id="flip" title="Flip the board" aria-label="Flip the board"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3 3 7h3v10h2V7h3zM17 21l4-4h-3V7h-2v10h-3z"/></svg></button>
-          </div>
-          <div class="rv-tools">
-            <button class="rv-tool" type="button" id="saveGame" title="Add to saved games" aria-label="Add to saved games" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7v12a1 1 0 0 0 1 1h11"/><rect x="8" y="3" width="13" height="13" rx="1.5"/><path d="M14.5 6.5v6M11.5 9.5h6"/></svg></button>
-            <button class="rv-tool" type="button" id="reloadBoard" title="Reload board" aria-label="Reload board"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
-            <button class="rv-tool" type="button" id="shareGame" title="Share" aria-label="Share"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.7 6.8-4M8.6 13.3l6.8 4" stroke="currentColor" stroke-width="2"/></svg></button>
+          <div class="rv-bar">
+            <button class="rv-ib" type="button" id="first" title="First move (↑)" aria-label="First move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-8 7 8 7"/></svg></button>
+            <button class="rv-ib" type="button" id="prev" title="Previous move (←)" aria-label="Previous move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+            <button class="rv-ib rv-play" type="button" id="play" title="Play through the game (Space)" aria-label="Play"><span class="pl"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5v14l11-7z"/></svg></span><span class="pa"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></span></button>
+            <button class="rv-ib" type="button" id="next" title="Next move (→)" aria-label="Next move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+            <button class="rv-ib" type="button" id="last" title="Last move (↓)" aria-label="Last move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l8 7-8 7"/></svg></button>
+            <span class="rv-gap"></span>
+            <button class="rv-ib rv-tool" type="button" id="flip" title="Flip the board" aria-label="Flip the board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button>
+            <button class="rv-ib rv-tool" type="button" id="saveGame" title="Add to saved games" aria-label="Add to saved games" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7v12a1 1 0 0 0 1 1h11"/><rect x="8" y="3" width="13" height="13" rx="1.5"/><path d="M14.5 6.5v6M11.5 9.5h6"/></svg></button>
+            <button class="rv-ib rv-tool" type="button" id="reloadBoard" title="Reload board" aria-label="Reload board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
+            <button class="rv-ib rv-tool" type="button" id="shareGame" title="Share" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.8 7.2-4.3M8.4 13.2l7.2 4.3"/></svg></button>
           </div>
         </div>
       </section>
@@ -155,7 +163,7 @@
         white: P[g.white] || { username: 'White' }, black: P[g.black] || { username: 'Black' },
         whiteRating: g.white_games >= RATED_AFTER ? g.white_rating : null, blackRating: g.black_games >= RATED_AFTER ? g.black_rating : null,
         orientation: me === g.black ? 'black' : 'white', back: `game.html?id=${g.id}`,
-        saveRef: { game_id: g.id },
+        saveRef: { game_id: g.id }, moveMs: g.move_ms && g.move_ms.length === g.moves.length ? g.move_ms : null,
         share: {
           link: 'review.html?id=' + g.id, date: g.ended_at || g.created_at,
           event: `${g.rated ? 'Rated' : 'Casual'} ${g.time_class} game`,
@@ -226,6 +234,7 @@
     board.setOrientation(game.orientation);
     $('loading').hidden = true; $('view').hidden = false;
     $('summary').innerHTML = summaryHTML(null, null);
+    renderAcc();
     $('resultText').textContent = `${game.result.replace(/1\/2/g, '½')}${REASON_TEXT[game.reason] ? ' · ' + REASON_TEXT[game.reason] : ''}`;
     document.title = `Review: ${game.white.username} vs ${game.black.username} — Chess Is A Vibe`;
     ply = fens.length - 1;
@@ -375,6 +384,7 @@
     // Store the accuracy so the game lists can show it
     if (game.saveAcc) { try { Promise.resolve(game.saveAcc(game.acc)).catch(() => {}); } catch {} game.saveAcc = null; }
     $('summary').innerHTML = summaryHTML(W, B);
+    renderAcc();
     $('startReview').disabled = false;
     render();
   }
@@ -397,6 +407,12 @@
       <table class="rv-counts">${Object.entries(KINDS).map(([k, K]) =>
         `<tr><td class="lbl">${K.label}</td><td class="n" style="color:${K.color}">${n(W, k, 'w')}</td><td class="ic"><span class="rv-sym" style="background:${K.color}">${K.sym}</span></td><td class="n" style="color:${K.color}">${n(B, k, 'b')}</td></tr>`).join('')}
       </table>`;
+  }
+  function renderAcc() {
+    const a = game.acc, res = game.result;
+    const edge = c => res === '1/2-1/2' || res === '*' ? '' : (res === '1-0') === (c === 'white') ? ' win' : ' loss';
+    const box = c => `<div class="rv-acc ${c === 'white' ? 'w' : 'b'}${edge(c)}"><b>${a ? a[c].toFixed(1) : '…'}</b><span>Accuracy</span></div>`;
+    $('accRow').innerHTML = box('white') + `<span class="rv-res">${escapeHTML(res.replace(/1\/2/g, '½'))}</span>` + box('black');
   }
   function showReview() {
     $('view').classList.remove('rv-pre');
@@ -422,7 +438,7 @@
     showReview();
     go(target);
   });
-  $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; };
+  $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; if (lineEng) lineEng.postMessage('stop'); lineFen = null; };
 
   // ---------- Drawing ----------
   const fmtEval = e => !e ? '' : e.mate === 0 ? '#' : e.mate != null ? (e.mate > 0 ? '+M' : '−M') + Math.abs(e.mate) : (e.cp > 0 ? '+' : e.cp < 0 ? '−' : '') + (Math.abs(e.cp) / 100).toFixed(1);
@@ -485,6 +501,7 @@
     }
 
     renderList();
+    updateLines();
   }
 
   function renderList() {
@@ -496,13 +513,14 @@
     for (let i = 0; i < sans.length; i += 2) {
       const n = i / 2 + 1, dots = '<span class="rv-dots">…</span>';
       if (at[i]) {   // a side line instead of White's move: split the row around it
-        html += `<li><span class="mn">${n}.</span>${cell(i)}${i + 1 < sans.length ? dots : '<span></span>'}</li>${lines(i)}`;
-        if (i + 1 < sans.length) html += `<li><span class="mn">${n}.</span>${dots}${cell(i + 1)}</li>`;
-      } else html += `<li><span class="mn">${n}.</span>${cell(i)}${i + 1 < sans.length ? cell(i + 1) : '<span></span>'}</li>`;
+        html += `<li><span class="mn">${n}.</span>${cell(i)}${i + 1 < sans.length ? dots : '<span></span>'}${times(i, -1)}</li>${lines(i)}`;
+        if (i + 1 < sans.length) html += `<li><span class="mn">${n}.</span>${dots}${cell(i + 1)}${times(-1, i + 1)}</li>`;
+      } else html += `<li><span class="mn">${n}.</span>${cell(i)}${i + 1 < sans.length ? cell(i + 1) : '<span></span>'}${times(i, i + 1)}</li>`;
       html += lines(i + 1);
     }
     if (sans.length % 2 === 0) html += lines(sans.length);   // tried after the game's last move
     $('moves').innerHTML = html;
+    $('moves').classList.toggle('has-times', !!game.moveMs);
     const cur = $('moves').querySelector('.cur');
     if (cur) {   // keep the current move visible inside the list without moving the page
       const list = $('moves'), li = cur.parentElement;
@@ -514,10 +532,22 @@
 
     drawGraph();
   }
+  // "Nf3" shows as a knight picture and "f3"
+  const fig = san => 'NBRQK'.includes(san[0]) ? pieceImg('w' + san[0], 'rv-fig') + san.slice(1) : san;
   function cell(i) {
     const r = results[i], K = r ? KINDS[r.kind] : null;
-    const mark = K && ['inaccuracy', 'miss', 'mistake', 'blunder', 'best'].includes(r.kind) ? `<span class="rv-mark" style="color:${K.color}">${K.sym}</span>` : '';
-    return `<button type="button" class="rv-mv${!ex && ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}">${sans[i]}${mark}</button>`;
+    const loud = K && ['inaccuracy', 'miss', 'mistake', 'blunder', 'best'].includes(r.kind);
+    const mark = loud ? `<span class="rv-mark" style="color:${K.color}">${K.sym}</span>` : '';
+    return `<button type="button" class="rv-mv${!ex && ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}"${loud ? ` style="--mc:${K.color}"` : ''}>${fig(sans[i])}${mark}</button>`;
+  }
+  // Time each player spent on the move: a bar and the seconds
+  const fmtThink = ms => ms < 10000 ? (ms / 1000).toFixed(1) + 's' : ms < 60000 ? Math.round(ms / 1000) + 's' : Math.floor(ms / 60000) + ':' + String(Math.round(ms / 1000) % 60).padStart(2, '0');
+  function times(a, b) {
+    const M = game.moveMs;
+    if (!M) return '';
+    const max = Math.max(...M, 1);
+    const one = (i, c) => i < 0 || i >= M.length ? '<span class="rv-t"></span>' : `<span class="rv-t ${c}"><i style="width:${Math.max(2, Math.round(M[i] / max * 34))}px"></i>${fmtThink(M[i])}</span>`;
+    return `<span class="rv-times">${one(a, 'w')}${one(b, 'b')}</span>`;
   }
   function varLine(vi) {
     const v = vars[vi];
@@ -567,6 +597,73 @@
   $('graph').addEventListener('click', e => {
     const r = $('graph').getBoundingClientRect();
     go(Math.round((e.clientX - r.left) / r.width * (fens.length - 1)));
+  });
+
+  // ---------- Engine lines ----------
+  // Its own Stockfish, so it never waits behind the whole-game check. Three lines (MultiPV 3), deepening until depth 20.
+  let lineEng = null, lineBusy = false, lineFen = null, lineNext = null, lineData = [], lineDepth = 0, lineFrame = 0;
+  $('engOn').checked = localStorage.getItem('reviewLines') !== 'off';
+  $('engOn').onchange = () => {
+    localStorage.setItem('reviewLines', $('engOn').checked ? 'on' : 'off');
+    if (!$('engOn').checked && lineEng) lineEng.postMessage('stop');
+    updateLines();
+  };
+  function updateLines() {
+    const on = $('engOn').checked && started;
+    $('lines').hidden = !on;
+    if (!on) return;
+    const fen = shown().fen();
+    if (fen === lineFen && !lineNext) return;
+    lineData = []; lineDepth = 0; drawLines();
+    const c = new Chess(fen);
+    if (c.isGameOver()) { lineNext = null; if (lineEng && lineBusy) lineEng.postMessage('stop'); lineFen = fen; return drawLines(c.isCheckmate() ? 'Checkmate' : 'Draw'); }
+    if (!lineEng) {
+      lineEng = makeStockfish();
+      lineEng.onmessage = e => onLine(String(e.data || ''));
+      lineEng.postMessage('uci');
+      lineEng.postMessage('setoption name MultiPV value 3');
+    }
+    lineNext = fen;
+    if (lineBusy) lineEng.postMessage('stop'); else startLines();
+  }
+  function startLines() {
+    if (!lineNext) return;
+    lineFen = lineNext; lineNext = null; lineBusy = true;
+    lineEng.postMessage('position fen ' + lineFen);
+    lineEng.postMessage('go depth 20');
+  }
+  function onLine(line) {
+    if (line.startsWith('bestmove')) { lineBusy = false; if (lineNext) startLines(); return; }
+    if (!line.startsWith('info') || lineNext || !/ multipv \d/.test(line) || !/ pv /.test(line) || / (lower|upper)bound/.test(line)) return;
+    const k = +line.match(/ multipv (\d+)/)[1] - 1, d = +(line.match(/ depth (\d+)/) || [0, 0])[1];
+    const sign = lineFen.split(' ')[1] === 'w' ? 1 : -1;
+    const cp = line.match(/ score cp (-?\d+)/), mt = line.match(/ score mate (-?\d+)/);
+    const e = mt ? { mate: +mt[1] * sign, cp: (+mt[1] > 0 ? 10000 : -10000) * sign } : { cp: +(cp ? cp[1] : 0) * sign, mate: null };
+    lineData[k] = { ...e, pv: line.split(' pv ')[1].trim().split(/\s+/).slice(0, 14), depth: d };
+    lineDepth = Math.max(lineDepth, d);
+    if (!lineFrame) lineFrame = requestAnimationFrame(() => { lineFrame = 0; drawLines(); });
+  }
+  function drawLines(note) {
+    $('engDepth').textContent = lineDepth ? `depth ${lineDepth} · Stockfish 19` : 'Stockfish 19';
+    if (note) return $('lines').innerHTML = `<div class="rv-ln none">${note}</div>`;
+    if (!lineData.length) return $('lines').innerHTML = '<div class="rv-ln none">Stockfish is thinking…</div>';
+    const c = new Chess(lineFen), base = (+lineFen.split(' ')[5] - 1) * 2 + (c.turn() === 'b' ? 1 : 0);
+    $('lines').innerHTML = lineData.filter(Boolean).map((L, k) => {
+      const t = new Chess(lineFen), out = [];
+      for (const u of L.pv) { try { out.push(t.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); } catch { break; } }
+      const words = out.map((s, i) => { const p = base + i, n = Math.floor(p / 2) + 1; return (p % 2 === 0 ? n + '. ' : i === 0 ? n + '... ' : '') + s; }).join(' ');
+      return `<button type="button" class="rv-ln" data-line="${k}" title="Play this line on the board"><span class="rv-ev ${L.cp >= 0 ? 'w' : 'b'}">${fmtEval(L)}</span><span class="rv-lt">${words}</span></button>`;
+    }).join('');
+  }
+  $('lines').addEventListener('click', e => {
+    const b = e.target.closest('[data-line]'); if (!b) return;
+    const L = lineData[+b.dataset.line]; if (!L || !L.pv.length || shown().fen() !== lineFen) return;
+    setPlay(false);
+    const u = L.pv[0];
+    if (ex) return exploreMove({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    // Like "Best": play the first move, then the green arrow (or →) plays the rest
+    ex = { base: ply, chess: new Chess(fens[ply]), moves: [], line: { pv: L.pv.slice(0, 8), idx: 0 } };
+    stepLine();
   });
 
   // ---------- Exploring and best lines ----------
@@ -710,6 +807,7 @@
     }
     $('arrows').innerHTML = arrows;
     renderList();
+    updateLines();
   }
   const xyOf = sq => { let f = 'abcdefgh'.indexOf(sq[0]), r = 8 - +sq[1]; if (board.orientation === 'black') { f = 7 - f; r = 7 - r; } return [f + .5, r + .5]; };
   $('arrows').addEventListener('pointerdown', e => {
