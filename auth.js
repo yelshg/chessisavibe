@@ -70,6 +70,7 @@ const ICONS = {
   friends: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c3 .2 5 2.3 5 5.3"/></svg>',
   messages: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>',
   notifications: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+  saved: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/></svg>',
   settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1h-.2a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5v-.2a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
 };
 
@@ -107,6 +108,7 @@ function ensureBar(link) {
     ['friends', 'friends.html', 'Friends'],
     ['messages', 'messages.html', 'Messages'],
     ['notifications', 'notifications.html', 'Notifications'],
+    ['saved', 'saved.html', 'Saved games'],
     ['settings', 'profile.html', 'Settings']
   ];
   bar.innerHTML = items.map(([key, href, label]) =>
@@ -140,8 +142,11 @@ window.refreshBadges = refreshBadges;
 
 async function updateAuthLink() {
   const links = document.querySelectorAll('[data-auth-link]');
-  if (!links.length) return;
+  const memberOnly = document.querySelectorAll('[data-member-only]');
+  if (!links.length && !memberOnly.length) return;
   const { session, profile } = await getMyProfile();
+  // Things only for signed-in members, e.g. "Join on Chess.com", which visitors could mistake for signing up here
+  memberOnly.forEach(el => { el.hidden = !session; });
   // Members don't need the "About" link in the menu
   document.querySelectorAll('.links a[href$="#about"]').forEach(a => { a.hidden = !!session; });
   // Parts of a page meant only for visitors who aren't members yet (e.g. "Create an account")

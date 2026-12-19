@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=28">
+<link rel="stylesheet" href="pages.css?v=31">
 </head>
 <body>
 
@@ -23,7 +23,7 @@
       <a href="tournaments.html">Tournaments</a>
       <a href="clubs.html">Clubs</a>
       <a data-auth-link href="account.html">Log in</a>
-      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
 </header>
@@ -71,6 +71,12 @@
             <button class="btn ghost" id="last" title="Last move (↓)" aria-label="Last move"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
             <button class="btn ghost" id="flip" title="Flip the board" aria-label="Flip the board"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3 3 7h3v10h2V7h3zM17 21l4-4h-3V7h-2v10h-3z"/></svg></button>
           </div>
+          <div class="coll-pop" id="collPop" role="dialog" aria-label="Add to saved games" hidden></div>
+          <div class="rv-tools">
+            <button class="rv-tool" type="button" id="saveGame" title="Add to saved games" aria-label="Add to saved games" aria-haspopup="dialog" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7v12a1 1 0 0 0 1 1h11"/><rect x="8" y="3" width="13" height="13" rx="1.5"/><path d="M14.5 6.5v6M11.5 9.5h6"/></svg></button>
+            <button class="rv-tool" type="button" id="reloadBoard" title="Reload board" aria-label="Reload board"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
+            <button class="rv-tool" type="button" id="shareGame" title="Share" aria-label="Share"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.7 6.8-4M8.6 13.3l6.8 4" stroke="currentColor" stroke-width="2"/></svg></button>
+          </div>
         </div>
       </section>
       <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPLv3), running in your browser.</p>
@@ -81,7 +87,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=21"></script>
+<script src="auth.js?v=23"></script>
 <script src="board.js?v=21"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -102,7 +108,8 @@
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances
   const moveAccuracy = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
 
-  let game = null;           // { moves, white, black, result, reason, key, orientation }
+  let game = null;           // { moves, white, black, result, reason, key, orientation, saveRef }
+  let myId = null;
   let fens = [], sans = [], ucis = [], evals = [], ply = 0, done = false;
 
   // Exploring: the player can move any piece from the shown position; Resume goes back to the review.
@@ -119,6 +126,7 @@
   async function load() {
     const { session } = await getMyProfile();
     const me = session ? session.user.id : null;
+    myId = me;
     if (params.get('id')) {
       const id = +params.get('id');
       const { data: g } = await sb.from('games').select('*').eq('id', id).maybeSingle();
@@ -129,7 +137,8 @@
         moves: g.moves, result: g.result, reason: g.termination, key: 'review:game:' + g.id,
         white: P[g.white] || { username: 'White' }, black: P[g.black] || { username: 'Black' },
         whiteRating: g.white_games >= RATED_AFTER ? g.white_rating : null, blackRating: g.black_games >= RATED_AFTER ? g.black_rating : null,
-        orientation: me === g.black ? 'black' : 'white', back: `game.html?id=${g.id}`
+        orientation: me === g.black ? 'black' : 'white', back: `game.html?id=${g.id}`,
+        saveRef: { game_id: g.id }
       };
       if (g.white_accuracy == null) game.saveAcc = acc => sb.rpc('save_game_accuracy', { p_game: g.id, p_white: +acc.white.toFixed(1), p_black: +acc.black.toFixed(1) });
     } else if (params.get('bot')) {
@@ -142,7 +151,8 @@
       game = {
         moves: b.moves, result: b.result, reason: b.reason, key: 'review:bot:' + b.id,
         white: b.my_color === 'w' ? meP : botP, black: b.my_color === 'w' ? botP : meP,
-        orientation: b.my_color === 'b' ? 'black' : 'white', back: 'index.html#games'
+        orientation: b.my_color === 'b' ? 'black' : 'white', back: 'index.html#games',
+        saveRef: { bot_game_id: b.id }
       };
       if (b.my_accuracy == null) game.saveAcc = acc => sb.from('bot_games').update({
         my_accuracy: +(b.my_color === 'w' ? acc.white : acc.black).toFixed(1),
@@ -604,7 +614,7 @@
   $('last').onclick = () => go(fens.length - 1);
   $('flip').onclick = () => { board.flip(); render(); };
   document.addEventListener('keydown', e => {
-    if (!game || e.target.closest('input, textarea, select')) return;
+    if (!game || e.target.closest('input, textarea, select, .coll-pop')) return;
     const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' '];
     if (!keys.includes(e.key)) { if (e.key === 'Escape' && ex) resume(); return; }
     // Arrow keys belong to the review here: never scroll the page with them
@@ -623,7 +633,105 @@
     else if (e.key === 'End' || e.key === 'ArrowDown') go(fens.length - 1);    // ↓ end of the game
   });
 
-  load();
+  // ---------- Saved games: add this game to the member's collections ----------
+  const COLL_ICONS = ['♞', '♜', '♝', '♛', '♚', '♟'];
+  const COLL_COLORS = ['#ff8c1a', '#3f8f5f', '#3b7dd8', '#c8372d', '#8a5cd0', '#d4a017', '#2aa3a3', '#6b6b66'];
+  let colls = [], inColl = new Set(), newIcon = COLL_ICONS[0], newColor = COLL_COLORS[0];
+  const pop = $('collPop');
+  const refMatch = q => game.saveRef.game_id ? q.eq('game_id', game.saveRef.game_id) : q.eq('bot_game_id', game.saveRef.bot_game_id);
+
+  function collNote(html) { pop.innerHTML = `<div class="coll-note">${html}</div>`; }
+  async function loadColls() {
+    const [{ data, error }, mine] = await Promise.all([
+      sb.from('collections').select('id, name, icon, color, collection_games(count)').order('created_at'),
+      refMatch(sb.from('collection_games').select('collection_id'))
+    ]);
+    if (error) return collNote('Couldn\'t load your collections. Please try again.');
+    colls = (data || []).map(c => ({ ...c, count: c.collection_games[0] ? c.collection_games[0].count : 0 }));
+    inColl = new Set((mine.data || []).map(r => r.collection_id));
+    markSaved();
+  }
+  const markSaved = () => $('saveGame').classList.toggle('on', inColl.size > 0);
+
+  function drawPop() {
+    pop.innerHTML = `
+      <label class="coll-filter"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+        <input id="collFilter" placeholder="Filter collections" autocomplete="off" aria-label="Filter collections"></label>
+      <ul class="coll-list" id="collList"></ul>
+      <div class="coll-new" id="collNew">
+        <button class="coll-create" type="button" id="collCreateOpen"><span aria-hidden="true">+</span> Create new collection</button>
+      </div>
+      <div class="coll-foot"><a href="saved.html">See all saved games →</a></div>`;
+    drawList();
+    $('collFilter').oninput = drawList;
+    $('collCreateOpen').onclick = drawCreate;
+    $('collFilter').focus();
+  }
+  function drawList() {
+    const f = ($('collFilter') ? $('collFilter').value : '').trim().toLowerCase();
+    const shown = colls.filter(c => c.name.toLowerCase().includes(f));
+    $('collList').innerHTML = shown.length ? shown.map(c => {
+      const has = inColl.has(c.id);
+      return `<li><span class="coll-ico" style="background:${c.color}">${c.icon}</span>
+        <span class="coll-name">${escapeHTML(c.name)} <span>(${c.count} game${c.count === 1 ? '' : 's'})</span></span>
+        <button class="coll-add${has ? ' on' : ''}" type="button" data-coll="${c.id}" title="${has ? 'Remove from' : 'Add to'} ${escapeHTML(c.name)}" aria-label="${has ? 'Remove from' : 'Add to'} ${escapeHTML(c.name)}">${has ? '✓' : '+'}</button></li>`;
+    }).join('') : `<li class="coll-empty">${colls.length ? 'No collections match.' : 'No collections yet. Create one below.'}</li>`;
+  }
+  function drawCreate() {
+    $('collNew').innerHTML = `
+      <form class="coll-form" id="collForm" novalidate>
+        <input id="collName" maxlength="40" placeholder="Collection name" autocomplete="off" aria-label="Collection name">
+        <div class="coll-pick" aria-label="Icon">${COLL_ICONS.map(i => `<button type="button" class="coll-pi${i === newIcon ? ' on' : ''}" data-icon="${i}" aria-label="Icon ${i}">${i}</button>`).join('')}</div>
+        <div class="coll-pick" aria-label="Colour">${COLL_COLORS.map(c => `<button type="button" class="coll-pc${c === newColor ? ' on' : ''}" data-color="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}</div>
+        <div class="coll-row"><button class="btn" type="submit" id="collMake">Create and add game</button><button class="btn ghost" type="button" id="collCancel">Cancel</button></div>
+        <div class="coll-err" id="collErr" role="alert"></div>
+      </form>`;
+    $('collName').focus();
+    $('collCancel').onclick = drawPop;
+    $('collForm').onclick = e => {
+      const i = e.target.closest('[data-icon]'), c = e.target.closest('[data-color]');
+      if (i) { newIcon = i.dataset.icon; $('collForm').querySelectorAll('.coll-pi').forEach(b => b.classList.toggle('on', b === i)); }
+      if (c) { newColor = c.dataset.color; $('collForm').querySelectorAll('.coll-pc').forEach(b => b.classList.toggle('on', b === c)); }
+    };
+    $('collForm').onsubmit = async e => {
+      e.preventDefault();
+      const name = $('collName').value.trim();
+      if (!name) return $('collErr').textContent = 'Give your collection a name.';
+      $('collMake').disabled = true;
+      const { data, error } = await sb.from('collections').insert({ name, icon: newIcon, color: newColor }).select('id').single();
+      if (error) { $('collMake').disabled = false; return $('collErr').textContent = error.message; }
+      await sb.from('collection_games').insert({ collection_id: data.id, ...game.saveRef });
+      await loadColls(); drawPop();
+    };
+  }
+  $('collPop').addEventListener('click', async e => {
+    e.stopPropagation();   // the popup redraws itself; keep the outside-click check from seeing a detached target
+    const b = e.target.closest('[data-coll]'); if (!b) return;
+    const id = +b.dataset.coll, c = colls.find(x => x.id === id);
+    b.disabled = true;
+    const { error } = inColl.has(id)
+      ? await refMatch(sb.from('collection_games').delete().eq('collection_id', id))
+      : await sb.from('collection_games').insert({ collection_id: id, ...game.saveRef });
+    if (!error) {
+      if (inColl.has(id)) { inColl.delete(id); c.count--; } else { inColl.add(id); c.count++; }
+      markSaved();
+    }
+    drawList();
+  });
+  async function openPop() {
+    pop.hidden = false; $('saveGame').setAttribute('aria-expanded', 'true');
+    if (!myId) return collNote('<a href="account.html">Log in</a> to save games to your collections.');
+    if (!game || !game.saveRef) return collNote('This game is only kept in this browser, so it can\'t be added to a collection. Log in before you play to save your games.');
+    collNote('Loading…');
+    await loadColls();
+    if (!pop.hidden) drawPop();
+  }
+  const closePop = () => { pop.hidden = true; $('saveGame').setAttribute('aria-expanded', 'false'); };
+  $('saveGame').onclick = e => { e.stopPropagation(); pop.hidden ? openPop() : closePop(); };
+  document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target)) closePop(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { closePop(); $('saveGame').focus(); } });
+
+  load().then(() => { if (myId && game && game.saveRef) loadColls(); });
 </script>
 </body>
 </html>

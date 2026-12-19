@@ -9,7 +9,7 @@
 <title>Chess Is A Vibe — Online Chess Club</title>
 <meta name="description" content="Chess Is A Vibe is a friendly online chess club for players of every level.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=28">
+<link rel="stylesheet" href="pages.css?v=31">
 <style>
   html{scroll-behavior:smooth}
   .hero{display:grid;grid-template-columns:1fr minmax(260px,380px);gap:64px;align-items:center;padding:96px 0 88px}
@@ -56,19 +56,20 @@
       <a href="clubs.html">Clubs</a>
       <a href="#puzzle">Puzzle</a>
       <a data-auth-link href="account.html">Log in</a>
-      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
 </header>
 
 <main class="wrap">
+  <div class="msg ok" id="deletedMsg" role="status" style="margin-top:20px">Your account is deleted. Thanks for playing with us. You're always welcome back.</div>
   <div class="hero">
     <div>
       <h1>Chess is a <span>vibe.</span></h1>
       <p>A friendly online chess club for people who love the game, at every level.</p>
       <div class="cta">
         <a class="btn" href="play.html">Play now</a>
-        <a class="btn ghost" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join on Chess.com</a>
+        <a class="btn ghost" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join on Chess.com</a>
       </div>
     </div>
     <div class="hero-board" id="heroBoard" aria-hidden="true"></div>
@@ -130,6 +131,7 @@
 
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
+  if (new URLSearchParams(location.search).has('deleted')) { document.getElementById('deletedMsg').classList.add('show'); history.replaceState(null, '', 'index.html'); }
 
   // Chess pieces: "cburnett" set by Colin M.L. Burnett (https://en.wikipedia.org/wiki/User:Cburnett),
   // licensed GPLv2+ (https://www.gnu.org/licenses/gpl-2.0.txt), via Lichess (github.com/lichess-org/lila).
@@ -239,7 +241,7 @@
   reset();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=21"></script>
+<script src="auth.js?v=23"></script>
 <script>
   // ---------- Games against Stockfish ----------
   // Logged in: saved in the account. Logged out: kept in this browser.

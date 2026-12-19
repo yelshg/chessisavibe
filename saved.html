@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script>
+<title>Saved games — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=31">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html">♞ Chess Is A <span>Vibe</span></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="tournaments.html">Tournaments</a>
+      <a href="clubs.html">Clubs</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <h1>Saved games</h1>
+  <p class="sub" id="loading">Loading…</p>
+  <div class="panel empty" id="loggedOut" hidden><a href="account.html" style="color:var(--accent)">Log in</a> to see your saved games.</div>
+
+  <div class="sv-grid" id="view" hidden>
+    <aside class="panel sv-side">
+      <div class="panel-head"><h2>Collections <span class="count" id="collCount"></span></h2></div>
+      <ul class="sv-colls" id="collList"></ul>
+      <div class="sv-new" id="newBox"><button class="coll-create" type="button" id="newOpen"><span aria-hidden="true">+</span> Create new collection</button></div>
+    </aside>
+
+    <section class="panel sv-main" id="main">
+      <div class="empty" id="noColl">Pick a collection, or create one. To add a game, open its review and press the <b>Add to saved games</b> button under the moves.</div>
+      <div id="collView" hidden>
+        <div class="sv-head" id="collHead">
+          <span class="coll-ico sv-ico" id="cIcon"></span>
+          <div class="sv-title"><h2 id="cName"></h2><div class="muted" id="cMeta"></div></div>
+          <div class="sv-actions">
+            <button class="btn ghost" type="button" id="editOpen">Edit</button>
+            <button class="btn ghost sv-del" type="button" id="delOpen">Delete</button>
+          </div>
+        </div>
+        <div class="sv-bar" id="editBox" hidden></div>
+        <div class="sv-bar sv-confirm" id="delBox" hidden>
+          <span>Delete <b id="delName"></b>? The games themselves stay; only this collection goes.</span>
+          <div class="coll-row"><button class="btn danger" type="button" id="delGo">Delete collection</button><button class="btn ghost" type="button" id="delCancel">Cancel</button></div>
+        </div>
+        <div id="games"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="auth.js?v=23"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const COLL_ICONS = ['♞', '♜', '♝', '♛', '♚', '♟'];
+  const COLL_COLORS = ['#ff8c1a', '#3f8f5f', '#3b7dd8', '#c8372d', '#8a5cd0', '#d4a017', '#2aa3a3', '#6b6b66'];
+  let me = null, myName = 'You', colls = [], current = null;
+
+  const plural = n => n + ' game' + (n === 1 ? '' : 's');
+  const fmt = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+  // ---------- Collections ----------
+  async function loadColls() {
+    const { data, error } = await sb.from('collections').select('id, name, icon, color, created_at, collection_games(count)').order('created_at');
+    if (error) { $('loading').textContent = 'Couldn\'t load your collections. Please refresh the page.'; return false; }
+    colls = (data || []).map(c => ({ ...c, count: c.collection_games[0] ? c.collection_games[0].count : 0 }));
+    return true;
+  }
+  function drawList() {
+    $('collCount').textContent = colls.length ? '(' + colls.length + ')' : '';
+    $('collList').innerHTML = colls.length ? colls.map(c => `
+      <li><a href="saved.html?c=${c.id}" data-c="${c.id}"${current && current.id === c.id ? ' aria-current="page"' : ''}>
+        <span class="coll-ico" style="background:${c.color}">${c.icon}</span>
+        <span class="coll-name">${escapeHTML(c.name)}</span><span class="sv-n">${c.count}</span></a></li>`).join('')
+      : '<li class="coll-empty">No collections yet.</li>';
+  }
+  $('collList').addEventListener('click', e => {
+    const a = e.target.closest('[data-c]'); if (!a) return;
+    e.preventDefault();
+    select(+a.dataset.c, true);
+  });
+
+  // Create / edit form (name, icon, colour)
+  function formHTML(id, c) {
+    return `<form class="coll-form" id="${id}" novalidate>
+      <input name="cname" maxlength="40" placeholder="Collection name" autocomplete="off" aria-label="Collection name" value="${c ? escapeHTML(c.name) : ''}">
+      <div class="coll-pick" aria-label="Icon">${COLL_ICONS.map(i => `<button type="button" class="coll-pi${i === (c ? c.icon : COLL_ICONS[0]) ? ' on' : ''}" data-icon="${i}" aria-label="Icon ${i}">${i}</button>`).join('')}</div>
+      <div class="coll-pick" aria-label="Colour">${COLL_COLORS.map(k => `<button type="button" class="coll-pc${k === (c ? c.color : COLL_COLORS[0]) ? ' on' : ''}" data-color="${k}" style="background:${k}" aria-label="Colour ${k}"></button>`).join('')}</div>
+      <div class="coll-row"><button class="btn" type="submit">${c ? 'Save' : 'Create'}</button><button class="btn ghost" type="button" data-cancel>Cancel</button></div>
+      <div class="coll-err" role="alert"></div></form>`;
+  }
+  function wireForm(form, onSave, onCancel) {
+    const pick = sel => { const b = form.querySelector(sel + '.on'); return b ? b.dataset[sel === '.coll-pi' ? 'icon' : 'color'] : null; };
+    form.onclick = e => {
+      const i = e.target.closest('[data-icon]'), k = e.target.closest('[data-color]');
+      if (i) form.querySelectorAll('.coll-pi').forEach(b => b.classList.toggle('on', b === i));
+      if (k) form.querySelectorAll('.coll-pc').forEach(b => b.classList.toggle('on', b === k));
+      if (e.target.closest('[data-cancel]')) onCancel();
+    };
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const name = form.elements.cname.value.trim(), err = form.querySelector('.coll-err');
+      if (!name) return err.textContent = 'Give your collection a name.';
+      const btn = form.querySelector('[type=submit]'); btn.disabled = true;
+      const error = await onSave({ name, icon: pick('.coll-pi'), color: pick('.coll-pc') });
+      btn.disabled = false;
+      if (error) err.textContent = error.message;
+    };
+    form.elements.cname.focus();
+  }
+  function closeNew() { $('newBox').innerHTML = '<button class="coll-create" type="button" id="newOpen"><span aria-hidden="true">+</span> Create new collection</button>'; $('newOpen').onclick = openNew; }
+  function openNew() {
+    $('newBox').innerHTML = formHTML('newForm');
+    wireForm($('newForm'), async v => {
+      const { data, error } = await sb.from('collections').insert(v).select('id').single();
+      if (error) return error;
+      await loadColls(); closeNew(); select(data.id, true);
+    }, closeNew);
+  }
+  $('newOpen').onclick = openNew;
+
+  $('editOpen').onclick = () => {
+    $('delBox').hidden = true; $('editBox').hidden = false;
+    $('editBox').innerHTML = formHTML('editForm', current);
+    wireForm($('editForm'), async v => {
+      const { error } = await sb.from('collections').update(v).eq('id', current.id);
+      if (error) return error;
+      Object.assign(current, v); $('editBox').hidden = true; drawHead(); drawList();
+    }, () => { $('editBox').hidden = true; });
+  };
+  $('delOpen').onclick = () => { $('editBox').hidden = true; $('delName').textContent = current.name; $('delBox').hidden = false; };
+  $('delCancel').onclick = () => { $('delBox').hidden = true; };
+  $('delGo').onclick = async () => {
+    $('delGo').disabled = true;
+    const { error } = await sb.from('collections').delete().eq('id', current.id);
+    $('delGo').disabled = false;
+    if (error) return showToast('Couldn\'t delete the collection: ' + escapeHTML(error.message));
+    colls = colls.filter(c => c.id !== current.id);
+    current = null; history.replaceState(null, '', 'saved.html');
+    drawList(); showMain();
+  };
+
+  // ---------- One collection ----------
+  function drawHead() {
+    $('cIcon').textContent = current.icon; $('cIcon').style.background = current.color;
+    $('cName').textContent = current.name;
+    $('cMeta').textContent = plural(current.count) + ' · created ' + fmt(current.created_at);
+    document.title = current.name + ' — Saved games — Chess Is A Vibe';
+  }
+  function showMain() {
+    $('noColl').hidden = !!current; $('collView').hidden = !current;
+    if (!current) document.title = 'Saved games — Chess Is A Vibe';
+  }
+  async function select(id, push) {
+    current = colls.find(c => c.id === id) || null;
+    if (push) history.pushState(null, '', current ? 'saved.html?c=' + id : 'saved.html');
+    $('editBox').hidden = true; $('delBox').hidden = true;
+    drawList(); showMain();
+    if (!current) return;
+    drawHead();
+    $('games').innerHTML = '<div class="empty">Loading games…</div>';
+    const sel = current;
+    const { data, error } = await sb.from('collection_games')
+      .select('id, added_at, games(id, white, black, result, termination, base_seconds, increment_seconds, time_class, moves, white_accuracy, black_accuracy, white_rating, black_rating, white_games, black_games, ended_at, created_at), bot_games(id, level, my_color, result, reason, moves, my_accuracy, bot_accuracy, created_at)')
+      .eq('collection_id', id).order('added_at', { ascending: false });
+    if (sel !== current) return;   // picked another collection meanwhile
+    if (error) { $('games').innerHTML = '<div class="empty">Couldn\'t load the games. Please try again.</div>'; return; }
+    const ids = [...new Set((data || []).filter(r => r.games).flatMap(r => [r.games.white, r.games.black]))];
+    const P = {};
+    if (ids.length) {
+      const { data: ps } = await sb.from('profiles').select('id, username').in('id', ids);
+      (ps || []).forEach(p => P[p.id] = p.username);
+    }
+    drawGames((data || []).filter(r => r.games || r.bot_games), P);
+  }
+
+  function drawGames(rows, P) {
+    current.count = rows.length; drawHead(); drawList();
+    if (!rows.length) { $('games').innerHTML = '<div class="empty">No games in this collection yet. Open a game\'s review and press <b>Add to saved games</b> under the moves.</div>'; return; }
+    const accCell = (a, b) => a == null ? '<span class="muted">—</span>' : `<div>${Number(a).toFixed(1)}</div><div>${Number(b).toFixed(1)}</div>`;
+    const resCell = (result, myColor) => {
+      if (!myColor) return `<span class="muted">${result === '1/2-1/2' ? '½–½' : escapeHTML(result || '')}</span>`;
+      const r = result === '1/2-1/2' ? 'draw' : (result === '1-0') === (myColor === 'w') ? 'win' : 'loss';
+      return `<span class="res ${r}" title="${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span>`;
+    };
+    const html = rows.map(r => {
+      let url, players, time, acc, res, moves, date;
+      if (r.games) {
+        const g = r.games, myColor = g.white === me ? 'w' : g.black === me ? 'b' : null;
+        const side = (id, rating, games, color) => `<div class="${myColor === color ? 'me' : ''}">${escapeHTML(P[id] || (color === 'w' ? 'White' : 'Black'))}${rating && games >= RATED_AFTER ? ` <span class="muted">(${rating})</span>` : ''}</div>`;
+        url = 'review.html?id=' + g.id;
+        players = side(g.white, g.white_rating, g.white_games, 'w') + side(g.black, g.black_rating, g.black_games, 'b');
+        time = `${escapeHTML(g.time_class[0].toUpperCase() + g.time_class.slice(1))}<div style="font-size:.78rem">${Math.round(g.base_seconds / 60) || '¼'}${g.increment_seconds ? ' + ' + g.increment_seconds : ' min'}</div>`;
+        acc = accCell(g.white_accuracy, g.black_accuracy); res = resCell(g.result, myColor);
+        moves = Math.ceil(g.moves.length / 2); date = g.ended_at || g.created_at;
+      } else {
+        const b = r.bot_games, meW = b.my_color === 'w';
+        const meRow = `<div class="me">${escapeHTML(myName)}</div>`, botRow = `<div>Stockfish <span class="muted">level ${b.level}</span></div>`;
+        url = 'review.html?bot=' + b.id;
+        players = meW ? meRow + botRow : botRow + meRow;
+        time = 'No clock';
+        acc = meW ? accCell(b.my_accuracy, b.bot_accuracy) : accCell(b.bot_accuracy, b.my_accuracy);
+        res = resCell(b.result, b.my_color); moves = Math.ceil(b.moves.length / 2); date = b.created_at;
+      }
+      return `<tr class="click" data-url="${url}">
+        <td>${res}</td>
+        <td class="players"><a href="${url}">${players}</a></td>
+        <td class="muted hide-sm">${time}</td>
+        <td class="num acc">${acc}</td>
+        <td class="hide-sm num">${moves}</td>
+        <td class="muted">${fmt(date)}</td>
+        <td class="sv-x"><button type="button" class="coll-add" data-remove="${r.id}" title="Remove from this collection" aria-label="Remove from this collection">×</button></td></tr>`;
+    });
+    $('games').innerHTML = `<div class="table-wrap"><table class="games"><thead><tr><th></th><th>Players</th><th class="hide-sm">Time</th><th>Accuracy</th><th class="hide-sm">Moves</th><th>Date</th><th></th></tr></thead><tbody>${html.join('')}</tbody></table></div>`;
+    $('games').onclick = async e => {
+      const x = e.target.closest('[data-remove]');
+      if (x) {
+        x.disabled = true;
+        const { error } = await sb.from('collection_games').delete().eq('id', +x.dataset.remove);
+        if (error) { x.disabled = false; return showToast('Couldn\'t remove the game. Please try again.'); }
+        const tr = x.closest('tr'); tr.remove();
+        current.count--; drawHead(); drawList();
+        if (!current.count) drawGames([], {});
+        return;
+      }
+      const tr = e.target.closest('tr.click');
+      if (tr && !e.target.closest('a')) location.href = tr.dataset.url;
+    };
+  }
+
+  window.addEventListener('popstate', () => select(+new URLSearchParams(location.search).get('c') || 0, false));
+
+  (async function init() {
+    const { session, profile } = await getMyProfile();
+    $('loading').hidden = true;
+    if (!session) { $('loggedOut').hidden = false; return; }
+    me = session.user.id;
+    if (profile && profile.username) myName = profile.username;
+    if (!await loadColls()) { $('loading').hidden = false; return; }
+    $('view').hidden = false;
+    const want = +new URLSearchParams(location.search).get('c');
+    if (want && colls.some(c => c.id === want)) select(want, false);
+    else { drawList(); showMain(); if (want) history.replaceState(null, '', 'saved.html'); }
+  })();
+</script>
+</body>
+</html>

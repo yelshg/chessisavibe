@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=28">
+<link rel="stylesheet" href="pages.css?v=31">
 <style>
   .st main{padding:22px 0 40px}
   .st h1.st-title{display:flex;align-items:center;gap:10px;font-size:1.5rem;margin:0 0 16px}
@@ -76,6 +76,11 @@
   .st-saved{color:#3fae5a;font-size:.86rem;align-self:center}
   .st-note{color:var(--faint);font-size:.8rem;margin-top:14px;line-height:1.6}
   .st-note a{color:var(--accent)}
+  .st-danger{margin-top:28px;padding:16px 18px;border:1px solid #5c2424;border-radius:10px;max-width:560px}
+  html[data-theme="light"] .st-danger{border-color:#efb3b3}
+  .st-danger h3{margin:0 0 6px;font-size:1rem;color:var(--danger)}
+  .st-danger p{margin:0 0 12px;color:var(--muted);font-size:.88rem;line-height:1.55}
+  .st-danger .st-form{margin-top:4px}
   .st-match{background:rgba(251,139,30,.18);border-radius:3px}
   @media (max-width:900px){
     .st-shell{grid-template-columns:1fr}
@@ -100,7 +105,7 @@
       <a href="tournaments.html">Tournaments</a>
       <a href="clubs.html">Clubs</a>
       <a data-auth-link href="account.html">Log in</a>
-      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Join<span class="hide-sm"> on Chess.com</span></a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
 </header>
@@ -118,7 +123,7 @@
         <a href="#appearance" data-sec="appearance" data-words="appearance theme light dark mode night colours colors device system"><span class="ic">◐</span>Appearance</a>
         <a href="#gameplay" data-sec="gameplay" data-words="gameplay queen promote promotion legal moves dots highlight last move coordinates resign confirm sound"><span class="ic">⚡</span>Gameplay</a>
         <a href="#profile" data-sec="profile" data-words="profile username display name status country chess.com picture"><span class="ic">👤</span>Profile</a>
-        <a href="#account" data-sec="account" data-words="account email password log out sign out delete"><span class="ic">🔑</span>Account</a>
+        <a href="#account" data-sec="account" data-words="account email password log out sign out delete remove close account"><span class="ic">🔑</span>Account</a>
       </nav>
     </aside>
 
@@ -203,7 +208,22 @@
             <div class="row"><button class="btn" type="submit">Change password</button></div>
           </form>
           <div class="row" style="margin-top:18px"><button class="btn ghost" type="button" id="signOut">Log out</button></div>
-          <p class="st-note">To delete your account, email <a href="mailto:support@chessisavibe.com">support@chessisavibe.com</a> from the address above.</p>
+          <div class="st-danger">
+            <h3>Delete account</h3>
+            <p>Permanently delete your account and everything in it: your profile and picture, games, ratings, friends, messages and club memberships. Your games also disappear from your opponents' histories. <b>This can't be undone.</b></p>
+            <button class="btn danger" type="button" id="delStart">Delete my account…</button>
+            <form id="delForm" class="st-form" novalidate hidden>
+              <div><label for="delConfirm">To confirm, type your username: <b id="delName"></b></label>
+                <input id="delConfirm" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+              <div id="delPwRow" hidden><label for="delPw">Enter your password</label>
+                <input id="delPw" type="password" autocomplete="current-password">
+                <div class="help">Forgot it? Set a new one with <b>New password</b> above, then come back here.</div></div>
+              <div class="row">
+                <button class="btn danger" type="submit" id="delGo" disabled>Permanently delete my account</button>
+                <button class="btn ghost" type="button" id="delCancel">Cancel</button>
+              </div>
+            </form>
+          </div>
         </div>
       </section>
 
@@ -215,7 +235,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=21"></script>
+<script src="auth.js?v=23"></script>
 <script src="board.js?v=21"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -443,6 +463,48 @@
     msg('Your password is changed.', true);
   });
   $('signOut').onclick = async () => { await sb.auth.signOut(); location.replace('index.html'); };
+
+  // Delete account: type the username and re-enter the password (the server checks the password, and that
+  // nothing would break for other members), then delete. Accounts with no password (Google only) just type the username.
+  let delNeedsPw = true;
+  const delReady = () => profile && $('delConfirm').value.trim().toLowerCase() === profile.username.toLowerCase()
+    && (!delNeedsPw || $('delPw').value.length > 0);
+  $('delStart').onclick = async () => {
+    $('delName').textContent = profile ? profile.username : '';
+    $('delStart').hidden = true; $('delForm').hidden = false; $('delConfirm').value = ''; $('delPw').value = ''; $('delGo').disabled = true;
+    const { data, error } = await sb.rpc('account_has_password');
+    delNeedsPw = error ? true : data !== false;
+    $('delPwRow').hidden = !delNeedsPw;
+    $('delConfirm').focus();
+  };
+  $('delCancel').onclick = () => { $('delForm').hidden = true; $('delStart').hidden = false; $('delPw').value = ''; };
+  ['delConfirm', 'delPw'].forEach(id => $(id).addEventListener('input', () => { $('delGo').disabled = !delReady(); }));
+  $('delForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!delReady()) return;
+    const btn = $('delGo'), name = $('delConfirm').value.trim();
+    const confirmWith = delNeedsPw ? $('delPw').value : name;
+    btn.disabled = true; btn.textContent = 'Deleting…';
+    const fail = text => {
+      btn.textContent = 'Permanently delete my account'; msg(text);
+      if (/password/i.test(text)) { $('delPw').value = ''; $('delPw').focus(); }
+      btn.disabled = !delReady();
+    };
+    // 1. Check first (deletes nothing): password, owned clubs, games in progress, running events
+    const check = await sb.rpc('delete_my_account', { p_confirm: confirmWith, p_check_only: true });
+    if (check.error) return fail(check.error.message);
+    // 2. Remove the profile picture files
+    try {
+      const { data: files } = await sb.storage.from('avatars').list(userId);
+      if (files && files.length) await sb.storage.from('avatars').remove(files.map(f => `${userId}/${f.name}`));
+    } catch {}
+    // 3. Delete the account
+    const { error } = await sb.rpc('delete_my_account', { p_confirm: confirmWith });
+    if (error) return fail(error.message);
+    ['botGames', 'reviewGame'].forEach(k => localStorage.removeItem(k));
+    await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+    location.replace('index.html?deleted=1');
+  });
 
   show(location.hash.slice(1) || 'board');
   load();
