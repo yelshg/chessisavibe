@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Event — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=23">
+<link rel="stylesheet" href="pages.css?v=24">
 </head>
 <body>
 
@@ -372,7 +372,7 @@
     const id = side === 1 ? m.p1 : m.p2, ready = side === 1 ? m.p1_ready : m.p2_ready;
     const a = m.arena_id && arenaScores[m.arena_id];
     const score = m.status === 'done' && m.p1_score != null ? (side === 1 ? m.p1_score : m.p2_score) : a && id && a[id] != null && new Date(arenas[m.arena_id].starts_at) <= now() ? a[id] : '';
-    const cls = !id ? 'empty' : m.winner ? (m.winner === id ? 'win' : 'lose') : '';
+    const cls = !id ? 'ev-empty' : m.winner ? (m.winner === id ? 'win' : 'lose') : '';
     let label;
     if (id) label = nm(id);
     else if (ready) label = 'Bye';
@@ -381,7 +381,15 @@
       const fw = matches.find(x => x.win_to === m.id && x.win_side === side), fl = matches.find(x => x.lose_to === m.id && x.lose_side === side);
       label = m.bracket === 'GF' && m.rnd === 2 ? (side === 1 ? 'If needed' : '') : fw ? `Winner of ${matchName(fw)}` : fl ? `Loser of ${matchName(fl)}` : 'TBD';
     }
-    return `<div class="ev-slot ${cls} ${id && id === me ? 'me' : ''}"><span class="ev-seed">${id ? seedOf(id) || '' : ''}</span><span class="ev-name">${label}</span><span class="ev-score">${score}</span></div>`;
+    // Broadcast-style bar: photo, name (links to the profile), score box
+    if (id) {
+      const pr = people[id] || { username: 'Player' }, big = pr.display_name || pr.username, seed = seedOf(id);
+      return `<div class="ev-slot ${cls} ${id === me ? 'me' : ''}"><span class="ev-bar">
+        <span class="ev-av">${avatarHTML(pr, 42)}${seed ? `<i class="ev-seed">${seed}</i>` : ''}</span>
+        <span class="ev-name"><a href="${playerURL(pr.username)}">${escapeHTML(big)}</a>${pr.display_name ? `<small>@${escapeHTML(pr.username)}</small>` : ''}</span>
+      </span><span class="ev-score">${score}</span></div>`;
+    }
+    return `<div class="ev-slot ev-empty"><span class="ev-bar"><span class="ev-tbd">${label}</span></span><span class="ev-score"></span></div>`;
   }
 
   function renderBracket() {
@@ -395,16 +403,26 @@
       const ms = matches.filter(m => m.bracket === b && !(b === 'GF' && m.rnd === 2 && m.status === 'void'));
       if (!ms.length) continue;
       const rounds = [...new Set(ms.map(m => m.rnd))].sort((x, y) => x - y);
-      html += `${title ? `<h3 class="ev-bk-title">${title}</h3>` : b === 'P3' ? '<h3 class="ev-bk-title">Third place</h3>' : ''}<div class="ev-scroll"><div class="ev-bracket">` +
-        rounds.map(r => `<div class="ev-round"><div class="ev-round-name">${roundName(b, r)}</div><div class="ev-matches">` +
-          ms.filter(m => m.rnd === r).sort((x, y) => x.slot - y.slot).map(m => `
-            <button class="ev-match st-${m.status} ${me && (m.p1 === me || m.p2 === me) && m.status === 'ready' ? 'mine' : ''}" data-m="${m.id}" type="button" ${m.status === 'void' ? 'disabled' : ''}>
-              <span class="ev-mnum">${matchName(m)}</span>${slotHTML(m, 1)}${slotHTML(m, 2)}<span class="ev-line">${arenaLine(m)}</span></button>`).join('') +
-          `</div></div>`).join('') + `</div></div>`;
+      html += `${title ? `<h3 class="ev-bk-title">${title}</h3>` : ''}<div class="ev-scroll"><div class="ev-bracket">` +
+        rounds.map((r, ri) => {
+          const here = ms.filter(m => m.rnd === r).sort((x, y) => x.slot - y.slot);
+          const next = ms.filter(m => m.rnd === rounds[ri + 1]).length;
+          const card = m => `<div class="ev-match st-${m.status} ${me && (m.p1 === me || m.p2 === me) && m.status === 'ready' ? 'mine' : ''}" data-m="${m.id}" role="button" tabindex="0" title="${matchName(m)}: click for details">
+              <span class="ev-mnum">${matchName(m)}</span>${slotHTML(m, 1)}${slotHTML(m, 2)}<span class="ev-line">${arenaLine(m)}</span></div>`;
+          // Pairs of matches that feed one match in the next round get a bracket line joining them
+          const cells = [];
+          if (next && next * 2 === here.length) for (let i = 0; i < here.length; i += 2) cells.push(`<div class="ev-cell ev-pair">${card(here[i])}${card(here[i + 1])}</div>`);
+          else here.forEach(m => cells.push(`<div class="ev-cell ${next ? 'ev-straight' : ''}">${card(m)}</div>`));
+          return `<div class="ev-round ${ri ? 'ev-fed' : ''}"><div class="ev-round-name">${roundName(b, r)}</div><div class="ev-matches">${cells.join('')}</div></div>`;
+        }).join('') + `</div></div>`;
     }
     $('brackets').innerHTML = html;
     $('bracketNote').textContent = ev.status === 'running' ? 'Updates automatically' : '';
-    document.querySelectorAll('.ev-match').forEach(el => el.addEventListener('click', e => { if (e.target.closest('a')) return; openMatch(+el.dataset.m); }));
+    document.querySelectorAll('.ev-match').forEach(el => {
+      if (el.classList.contains('st-void')) return;
+      el.addEventListener('click', e => { if (e.target.closest('a')) return; openMatch(+el.dataset.m); });
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('a')) openMatch(+el.dataset.m); });
+    });
   }
 
   // ---------- Organizer: arenas for all ready matches ----------
