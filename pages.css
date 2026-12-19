@@ -183,17 +183,21 @@ textarea{resize:vertical}
 /* Chess board */
 .cb{position:relative;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;width:100%;border-radius:4px;overflow:hidden;user-select:none;touch-action:none}
 .cb-sq{position:relative;display:flex;align-items:center;justify-content:center}
-.cb-sq.l{background:#d6d0c4}.cb-sq.d{background:#8e8574}
-.cb-sq.lm.l{background:#e9c88e}.cb-sq.lm.d{background:#c29a5a}
+.cb-sq.l{background-color:var(--sq-l,#d6d0c4)}.cb-sq.d{background-color:var(--sq-d,#8e8574)}
+.cb-sq{background-image:var(--sq-img,none)}
+.cb-sq.lm{background-image:linear-gradient(rgba(255,190,60,.5),rgba(255,190,60,.5)),var(--sq-img,none)}
+.cb-no-highlight .cb-sq.lm{background-image:var(--sq-img,none)}
 .cb-sq.sel{box-shadow:inset 0 0 0 3px rgba(21,21,21,.55)}
-.cb-sq.chk{background:radial-gradient(circle,rgba(200,40,30,.85) 0%,rgba(200,40,30,.35) 45%,transparent 72%)}
+.cb-sq.chk{background-image:radial-gradient(circle,rgba(200,40,30,.85) 0%,rgba(200,40,30,.35) 45%,transparent 72%)}
+.cb-no-legal .cb-sq.mv::after,.cb-no-legal .cb-sq.cap::after{display:none}
+.cb-no-coords .cb-file,.cb-no-coords .cb-rank{display:none}
 .cb-sq.mv::after{content:"";position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(21,21,21,.2)}
 .cb-sq.cap::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 4px rgba(21,21,21,.22)}
 .cb-pc{width:100%;height:100%;pointer-events:none;position:relative;z-index:1}
 .cb-ghost{position:fixed;z-index:1000;pointer-events:none}
 .cb-file,.cb-rank{position:absolute;font-size:.64rem;font-weight:600;pointer-events:none;line-height:1}
 .cb-file{right:3px;bottom:2px}.cb-rank{left:3px;top:3px}
-.cb-sq.l .cb-file,.cb-sq.l .cb-rank{color:#8e8574}.cb-sq.d .cb-file,.cb-sq.d .cb-rank{color:#d6d0c4}
+.cb-sq.l .cb-file,.cb-sq.l .cb-rank{color:var(--sq-d,#8e8574)}.cb-sq.d .cb-file,.cb-sq.d .cb-rank{color:var(--sq-l,#d6d0c4)}
 .cb-promo{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.6);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center}
 .cb-promo-inner{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.6)}
 .cb-promo-inner p{margin:0 0 8px;color:var(--muted);font-size:.82rem}

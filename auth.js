@@ -14,7 +14,7 @@ window.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
-const PROFILE_FIELDS = 'id, username, display_name, chesscom_username, status, country, avatar_url, views, created_at, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
+const PROFILE_FIELDS = 'id, username, display_name, chesscom_username, status, country, avatar_url, views, created_at, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid, settings';
 // A player gets a rating in a time control only after this many rated games in it
 const RATED_AFTER = 5;
 
@@ -159,9 +159,30 @@ async function updateAuthLink() {
       if (bar && bar.classList.contains('userbar')) bar.remove();
     }
   });
-  if (session) { refreshBadges(); listenForNotifications(); addAdminLink(); }
+  if (session) { refreshBadges(); listenForNotifications(); addAdminLink(); syncSettings(profile); }
 }
 window.updateAuthLink = updateAuthLink;
+
+// A member's saved Settings (board, pieces, sounds, gameplay) follow them to every device
+function syncSettings(profile) {
+  const s = profile && profile.settings;
+  if (!s || typeof s !== 'object') return;
+  let changed = false;
+  const put = (key, val) => { if (val && typeof val === 'object') { const j = JSON.stringify(val); if (localStorage.getItem(key) !== j) { localStorage.setItem(key, j); changed = true; } } };
+  put('boardPrefs', s.board);
+  put('soundPick', s.sounds);
+  if (typeof s.sound === 'string' && localStorage.getItem('sound') !== s.sound) { localStorage.setItem('sound', s.sound); changed = true; }
+  if (changed && window.applyBoardPrefs) window.applyBoardPrefs();
+}
+async function saveSettingsToAccount() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return { error: null, local: true };
+  const read = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
+  const settings = { board: read('boardPrefs'), sounds: read('soundPick'), sound: localStorage.getItem('sound') || 'on' };
+  const { error } = await sb.from('profiles').update({ settings }).eq('id', session.user.id);
+  return { error };
+}
+window.saveSettingsToAccount = saveSettingsToAccount;
 
 // Club admins get a "Fair play" link in the menu
 async function addAdminLink() {

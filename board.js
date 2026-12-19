@@ -2,6 +2,7 @@
 // Move rules come from chess.js; this file only draws the board and handles the mouse/touch.
 // Chess pieces: "cburnett" set by Colin M.L. Burnett (https://en.wikipedia.org/wiki/User:Cburnett),
 // licensed GPLv2+ (https://www.gnu.org/licenses/gpl-2.0.txt), via Lichess (github.com/lichess-org/lila).
+// Other piece sets (chosen in Settings) load from Lichess's repository; authors and licences are in PIECE_SETS below.
 (function () {
   const PIECES = {
     'bB':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCI+PHBhdGggZD0iTTkgMzZjMy40LTEgMTAuMS40IDEzLjUtMiAzLjQgMi40IDEwLjEgMSAxMy41IDIgMCAwIDEuNi41IDMgMi0uNyAxLTEuNiAxLTMgLjUtMy40LTEtMTAuMS41LTEzLjUtMS0zLjQgMS41LTEwLjEgMC0xMy41IDEtMS40LjUtMi4zLjUtMy0uNSAxLjQtMiAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0xNy41IDI2aDEwTTE1IDMwaDE1bS03LjUtMTQuNXY1TTIwIDE4aDUiLz48L2c+PC9zdmc+',
@@ -19,14 +20,90 @@
   };
   const FILES = 'abcdefgh';
 
+  // ---------- Board colours, piece sets and other look-and-feel settings ----------
+  // Stored in this browser (localStorage "boardPrefs") and, for members, in their account.
+  const BOARD_THEMES = {
+    sand:     { label: 'Sand', l: '#d6d0c4', d: '#8e8574' },
+    wood:     { label: 'Light wood', l: '#efd8b4', d: '#b3865f' },
+    walnut:   { label: 'Walnut', l: '#d8b48a', d: '#7d5232', grain: true },
+    meadow:   { label: 'Meadow', l: '#e8ebd0', d: '#6f8f4e' },
+    mint:     { label: 'Mint', l: '#e4f1e8', d: '#7aac8b' },
+    glacier:  { label: 'Glacier', l: '#e6eef2', d: '#7d9db5' },
+    harbor:   { label: 'Harbor', l: '#dee3e6', d: '#8ca2ad' },
+    ocean:    { label: 'Ocean', l: '#d3e5f5', d: '#4f86c6' },
+    lavender: { label: 'Lavender', l: '#efebf6', d: '#8c78b8' },
+    blossom:  { label: 'Blossom', l: '#f6eeec', d: '#df8a96' },
+    amber:    { label: 'Amber', l: '#f5e6c8', d: '#c9822b' },
+    stone:    { label: 'Stone', l: '#c9c9c4', d: '#7c7c78', grain: true },
+    newsprint:{ label: 'Newsprint', l: '#f0f0ec', d: '#b5b5ae' },
+    slate:    { label: 'Slate', l: '#6b7480', d: '#3a414b' },
+    midnight: { label: 'Midnight', l: '#3d4654', d: '#1f252e' }
+  };
+  // Free piece sets from Lichess (each set's author and licence are listed with it)
+  const PIECE_CDN = 'https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/';
+  const PIECE_RAW = 'https://raw.githubusercontent.com/lichess-org/lila/master/public/piece/';
+  const PIECE_SETS = {
+    cburnett:   { label: 'Classic', by: 'Colin M.L. Burnett', license: 'GPLv2+' },
+    merida:     { label: 'Merida', by: 'Armando Hernandez Marroquin', license: 'GPLv2+' },
+    chessnut:   { label: 'Chessnut', by: 'Alexis Luengas', license: 'Apache 2.0' },
+    mpchess:    { label: 'MPChess', by: 'Maxime Chupin', license: 'GPLv3+' },
+    fantasy:    { label: 'Fantasy', by: 'Maurizio Monge', license: 'MIT' },
+    spatial:    { label: 'Spatial', by: 'Maurizio Monge', license: 'MIT' },
+    celtic:     { label: 'Celtic', by: 'Maurizio Monge', license: 'MIT' },
+    rhosgfx:    { label: 'Rhos', by: 'RhosGFX', license: 'CC0' },
+    'kiwen-suwi': { label: 'Kiwen', by: 'neverRare', license: 'CC BY 4.0' },
+    firi:       { label: 'Firi', by: 'James Faure', license: 'CC BY 4.0' },
+    pirouetti:  { label: 'Pirouetti', by: 'pirouetti', license: 'AGPLv3+' },
+    pixel:      { label: 'Pixel', by: 'therealqtpi', license: 'AGPLv3+' },
+    shapes:     { label: 'Shapes', by: 'flugsio', license: 'CC BY-SA 4.0' },
+    letter:     { label: 'Letters', by: 'usolando', license: 'AGPLv3+' }
+  };
+  const DEFAULT_PREFS = { board: 'sand', pieces: 'cburnett', coords: true, legal: true, highlight: true, autoQueen: false, confirmResign: true };
+  function getBoardPrefs() {
+    let p = {}; try { p = JSON.parse(localStorage.getItem('boardPrefs') || '{}') || {}; } catch {}
+    const out = { ...DEFAULT_PREFS, ...p };
+    if (!BOARD_THEMES[out.board]) out.board = DEFAULT_PREFS.board;
+    if (!PIECE_SETS[out.pieces]) out.pieces = DEFAULT_PREFS.pieces;
+    return out;
+  }
+  function pieceSrc(code, set) {
+    set = set || getBoardPrefs().pieces;
+    return set === 'cburnett' ? PIECES[code] : PIECE_CDN + set + '/' + code + '.svg';
+  }
+  // If the CDN refuses a piece picture, load it straight from GitHub
+  window.cbPieceFallback = img => { img.onerror = null; img.src = img.src.replace(PIECE_CDN, PIECE_RAW); };
+  function pieceImg(code, cls, set) {
+    const src = pieceSrc(code, set);
+    return `<img${cls ? ` class="${cls}"` : ''} src="${src}" alt="" draggable="false"${src.startsWith(PIECE_CDN) ? ' onerror="cbPieceFallback(this)"' : ''}>`;
+  }
+  // Square colours as CSS variables; on/off settings as classes on <html>
+  function themeVars(t) {
+    const grain = c => `repeating-linear-gradient(100deg, rgba(0,0,0,.05) 0 2px, transparent 2px 7px), linear-gradient(160deg, rgba(255,255,255,.08), rgba(0,0,0,.08))`;
+    return { '--sq-l': t.l, '--sq-d': t.d, '--sq-img': t.grain ? grain() : 'none' };
+  }
+  const ALL_BOARDS = new Set();
+  function applyBoardPrefs(p) {
+    p = p || getBoardPrefs();
+    const root = document.documentElement, vars = themeVars(BOARD_THEMES[p.board]);
+    for (const k in vars) root.style.setProperty(k, vars[k]);
+    root.classList.toggle('cb-no-coords', !p.coords);
+    root.classList.toggle('cb-no-legal', !p.legal);
+    root.classList.toggle('cb-no-highlight', !p.highlight);
+    ALL_BOARDS.forEach(b => { if (b.el.isConnected) b.render(); else ALL_BOARDS.delete(b); });
+  }
+  function setBoardPrefs(p) { localStorage.setItem('boardPrefs', JSON.stringify({ ...getBoardPrefs(), ...p })); applyBoardPrefs(); }
+  applyBoardPrefs();
+  window.addEventListener('storage', e => { if (e.key === 'boardPrefs') applyBoardPrefs(); });
+
   class Board {
-    // opts: { orientation, canMove(color) -> bool, legal(square) -> verbose moves, onMove({from,to,promotion}) }
+    // opts: { orientation, canMove(color) -> bool, legal(square) -> verbose moves, onMove({from,to,promotion}), pieces (set, for previews) }
     constructor(el, opts) {
       this.el = el; this.opts = opts;
       this.orientation = opts.orientation || 'white';
       this.sel = null; this.last = null; this.drag = null; this.chess = null;
       this.shapes = []; this.draw = null;   // right-click arrows and circles
       el.classList.add('cb');
+      ALL_BOARDS.add(this);
       el.addEventListener('pointerdown', e => this.down(e));
       window.addEventListener('pointermove', e => this.move(e));
       window.addEventListener('pointerup', e => this.up(e));
@@ -77,7 +154,7 @@
         let coords = '';
         if (i === 7) coords += `<span class="cb-file">${FILES[col]}</span>`;
         if (j === 0) coords += `<span class="cb-rank">${8 - row}</span>`;
-        const img = p ? `<img class="cb-pc" src="${PIECES[p.color + p.type.toUpperCase()]}" alt="" draggable="false">` : '';
+        const img = p ? pieceImg(p.color + p.type.toUpperCase(), 'cb-pc', this.opts.pieces) : '';
         html += `<div class="${cls}" data-sq="${sq}">${img}${coords}</div>`;
       }
       this.el.innerHTML = html;
@@ -193,7 +270,10 @@
       const moves = this.legal(from).filter(m => m.to === to);
       if (!moves.length) return;
       this.sel = null;
-      if (moves.some(m => m.promotion)) return this.askPromotion(from, to, moves[0].color);
+      if (moves.some(m => m.promotion)) {
+        if (getBoardPrefs().autoQueen) return this.opts.onMove({ from, to, promotion: 'q' });
+        return this.askPromotion(from, to, moves[0].color);
+      }
       this.opts.onMove({ from, to });
     }
 
@@ -202,7 +282,7 @@
       const box = document.createElement('div');
       box.className = 'cb-promo';
       box.innerHTML = '<div class="cb-promo-inner"><p>Promote to</p>' + ['q', 'r', 'b', 'n'].map(t =>
-        `<button type="button" data-p="${t}" aria-label="${{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[t]}"><img src="${PIECES[color + t.toUpperCase()]}" alt=""></button>`).join('') + '</div>';
+        `<button type="button" data-p="${t}" aria-label="${{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[t]}">${pieceImg(color + t.toUpperCase(), '', this.opts.pieces)}</button>`).join('') + '</div>';
       box.addEventListener('pointerdown', e => e.stopPropagation());
       box.addEventListener('click', e => {
         const b = e.target.closest('button');
@@ -377,5 +457,6 @@
     else playSound('move');
   }
   function setSound(on) { localStorage.setItem('sound', on ? 'on' : 'off'); }
-  Object.assign(window, { Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT, playSound, playMoveSound, soundOn, setSound, SOUND_SETS, SOUND_EVENTS, previewSound, getSoundPick, setSoundPick });
+  Object.assign(window, { Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT, playSound, playMoveSound, soundOn, setSound, SOUND_SETS, SOUND_EVENTS, previewSound, getSoundPick, setSoundPick,
+    BOARD_THEMES, PIECE_SETS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars });
 })();
