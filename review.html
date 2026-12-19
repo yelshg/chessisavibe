@@ -296,22 +296,31 @@
   // the move played is compared with the best move in the same kind of position (same side to move).
   // Comparing with the position before the move made every move look a bit worse, more so at low depth.
   const GAME_GO = 'go depth 18 movetime 1500';
-  const DEEP_GO = 'go depth 21 movetime 4000';
+  const DEEP_GO = 'go depth 21 movetime 3000';
   const EVAL_V = 5;   // checks saved with an older engine are redone
   async function analyseAll() {
     const cached = JSON.parse(localStorage.getItem(game.key) || 'null');
     if (cached && cached.length === fens.length && cached.every(e => e && e.v === EVAL_V)) { evals = cached; return finishAnalysis(); }
+    // One engine per spare processor core (each engine uses one core), up to 8
     const cores = navigator.hardwareConcurrency || 2;
-    const n = Math.max(1, Math.min(4, cores - 1, fens.length));
+    const n = Math.max(1, Math.min(8, cores - 1, Math.ceil(fens.length / 6)));
     const helpers = [engine];
     for (let k = 1; k < n; k++) helpers.push(makeEngine());
-    helpers.forEach(h => h.w.postMessage('ucinewgame'));
+    helpers.forEach(h => { h.w.postMessage('setoption name Hash value 32'); h.w.postMessage('ucinewgame'); });
     const altFen = i => {   // the position after Stockfish's choice, when the move played was something else
       const e = evals[i];
       if (i >= sans.length || !e || !e.best || e.best === ucis[i]) return null;
       try { const c = new Chess(fens[i]); c.move({ from: e.best.slice(0, 2), to: e.best.slice(2, 4), promotion: e.best[4] || 'q' }); return c.fen(); } catch { return null; }
     };
-    let total = fens.length * 2.6, done = 0, shownPct = 0;   // the second look is guessed at first, then counted
+    // The second position (after Stockfish's choice) only matters when the move might have lost something:
+    // comparing with the position before overstates the loss, so if even that is under 1% the move is fine
+    const needsAlt = i => {
+      if (!altFen(i)) return false;
+      if (!evals[i + 1]) return true;
+      const wb = winPct(evals[i].cp), wa = winPct(evals[i + 1].cp);
+      return (i % 2 === 0 ? wb - wa : wa - wb) >= 1;
+    };
+    let total = fens.length * 1.9, done = 0, shownPct = 0;   // the later looks are guessed at first, then counted
     const tick = i => {
       done++;
       const pct = shownPct = Math.max(shownPct, Math.min(99, Math.round(done / total * 100)));   // never goes backwards
@@ -319,21 +328,39 @@
       $('progressText').textContent = `Stockfish is checking every move… ${pct}%`;
       if (done % 4 === 0 || i === ply) render();
     };
-    let next = 0;
-    await Promise.all(helpers.map(async eng => {
-      while (next < fens.length) { const i = next++; evals[i] = { ...await analyse(fens[i], GAME_GO, eng), v: EVAL_V }; tick(i); }
-    }));
-    const jobs = fens.map((f, i) => [i, altFen(i)]).filter(j => j[1]);
-    total = done + jobs.length;
-    next = 0;
-    await Promise.all(helpers.map(async eng => {
-      while (next < jobs.length) {
-        const [i, fen] = jobs[next++];
-        const a = await analyse(fen, GAME_GO, eng);
-        evals[i].alt = { cp: a.cp, mate: a.mate };
+    // Each engine works through a run of consecutive positions: what it learned about one position
+    // (kept in its memory) makes the next one much quicker. An engine that finishes early takes
+    // the second half of the biggest run still left.
+    const runs = helpers.map((_, k) => ({ next: Math.floor(k * fens.length / n), end: Math.floor((k + 1) * fens.length / n) }));
+    const altDone = new Set();
+    const doAlt = async (i, eng) => {
+      if (altDone.has(i)) return;
+      altDone.add(i);
+      if (!needsAlt(i)) return;
+      const a = await analyse(altFen(i), GAME_GO, eng);
+      evals[i].alt = { cp: a.cp, mate: a.mate };
+      tick(i);
+    };
+    await Promise.all(helpers.map(async (eng, k) => {
+      let run = runs[k];
+      for (;;) {
+        if (run.next >= run.end) {
+          const big = runs.reduce((a, b) => (b.end - b.next > a.end - a.next ? b : a));
+          if (big.end - big.next < 2) break;
+          const mid = big.next + Math.ceil((big.end - big.next) / 2);
+          run = runs[k] = { next: mid, end: big.end }; big.end = mid;
+        }
+        const i = run.next++;
+        evals[i] = { ...await analyse(fens[i], GAME_GO, eng), v: EVAL_V };
         tick(i);
+        // Now that the position after move i-1 is known, check Stockfish's choice there if needed
+        if (i > 0 && evals[i - 1]) await doAlt(i - 1, eng);
       }
     }));
+    // The last position of each run: its next position was checked by another engine
+    let next = 0;
+    const left = fens.map((f, i) => i).filter(i => !altDone.has(i));
+    await Promise.all(helpers.map(async eng => { while (next < left.length) await doAlt(left[next++], eng); }));
     // Second look, much deeper, at every move that wasn't excellent (good, inaccuracy, mistake, miss, blunder):
     // the quick pass can stop short of its depth, pick the wrong "best" move and blame a good move.
     // The position before, after Stockfish's choice and after the move played are all checked again.
@@ -341,20 +368,27 @@
     // Also when the score swings against the player even though it was the quick pass's own choice: then that choice is suspect
     const swing = i => { const wb = winPct(evals[i].cp), wa = winPct(evals[i + 1].cp); return i % 2 === 0 ? wb - wa : wa - wb; };
     const flagged = results.map((r, i) => r && !r.forced && (r.loss >= 2 || r.kind === 'miss' || swing(i) >= 2) ? i : -1).filter(i => i >= 0);
+    // Neighbouring moves share positions (the position after one move is the position before the next),
+    // so each position is searched deeply only once
+    const deepSeen = new Map();
+    const deepOf = (fen, eng) => {
+      if (!deepSeen.has(fen)) deepSeen.set(fen, analyse(fen, DEEP_GO, eng));
+      return deepSeen.get(fen);
+    };
     total = done + flagged.length * 3;
     next = 0;
     await Promise.all(helpers.map(async eng => {
       while (next < flagged.length) {
         const i = flagged[next++];
-        const b = await analyse(fens[i], DEEP_GO, eng); tick(i);
+        const b = await deepOf(fens[i], eng); tick(i);
         const deep = { cp: b.cp, mate: b.mate, best: b.best, pv: b.pv };
         if (b.best && b.best !== ucis[i]) {
           try {
             const c = new Chess(fens[i]); c.move({ from: b.best.slice(0, 2), to: b.best.slice(2, 4), promotion: b.best[4] || 'q' });
-            const a = await analyse(c.fen(), DEEP_GO, eng); deep.alt = { cp: a.cp, mate: a.mate };
+            const a = await deepOf(c.fen(), eng); deep.alt = { cp: a.cp, mate: a.mate };
           } catch {}
           tick(i);
-          const p = await analyse(fens[i + 1], DEEP_GO, eng); deep.after = { cp: p.cp, mate: p.mate };
+          const p = await deepOf(fens[i + 1], eng); deep.after = { cp: p.cp, mate: p.mate };
           tick(i);
         } else { tick(i); tick(i); }
         evals[i].deep = deep;

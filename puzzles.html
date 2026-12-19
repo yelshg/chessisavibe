@@ -216,6 +216,8 @@
     loadPuzzle(p);
   }
   function loadPuzzle(p) {
+    // Get Stockfish ready in the background while the first puzzle is being solved, so Analysis opens at once
+    if (!engine) setTimeout(() => (window.requestIdleCallback || (f => f()))(startStockfish), 2000);
     pz = p; sol = p[2].split(' '); counted = false; hinted = 0; failedOnce = false; marks = []; last = null;
     chess = new Chess(p[1]);
     myColor = chess.turn() === 'w' ? 'b' : 'w';   // the first move is the opponent's
@@ -341,13 +343,15 @@
       $('evalNum').textContent = chess.isCheckmate() ? (chess.turn() === 'w' ? '0-1' : '1-0') : '½-½';
       $('evalLine').textContent = chess.isCheckmate() ? 'Checkmate' : 'Draw'; board.clearShapes(); return;
     }
-    if (!engine) {
-      engine = makeStockfish();
-      engine.onmessage = e => onEngine(String(e.data || ''));
-      engine.postMessage('uci');
-    }
+    startStockfish();
     engNext = chess.fen();
     if (engBusy) engine.postMessage('stop'); else startEngine();
+  }
+  function startStockfish() {
+    if (engine) return;
+    engine = makeStockfish();
+    engine.onmessage = e => onEngine(String(e.data || ''));
+    engine.postMessage('uci');
   }
   function startEngine() {
     if (!engNext) return;
