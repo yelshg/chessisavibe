@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Log in — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <link rel="stylesheet" href="pages.css?v=25">
@@ -39,7 +41,7 @@
       <form id="loginForm" novalidate>
         <div><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" required></div>
         <div><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required>
-          <div class="help">New here? Choose a password (at least 8 characters) and we'll create your account. You'll pick your username next.</div></div>
+          <div class="help">New here? Choose a password (at least 8 characters, with at least one letter and one number) and we'll create your account. You'll pick your username next.</div></div>
         <button class="btn" type="submit">Continue</button>
         <button class="linkbtn" type="button" id="forgotBtn">Forgot your password?</button>
       </form>
@@ -58,7 +60,7 @@
       <p class="sub">Enter a new password for your account.</p>
       <form id="recoveryForm" novalidate>
         <div><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" required minlength="8">
-          <div class="help">At least 8 characters.</div></div>
+          <div class="help">At least 8 characters, with a letter and a number.</div></div>
         <button class="btn" type="submit">Save new password</button>
       </form>
     </div>
@@ -69,8 +71,8 @@
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=19"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="auth.js?v=20"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -91,8 +93,11 @@
   $('forgotBtn').onclick = () => show('forgot');
   $('backToLogin').onclick = () => show('login');
 
+  // Matches the password rules set in Supabase: 8+ characters with a letter and a number
+  const strongPw = p => p.length >= 8 && /[a-z]/i.test(p) && /[0-9]/.test(p);
   function friendly(error) {
     const t = (error && error.message || '').toLowerCase();
+    if (t.includes('password') && (t.includes('at least one character') || t.includes('weak') || t.includes('should be at least'))) return 'Please choose a password with at least 8 characters, with at least one letter and one number.';
     if (t.includes('invalid login')) return 'That email and password don\'t match. Please try again.';
     if (t.includes('email not confirmed')) return 'Please confirm your email first. Check your inbox for the link we sent.';
     if (t.includes('database error')) return 'That username is already taken. Please choose another.';
@@ -140,7 +145,7 @@
     if (!login.error) return location.replace('profile.html');
     if (!/invalid login/i.test(login.error.message)) { busy(e.target, false); return msg(friendly(login.error)); }
     // 2. Not a match: either a new player or a wrong password. Try creating the account.
-    if (password.length < 8) { busy(e.target, false); return msg("That email and password don't match an account. New here? Choose a password with at least 8 characters."); }
+    if (!strongPw(password)) { busy(e.target, false); return msg("That email and password don't match an account. New here? Choose a password with at least 8 characters, with at least one letter and one number."); }
     const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/profile.html' } });
     busy(e.target, false);
     if (error) return msg(friendly(error));
@@ -166,7 +171,7 @@
   $('recoveryForm').addEventListener('submit', async e => {
     e.preventDefault(); clearMsg();
     const password = $('newPassword').value;
-    if (password.length < 8) return msg('Your password needs at least 8 characters.');
+    if (!strongPw(password)) return msg('Your password needs at least 8 characters, with at least one letter and one number.');
     busy(e.target, true);
     const { error } = await sb.auth.updateUser({ password });
     busy(e.target, false);

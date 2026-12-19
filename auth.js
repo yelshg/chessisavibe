@@ -273,6 +273,20 @@ async function addAdminLink() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
+// ---------- Stockfish engine ----------
+// The engine is downloaded with an integrity check, so a changed or tampered file is refused.
+const STOCKFISH = { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', integrity: 'sha384-VtbI9eXlyH0iLETxBo+yJZD0egEZcin9R4ntQlcrrKjRYSTQmdhoiY/jGV9SGw4Q' };
+function makeStockfish() {
+  // Messages sent before the engine has loaded are kept and passed on once it's ready
+  const boot = 'var q=[];onmessage=function(e){q.push(e)};' +
+    'fetch(' + JSON.stringify(STOCKFISH.url) + ',{integrity:' + JSON.stringify(STOCKFISH.integrity) + '})' +
+    '.then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()})' +
+    '.then(function(t){importScripts(URL.createObjectURL(new Blob([t],{type:"application/javascript"})));var h=self.onmessage;q.forEach(function(e){h.call(self,e)});q=null})' +
+    '.catch(function(e){postMessage("info string engine failed to load: "+e.message)});';
+  return new Worker(URL.createObjectURL(new Blob([boot], { type: 'application/javascript' })));
+}
+window.makeStockfish = makeStockfish;
+
 // ---------- Pop-up notices for challenges ----------
 function showToast(html, wire) {
   let box = document.querySelector('.toasts');
