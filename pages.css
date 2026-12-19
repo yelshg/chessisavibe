@@ -331,7 +331,8 @@ a.person:hover{background:var(--soft)}
 .evalbar span{position:absolute;left:-2px;right:-2px;bottom:4px;text-align:center;font-size:.55rem;font-weight:600;color:#3b3b39}
 .evalbar.flipped span{bottom:auto;top:4px}
 .rv-comment{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;font-size:.9rem;min-height:46px}
-.rv-sym{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 4px;border-radius:999px;color:#fff;font-size:.66rem;font-weight:700;margin-right:6px;vertical-align:middle}
+.rv-ico{display:inline-block;flex:none;vertical-align:middle;overflow:visible}
+.rv-sym{margin:-3px 7px 0 0}
 .rv-progress{height:3px;border-radius:999px;background:var(--line);overflow:hidden}
 .rv-progress div{height:100%;width:0;background:var(--accent);transition:width .2s}
 .rv-acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;margin-bottom:14px}
@@ -347,7 +348,8 @@ a.person:hover{background:var(--soft)}
 .rv-mv{background:none;border:0;color:var(--text);font:inherit;font-weight:500;text-align:left;padding:2px 6px;border-radius:5px;cursor:pointer}
 .rv-mv:hover{background:var(--soft2)}
 .rv-mv.cur{background:var(--accent);color:#000}
-.rv-mark{margin-left:4px;font-size:.74rem;font-weight:700}
+.rv-mark{margin:-2px 0 0 4px}
+.rv-mv.cur .rv-mark circle+circle{stroke:#fff;stroke-width:2}
 
 footer{border-top:1px solid var(--line);padding:30px 0 36px;color:var(--faint);font-size:.8rem;margin-top:24px}
 footer a{color:var(--muted)}
@@ -411,7 +413,7 @@ footer a:hover{color:var(--accent)}
 .rv-jump{background:none;border:0;padding:2px 10px;border-radius:6px;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .rv-jump:hover,.rv-jump:focus-visible{background:var(--soft2);text-decoration:underline;outline:none}
 .rv-counts td.ic{text-align:center;width:40px}
-.rv-counts .rv-sym{margin:0;min-width:22px;height:22px;font-size:.72rem}
+
 .rv-start{width:100%;padding:13px;font-size:1.02rem;font-weight:700}
 .rv-start:disabled{opacity:.45;cursor:default}
 #progressBox{margin-bottom:14px}

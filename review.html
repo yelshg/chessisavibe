@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=42">
+<link rel="stylesheet" href="pages.css?v=43">
 </head>
 <body>
 
@@ -107,14 +107,31 @@
   // How each move is rated, by how much it lowered the mover's chances of winning (in percentage points)
   // Miss: a forced mate (or the chance to punish the opponent's mistake) was there and the move let it go
   const KINDS = {
-    best:       { label: 'Best',       sym: '★',  color: '#3f8f5f', phrase: 'the best move' },
-    excellent:  { label: 'Excellent',  sym: '👍', color: '#5f9f73', phrase: 'an excellent move' },
-    good:       { label: 'Good',       sym: '✓',  color: '#7cae5a', phrase: 'a good move' },
-    inaccuracy: { label: 'Inaccuracy', sym: '?!', color: '#d4a017', phrase: 'an inaccuracy' },
-    miss:       { label: 'Miss',       sym: '✕',  color: '#d9577a', phrase: 'a miss' },
-    mistake:    { label: 'Mistake',    sym: '?',  color: '#e07b2a', phrase: 'a mistake' },
-    blunder:    { label: 'Blunder',    sym: '??', color: '#c8372d', phrase: 'a blunder' }
+    best:       { label: 'Best',       sym: '★',  color: '#3b9c5c', phrase: 'the best move' },
+    excellent:  { label: 'Excellent',  sym: '👍', color: '#55ad6c', phrase: 'an excellent move' },
+    good:       { label: 'Good',       sym: '✓',  color: '#83b24f', phrase: 'a good move' },
+    inaccuracy: { label: 'Inaccuracy', sym: '?!', color: '#e2b324', phrase: 'an inaccuracy' },
+    miss:       { label: 'Miss',       sym: '✕',  color: '#e0566f', phrase: 'a miss' },
+    mistake:    { label: 'Mistake',    sym: '?',  color: '#ec8a2e', phrase: 'a mistake' },
+    blunder:    { label: 'Blunder',    sym: '??', color: '#d83b31', phrase: 'a blunder' }
   };
+  // Each rating's badge: a coloured disc with a white symbol, drawn in a 20×20 box (crisp at any size, same on every device)
+  const star = (() => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 2.55 : 5.9; d += (k ? 'L' : 'M') + (10 + rr * Math.cos(a)).toFixed(2) + ' ' + (10.35 + rr * Math.sin(a)).toFixed(2); } return d + 'Z'; })();
+  const mark = (t, size) => `<text x="10" y="10.9" fill="#fff" font-size="${size}" font-weight="800" font-family="system-ui,'Segoe UI',Arial,sans-serif" text-anchor="middle" dominant-baseline="middle" letter-spacing="-.4">${t}</text>`;
+  const GLYPH = {
+    best: `<path d="${star}" fill="#fff" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/>`,
+    excellent: `<rect x="4.7" y="9.1" width="2.5" height="6.3" rx=".7" fill="#fff"/><path d="M8.1 9.4 10.5 5.3c.4-.7 1.5-.5 1.6.3.1.7-.1 1.6-.5 2.6h3c1 0 1.6.9 1.4 1.8l-.9 4.1c-.2.9-.9 1.3-1.7 1.3H8.1Z" fill="#fff"/>`,
+    good: `<path d="M5.9 10.5 8.7 13.2 14.2 7.5" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`,
+    inaccuracy: mark('?!', 10.5),
+    miss: `<path d="M6.9 6.9 13.1 13.1M13.1 6.9 6.9 13.1" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>`,
+    mistake: mark('?', 13.5),
+    blunder: mark('??', 10.5)
+  };
+  for (const k in KINDS) KINDS[k].key = k;
+  // The badge's inside: a soft shadow, the disc, then the symbol
+  const iconBody = K => `<circle cx="10" cy="10.8" r="9" fill="#000" opacity=".22"/><circle cx="10" cy="10" r="9" fill="${K.color}"/>` +
+    `${GLYPH[K.key]}`;
+  const icon = (K, px, cls = 'rv-ico') => `<svg class="${cls}" width="${px}" height="${px}" viewBox="0 -.2 20 21.2" aria-hidden="true">${iconBody(K)}</svg>`;
   // Limits on lost winning chances (percentage points), tuned against Chess.com's Game Review on 13 club games
   const classify = (loss, isBest) => isBest ? 'best' : loss < 2.5 ? 'excellent' : loss < 5 ? 'good' : loss < 8 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'blunder';
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances
@@ -483,7 +500,7 @@
         <div class="rv-p"><span class="rv-accbox b">${acc(B)}</span></div>
       </div>
       <table class="rv-counts">${Object.entries(KINDS).map(([k, K]) =>
-        `<tr><td class="lbl">${K.label}</td><td class="n" style="color:${K.color}">${n(W, k, 'w')}</td><td class="ic"><span class="rv-sym" style="background:${K.color}">${K.sym}</span></td><td class="n" style="color:${K.color}">${n(B, k, 'b')}</td></tr>`).join('')}
+        `<tr><td class="lbl">${K.label}</td><td class="n" style="color:${K.color}">${n(W, k, 'w')}</td><td class="ic">${icon(K, 24)}</td><td class="n" style="color:${K.color}">${n(B, k, 'b')}</td></tr>`).join('')}
       </table>`;
   }
   function renderAcc() {
@@ -567,7 +584,7 @@
       if (!r) $('comment').innerHTML = `${moveTxt} <span class="meta">· checking…</span>`;
       else {
         const K = KINDS[r.kind];
-        let txt = `<span class="rv-sym" style="background:${K.color}">${K.sym}</span>${moveTxt} is ${r.forced ? 'the only legal move' : K.phrase}.`;
+        let txt = `${icon(K, 22, 'rv-ico rv-sym')}${moveTxt} is ${r.forced ? 'the only legal move' : K.phrase}.`;
         const bestSan = prevBest ? uciToSan(fens[ply - 1], prevBest) : '';
         if (r.why && r.why.mateIn) txt += r.why.mateIn === 1 ? ` <b>${bestSan}</b> was checkmate.` : ` There was a forced mate in ${r.why.mateIn}, starting with <b>${bestSan}</b>.`;
         else if (r.why && r.why.allowsMate) txt += ` This lets your opponent force mate${r.why.allowsMate > 1 ? ' in ' + r.why.allowsMate : ''}. Best was <b>${bestSan}</b>.`;
@@ -617,8 +634,8 @@
   function cell(i) {
     const r = results[i], K = r ? KINDS[r.kind] : null;
     const loud = K && ['inaccuracy', 'miss', 'mistake', 'blunder', 'best'].includes(r.kind);
-    const mark = loud ? `<span class="rv-mark" style="color:${K.color}">${K.sym}</span>` : '';
-    return `<button type="button" class="rv-mv${!ex && ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}"${loud ? ` style="--mc:${K.color}"` : ''}>${fig(sans[i])}${mark}</button>`;
+    const tag = loud ? icon(K, 15, 'rv-ico rv-mark') : '';
+    return `<button type="button" class="rv-mv${!ex && ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}"${loud ? ` style="--mc:${K.color}"` : ''}>${fig(sans[i])}${tag}</button>`;
   }
   // Time each player spent on the move: a bar and the seconds
   const fmtThink = ms => ms < 10000 ? (ms / 1000).toFixed(1) + 's' : ms < 60000 ? Math.round(ms / 1000) + 's' : Math.floor(ms / 60000) + ':' + String(Math.round(ms / 1000) % 60).padStart(2, '0');
@@ -641,14 +658,13 @@
   function uciToSan(fen, uci) {
     try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san; } catch { return uci; }
   }
-  // Round symbol (★ ! ✓ ?! ? ??) in the top-right corner of a square
+  // The rating's badge in the top-right corner of the square, poking just past its edge
   function badge(sq, K) {
     const flip = board.orientation === 'black';
     let f = 'abcdefgh'.indexOf(sq[0]), r = 8 - +sq[1];
     if (flip) { f = 7 - f; r = 7 - r; }
-    const cx = f + .79, cy = r + .21, size = K.sym === '👍' ? .2 : K.sym.length > 1 ? .19 : .23;
-    return `<g><circle cx="${cx}" cy="${cy}" r=".19" fill="${K.color}" stroke="#000" stroke-width=".02"/>
-      <text x="${cx}" y="${cy}" fill="#fff" font-size="${size}" font-weight="700" font-family="system-ui,sans-serif" text-anchor="middle" dominant-baseline="central">${K.sym}</text></g>`;
+    const s = .42, x = Math.min(f + .83, 7.79) - s / 2, y = Math.max(r + .17, .21) - s / 2;
+    return `<svg x="${x}" y="${y}" width="${s}" height="${s * 1.06}" viewBox="0 -.2 20 21.2" overflow="visible">${iconBody(K)}</svg>`;
   }
   function arrow(uci, color) {
     const flip = board.orientation === 'black';
