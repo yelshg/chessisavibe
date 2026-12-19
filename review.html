@@ -96,13 +96,15 @@
   const params = new URLSearchParams(location.search);
 
   // How each move is rated, by how much it lowered the mover's chances of winning (in percentage points)
+  // Miss: a forced mate (or the chance to punish the opponent's mistake) was there and the move let it go
   const KINDS = {
-    best:       { label: 'Best',       sym: '★',  color: '#3f8f5f' },
-    excellent:  { label: 'Excellent',  sym: '!',  color: '#6aa57f' },
-    good:       { label: 'Good',       sym: '✓',  color: '#a3a39e' },
-    inaccuracy: { label: 'Inaccuracy', sym: '?!', color: '#d4a017' },
-    mistake:    { label: 'Mistake',    sym: '?',  color: '#e07b2a' },
-    blunder:    { label: 'Blunder',    sym: '??', color: '#c8372d' }
+    best:       { label: 'Best',       sym: '★',  color: '#3f8f5f', phrase: 'the best move' },
+    excellent:  { label: 'Excellent',  sym: '!',  color: '#6aa57f', phrase: 'an excellent move' },
+    good:       { label: 'Good',       sym: '✓',  color: '#a3a39e', phrase: 'a good move' },
+    inaccuracy: { label: 'Inaccuracy', sym: '?!', color: '#d4a017', phrase: 'an inaccuracy' },
+    miss:       { label: 'Miss',       sym: '✕',  color: '#d9577a', phrase: 'a miss' },
+    mistake:    { label: 'Mistake',    sym: '?',  color: '#e07b2a', phrase: 'a mistake' },
+    blunder:    { label: 'Blunder',    sym: '??', color: '#c8372d', phrase: 'a blunder' }
   };
   const classify = (loss, isBest) => isBest ? 'best' : loss < 2 ? 'excellent' : loss < 5 ? 'good' : loss < 10 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'blunder';
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances
@@ -312,8 +314,27 @@
       const white = i % 2 === 0;
       const wb = winPct(before.cp), wa = winPct(after.cp);
       const loss = Math.max(0, white ? wb - wa : wa - wb);
-      results[i] = { loss, kind: classify(loss, before.best === ucis[i]), acc: moveAccuracy(loss) };
+      const isBest = before.best === ucis[i];
+      let kind = classify(loss, isBest), why = null, effLoss = loss;
+      const mine = white ? wa : 100 - wa;               // the mover's winning chances after the move
+      const missedMate = !isBest && hasMate(before, white) && !hasMate(after, white);
+      if (missedMate) why = { mateIn: Math.abs(before.mate) };   // said in the comment, even for a blunder
+      if (missedMate && kind !== 'blunder') {
+        // Had a forced mate and played something that isn't: win chances barely move when already
+        // winning big, so the percentage alone calls this "excellent"
+        kind = 'miss'; effLoss = Math.max(loss, 8);
+      } else if (!missedMate && !isBest && i > 0 && results[i - 1] && results[i - 1].loss >= 10 && loss >= Math.max(5, results[i - 1].loss / 2) && kind !== 'blunder' && mine >= 40) {
+        // The opponent just made a mistake or blunder and this move gave most of the gift back
+        kind = 'miss'; why = { punish: true };
+      }
+      results[i] = { loss, kind, why, acc: moveAccuracy(effLoss) };
     }
+  }
+  // Does the side that just moved (white = true) have a forced mate in this position?
+  function hasMate(e, white) {
+    if (!e || e.mate == null) return false;
+    if (e.mate === 0) return white ? e.cp > 0 : e.cp < 0;   // already checkmate
+    return white ? e.mate > 0 : e.mate < 0;
   }
   function finishAnalysis() {
     done = true;
@@ -427,8 +448,11 @@
       if (!r) $('comment').innerHTML = `${moveTxt} <span class="meta">· checking…</span>`;
       else {
         const K = KINDS[r.kind];
-        let txt = `<span class="rv-sym" style="background:${K.color}">${K.sym}</span>${moveTxt} is ${r.kind === 'best' ? 'the best move' : (/^[aeiou]/i.test(K.label) ? 'an ' : 'a ') + K.label.toLowerCase()}.`;
-        if (prevBest && r.kind !== 'best') txt += ` Best was <b>${uciToSan(fens[ply - 1], prevBest)}</b>.`;
+        let txt = `<span class="rv-sym" style="background:${K.color}">${K.sym}</span>${moveTxt} is ${K.phrase}.`;
+        const bestSan = prevBest ? uciToSan(fens[ply - 1], prevBest) : '';
+        if (r.why && r.why.mateIn) txt += r.why.mateIn === 1 ? ` <b>${bestSan}</b> was checkmate.` : ` There was a forced mate in ${r.why.mateIn}, starting with <b>${bestSan}</b>.`;
+        else if (r.why && r.why.punish) txt += ` The move before was a mistake; <b>${bestSan}</b> would have punished it.`;
+        else if (prevBest && r.kind !== 'best') txt += ` Best was <b>${bestSan}</b>.`;
         // Less than excellent: offer to show the best move and Stockfish's line
         const offer = prevBest && !['best', 'excellent'].includes(r.kind) ? ' <button class="btn small rv-best" id="showBest">★ Best</button>' : '';
         $('comment').innerHTML = `${txt} <span class="meta">${e && e.mate === 0 ? 'Checkmate' : 'Eval ' + fmtEval(e)}</span>${offer}`;
@@ -468,7 +492,7 @@
   }
   function cell(i) {
     const r = results[i], K = r ? KINDS[r.kind] : null;
-    const mark = K && ['inaccuracy', 'mistake', 'blunder', 'best'].includes(r.kind) ? `<span class="rv-mark" style="color:${K.color}">${K.sym}</span>` : '';
+    const mark = K && ['inaccuracy', 'miss', 'mistake', 'blunder', 'best'].includes(r.kind) ? `<span class="rv-mark" style="color:${K.color}">${K.sym}</span>` : '';
     return `<button type="button" class="rv-mv${!ex && ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}">${sans[i]}${mark}</button>`;
   }
   function varLine(vi) {
@@ -509,7 +533,7 @@
     ys.forEach((y, i) => { if (y != null) pts += `${(i / n * 100).toFixed(2)},${y.toFixed(2)} `; });
     const known = ys.filter(y => y != null).length;
     if (known) d = `<polygon points="0,${H} ${pts} ${((known - 1) / n * 100).toFixed(2)},${H}" fill="#d6d0c4"/>`;
-    const dots = results.map((r, i) => r && ['mistake', 'blunder'].includes(r.kind) && ys[i + 1] != null
+    const dots = results.map((r, i) => r && ['miss', 'mistake', 'blunder'].includes(r.kind) && ys[i + 1] != null
       ? `<circle cx="${((i + 1) / n * 100).toFixed(2)}" cy="${ys[i + 1].toFixed(2)}" r="1.6" fill="${KINDS[r.kind].color}" vector-effect="non-scaling-stroke"/>` : '').join('');
     $('graph').setAttribute('viewBox', `0 0 100 ${H}`);
     $('graph').innerHTML = `<rect width="100" height="${H}" fill="#1c1c1c"/>${d}
