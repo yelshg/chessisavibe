@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Chess game — Chess Is A Vibe</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#111;color:#eee;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{display:flex;flex-direction:column;padding:8px;gap:6px;max-width:100vh;margin:0 auto}
+  .who{display:flex;justify-content:space-between;align-items:center;font-weight:600;padding:0 2px;min-height:20px}
+  .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .who .res{color:#ff8c1a;font-weight:700;flex:none;margin-left:8px}
+  .board{position:relative;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;width:100%;border-radius:4px;overflow:hidden;container-type:inline-size;user-select:none}
+  .sq{position:relative}
+  .sq img{position:absolute;inset:0;width:100%;height:100%}
+  .sq.lm::before{content:"";position:absolute;inset:0;background:rgba(255,190,60,.5)}
+  .co{position:absolute;font-weight:700;font-size:max(8px,2.2cqw);line-height:1;z-index:1}
+  .co.r{left:4%;top:4%}.co.f{right:5%;bottom:4%}
+  .nav{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px}
+  .nav button{background:#222;border:1px solid #333;color:#eee;border-radius:6px;padding:7px 0;cursor:pointer;line-height:0}
+  .nav button:hover{border-color:#ff8c1a}
+  .nav button:disabled{opacity:.35;cursor:default;border-color:#333}
+  .foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#999;gap:8px}
+  .foot b{color:#eee;font-weight:600}
+  .foot a{color:#ff8c1a;text-decoration:none;font-weight:600;white-space:nowrap}
+  .foot a:hover{text-decoration:underline}
+  .err{margin:auto;color:#999;text-align:center}
+</style>
+</head>
+<body>
+<div class="who" id="top"></div>
+<div class="board" id="board" role="img" aria-label="Chess board"></div>
+<div class="who" id="bottom"></div>
+<div class="nav">
+  <button type="button" id="first" aria-label="First move"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+  <button type="button" id="prev" aria-label="Previous move"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 4v16L5 12z"/></svg></button>
+  <button type="button" id="next" aria-label="Next move"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4v16l11-8z"/></svg></button>
+  <button type="button" id="last" aria-label="Last move"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+</div>
+<div class="foot"><span id="move">Start</span><a id="open" target="_blank" rel="noopener">♞ Chess Is A Vibe ↗</a></div>
+
+<script src="board.js?v=21"></script>
+<script type="module">
+  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+  const $ = id => document.getElementById(id);
+  const P = new URLSearchParams(location.search);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const name = (k, d) => (P.get(k) || '').trim().slice(0, 40) || d;
+  const white = name('w', 'White'), black = name('b', 'Black');
+  const result = ['1-0', '0-1', '1/2-1/2'].includes(P.get('r')) ? P.get('r') : '*';
+  const theme = window.BOARD_THEMES[P.get('board')] || window.BOARD_THEMES.sand;
+  const set = window.PIECE_SETS[P.get('pieces')] ? P.get('pieces') : 'cburnett';
+  const coords = P.get('coords') !== '0', flip = P.get('o') === 'b';
+
+  // Replay the moves to get every position
+  const c = new Chess(), fens = [c.fen()], played = [];
+  try {
+    for (const san of (P.get('moves') || '').split('.').filter(Boolean).slice(0, 1200)) { const m = c.move(san); played.push(m); fens.push(c.fen()); }
+  } catch {}
+  if (!played.length) document.body.innerHTML = '<p class="err">This game couldn\'t be shown.</p>';
+  let ply = Math.min(Math.max(+P.get('ply') || 0, 0), played.length);
+
+  const review = new URL('review.html', location.href);
+  ['moves', 'w', 'b', 'r', 'o'].forEach(k => P.get(k) && review.searchParams.set(k, P.get(k)));
+  $('open').href = review.href;
+  const res = result === '1/2-1/2' ? '½' : result === '1-0' ? ['1', '0'] : result === '0-1' ? ['0', '1'] : null;
+  const bar = (n, side) => `<span>${esc(n)}</span>${res ? `<span class="res">${Array.isArray(res) ? res[side === 'w' ? 0 : 1] : res}</span>` : ''}`;
+  $('top').innerHTML = flip ? bar(white, 'w') : bar(black, 'b');
+  $('bottom').innerHTML = flip ? bar(black, 'b') : bar(white, 'w');
+
+  function draw() {
+    const b = new Chess(fens[ply]).board(), lm = ply ? played[ply - 1] : null, files = 'abcdefgh';
+    let html = '';
+    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+      const file = flip ? 7 - f : f, rank = flip ? r : 7 - r, sqName = files[file] + (rank + 1);
+      const light = (file + rank) % 2 === 1, p = b[7 - rank][file];
+      const isLm = lm && (lm.from === sqName || lm.to === sqName);
+      html += `<div class="sq${isLm ? ' lm' : ''}" style="background:${light ? theme.l : theme.d}">`
+        + (coords && f === 0 ? `<span class="co r" style="color:${light ? theme.d : theme.l}">${rank + 1}</span>` : '')
+        + (coords && r === 7 ? `<span class="co f" style="color:${light ? theme.d : theme.l}">${files[file]}</span>` : '')
+        + (p ? window.pieceImg(p.color + p.type.toUpperCase(), '', set) : '') + '</div>';   // falls back to GitHub if the CDN refuses
+    }
+    $('board').innerHTML = html;
+    $('board').setAttribute('aria-label', ply ? `Chess board after ${Math.ceil(ply / 2)}${ply % 2 ? '.' : '...'} ${played[ply - 1].san}` : 'Chess board, starting position');
+    $('move').innerHTML = ply ? `<b>${Math.ceil(ply / 2)}${ply % 2 ? '.' : '...'} ${esc(played[ply - 1].san)}</b> · move ${ply} of ${played.length}` : `Start · ${played.length} moves`;
+    $('first').disabled = $('prev').disabled = ply === 0;
+    $('next').disabled = $('last').disabled = ply === played.length;
+  }
+  const go = p => { ply = Math.min(Math.max(p, 0), played.length); draw(); };
+  $('first').onclick = () => go(0);
+  $('prev').onclick = () => go(ply - 1);
+  $('next').onclick = () => go(ply + 1);
+  $('last').onclick = () => go(played.length);
+  document.addEventListener('keydown', e => {
+    const k = { ArrowLeft: ply - 1, ArrowRight: ply + 1, ArrowUp: 0, Home: 0, ArrowDown: played.length, End: played.length }[e.key];
+    if (k !== undefined) { e.preventDefault(); go(k); }
+  });
+  if (played.length) draw();
+</script>
+</body>
+</html>

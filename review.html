@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=31">
+<link rel="stylesheet" href="pages.css?v=32">
 </head>
 <body>
 
@@ -91,6 +91,7 @@
 <script src="board.js?v=21"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+  import { openShare } from './share.js?v=1';
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
@@ -122,6 +123,19 @@
     onMove: m => exploreMove(m)
   });
 
+  // Each player's clock after every move (ms), worked out from the time spent on each move.
+  // Clocks start after each player's first move; a player who went berserk has half the time and no increment.
+  function clockTimes(g) {
+    if (!g.move_ms || g.move_ms.length !== g.moves.length) return null;
+    const left = [g.base_seconds * 1000 / (g.white_berserk ? 2 : 1), g.base_seconds * 1000 / (g.black_berserk ? 2 : 1)];
+    const inc = [g.white_berserk ? 0 : g.increment_seconds * 1000, g.black_berserk ? 0 : g.increment_seconds * 1000];
+    return g.move_ms.map((think, i) => {
+      const s = i % 2;
+      if (i >= 2) left[s] = Math.max(0, left[s] - think) + inc[s];
+      return left[s];
+    });
+  }
+
   // ---------- Load the game ----------
   async function load() {
     const { session } = await getMyProfile();
@@ -138,7 +152,13 @@
         white: P[g.white] || { username: 'White' }, black: P[g.black] || { username: 'Black' },
         whiteRating: g.white_games >= RATED_AFTER ? g.white_rating : null, blackRating: g.black_games >= RATED_AFTER ? g.black_rating : null,
         orientation: me === g.black ? 'black' : 'white', back: `game.html?id=${g.id}`,
-        saveRef: { game_id: g.id }
+        saveRef: { game_id: g.id },
+        share: {
+          link: 'review.html?id=' + g.id, date: g.ended_at || g.created_at,
+          event: `${g.rated ? 'Rated' : 'Casual'} ${g.time_class} game`,
+          timeControl: g.base_seconds + '+' + g.increment_seconds, clocks: clockTimes(g),
+          whiteElo: g.white_rating, blackElo: g.black_rating
+        }
       };
       if (g.white_accuracy == null) game.saveAcc = acc => sb.rpc('save_game_accuracy', { p_game: g.id, p_white: +acc.white.toFixed(1), p_black: +acc.black.toFixed(1) });
     } else if (params.get('bot')) {
@@ -152,12 +172,27 @@
         moves: b.moves, result: b.result, reason: b.reason, key: 'review:bot:' + b.id,
         white: b.my_color === 'w' ? meP : botP, black: b.my_color === 'w' ? botP : meP,
         orientation: b.my_color === 'b' ? 'black' : 'white', back: 'index.html#games',
-        saveRef: { bot_game_id: b.id }
+        saveRef: { bot_game_id: b.id },
+        share: { date: b.created_at, event: `Game vs Stockfish level ${b.level}` }
       };
       if (b.my_accuracy == null) game.saveAcc = acc => sb.from('bot_games').update({
         my_accuracy: +(b.my_color === 'w' ? acc.white : acc.black).toFixed(1),
         bot_accuracy: +(b.my_color === 'w' ? acc.black : acc.white).toFixed(1)
       }).eq('id', b.id);
+    } else if (params.get('moves')) {
+      // A shared game: the moves and names are in the link itself (anyone can open it)
+      const moves = params.get('moves').split('.').filter(Boolean).slice(0, 1200);
+      const name = (k, d) => (params.get(k) || '').trim().slice(0, 40) || d;
+      const result = ['1-0', '0-1', '1/2-1/2'].includes(params.get('r')) ? params.get('r') : '*';
+      try { const t = new Chess(); moves.forEach(m => t.move(m)); } catch { return missing(); }
+      if (moves.length < 1) return missing();
+      const who = n => /^Stockfish level [1-8]$/.test(n) ? { username: n, bot: true } : { username: n };
+      game = {
+        moves, result, reason: (params.get('why') || '').slice(0, 20) || null, key: 'review:shared:' + moves.join('.').slice(0, 200),
+        white: who(name('w', 'White')), black: who(name('b', 'Black')),
+        orientation: params.get('o') === 'b' ? 'black' : 'white', back: 'index.html',
+        share: { date: /^\d{4}-\d{2}-\d{2}$/.test(params.get('d') || '') ? params.get('d') : null, event: 'Shared game' }
+      };
     } else {
       // A game kept in this browser: ?local=<date> from the game list, or ?local=1 for the latest game
       const list = JSON.parse(localStorage.getItem('botGames') || '[]');
@@ -168,7 +203,8 @@
       game = {
         moves: saved.moves, result: saved.result, reason: saved.reason, key: 'review:local:' + saved.date,
         white: bot(saved.white), black: bot(saved.black),
-        orientation: saved.myColor === 'b' ? 'black' : 'white', back: 'computer.html'
+        orientation: saved.myColor === 'b' ? 'black' : 'white', back: 'computer.html',
+        share: { date: saved.date, event: 'Game vs ' + (saved.myColor === 'b' ? saved.white : saved.black) }
       };
       game.saveAcc = acc => {
         const all = JSON.parse(localStorage.getItem('botGames') || '[]');
@@ -357,6 +393,7 @@
 
   function render() {
     if (!done) rateMoves();
+    $('reloadBoard').classList.toggle('on', !!ex);   // lit while there are tried moves to undo
     if (ex) return renderExplore();
     $('resume').hidden = true;
     const c = new Chess(fens[ply]);
@@ -613,8 +650,22 @@
   $('resume').onclick = resume;
   $('last').onclick = () => go(fens.length - 1);
   $('flip').onclick = () => { board.flip(); render(); };
+  // Reload board: drop any moves the player tried and go back to the reviewed position
+  $('reloadBoard').onclick = () => { if (!started) return; setPlay(false); resume(); };
+  // Share: link, PGN and FEN, a picture of the position, a GIF of the game, embed code
+  $('shareGame').onclick = () => {
+    if (!game || !fens.length) return;
+    setPlay(false);
+    openShare({
+      game, fens, ucis, orientation: board.orientation,
+      view: () => {
+        if (ex) { const h = ex.chess.history({ verbose: true }), l = h[h.length - 1]; return { fen: ex.chess.fen(), lastMove: l ? { from: l.from, to: l.to } : null, ply: ex.base }; }
+        return { fen: fens[ply], lastMove: ply ? { from: ucis[ply - 1].slice(0, 2), to: ucis[ply - 1].slice(2, 4) } : null, ply };
+      }
+    });
+  };
   document.addEventListener('keydown', e => {
-    if (!game || e.target.closest('input, textarea, select, .coll-pop')) return;
+    if (!game || e.target.closest('input, textarea, select, .coll-pop, .sh-dlg')) return;
     const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' '];
     if (!keys.includes(e.key)) { if (e.key === 'Escape' && ex) resume(); return; }
     // Arrow keys belong to the review here: never scroll the page with them
