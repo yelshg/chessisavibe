@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=20">
+<link rel="stylesheet" href="pages.css?v=21">
 </head>
 <body>
 
@@ -48,8 +48,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=15"></script>
-<script src="board.js?v=19"></script>
+<script src="auth.js?v=16"></script>
+<script src="board.js?v=20"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -111,6 +111,7 @@
     if (soundPly >= 0 && hist.length > soundPly && last) playMoveSound(last);
     soundPly = hist.length;
     board.set(chess, last ? { from: last.from, to: last.to } : null);
+    updateCaptures(chess);
     $('moves').innerHTML = moveListHTML(chess.history());
     $('moves').scrollTop = $('moves').scrollHeight;
     const tc = `${row.base_seconds / 60 >= 1 ? row.base_seconds / 60 : (row.base_seconds / 60).toFixed(1)}+${row.increment_seconds}`;
@@ -136,7 +137,8 @@
     }
     return `${avatarHTML(p, 40)}
       <div class="who"><a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a> ${flagHTML(p.country, 13)}
-        <div class="sub2">${rated ? (rating || liveRating || '') : 'Unrated'}${change} · ${color === 'white' ? 'White' : 'Black'}</div></div>
+        <div class="sub2">${rated ? (rating || liveRating || '') : 'Unrated'}${change} · ${color === 'white' ? 'White' : 'Black'}</div>
+        <div class="caps" data-caps="${color}"></div></div>
       <div class="clock" id="clock-${color}">--:--</div>`;
   }
   function renderBars() {
@@ -144,6 +146,7 @@
     if (board.orientation !== bottom) board.setOrientation(bottom);
     $('topBar').innerHTML = playerBar(top);
     $('bottomBar').innerHTML = playerBar(bottom);
+    updateCaptures(chess);
   }
 
   // Remaining time for each side, counting down for the side to move
@@ -185,6 +188,7 @@
     soundPly = chess.history().length;
     sending = true;
     board.set(chess, { from: move.from, to: move.to });
+    updateCaptures(chess);
     $('moves').innerHTML = moveListHTML(chess.history());
     $('moves').scrollTop = $('moves').scrollHeight;
     // The server checks the move is legal before saving it

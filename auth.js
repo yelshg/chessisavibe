@@ -144,6 +144,8 @@ async function updateAuthLink() {
   const { session, profile } = await getMyProfile();
   // Members don't need the "About" link in the menu
   document.querySelectorAll('.links a[href$="#about"]').forEach(a => { a.hidden = !!session; });
+  // Parts of a page meant only for visitors who aren't members yet (e.g. "Create an account")
+  document.querySelectorAll('[data-guest-only]').forEach(el => { el.hidden = !!session; });
   links.forEach(el => {
     if (session) {
       const name = profile ? profile.username : 'My profile';

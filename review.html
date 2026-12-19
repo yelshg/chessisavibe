@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game review — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=20">
+<link rel="stylesheet" href="pages.css?v=21">
 </head>
 <body>
 
@@ -72,8 +72,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=15"></script>
-<script src="board.js?v=19"></script>
+<script src="auth.js?v=16"></script>
+<script src="board.js?v=20"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -177,25 +177,29 @@
   function missing() { $('loading').hidden = true; $('missing').hidden = false; }
 
   // ---------- Stockfish ----------
-  const engine = new Worker(URL.createObjectURL(new Blob(
-    ["importScripts('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js');"], { type: 'application/javascript' })));
-  let onLine = null;
-  engine.onmessage = e => { if (onLine && typeof e.data === 'string') onLine(e.data); };
-  engine.postMessage('uci');
-
-  // One engine job at a time (the game analysis, an explored position, a best line)
-  let engineQueue = Promise.resolve();
-  const queued = job => (engineQueue = engineQueue.then(job, job));
+  // Each engine is its own background worker. The first one also handles explored positions and best lines;
+  // checking the whole game uses several at once (one per spare processor core) so it finishes much sooner.
+  const SF_URL = 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js';
+  function makeEngine() {
+    const w = new Worker(URL.createObjectURL(new Blob([`importScripts('${SF_URL}');`], { type: 'application/javascript' })));
+    const eng = { w, onLine: null, queue: Promise.resolve() };
+    w.onmessage = e => { if (eng.onLine && typeof e.data === 'string') eng.onLine(e.data); };
+    w.postMessage('uci');
+    return eng;
+  }
+  const engine = makeEngine();
+  // One job at a time per engine
+  const queued = (eng, job) => (eng.queue = eng.queue.then(job, job));
   // Evaluate one position: score in centipawns from White's side, the best move and Stockfish's best line (pv)
-  function analyse(fen, go) { return queued(() => analyseNow(fen, go)); }
-  function analyseNow(fen, go) {
+  function analyse(fen, go, eng) { eng = eng || engine; return queued(eng, () => analyseNow(eng, fen, go)); }
+  function analyseNow(eng, fen, go) {
     const c = new Chess(fen);
     if (c.isCheckmate()) return Promise.resolve({ cp: c.turn() === 'w' ? -10000 : 10000, mate: 0, best: null });
     if (c.isDraw() || c.isStalemate()) return Promise.resolve({ cp: 0, mate: null, best: null });
     return new Promise(resolve => {
       let cp = 0, mate = null, pv = [];
       const sign = c.turn() === 'w' ? 1 : -1;
-      onLine = line => {
+      eng.onLine = line => {
         if (line.startsWith('info') && line.includes(' score ')) {
           const s = line.match(/ score (cp|mate) (-?\d+)/);
           if (s && s[1] === 'cp') { cp = +s[2] * sign; mate = null; }
@@ -207,27 +211,40 @@
             if (!pv.length || np[0] !== pv[0] || np.length >= pv.length) pv = np;
           }
         } else if (line.startsWith('bestmove')) {
-          onLine = null;
+          eng.onLine = null;
           const best = line.split(' ')[1];
           resolve({ cp, mate, best: best && best !== '(none)' ? best : null, pv });
         }
       };
-      engine.postMessage('position fen ' + fen);
-      engine.postMessage(go || 'go depth 14 movetime 900');
+      eng.w.postMessage('position fen ' + fen);
+      eng.w.postMessage(go || 'go depth 14 movetime 900');
     });
   }
 
+  // Whole-game check: depth 12, at most 0.45 s a position, spread over several engines
+  const GAME_GO = 'go depth 12 movetime 450';
   async function analyseAll() {
     const cached = JSON.parse(localStorage.getItem(game.key) || 'null');
     if (cached && cached.length === fens.length) { evals = cached; return finishAnalysis(); }
-    engine.postMessage('ucinewgame');
-    for (let i = 0; i < fens.length; i++) {
-      evals[i] = await analyse(fens[i]);
-      const pct = Math.round((i + 1) / fens.length * 100);
-      $('progressBar').style.width = pct + '%';
-      $('progressText').textContent = `Stockfish is checking every move… ${pct}%`;
-      if (i % 4 === 0 || i === ply) render();
-    }
+    const cores = navigator.hardwareConcurrency || 2;
+    const n = Math.max(1, Math.min(4, cores - 1, fens.length));
+    const helpers = [engine];
+    for (let k = 1; k < n; k++) helpers.push(makeEngine());
+    helpers.forEach(h => h.w.postMessage('ucinewgame'));
+    let next = 0, done = 0;
+    const work = async eng => {
+      while (next < fens.length) {
+        const i = next++;
+        evals[i] = await analyse(fens[i], GAME_GO, eng);
+        done++;
+        const pct = Math.round(done / fens.length * 100);
+        $('progressBar').style.width = pct + '%';
+        $('progressText').textContent = `Stockfish is checking every move… ${pct}%`;
+        if (done % 4 === 0 || i === ply) render();
+      }
+    };
+    await Promise.all(helpers.map(work));
+    helpers.slice(1).forEach(h => h.w.terminate());
     try { localStorage.setItem(game.key, JSON.stringify(evals)); } catch {}
     finishAnalysis();
   }
@@ -303,7 +320,7 @@
     const pic = p.bot ? '<span class="avatar bot" style="width:40px;height:40px">🤖</span>' : avatarHTML(p, 40);
     const name = p.bot ? `<b>${escapeHTML(p.username)}</b>` : `<a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>`;
     const acc = game.acc ? `<span class="rv-pill">${game.acc[color].toFixed(1)}%</span>` : '';
-    return `${pic}<div class="who">${name} ${rating ? `<span class="meta">(${rating})</span>` : ''}<div class="sub2">${color === 'white' ? 'White' : 'Black'}</div></div>${acc}`;
+    return `${pic}<div class="who">${name} ${rating ? `<span class="meta">(${rating})</span>` : ''}<div class="sub2">${color === 'white' ? 'White' : 'Black'}</div><div class="caps" data-caps="${color}"></div></div>${acc}`;
   }
 
   function render() {
@@ -316,6 +333,7 @@
     const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';
     $('topBar').innerHTML = playerBar(top);
     $('bottomBar').innerHTML = playerBar(bottom);
+    updateCaptures(c);
 
     // Evaluation bar
     const e = evals[ply];
@@ -480,6 +498,7 @@
     if (!mv) { L.pv = L.pv.slice(0, L.idx); return render(); }
     ex.moves.push(mv.san); L.idx++;
     playMoveSound(mv);
+    board.anim = { from: mv.from, to: mv.to };
     evalExplore(); render();
   }
   // "12. Nf3 Nc6 13. d4" style text, starting after `base` half-moves
@@ -496,6 +515,7 @@
     const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';
     $('topBar').innerHTML = playerBar(top);
     $('bottomBar').innerHTML = playerBar(bottom);
+    updateCaptures(c);
     $('resume').hidden = false;
     const e = c.isCheckmate() ? { cp: c.turn() === 'w' ? -10000 : 10000, mate: 0 } : exEval;
     $('evalbar').classList.toggle('flipped', bottom === 'black');
@@ -532,6 +552,9 @@
     if (ex) { ex = null; exSeq++; }
     const next = Math.max(0, Math.min(fens.length - 1, p));
     if (next === ply + 1) playMoveSound({ san: sans[next - 1] });   // sound when stepping forward one move
+    // Glide the piece when stepping one move forward or back
+    if (next === ply + 1) board.anim = { from: ucis[ply].slice(0, 2), to: ucis[ply].slice(2, 4) };
+    else if (next === ply - 1) board.anim = { from: ucis[next].slice(2, 4), to: ucis[next].slice(0, 2) };
     ply = next; render();
   }
   $('first').onclick = () => go(0);

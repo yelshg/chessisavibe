@@ -159,6 +159,35 @@
       }
       this.el.innerHTML = html;
       this.drawShapes();
+      if (this.anim) this.slide(this.anim);
+    }
+
+    // Glide a piece from one square to another (set board.anim = { from, to } just before set()).
+    // A castling move also glides the rook.
+    slide(a) {
+      this.anim = null;
+      const cell = sq => { let f = FILES.indexOf(sq[0]), r = 8 - +sq[1]; return this.orientation === 'black' ? [7 - f, 7 - r] : [f, r]; };
+      const glide = (from, to) => {
+        const img = this.el.querySelector(`[data-sq="${to}"] .cb-pc`);
+        if (!img || from === to) return;
+        const [fx, fy] = cell(from), [tx, ty] = cell(to);
+        img.style.transition = 'none';
+        img.style.transform = `translate(${(fx - tx) * 100}%, ${(fy - ty) * 100}%)`;
+        img.style.zIndex = 4;
+        img.getBoundingClientRect();   // start from the old square
+        img.style.transition = `transform ${a.ms || 260}ms cubic-bezier(.25,.8,.35,1)`;
+        img.style.transform = '';
+        img.addEventListener('transitionend', () => { img.style.zIndex = ''; img.style.transition = ''; }, { once: true });
+      };
+      glide(a.from, a.to);
+      // Castling: the king moves two files, so move the rook too
+      const p = this.chess && this.chess.get(a.to) || this.chess && this.chess.get(a.from);
+      if (p && p.type === 'k' && a.from[1] === a.to[1] && Math.abs(FILES.indexOf(a.from[0]) - FILES.indexOf(a.to[0])) === 2) {
+        const rank = a.to[1], kingside = a.from[0] === 'g' || a.to[0] === 'g';
+        const home = (kingside ? 'h' : 'a') + rank, castled = (kingside ? 'f' : 'd') + rank;
+        // Forward: king leaves e-file, rook goes home -> castled square. Backward: the reverse.
+        if (a.from[0] === 'e') glide(home, castled); else glide(castled, home);
+      }
     }
 
     // ---------- Right-click drawing ----------
@@ -291,6 +320,30 @@
         else this.render();
       });
       this.el.appendChild(box);
+    }
+  }
+
+  // Captured pieces: fills every [data-caps="white"] / [data-caps="black"] element on the page
+  // with the pieces that side has taken, plus its material lead (e.g. +2).
+  const VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+  const START = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+  function updateCaptures(chess) {
+    if (!chess) return;
+    const count = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+    for (const rank of chess.board()) for (const p of rank) if (p && p.type !== 'k') count[p.color][p.type]++;
+    const material = c => Object.keys(VALUES).reduce((t, k) => t + VALUES[k] * count[c][k], 0);
+    const lead = material('w') - material('b');
+    for (const side of ['white', 'black']) {
+      const me = side[0], them = me === 'w' ? 'b' : 'w';
+      let html = '';
+      for (const t of ['p', 'n', 'b', 'r', 'q']) {
+        // Pieces of theirs that are gone (a promoted pawn can make this negative: show none)
+        const gone = Math.max(0, START[t] - count[them][t]);
+        if (gone) html += `<span class="cap-grp">${pieceImg(them + t.toUpperCase(), 'cap-pc').repeat(gone)}</span>`;
+      }
+      const mine = me === 'w' ? lead : -lead;
+      if (mine > 0) html += `<span class="cap-lead">+${mine}</span>`;
+      document.querySelectorAll(`[data-caps="${side}"]`).forEach(el => { el.innerHTML = html; });
     }
   }
 
@@ -458,5 +511,5 @@
   }
   function setSound(on) { localStorage.setItem('sound', on ? 'on' : 'off'); }
   Object.assign(window, { Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT, playSound, playMoveSound, soundOn, setSound, SOUND_SETS, SOUND_EVENTS, previewSound, getSoundPick, setSoundPick,
-    BOARD_THEMES, PIECE_SETS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars });
+    updateCaptures, BOARD_THEMES, PIECE_SETS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars });
 })();

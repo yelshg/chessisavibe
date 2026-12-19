@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play the computer — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=20">
+<link rel="stylesheet" href="pages.css?v=21">
 </head>
 <body>
 
@@ -27,12 +27,12 @@
     <div class="board-col">
       <div class="pbar">
         <span class="avatar bot" style="width:40px;height:40px">🤖</span>
-        <div class="who"><b>Stockfish</b> <span class="meta" id="botLevel"></span><div class="sub2" id="thinking">&nbsp;</div></div>
+        <div class="who"><b>Stockfish</b> <span class="meta" id="botLevel"></span><div class="sub2" id="thinking">&nbsp;</div><div class="caps" id="botCaps"></div></div>
       </div>
       <div id="board"></div>
       <div class="pbar">
         <span id="meAvatar"><span class="avatar bot" style="width:40px;height:40px">♟</span></span>
-        <div class="who"><b id="meName">You</b><div class="sub2" id="meColor"></div></div>
+        <div class="who"><b id="meName">You</b><div class="sub2" id="meColor"></div><div class="caps" id="meCaps"></div></div>
       </div>
       <div class="game-ctrl">
         <button class="btn small ghost" id="resign">⚑ Resign</button>
@@ -73,8 +73,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=15"></script>
-<script src="board.js?v=19"></script>
+<script src="auth.js?v=16"></script>
+<script src="board.js?v=20"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -160,6 +160,9 @@
     const hist = chess.history({ verbose: true });
     const last = lastMove || hist[hist.length - 1];
     board.set(chess, last ? { from: last.from, to: last.to } : null);
+    $('meCaps').dataset.caps = myColor === 'w' ? 'white' : 'black';
+    $('botCaps').dataset.caps = myColor === 'w' ? 'black' : 'white';
+    updateCaptures(chess);
     $('moves').innerHTML = moveListHTML(chess.history());
     $('moves').scrollTop = $('moves').scrollHeight;
     $('botLevel').textContent = `Level ${level} · about ${LEVELS[level - 1].elo}`;

@@ -6,7 +6,7 @@
 <title>Chess Is A Vibe — Online Chess Club</title>
 <meta name="description" content="Chess Is A Vibe is a friendly online chess club for players of every level.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=20">
+<link rel="stylesheet" href="pages.css?v=21">
 <style>
   html{scroll-behavior:smooth}
   .hero{display:grid;grid-template-columns:1fr minmax(260px,380px);gap:64px;align-items:center;padding:96px 0 88px}
@@ -106,7 +106,7 @@
     </div>
   </section>
 
-  <section id="join">
+  <section id="join" data-guest-only>
     <p class="eyebrow">Join</p>
     <h2>We're just getting started.</h2>
     <p class="lead">Create an account to play members here, or join our club on Chess.com to be there from day one.</p>
@@ -235,7 +235,7 @@
   reset();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="auth.js?v=15"></script>
+<script src="auth.js?v=16"></script>
 <script>
   // ---------- Games against Stockfish ----------
   // Logged in: saved in the account. Logged out: kept in this browser.
