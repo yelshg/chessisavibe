@@ -223,8 +223,10 @@
       // Start a little away from the centre so the piece stays visible
       const [sx, sy] = pts[1], sl = Math.hypot(sx - x1, sy - y1) || 1;
       pts[0] = [x1 + (sx - x1) / sl * .18, y1 + (sy - y1) / sl * .18];
-      return `<g opacity="${op}"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${s.color}" stroke-width=".17" stroke-linejoin="miter"/>
+      const arrow = `<g opacity="${op}"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${s.color}" stroke-width=".17" stroke-linejoin="miter"/>
         <polygon points="${x2},${y2} ${bx - uy * hw},${by + ux * hw} ${bx + uy * hw},${by - ux * hw}" fill="${s.color}"/></g>`;
+      // A hint arrow (s.move) glides back and forth the way it points, a quarter of a square
+      return s.move ? `<g class="cb-arrow-move" style="--mx:${(ux * .25).toFixed(3)}px;--my:${(uy * .25).toFixed(3)}px">${arrow}</g>` : arrow;
     }
     drawShapes() {
       let svg = this.el.querySelector('.cb-draw');

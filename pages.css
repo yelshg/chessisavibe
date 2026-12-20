@@ -1194,3 +1194,7 @@ a.lr-card:hover{border-color:var(--accent);transform:translateY(-2px)}
   .links .nav-burger:hover,.links .nav-burger[aria-expanded="true"]{background:var(--hdr-soft,var(--soft))}
   .nav-burger svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 }
+/* Hint arrows that glide back and forth (board.js, shapes with move: true) */
+.cb-arrow-move{animation:cbArrowMove 1.1s ease-in-out infinite}
+@keyframes cbArrowMove{0%,100%{transform:translate(0,0)}50%{transform:translate(var(--mx),var(--my))}}
+@media (prefers-reduced-motion:reduce){.cb-arrow-move{animation:none}}
