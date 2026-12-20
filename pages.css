@@ -678,6 +678,11 @@ footer a:hover{color:var(--accent)}
 .club-badge{--cc:#fb8b1e;display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:22%;background:linear-gradient(145deg,var(--cc),color-mix(in srgb,var(--cc) 55%,#000));color:#fff;line-height:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);text-shadow:0 1px 2px rgba(0,0,0,.25)}
 .club-row .club-badge{margin-right:0}
 .club-search{max-width:220px;padding:6px 10px;font-size:.88rem}
+.club-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px 16px;padding:0 18px 14px}
+.club-tools label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.84rem;font-weight:600}
+.club-tools select{width:auto;padding:6px 30px 6px 10px;font-size:.88rem}
+.club-online{color:#5bbf6e;font-weight:600}
+.club-online::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
 .club-preview{display:flex;align-items:center;gap:14px;padding:14px;border:1px dashed var(--line);border-radius:10px;margin-bottom:6px}
 .club-preview b{display:block;font-size:1.1rem}
 .club-preview .sub2{color:var(--muted);font-size:.84rem}

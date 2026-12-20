@@ -9,7 +9,7 @@
 <title>Club — Chess Is A Vibe</title>
 <meta name="description" content="A chess club on Chess Is A Vibe.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=43">
+<link rel="stylesheet" href="pages.css?v=44">
 </head>
 <body>
 
@@ -152,6 +152,21 @@
       </section>
       <section class="panel">
         <div class="panel-head"><h2 id="membersTitle">Members</h2><input id="memberSearch" class="club-search" type="search" placeholder="Search members" aria-label="Search members"></div>
+        <div class="club-tools">
+          <label>Sort <select id="memberSort">
+            <option value="rating_bullet">Bullet rating</option>
+            <option value="rating_blitz">Blitz rating</option>
+            <option value="rating_rapid">Rapid rating</option>
+            <option value="name">Name (A–Z)</option>
+            <option value="joined">Join date (newest)</option>
+            <option value="seen">Recently online</option>
+          </select></label>
+          <label>Show <select id="memberFilter">
+            <option value="all">All members</option>
+            <option value="admins">Admins only</option>
+            <option value="friends">Friends only</option>
+          </select></label>
+        </div>
         <div class="table-wrap"><table class="club-table" id="membersTable"></table></div>
         <div class="msg" id="memberMsg" role="status" style="margin:0 18px 14px"></div>
       </section>
@@ -233,7 +248,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=28"></script>
+<script src="auth.js?v=29"></script>
 <script src="arena.js?v=3"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -264,7 +279,9 @@
     ids = [...new Set(ids)].filter(id => id && !people[id]);
     if (!ids.length) return;
     for (let i = 0; i < ids.length; i += 150) {
-      const { data } = await sb.from('profiles').select(PFIELDS).in('id', ids.slice(i, i + 150));
+      const part = ids.slice(i, i + 150);
+      let { data, error } = await sb.from('profiles').select(PFIELDS + ', last_seen_at').in('id', part);
+      if (error) ({ data } = await sb.from('profiles').select(PFIELDS).in('id', part));   // before migration 018
       (data || []).forEach(p => people[p.id] = p);
     }
   }
@@ -447,7 +464,8 @@
   async function loadMembers() {
     const { data } = await sb.from('club_members').select('player, role, joined_at').eq('club_id', club.id).limit(1000);
     members = data || [];
-    await loadPeople(members.map(m => m.player).concat(club.owner));
+    await Promise.all([loadPeople(members.map(m => m.player).concat(club.owner)), loadFriends()]);
+    if (!$('memberSort').dataset.set) { $('memberSort').value = 'rating_' + club.time_class; $('memberSort').dataset.set = 1; }
     const rank = m => { const p = people[m.player]; return gamesOf(p) >= RATED_AFTER ? ratingOf(p) : -1; };
     members.sort((a, b) => rank(b) - rank(a) || (people[a.player]?.username || '').localeCompare(people[b.player]?.username || ''));
     renderMembers();
@@ -458,15 +476,44 @@
     renderAbout();
     if (myRole === 'owner') opts($('xferTo'), members.filter(m => m.player !== me).map(m => [m.player, escapeHTML(people[m.player]?.username || '?') + ' (' + roleText[m.role] + ')']), '');
   }
+  let friends = null;   // Set of friend ids, once loaded
+  async function loadFriends() {
+    if (friends || !me) return;
+    const { data } = await sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`);
+    friends = new Set((data || []).map(f => f.requester === me ? f.addressee : f.requester));
+  }
+  const seenText = p => {
+    if (!p || !p.last_seen_at) return '—';
+    const min = (Date.now() - new Date(p.last_seen_at)) / 60e3;
+    if (min < 10) return 'Online';
+    if (min < 60) return Math.round(min) + ' min ago';
+    if (min < 1440) return Math.round(min / 60) + ' h ago';
+    if (min < 1440 * 30) return Math.round(min / 1440) + ' d ago';
+    return new Date(p.last_seen_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  };
   function renderMembers() {
     const q = $('memberSearch').value.trim().toLowerCase();
-    const list = members.filter(m => { const p = people[m.player]; return !q || (p && (p.username + ' ' + (p.display_name || '')).toLowerCase().includes(q)); });
+    const sort = $('memberSort').value, filter = $('memberFilter').value;
+    const name = m => { const p = people[m.player]; return p ? (p.display_name || p.username || '').toLowerCase() : '~'; };
+    let list = members.filter(m => { const p = people[m.player]; return !q || (p && (p.username + ' ' + (p.display_name || '')).toLowerCase().includes(q)); });
+    if (filter === 'admins') list = list.filter(m => m.role !== 'member');
+    if (filter === 'friends') list = list.filter(m => friends && friends.has(m.player));
+    const tcKey = sort.startsWith('rating_') ? sort.slice(7) : club.time_class;
+    const val = {
+      rating: m => { const p = people[m.player]; if (!p) return -1e9; const r = p['rating_' + tcKey] || 0; return (p['games_' + tcKey] || 0) >= RATED_AFTER ? r : r - 1e5; },
+      joined: m => new Date(m.joined_at).getTime(),
+      seen: m => { const p = people[m.player]; return p && p.last_seen_at ? new Date(p.last_seen_at).getTime() : 0; },
+    }[sort.startsWith('rating_') ? 'rating' : sort];
+    list = list.slice().sort(sort === 'name' ? (a, b) => name(a).localeCompare(name(b)) : (a, b) => val(b) - val(a) || name(a).localeCompare(name(b)));
     $('membersTitle').textContent = `Members · ${members.length}`;
-    const tc = club.time_class[0].toUpperCase() + club.time_class.slice(1);
-    $('membersTable').innerHTML = `<thead><tr><th>#</th><th>Player</th><th>${tc}</th><th>Games</th><th>Role</th><th>Joined</th>${isAdmin() ? '<th></th>' : ''}</tr></thead><tbody>` +
-      list.map(m => {
+    const tc = tcKey[0].toUpperCase() + tcKey.slice(1);
+    const rText = p => (p['games_' + tcKey] || 0) >= RATED_AFTER ? p['rating_' + tcKey] : `${p['rating_' + tcKey] ?? 1200}?`;
+    const empty = filter === 'friends' ? (me ? 'None of your friends are in this club yet.' : 'Log in to see your friends.') : filter === 'admins' ? 'No admins match.' : 'No members match.';
+    $('membersTable').innerHTML = `<thead><tr><th>#</th><th>Player</th><th>${tc}</th><th>Games</th><th>Role</th><th>Joined</th><th>Last online</th>${isAdmin() ? '<th></th>' : ''}</tr></thead><tbody>` +
+      (list.length ? '' : `<tr><td colspan="8" class="meta" style="text-align:center;padding:18px">${empty}</td></tr>`) +
+      list.map((m, k) => {
         const p = people[m.player] || { username: '?' };
-        const i = members.indexOf(m) + 1;
+        const i = k + 1;
         let acts = '';
         if (isAdmin() && m.player !== me && m.role !== 'owner' && (m.role === 'member' || myRole === 'owner')) {
           acts = (myRole === 'owner' ? `<button class="linkbtn" data-role="${m.player}" data-to="${m.role === 'admin' ? 'member' : 'admin'}">${m.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>` : '') +
@@ -474,9 +521,10 @@
         }
         return `<tr class="${m.player === me ? 'me' : ''}"><td class="meta">${i}</td>
           <td><span class="club-player">${avatarHTML(p, 30)}<span>${nameLink(p)}<span class="sub2">@${escapeHTML(p.username)}</span></span></span></td>
-          <td><b>${ratingText(p)}</b></td><td>${gamesOf(p)}</td>
+          <td><b>${rText(p)}</b></td><td>${p['games_' + tcKey] || 0}</td>
           <td>${m.role === 'member' ? '<span class="meta">Member</span>' : `<span class="club-role small">${roleText[m.role]}</span>`}</td>
           <td class="meta">${new Date(m.joined_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+          <td class="meta">${seenText(people[m.player]) === 'Online' ? '<span class="club-online">Online</span>' : seenText(people[m.player])}</td>
           ${isAdmin() ? `<td class="club-acts">${acts}</td>` : ''}</tr>`;
       }).join('') + '</tbody>';
     const t = $('membersTable');
@@ -497,6 +545,8 @@
     }));
   }
   $('memberSearch').addEventListener('input', renderMembers);
+  $('memberSort').addEventListener('change', renderMembers);
+  $('memberFilter').addEventListener('change', renderMembers);
   $('inviteForm').addEventListener('submit', async e => {
     e.preventDefault();
     const u = $('inviteName').value.trim().replace(/^@/, '');

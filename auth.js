@@ -409,6 +409,17 @@ async function listenForNotifications() {
     .subscribe();
 }
 
+// Note when this member was last on the site (for "recently online" sorting); at most every 5 minutes
+async function touchLastSeen() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return;
+  const k = 'seenAt:' + session.user.id, last = +sessionStorage.getItem(k) || 0;
+  if (Date.now() - last < 5 * 60e3) return;
+  sessionStorage.setItem(k, Date.now());
+  sb.rpc('touch_last_seen').then(() => {}, () => {});
+}
+setTimeout(touchLastSeen, 1500);
+
 // Run Supabase calls outside the auth callback to avoid blocking it
 sb.auth.onAuthStateChange(() => setTimeout(updateAuthLink, 0));
 updateAuthLink();
