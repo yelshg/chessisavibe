@@ -173,7 +173,45 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   .toast .t-btn{display:inline-block;background:linear-gradient(135deg,#ffa23a,#fb8b1e 45%,#ff6a3d);color:#1a0e02;font-weight:700;text-decoration:none;padding:7px 13px;border-radius:9px;border:0;cursor:pointer;font:inherit;font-size:.84rem;font-weight:700}
   .toast .t-btn.ghost{background:#2d2d33;color:#f4f3f0}
   .toast .t-x{margin-left:auto;background:none;border:0;color:#77767f;cursor:pointer;font-size:1.1rem;line-height:1;padding:0}
-  @media (max-width:420px){.links:has(.userbar) .btn{display:none}}`;
+  @media (max-width:420px){.links:has(.userbar) .btn{display:none}}
+  .links .userbar a.ub-icon[aria-expanded="true"]{color:var(--hdr-text,var(--text));background:var(--hdr-soft,var(--soft))}
+  .ub-pop{position:fixed;z-index:60;display:flex;flex-direction:column;background:#1b1b20;color:#f4f3f0;border:1px solid #303038;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden;animation:popIn .14s ease-out;font-size:.9rem}
+  @keyframes popIn{from{opacity:0;transform:translateY(6px) scale(.98)}}
+  .ub-pop a{text-decoration:none;color:inherit}
+  .pop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px 10px;border-bottom:1px solid #2a2a31}
+  .pop-head b{font-size:.98rem}
+  .pop-head a{color:#a7a5ad;font-size:.8rem;font-weight:600}.pop-head a:hover{color:#fb8b1e}
+  .pop-list{flex:1;overflow-y:auto;padding:6px;min-height:120px;overscroll-behavior:contain}
+  .pop-row{display:flex;align-items:center;gap:11px;padding:9px 9px;border-radius:10px;cursor:pointer}
+  .pop-row:hover{background:#26262d}
+  .pop-row.unread{background:rgba(251,139,30,.07)}.pop-row.unread:hover{background:rgba(251,139,30,.12)}
+  .pop-txt{flex:1;min-width:0}
+  .pop-t{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
+  .pop-s{color:#a7a5ad;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pop-meta{display:flex;align-items:center;gap:7px;flex:none;color:#8a8892;font-size:.74rem}
+  .pop-dot{width:8px;height:8px;border-radius:50%;background:#ff6a3d;box-shadow:0 0 0 3px rgba(255,106,61,.18)}
+  .pop-btn{border:0;border-radius:8px;padding:6px 11px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;color:#1a0e02;background:linear-gradient(135deg,#ffa23a,#fb8b1e 45%,#ff6a3d)}
+  .pop-btn:disabled{background:#2d2d33;color:#81b64c;cursor:default}
+  .pop-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:#a7a5ad}
+  .pop-ic:hover{background:#2d2d33;color:#fb8b1e}
+  .pop-ic svg,.pop-dots svg,.pop-menu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .pop-empty{padding:34px 16px;text-align:center;color:#a7a5ad;line-height:1.6}.pop-empty a{color:#fb8b1e}
+  .pop-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px 9px 8px;border-top:1px solid #2a2a31}
+  .pop-dots{display:grid;place-items:center;width:32px;height:28px;border-radius:8px;color:#a7a5ad}.pop-dots:hover{background:#2d2d33;color:#f4f3f0}
+  .pop-dots svg{fill:currentColor;stroke:none;width:20px;height:20px}
+  .pop-link{color:#fb8b1e !important;font-weight:650;font-size:.84rem}
+  .pop-switch{display:inline-flex;align-items:center;gap:10px;margin:0;color:#d6d4da;font-size:.84rem;font-weight:650;cursor:pointer}
+  .pop-switch input{position:absolute;opacity:0;width:1px;height:1px}
+  .pop-switch i{position:relative;width:34px;height:20px;border-radius:99px;background:#3a3a42;transition:background .15s}
+  .pop-switch i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#d6d4da;transition:transform .15s}
+  .pop-switch input:checked + i{background:#fb8b1e}.pop-switch input:checked + i::after{transform:translateX(14px);background:#1a0e02}
+  .pop-switch input:focus-visible + i{outline:2px solid #fb8b1e;outline-offset:2px}
+  .pop-menu{display:grid;padding:7px}
+  .pop-menu a,.pop-menu button{display:flex;align-items:center;gap:13px;padding:11px 12px;border-radius:10px;background:none;border:0;color:#f4f3f0;font:inherit;font-weight:650;font-size:.93rem;text-align:left;cursor:pointer}
+  .pop-menu a:hover,.pop-menu button:hover{background:#26262d}
+  .pop-menu svg{width:20px;height:20px;color:#fb8b1e}
+  .pop-wide{display:none !important}
+  @media (min-width:1061px){.pop-wide{display:flex !important}}`;
   const style = document.createElement('style');
   style.textContent = css;
   document.head.appendChild(style);
@@ -188,16 +226,205 @@ function ensureBar(link) {
     ['friends', 'friends.html', 'Friends'],
     ['messages', 'messages.html', 'Messages'],
     ['notifications', 'notifications.html', 'Notifications'],
-    ['saved', 'saved.html', 'Saved games'],
     ['settings', 'profile.html', 'Settings']
   ];
   bar.innerHTML = items.map(([key, href, label]) =>
-    `<a class="ub-icon" data-ub="${key}" href="${href}" title="${label}" aria-label="${label}">${ICONS[key]}<span class="ub-badge" hidden></span></a>`).join('');
+    `<a class="ub-icon" data-ub="${key}" href="${href}" title="${label}" aria-label="${label}" aria-haspopup="dialog" aria-expanded="false">${ICONS[key]}<span class="ub-badge" hidden></span></a>`).join('');
   const here = location.pathname.split('/').pop();
-  bar.querySelectorAll('a').forEach(a => { if (a.getAttribute('href') === here) a.setAttribute('aria-current', 'page'); });
+  bar.querySelectorAll('a').forEach(a => {
+    if (a.getAttribute('href') === here) a.setAttribute('aria-current', 'page');
+    // Each icon opens a small panel; the full page is one click further, from the panel
+    a.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;   // new tab etc. still opens the page
+      e.preventDefault(); togglePop(a.dataset.ub, a);
+    });
+  });
   link.after(bar);
   return bar;
 }
+
+// ---------- Pop-up panels for the bar icons ----------
+const POP_IC = {
+  gear: ICONS.settings,
+  saved: '<svg viewBox="0 0 24 24"><path d="M6.5 3.5h11v17L12 16.5l-5.5 4z"/></svg>',
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+  collapse: '<svg viewBox="0 0 24 24"><path d="M4 4v16M20 12H9M13 7l-5 5 5 5"/></svg>',
+  expand: '<svg viewBox="0 0 24 24"><path d="M4 4v16M8 12h12M15 7l5 5-5 5"/></svg>',
+  sound: '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+  shield: '<svg viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z"/></svg>',
+  logout: '<svg viewBox="0 0 24 24"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l-4-4 4-4M6 12h10"/></svg>',
+  chat: '<svg viewBox="0 0 24 24"><path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/></svg>',
+  swords: '<svg viewBox="0 0 24 24"><path d="M14.5 4.5H19.5V9.5L9 20l-5-5zM4 20l3-3M15 15l5 5M17.5 17.5 20 15"/></svg>',
+  dots: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></svg>'
+};
+let popEl = null, popKey = null, popBtn = null;
+const popUnread = () => localStorage.getItem('popUnread') === '1';
+function closePop() {
+  if (!popEl) return;
+  popEl.remove(); popEl = null;
+  if (popBtn) popBtn.setAttribute('aria-expanded', 'false');
+  popKey = popBtn = null;
+}
+function placePop() {
+  if (!popEl || !popBtn) return;
+  const vw = innerWidth, vh = innerHeight, w = Math.min(360, vw - 16);
+  popEl.style.width = w + 'px';
+  const bar = popBtn.closest('.userbar').getBoundingClientRect(), r = popBtn.getBoundingClientRect();
+  if (matchMedia('(min-width:1061px)').matches) {          // sidebar: open upwards from the icons, like a sheet
+    Object.assign(popEl.style, { left: '8px', right: 'auto', top: 'auto', bottom: (vh - bar.top + 8) + 'px', maxHeight: Math.min(560, bar.top - 16) + 'px' });
+  } else {                                                  // top bar: drop down under the icon
+    const left = Math.max(8, Math.min(r.right - w + 40, vw - w - 8));
+    Object.assign(popEl.style, { left: left + 'px', right: 'auto', bottom: 'auto', top: (r.bottom + 8) + 'px', maxHeight: Math.min(560, vh - r.bottom - 16) + 'px' });
+  }
+}
+function togglePop(key, btn) {
+  if (popKey === key) return closePop();
+  closePop();
+  popKey = key; popBtn = btn;
+  btn.setAttribute('aria-expanded', 'true');
+  popEl = document.createElement('div');
+  popEl.className = 'ub-pop';
+  popEl.setAttribute('role', 'dialog');
+  popEl.setAttribute('aria-label', btn.title);
+  (btn.closest('header') || document.body).appendChild(popEl);
+  renderPop();
+}
+async function renderPop() {
+  const key = popKey, el = popEl;
+  if (!el) return;
+  const full = { friends: ['friends.html', 'All friends'], messages: ['messages.html', 'All messages'], notifications: ['notifications.html', 'All notifications'] }[key];
+  const unreadToggle = key === 'messages' || key === 'notifications';
+  if (key === 'settings') {
+    const light = document.documentElement.dataset.theme === 'light', mini = document.documentElement.classList.contains('nav-mini');
+    el.innerHTML = `<div class="pop-menu">
+      <a href="profile.html">${POP_IC.gear}All settings</a>
+      <a href="saved.html">${POP_IC.saved}Saved games</a>
+      <a href="sounds.html">${POP_IC.sound}Sounds</a>
+      <button type="button" data-act="theme">${light ? POP_IC.moon : POP_IC.sun}${light ? 'Dark mode' : 'Light mode'}</button>
+      <button type="button" data-act="mini" class="pop-wide">${mini ? POP_IC.expand : POP_IC.collapse}${mini ? 'Expand menu' : 'Collapse menu'}</button>
+      <a href="fairplay.html">${POP_IC.shield}Fair play</a>
+      <button type="button" data-act="logout">${POP_IC.logout}Log out</button></div>`;
+    el.querySelector('[data-act=theme]').onclick = () => { setTheme(light ? 'dark' : 'light'); renderPop(); };
+    el.querySelector('[data-act=mini]').onclick = () => { const on = !mini; localStorage.setItem('navMini', on ? '1' : ''); document.documentElement.classList.toggle('nav-mini', on); closePop(); };
+    el.querySelector('[data-act=logout]').onclick = async () => { await sb.auth.signOut(); location.replace('index.html'); };
+    placePop(); return;
+  }
+  el.innerHTML = `<div class="pop-head"><b>${popBtn.title}</b><a href="${full[0]}">${full[1]} →</a></div><div class="pop-list"><div class="pop-empty">Loading…</div></div>
+    <div class="pop-foot"><a class="pop-dots" href="${full[0]}" title="${full[1]}" aria-label="${full[1]}">${POP_IC.dots}</a>
+    ${unreadToggle ? `<label class="pop-switch">Only show unread<input type="checkbox" ${popUnread() ? 'checked' : ''}><i></i></label>` : '<a class="pop-link" href="friends.html">Find players</a>'}</div>`;
+  placePop();
+  const sw = el.querySelector('.pop-switch input');
+  if (sw) sw.onchange = () => { localStorage.setItem('popUnread', sw.checked ? '1' : ''); renderPop(); };
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session || el !== popEl) return;
+  const html = await (key === 'friends' ? popFriends : key === 'messages' ? popMessages : popNotifications)(session.user.id);
+  if (el !== popEl) return;
+  el.querySelector('.pop-list').innerHTML = html;
+  wirePop(el, session.user.id);
+}
+const popRow = (url, av, title, sub, time, unread, acts) => `<div class="pop-row${unread ? ' unread' : ''}" data-url="${url}">${av}
+  <div class="pop-txt"><div class="pop-t">${title}</div><div class="pop-s">${sub}</div></div>
+  <div class="pop-meta">${time ? `<span>${time}</span>` : ''}${unread ? '<i class="pop-dot"></i>' : ''}${acts || ''}</div></div>`;
+const shortAgo = d => { const s = timeAgo(d); return s === 'just now' ? 'now' : s.replace(/ ago$/, '').replace(/, \d{4}$/, ''); };
+
+async function popProfiles(ids, extra) {
+  const out = {};
+  if (!ids.length) return out;
+  const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, last_seen_at' + (extra || '')).in('id', ids);
+  (data || []).forEach(p => out[p.id] = p);
+  return out;
+}
+async function popFriends(me) {
+  const { data: fr } = await sb.from('friendships').select('id, requester, addressee, status').or(`requester.eq.${me},addressee.eq.${me}`);
+  const rows = fr || [];
+  const incoming = rows.filter(f => f.status === 'pending' && f.addressee === me);
+  const friends = rows.filter(f => f.status === 'accepted');
+  const ppl = await popProfiles([...new Set([...incoming.map(f => f.requester), ...friends.map(f => f.requester === me ? f.addressee : f.requester)])], ', rating_blitz, games_blitz');
+  const list = friends.map(f => ppl[f.requester === me ? f.addressee : f.requester]).filter(Boolean)
+    .sort((a, b) => isOnline(b) - isOnline(a) || new Date(b.last_seen_at || 0) - new Date(a.last_seen_at || 0));
+  let html = incoming.map(f => { const p = ppl[f.requester]; if (!p) return '';
+    return popRow(playerURL(p.username), avatarHTML(p, 36), escapeHTML(p.username), 'Wants to be your friend', '', true,
+      `<button class="pop-btn" data-fr-accept="${f.id}">Accept</button>`); }).join('');
+  html += list.map(p => popRow(playerURL(p.username), avatarHTML(p, 36), escapeHTML(p.username) + ' ' + flagHTML(p.country, 12), lastOnlineText(p) || 'Friend', '', false,
+    `<a class="pop-ic" href="messages.html?u=${encodeURIComponent(p.username)}" title="Message">${POP_IC.chat}</a><a class="pop-ic" href="play.html?opponent=${encodeURIComponent(p.username)}" title="Challenge">${POP_IC.swords}</a>`)).join('');
+  return html || '<div class="pop-empty">No friends yet.<br><a href="friends.html">Find players to add</a></div>';
+}
+async function popMessages(me) {
+  const { data } = await sb.from('messages').select('id, sender, recipient, body, created_at, read_at').or(`sender.eq.${me},recipient.eq.${me}`).order('created_at', { ascending: false }).limit(300);
+  const convs = new Map();
+  (data || []).forEach(m => {
+    const other = m.sender === me ? m.recipient : m.sender;
+    if (!convs.has(other)) convs.set(other, { last: m, unread: 0 });
+    if (m.recipient === me && !m.read_at) convs.get(other).unread++;
+  });
+  let list = [...convs.entries()];
+  if (popUnread()) list = list.filter(([, c]) => c.unread);
+  const ppl = await popProfiles(list.map(([id]) => id));
+  const html = list.slice(0, 30).map(([id, c]) => { const p = ppl[id] || { username: 'Player' };
+    const snip = (c.last.sender === me ? 'You: ' : '') + c.last.body;
+    return popRow('messages.html?u=' + encodeURIComponent(p.username), avatarHTML(p, 36), escapeHTML(p.username),
+      c.unread > 1 ? `${c.unread} new messages` : escapeHTML(snip.length > 60 ? snip.slice(0, 60) + '…' : snip), shortAgo(c.last.created_at), c.unread > 0); }).join('');
+  return html || `<div class="pop-empty">${popUnread() ? 'No unread messages.' : 'No messages yet.'}</div>`;
+}
+async function popNotifications(me) {
+  let q = sb.from('notifications').select('id, actor, type, created_at, read_at, game_id, tournament_id, event_id, club_id').eq('user_id', me).order('created_at', { ascending: false }).limit(30);
+  if (popUnread()) q = q.is('read_at', null);
+  const { data } = await q;
+  const notes = data || [];
+  const ids = k => [...new Set(notes.map(n => n[k]).filter(Boolean))];
+  const pick = async (table, cols, list) => { const o = {}; if (list.length) { const { data: r } = await sb.from(table).select(cols).in('id', list); (r || []).forEach(x => o[x.id] = x); } return o; };
+  const [ppl, games, arenas, events, clubs, pend] = await Promise.all([
+    popProfiles(ids('actor')), pick('games', 'id, status, base_seconds, increment_seconds, rated', ids('game_id')), pick('tournaments', 'id, name', ids('tournament_id')),
+    pick('events', 'id, name', ids('event_id')), pick('clubs', 'id, slug, name', ids('club_id')),
+    sb.from('friendships').select('id, requester').eq('addressee', me).eq('status', 'pending')
+  ]);
+  const pendingBy = {}; (pend.data || []).forEach(r => pendingBy[r.requester] = r.id);
+  const tc = x => `${x.base_seconds >= 60 ? x.base_seconds / 60 : (x.base_seconds / 60).toFixed(1)}+${x.increment_seconds}`;
+  const html = notes.map(n => {
+    const p = ppl[n.actor] || { username: 'Chess Is A Vibe' }, who = escapeHTML(p.username);
+    let title = who, sub = '', url = 'notifications.html', acts = '';
+    const g = games[n.game_id], a = arenas[n.tournament_id], e = events[n.event_id], c = clubs[n.club_id];
+    const clubURL = c ? 'club.html?c=' + encodeURIComponent(c.slug) : 'clubs.html';
+    switch (n.type) {
+      case 'friend_request': sub = 'Sent you a friend request'; url = playerURL(p.username);
+        if (pendingBy[n.actor]) acts = `<button class="pop-btn" data-fr-accept="${pendingBy[n.actor]}">Accept</button>`; break;
+      case 'friend_accepted': sub = 'Accepted your friend request'; url = playerURL(p.username); break;
+      case 'challenge': sub = g ? `Challenged you to a ${tc(g)} ${g.rated ? 'rated' : 'casual'} game` : 'Challenged you'; url = g ? 'game.html?id=' + g.id : url;
+        if (g && g.status === 'pending') acts = `<button class="pop-btn" data-ch-accept="${g.id}">Accept</button>`; break;
+      case 'challenge_accepted': sub = g ? `Accepted your ${tc(g)} challenge` : 'Accepted your challenge'; url = g ? 'game.html?id=' + g.id : url; break;
+      case 'challenge_declined': sub = 'Declined your challenge'; break;
+      case 'arena_invite': title = a ? escapeHTML(a.name) : 'Arena'; sub = `${who} invited you to this arena`; url = a ? 'tournament.html?id=' + a.id : 'tournaments.html'; break;
+      case 'event_invite': title = e ? escapeHTML(e.name) : 'Knockout'; sub = `${who} invited you to this knockout`; url = e ? 'event.html?id=' + e.id : 'tournaments.html'; break;
+      case 'event_started': title = e ? escapeHTML(e.name) : 'Knockout'; sub = 'The bracket is ready'; url = e ? 'event.html?id=' + e.id : 'tournaments.html'; break;
+      case 'club_invite': title = c ? escapeHTML(c.name) : 'Club'; sub = `${who} invited you to join`; url = clubURL; break;
+      case 'club_request': title = c ? escapeHTML(c.name) : 'Club'; sub = `${who} asked to join`; url = clubURL + (c ? '&tab=settings' : ''); break;
+      case 'club_accepted': title = c ? escapeHTML(c.name) : 'Club'; sub = "You're now a member"; url = clubURL; break;
+      case 'club_post': title = c ? escapeHTML(c.name) : 'Club'; sub = `New announcement from ${who}`; url = clubURL; break;
+      default: sub = escapeHTML(String(n.type).replace(/_/g, ' '));
+    }
+    const av = c && n.type.startsWith('club_') && typeof clubBadge === 'function' ? clubBadge(c, 36) : avatarHTML(p, 36);
+    return popRow(url, av, title, sub, shortAgo(n.created_at), !n.read_at, acts);
+  }).join('');
+  // Seen now: clear the bell's badge (the dots stay until the panel closes)
+  if (notes.some(n => !n.read_at)) sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', me).is('read_at', null).then(() => refreshBadges());
+  return html || `<div class="pop-empty">${popUnread() ? 'No unread notifications.' : "You're all caught up."}</div>`;
+}
+function wirePop(el) {
+  el.querySelectorAll('.pop-row').forEach(r => r.onclick = e => { if (!e.target.closest('a,button')) location.href = r.dataset.url; });
+  el.querySelectorAll('[data-fr-accept]').forEach(b => b.onclick = async () => {
+    b.disabled = true; await sb.from('friendships').update({ status: 'accepted' }).eq('id', b.dataset.frAccept); b.textContent = 'Friends ✓';
+  });
+  el.querySelectorAll('[data-ch-accept]').forEach(b => b.onclick = async () => {
+    b.disabled = true; const { error } = await sb.rpc('respond_challenge', { p_game: +b.dataset.chAccept, p_accept: true });
+    if (!error) location.href = 'game.html?id=' + b.dataset.chAccept; else b.textContent = 'Expired';
+  });
+}
+document.addEventListener('click', e => { if (popEl && !popEl.contains(e.target) && !(popBtn && popBtn.contains(e.target))) closePop(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && popEl) { const b = popBtn; closePop(); b && b.focus(); } });
+addEventListener('resize', placePop);
+// Collapsed sidebar, remembered per browser
+try { if (localStorage.getItem('navMini') === '1') document.documentElement.classList.add('nav-mini'); } catch (e) {}
 
 function setBadge(key, n) {
   document.querySelectorAll(`.userbar [data-ub="${key}"] .ub-badge`).forEach(b => {
@@ -244,6 +471,7 @@ async function updateAuthLink() {
       el.removeAttribute('title');
       const bar = el.nextElementSibling;
       if (bar && bar.classList.contains('userbar')) bar.remove();
+      document.documentElement.classList.remove('nav-mini');
     }
   });
   if (session) { refreshBadges(); listenForNotifications(); addAdminLink(); syncSettings(profile); }

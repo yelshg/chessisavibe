@@ -87,6 +87,19 @@ main{flex:1}
   header .userbar{order:5;display:flex;justify-content:space-between;margin:0;padding:8px 0 0;border-left:0;border-top:1px solid var(--hdr-line)}
   header .links .userbar a.ub-icon{width:34px;height:34px;padding:0}
   header .links:has(.userbar) .btn[data-member-only]{display:inline-flex}
+
+  /* Collapsed sidebar (Settings → Collapse menu): icons only */
+  html.nav-mini body:has(header .links){padding-left:72px}
+  html.nav-mini header:has(.links){width:72px}
+  html.nav-mini header nav.wrap{padding:16px 8px 14px}
+  html.nav-mini header .logo{font-size:0;gap:0;padding:2px 0 16px 10px}
+  html.nav-mini header .links > a:not(.btn):not([data-auth-link]),html.nav-mini header .nav-drop > a{font-size:0;gap:0;justify-content:center;padding:11px 0}
+  html.nav-mini header .nav-drop > a::after{display:none}
+  html.nav-mini header .nav-sub{left:64px}
+  html.nav-mini header .links .btn,html.nav-mini header .hsearch{display:none !important}
+  html.nav-mini header .links a[data-auth-link]{justify-content:center;padding:4px;margin:auto 0 6px}
+  html.nav-mini header .ub-name{display:none}
+  html.nav-mini header .userbar{flex-direction:column;align-items:center;gap:4px}
 }
 
 /* Type */
