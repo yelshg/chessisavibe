@@ -314,13 +314,21 @@
 
     askPromotion(from, to, color) {
       this.render();
+      // A column of pieces that grows from the promotion square towards the middle of the board, with × to cancel
+      let c = FILES.indexOf(to[0]), row = 8 - +to[1];
+      if (this.orientation === 'black') { c = 7 - c; row = 7 - row; }
       const box = document.createElement('div');
       box.className = 'cb-promo';
-      box.innerHTML = '<div class="cb-promo-inner"><p>Promote to</p>' + ['q', 'r', 'b', 'n'].map(t =>
-        `<button type="button" data-p="${t}" aria-label="${{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[t]}">${pieceImg(color + t.toUpperCase(), '', this.opts.pieces)}</button>`).join('') + '</div>';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-label', 'Promote to');
+      box.innerHTML = `<div class="cb-promo-col ${row === 0 ? 'down' : 'up'}" style="left:${c * 12.5}%">` + ['q', 'n', 'r', 'b'].map(t =>
+        `<button type="button" data-p="${t}" title="${{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[t]}" aria-label="${{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[t]}">${pieceImg(color + t.toUpperCase(), '', this.opts.pieces)}</button>`).join('') +
+        '<button type="button" class="cb-promo-x" aria-label="Cancel">×</button></div>';
+      setTimeout(() => { const q = box.querySelector('button'); if (q) q.focus({ preventScroll: true }); }, 0);
+      box.addEventListener('keydown', e => { if (e.key === 'Escape') { box.remove(); this.render(); } });
       box.addEventListener('pointerdown', e => e.stopPropagation());
       box.addEventListener('click', e => {
-        const b = e.target.closest('button');
+        const b = e.target.closest('button[data-p]');
         box.remove();
         if (b) this.opts.onMove({ from, to, promotion: b.dataset.p });
         else this.render();

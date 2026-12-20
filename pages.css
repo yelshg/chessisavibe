@@ -319,12 +319,18 @@ a.person:hover{background:var(--soft)}
 .cb-file,.cb-rank{position:absolute;z-index:2;font-size:max(9px, 2.05cqw);font-weight:700;pointer-events:none;line-height:1}
 .cb-file{right:.45cqw;bottom:.35cqw}.cb-rank{left:.45cqw;top:.4cqw}
 .cb-sq.l .cb-file,.cb-sq.l .cb-rank{color:var(--sq-d,#8e8574)}.cb-sq.d .cb-file,.cb-sq.d .cb-rank{color:var(--sq-l,#d6d0c4)}
-.cb-promo{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.6);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center}
-.cb-promo-inner{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.6)}
-.cb-promo-inner p{margin:0 0 8px;color:var(--muted);font-size:.82rem}
-.cb-promo button{width:60px;height:60px;margin:0 3px;border-radius:8px;border:1px solid var(--line);background:var(--soft);cursor:pointer}
-.cb-promo button:hover{border-color:var(--accent)}
-.cb-promo img{width:100%;height:100%}
+/* Promotion: a column of pieces on the promotion square's file */
+.cb-promo{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.28)}
+.cb-promo-col{position:absolute;width:12.5%;display:flex;background:#fff;border-radius:3px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.45);animation:cbPromo .12s ease-out}
+.cb-promo-col.down{top:0;flex-direction:column}
+.cb-promo-col.up{bottom:0;flex-direction:column-reverse}
+@keyframes cbPromo{from{opacity:0;transform:scale(.96)}}
+.cb-promo-col button{display:block;width:100%;aspect-ratio:1;padding:4%;margin:0;border:0;border-radius:0;background:#fff;cursor:pointer;transition:background .1s}
+.cb-promo-col button:hover,.cb-promo-col button:focus-visible{background:#ffe7cc;outline:none}
+.cb-promo-col button img{display:block;width:100%;height:100%;pointer-events:none;transition:transform .1s}
+.cb-promo-col button:hover img{transform:scale(1.06)}
+.cb-promo-col .cb-promo-x{aspect-ratio:2;padding:0;background:#f0efed;color:#77767f;font-size:1.3em;line-height:1;font-weight:600}
+.cb-promo-col .cb-promo-x:hover{background:#e4e2df;color:#1a1a1f}
 
 /* Game pages */
 .game{display:grid;grid-template-columns:minmax(0,600px) minmax(260px,330px);gap:28px;align-items:start;justify-content:center}
