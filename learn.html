@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
+<title>Learn — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=60">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="puzzles.html">Puzzles</a>
+      <a href="learn.html" aria-current="page">Learn</a>
+      <a href="analysis.html">Analysis</a>
+      <a href="clubs.html">Clubs</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <h1>Learn</h1>
+  <p class="sub">Build your repertoire, sharpen your tactics and learn from your own games.</p>
+  <div class="lr-grid">
+    <a class="lr-card" href="openings.html">
+      <span class="lr-ic" aria-hidden="true">♜</span>
+      <b>Openings</b>
+      <span class="muted">Step-by-step courses for White and Black. Start with the London System.</span>
+    </a>
+    <a class="lr-card" href="puzzles.html">
+      <span class="lr-ic" aria-hidden="true">🧩</span>
+      <b>Puzzles</b>
+      <span class="muted">Find the winning move. Tactics practice at your level.</span>
+    </a>
+    <a class="lr-card" href="saved.html">
+      <span class="lr-ic" aria-hidden="true">🔖</span>
+      <b>Review your games</b>
+      <span class="muted">Go through your saved games with a coach and find the turning points.</span>
+    </a>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="auth.js?v=38"></script>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+</body>
+</html>

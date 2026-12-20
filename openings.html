@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
+<title>Openings — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="pages.css?v=60">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="puzzles.html">Puzzles</a>
+      <a href="learn.html">Learn</a>
+      <a href="analysis.html">Analysis</a>
+      <a href="clubs.html">Clubs</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <h1>Openings</h1>
+  <p class="sub">Pick a side, pick an opening, and learn it one line at a time: first with explanations, then from memory.</p>
+  <div class="tabs op-tabs" role="tablist">
+    <button type="button" role="tab" data-side="w" aria-selected="true">♔ Playing White</button>
+    <button type="button" role="tab" data-side="b" aria-selected="false">♚ Playing Black</button>
+  </div>
+  <div class="lr-grid" id="list"></div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="auth.js?v=38"></script>
+<script src="courses/london.js?v=1"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  // Courses that are ready, plus the ones still being written (shown as "Coming soon")
+  const SOON = {
+    w: [['Queen\'s Gambit', 'Take on the centre with c4 and play for a lasting edge.'], ['Italian Game', 'Quick development and an early fight for f7.']],
+    b: [['Caro-Kann', 'A rock-solid answer to 1.e4.'], ['Queen\'s Gambit Declined', 'The classical, reliable reply to 1.d4.'], ['Sicilian Defence', 'Fight for the win from move one.']]
+  };
+  const progress = id => { try { return JSON.parse(localStorage.getItem('learn:' + id)) || {}; } catch { return {}; } };
+  function draw(side) {
+    document.querySelectorAll('.op-tabs [data-side]').forEach(b => b.setAttribute('aria-selected', b.dataset.side === side));
+    const ready = Object.values(window.COURSES || {}).filter(c => c.side === side).map(c => {
+      const lines = c.chapters.flatMap(ch => ch.lines), p = progress(c.id);
+      const learned = lines.filter(l => p[l.id] && p[l.id].l).length;
+      const pct = Math.round(learned / lines.length * 100);
+      return `<a class="lr-card" href="course.html?c=${c.id}">
+        <span class="lr-ic" aria-hidden="true">${side === 'w' ? '♔' : '♚'}</span>
+        <b>${c.name}</b>
+        <span class="muted">${c.blurb}</span>
+        <span class="lr-prog"><span style="width:${pct}%"></span></span>
+        <span class="lr-meta">${learned} of ${lines.length} lines learned · <span class="lr-go">${learned ? 'Continue' : 'Start'} →</span></span>
+      </a>`;
+    });
+    const soon = SOON[side].map(([n, d]) => `<div class="lr-card lr-soon" aria-disabled="true">
+        <span class="lr-ic" aria-hidden="true">${side === 'w' ? '♔' : '♚'}</span>
+        <b>${n}</b><span class="muted">${d}</span><span class="lr-meta">Coming soon</span></div>`);
+    document.getElementById('list').innerHTML = ready.join('') + soon.join('') ||
+      '<div class="empty">Courses for this side are on the way.</div>';
+  }
+  document.querySelector('.op-tabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-side]'); if (!b) return;
+    draw(b.dataset.side); history.replaceState(null, '', b.dataset.side === 'b' ? '#black' : '#white');
+  });
+  draw(location.hash === '#black' ? 'b' : 'w');
+</script>
+</body>
+</html>

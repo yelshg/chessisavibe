@@ -90,20 +90,62 @@ const NAV_ICONS = {
   about: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M9 20h8M10 20l.8-5.5h4.4L16 20M9.5 14.5h7"/><path d="M11 14.5 9.6 10a3.4 3.4 0 1 1 6.8 0L15 14.5"/></svg>',
   puzzles: '<svg viewBox="0 0 24 24"><path d="M5 9h3a2 2 0 1 1 4 0h3v3a2 2 0 1 1 0 4v3H12a2 2 0 1 0-4 0H5v-3a2 2 0 1 0 0-4z"/></svg>',
+  learn: '<svg viewBox="0 0 24 24"><path d="M3.5 6.5c2.8-1 5.6-.8 8.5 1v12c-2.9-1.8-5.7-2-8.5-1zM20.5 6.5c-2.8-1-5.6-.8-8.5 1v12c2.9-1.8 5.7-2 8.5-1z"/></svg>',
   analysis: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.8 12.5l2-2.3 1.7 1.6 2.3-3"/></svg>',
   tournaments: '<svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v3.5M8 20.5h8M9.5 17.5h5"/></svg>',
   clubs: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.8 14.3a4.6 4.6 0 0 1 5.2 4.7"/></svg>',
   fairplay: '<svg viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>'
 };
 function addNavIcons() {
+  // "Learn" sits after Puzzles on every page (added here, so each page's header doesn't need editing)
+  const pz = document.querySelector('header .links > a[href^="puzzles.html"]');
+  if (pz && !document.querySelector('header .links a[href^="learn.html"]')) pz.insertAdjacentHTML('afterend', '<a href="learn.html">Learn</a>');
   document.querySelectorAll('header .links > a:not(.btn):not([data-auth-link])').forEach(a => {
     if (a.querySelector('.nav-ic')) return;
     const h = a.getAttribute('href') || '';
-    const key = h.includes('#about') ? 'about' : h.startsWith('play') ? 'play' : h.startsWith('puzzles') ? 'puzzles'
+    const key = h.includes('#about') ? 'about' : h.startsWith('play') ? 'play' : h.startsWith('puzzles') ? 'puzzles' : h.startsWith('learn') ? 'learn'
       : h.startsWith('analysis') ? 'analysis' : h.startsWith('tournament') ? 'tournaments' : h.startsWith('club') ? 'clubs' : h.startsWith('fairplay') ? 'fairplay' : null;
     if (key) a.insertAdjacentHTML('afterbegin', `<span class="nav-ic" aria-hidden="true">${NAV_ICONS[key]}</span>`);
   });
-  addPlayMenu();
+  addDropMenu('play.html', PLAY_SUB);
+  addDropMenu('learn.html', LEARN_SUB);
+  addPhoneMenu();
+}
+
+// Phones: the menu links don't fit in the header, so a ☰ button opens them all in a panel
+// (with Play's and Learn's own pages listed under them)
+function addPhoneMenu() {
+  const links = document.querySelector('header .links');
+  if (!links || links.querySelector('.nav-burger')) return;
+  const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const SUBS = { 'play.html': PLAY_SUB, 'learn.html': LEARN_SUB };
+  const main = [...links.querySelectorAll(':scope > a:not(.btn):not([data-auth-link]), :scope > .nav-drop > a')];
+  const row = (href, label, ic, sub) => {
+    const cur = href.split('#')[0].toLowerCase() === page && !href.includes('#');
+    return `<a href="${href}" class="${sub ? 'nm-sub' : ''}"${cur ? ' aria-current="page"' : ''}>${ic ? `<span class="nm-ic" aria-hidden="true">${ic}</span>` : ''}<span>${escapeHTML(label)}</span></a>`;
+  };
+  const html = main.map(a => {
+    const href = a.getAttribute('href'), ic = a.querySelector('.nav-ic'), label = a.textContent.trim();
+    const subs = (SUBS[href] || []).filter(s => s[0] !== href && !main.some(m => m.getAttribute('href') === s[0]));
+    return row(href, label, ic ? ic.innerHTML : '', false) + subs.map(s => row(s[0], s[1], '', true)).join('');
+  }).join('');
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'nav-burger';
+  btn.setAttribute('aria-label', 'Menu'); btn.setAttribute('aria-expanded', 'false');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  const sheet = document.createElement('nav');
+  sheet.className = 'nav-menu'; sheet.hidden = true; sheet.setAttribute('aria-label', 'Site menu');
+  sheet.innerHTML = html;
+  links.appendChild(btn);
+  document.body.appendChild(sheet);
+  const set = open => {
+    sheet.hidden = !open; btn.setAttribute('aria-expanded', open);
+    if (open) { const r = document.querySelector('header').getBoundingClientRect(); sheet.style.top = Math.max(0, r.bottom) + 'px'; }
+  };
+  btn.addEventListener('click', e => { e.stopPropagation(); set(sheet.hidden); });
+  document.addEventListener('click', e => { if (!sheet.hidden && !sheet.contains(e.target)) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { set(false); btn.focus(); } });
+  addEventListener('resize', () => { if (!sheet.hidden && matchMedia('(min-width:861px)').matches) set(false); });
 }
 
 // "Play" opens a small menu on hover: play online, play the computer, tournaments
@@ -112,8 +154,15 @@ const PLAY_SUB = [
   ['computer.html', 'Play the computer', 'Stockfish at any level', '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9.5 12h.01M14.5 12h.01M9.5 15h5"/></svg>', /^computer\.html$/],
   ['tournaments.html', 'Tournaments', 'Arenas and knockouts', NAV_ICONS.tournaments, /^(tournaments?|events?)\.html$/]
 ];
-function addPlayMenu() {
-  const play = document.querySelector('header .links > a[href^="play.html"]:not(.btn)');
+// "Learn" opens: openings courses, puzzles, reviewing your own games
+const LEARN_SUB = [
+  ['openings.html', 'Openings', 'Learn lines for White and Black', '<svg viewBox="0 0 24 24"><path d="M4 19h16M6 19V9l3 2 3-5 3 5 3-2v10"/></svg>', /^(openings|course)\.html$/],
+  ['puzzles.html', 'Puzzles', 'Sharpen your tactics', NAV_ICONS.puzzles, /^puzzles\.html$/],
+  ['saved.html', 'Review your games', 'Learn from your own mistakes', '<svg viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/></svg>', /^(saved|review)\.html$/]
+];
+// A main-menu link that opens a small menu on hover (Play, Learn)
+function addDropMenu(href, items) {
+  const play = document.querySelector(`header .links > a[href^="${href}"]:not(.btn)`);
   if (!play || play.closest('.nav-drop')) return;
   const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const drop = document.createElement('div');
@@ -125,7 +174,7 @@ function addPlayMenu() {
   let here = false;
   const sub = document.createElement('div');
   sub.className = 'nav-sub';
-  sub.innerHTML = PLAY_SUB.map(([href, name, desc, ic, re]) => {
+  sub.innerHTML = items.map(([href, name, desc, ic, re]) => {
     const cur = re.test(page); if (cur) here = true;
     return `<a href="${href}"${cur ? ' aria-current="page"' : ''}><span class="ns-ic" aria-hidden="true">${ic}</span><span><b>${name}</b><small>${desc}</small></span></a>`;
   }).join('');

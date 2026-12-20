@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
+<title>Opening course — Chess Is A Vibe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
+<link rel="stylesheet" href="pages.css?v=60">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <div class="links">
+      <a href="index.html#about">About</a>
+      <a href="play.html">Play</a>
+      <a href="puzzles.html">Puzzles</a>
+      <a href="learn.html">Learn</a>
+      <a href="analysis.html">Analysis</a>
+      <a href="clubs.html">Clubs</a>
+      <a data-auth-link href="account.html">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <div class="game">
+    <div class="board-col">
+      <div id="board"></div>
+      <div class="game-ctrl">
+        <button class="btn small ghost" id="restart">↺ Restart line</button>
+        <button class="btn small ghost" id="hint" hidden>💡 Hint</button>
+        <button class="btn small ghost" id="soundBtn" aria-label="Turn sound off">🔊</button>
+      </div>
+    </div>
+
+    <div class="side">
+      <section class="panel">
+        <div class="panel-head">
+          <h2><a href="openings.html" class="crs-back" aria-label="All openings">‹</a> <span id="cName">Course</span></h2>
+          <span class="meta" id="cProg"></span>
+        </div>
+        <div class="panel-body">
+          <div class="seg" id="modes" role="group" aria-label="Mode">
+            <button class="choice" type="button" data-mode="learn" aria-pressed="true">📖 Learn<small>with explanations</small></button>
+            <button class="choice" type="button" data-mode="practice" aria-pressed="false">🎯 Practice<small>from memory</small></button>
+          </div>
+          <div class="crs-line" id="lineHead"></div>
+          <div class="coach crs-coach" id="coach" aria-live="polite"></div>
+          <div class="crs-acts" id="acts"></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Lines</h2><span class="meta crs-key"><i class="dot l"></i> learned <i class="dot p"></i> practised</span></div>
+        <div class="crs-list" id="lines"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="auth.js?v=38"></script>
+<script src="board.js?v=24"></script>
+<script src="coach.js?v=15"></script>
+<script src="courses/london.js?v=1"></script>
+<script type="module">
+  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+
+  // ---------- The course and its lines ----------
+  const course = (window.COURSES || {})[params.get('c') || 'london'] || window.COURSES.london;
+  const lines = course.chapters.flatMap((ch, ci) => ch.lines.map((l, k) => ({ ...l, chapter: ci, first: k === 0 })));
+  // "d4 {note} d5 Bf4 {note}" → [{ san, note }]
+  function parseLine(text) {
+    const out = [];
+    for (const t of text.match(/\{[^}]*\}|[^\s{}]+/g) || []) {
+      if (t[0] === '{') { if (out.length) out[out.length - 1].note = t.slice(1, -1).trim(); }
+      else out.push({ san: t, note: '' });
+    }
+    return out;
+  }
+  const mine = course.side;                       // the side the learner plays
+  const myTurn = i => (i % 2 === 0) === (mine === 'w');
+  document.title = `${course.name} — Chess Is A Vibe`;
+  $('cName').textContent = course.name;
+
+  // ---------- Progress (this device): learned once, and clean practice runs ----------
+  const PKEY = 'learn:' + course.id;
+  const prog = (() => { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch { return {}; } })();
+  const saveProg = () => { try { localStorage.setItem(PKEY, JSON.stringify(prog)); } catch {} };
+
+  // ---------- State ----------
+  let idx = Math.max(0, lines.findIndex(l => l.id === params.get('line')));
+  if (!params.get('line')) { const n = lines.findIndex(l => !(prog[l.id] && prog[l.id].l)); if (n >= 0) idx = n; }
+  let mode = params.get('mode') === 'practice' ? 'practice' : 'learn';
+  let moves = [], ply = 0, chess = new Chess(), busy = false, misses = 0, wrongHere = 0, done = false, timer = null;
+
+  const board = new Board($('board'), {
+    orientation: mine === 'w' ? 'white' : 'black',
+    canMove: color => !busy && !done && color === mine && chess.turn() === mine,
+    legal: sq => chess.moves({ square: sq, verbose: true }),
+    onMove: tryMove
+  });
+
+  // ---------- Coach bubble ----------
+  const C = CHARACTERS[course.coach] || CHARACTERS.rosa;
+  function say(html, tone) {
+    $('coach').className = 'coach crs-coach' + (tone ? ' ' + tone : '');
+    $('coach').innerHTML = `${charAvatar(C.id, 44)}<div class="coach-body"><div class="coach-head"><b>${C.name}</b><span class="meta">Coach</span></div><div class="coach-say">${html}</div></div>`;
+  }
+  const b = s => `<b>${escapeHTML(s)}</b>`;
+  const moveNo = i => `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'}`;
+
+  // ---------- Playing through a line ----------
+  function startLine(i, m) {
+    clearTimeout(timer);
+    idx = i; if (m) mode = m;
+    const L = lines[idx];
+    moves = parseLine(L.moves); ply = 0; misses = 0; wrongHere = 0; done = false; busy = false; oppNote = '';
+    chess = new Chess();
+    board.set(chess, null); board.clearShapes();
+    history.replaceState(null, '', `course.html?c=${course.id}&line=${L.id}${mode === 'practice' ? '&mode=practice' : ''}`);
+    drawModes(); drawList(); $('acts').innerHTML = '';
+    const ch = course.chapters[L.chapter];
+    $('lineHead').innerHTML = `<span class="meta">${escapeHTML(ch.name)} · line ${idx + 1} of ${lines.length}</span><b>${escapeHTML(L.name)}</b>`;
+    const intro = mode === 'learn'
+      ? (L.first ? escapeHTML(ch.intro) + ' ' : '') + 'Play the moves for ' + (mine === 'w' ? 'White' : 'Black') + '. I\'ll show you each one with an arrow and tell you why.'
+      : 'Practice time! Play this line from memory. I\'ll only help if you get stuck.';
+    say(intro);
+    timer = setTimeout(step, 700);
+  }
+
+  function step() {
+    board.clearShapes();
+    if (ply >= moves.length) return finish();
+    if (!myTurn(ply)) {                           // the opponent's move, played for them
+      busy = true;
+      timer = setTimeout(() => {
+        const m = chess.move(moves[ply].san);
+        board.anim = { from: m.from, to: m.to }; board.set(chess, m); playMoveSound(m);
+        const note = moves[ply].note; ply++; busy = false;
+        // The opponent's explanation stays in the bubble (in Learn it sits above the next instruction)
+        oppNote = note ? `${b(moveNo(ply - 1) + m.san)} ${escapeHTML(note)}` : '';
+        if (oppNote && (mode === 'practice' || ply >= moves.length)) say(oppNote);
+        step();
+      }, 450);
+      return;
+    }
+    const next = moves[ply];
+    if (mode === 'learn') {
+      showHint();
+      say(`${oppNote ? oppNote + '<span class="crs-gap"></span>' : ''}Play ${b(moveNo(ply) + next.san)}. ${escapeHTML(next.note || 'Follow the arrow.')}`);
+    }
+    oppNote = '';
+  }
+  let oppNote = '';
+
+  function tryMove(mv) {
+    if (busy || done) return;
+    const want = moves[ply];
+    let got;
+    try { got = new Chess(chess.fen()).move(mv); } catch { board.set(chess, chess.history({ verbose: true }).pop() || null); return; }
+    if (got.san !== want.san) {
+      board.set(chess, lastMove());               // put the piece back
+      wrongHere++; misses++;
+      if (mode === 'learn') { showHint(); say(`Not that one. Follow the green arrow: ${b(moveNo(ply) + want.san)}. ${escapeHTML(want.note || '')}`, 'warn'); return; }
+      if (wrongHere >= 2) { showHint(); say(`Here's a hint: the arrow shows the move. ${b(want.san)}.`, 'warn'); }
+      else say(`Not quite, ${b(got.san)} isn't the line here. Try again.`, 'warn');
+      return;
+    }
+    const m = chess.move(mv);
+    board.set(chess, m); playMoveSound(m);
+    const note = want.note; ply++; wrongHere = 0;
+    if (mode === 'practice') say(`✓ ${b(moveNo(ply - 1) + m.san)}${note ? ' ' + escapeHTML(note) : ' Correct.'}`, 'good');
+    step();
+  }
+  const lastMove = () => { const h = chess.history({ verbose: true }); return h.length ? h[h.length - 1] : null; };
+  function showHint() {
+    const m = new Chess(chess.fen()).move(moves[ply].san);
+    board.shapes = [{ from: m.from, to: m.to, color: '#3fae5a' }]; board.drawShapes();
+  }
+
+  function finish() {
+    done = true; busy = false;
+    const L = lines[idx], p = prog[L.id] = prog[L.id] || {};
+    const nextI = idx + 1 < lines.length ? idx + 1 : null;
+    let msg, acts;
+    if (mode === 'learn') {
+      p.l = 1;
+      msg = `Line complete! You've seen every move of ${b(L.name)}. Now try it from memory in Practice.`;
+      acts = `<button class="btn" data-act="practice">🎯 Practice this line</button>` + (nextI != null ? `<button class="btn ghost" data-act="next">Next line →</button>` : '');
+    } else {
+      if (misses === 0) { p.l = 1; p.p = (p.p || 0) + 1; }
+      msg = misses === 0 ? `Perfect! You played ${b(L.name)} without a single mistake.` : `Done, with ${misses} mistake${misses > 1 ? 's' : ''}. Try once more for a clean run.`;
+      acts = (misses ? `<button class="btn" data-act="again">↺ Try again</button>` : '') + (nextI != null ? `<button class="btn${misses ? ' ghost' : ''}" data-act="next">Next line →</button>` : '');
+    }
+    if (nextI == null) msg += ' That\'s the last line in this course for now. More lines are on the way!';
+    saveProg(); drawList();
+    say(msg, 'good');
+    $('acts').innerHTML = acts;
+  }
+
+  // ---------- Panels ----------
+  function drawModes() {
+    document.querySelectorAll('#modes [data-mode]').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === mode));
+    $('hint').hidden = mode !== 'practice';
+  }
+  function drawList() {
+    const learned = lines.filter(l => prog[l.id] && prog[l.id].l).length;
+    $('cProg').textContent = `${learned}/${lines.length} learned`;
+    $('lines').innerHTML = course.chapters.map((ch, ci) => `<div class="crs-ch">${escapeHTML(ch.name)}</div>` +
+      lines.map((l, i) => l.chapter !== ci ? '' : `<button type="button" class="crs-row" data-line="${i}"${i === idx ? ' aria-current="true"' : ''}>
+        <span class="crs-n">${i + 1}</span><span class="crs-nm">${escapeHTML(l.name)}</span>
+        <span class="crs-dots"><i class="dot${prog[l.id] && prog[l.id].l ? ' l' : ''}"></i><i class="dot${prog[l.id] && prog[l.id].p ? ' p' : ''}"></i></span></button>`).join('')).join('');
+  }
+
+  $('modes').addEventListener('click', e => { const x = e.target.closest('[data-mode]'); if (x && x.dataset.mode !== mode) startLine(idx, x.dataset.mode); });
+  $('lines').addEventListener('click', e => { const x = e.target.closest('[data-line]'); if (x) startLine(+x.dataset.line); });
+  $('acts').addEventListener('click', e => {
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    if (a.dataset.act === 'practice') startLine(idx, 'practice');
+    else if (a.dataset.act === 'again') startLine(idx);
+    else if (a.dataset.act === 'next') startLine(idx + 1, 'learn');
+  });
+  $('restart').onclick = () => startLine(idx);
+  $('hint').onclick = () => { if (!done && !busy && myTurn(ply)) { showHint(); misses++; } };
+  const drawSound = () => { $('soundBtn').textContent = soundOn() ? '🔊' : '🔇'; $('soundBtn').setAttribute('aria-label', soundOn() ? 'Turn sound off' : 'Turn sound on'); };
+  $('soundBtn').onclick = () => { setSound(!soundOn()); drawSound(); };
+  drawSound();
+  startLine(idx);
+</script>
+</body>
+</html>

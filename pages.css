@@ -1138,3 +1138,59 @@ html[data-theme="light"] .pl-tcmenu,html[data-theme="light"] .pl-row{border-colo
 #movesPanel .rv-comment{height:82px;min-height:0;max-height:none}
 /* Phones: the comment grows to fit (its Best button would otherwise spill onto the coach below) */
 @media (max-width:700px){#movesPanel .rv-comment{height:auto;min-height:82px}}
+
+/* Learn: the hub and the openings list (learn.html, openings.html) */
+.lr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:18px}
+.lr-card{display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:16px;background:var(--panel);border:1px solid var(--line);color:var(--text);text-decoration:none;transition:border-color .15s,transform .15s}
+a.lr-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.lr-card b{font-size:1.1rem}
+.lr-card .muted{font-size:.9rem;line-height:1.45}
+.lr-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-size:1.5rem}
+.lr-soon{opacity:.55}
+.lr-soon .lr-meta{color:var(--faint)}
+.lr-prog{display:block;height:6px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:auto}
+.lr-prog span{display:block;height:100%;background:var(--grad);border-radius:99px}
+.lr-meta{font-size:.8rem;color:var(--muted)}
+.lr-go{color:var(--accent);font-weight:700}
+.op-tabs{max-width:420px;margin-top:18px;margin-bottom:0}
+
+/* The course player (course.html) */
+.crs-back{color:var(--muted);text-decoration:none;margin-right:2px}
+.crs-back:hover{color:var(--accent)}
+.crs-line{display:flex;flex-direction:column;gap:2px;margin:16px 0 10px}
+.crs-line b{font-size:1.05rem}
+.crs-coach{min-height:92px;padding:12px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
+.crs-coach .coach-say{line-height:1.5}
+.crs-coach.good{border-color:rgba(63,174,90,.55)}
+.crs-coach.warn{border-color:rgba(236,138,46,.6)}
+.crs-gap{display:block;height:8px}
+.crs-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.crs-acts:empty{display:none}
+.crs-list{padding:6px;max-height:420px;overflow-y:auto}
+.crs-ch{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:10px 10px 4px}
+.crs-row{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;font-size:.9rem;text-align:left;cursor:pointer}
+.crs-row:hover{background:var(--soft)}
+.crs-row[aria-current]{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.crs-n{width:22px;color:var(--faint);font-variant-numeric:tabular-nums}
+.crs-nm{flex:1;min-width:0}
+.crs-dots{display:flex;gap:5px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--soft2,#3a3a42)}
+.dot.l{background:var(--accent)}
+.dot.p{background:#3fae5a}
+.crs-key{display:flex;align-items:center;gap:5px;font-size:.75rem}
+.crs-key .dot{margin-left:6px}
+/* Phone menu (auth.js): the ☰ button and the panel with every page */
+.nav-burger{display:none}
+.nav-menu{position:fixed;left:0;right:0;z-index:70;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;height:auto;max-height:calc(100vh - 70px);overflow-y:auto;padding:8px 12px 14px;background:var(--hdr,#16161a);border-bottom:1px solid var(--hdr-line,#26262c);box-shadow:0 18px 40px rgba(0,0,0,.5);animation:popIn .14s ease-out}
+.nav-menu[hidden]{display:none}
+.nav-menu a{display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:10px;color:var(--hdr-text,var(--text));text-decoration:none;font-weight:600;font-size:1rem}
+.nav-menu a:hover,.nav-menu a[aria-current]{background:var(--hdr-soft,var(--soft))}
+.nav-menu a[aria-current]{box-shadow:inset 3px 0 0 var(--accent)}
+.nav-menu a.nm-sub{padding:9px 10px 9px 52px;font-weight:500;font-size:.92rem;color:var(--hdr-muted,var(--muted))}
+.nm-ic{display:grid;place-items:center;width:28px;height:28px;color:var(--accent)}
+.nm-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:860px){
+  .links .nav-burger{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;margin-left:2px;padding:0;border:0;border-radius:10px;background:none;color:var(--hdr-text,var(--text));cursor:pointer}
+  .links .nav-burger:hover,.links .nav-burger[aria-expanded="true"]{background:var(--hdr-soft,var(--soft))}
+  .nav-burger svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+}
