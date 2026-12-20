@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=50">
+<link rel="stylesheet" href="pages.css?v=53">
 </head>
 <body>
 
@@ -48,6 +48,7 @@
       <section class="panel rv-sum" id="sumPanel">
         <div class="panel-head"><h2>Game summary</h2><span class="meta" id="resultText"></span></div>
         <div class="panel-body">
+          <div class="coach-wrap" id="coachIntro" hidden></div>
           <div id="summary"></div>
           <div id="progressBox">
             <p class="meta" style="margin:0 0 8px" id="progressText">Stockfish is checking every move…</p>
@@ -68,6 +69,7 @@
         </div>
         <div class="rv-lines" id="lines"></div>
         <div class="rv-comment" id="comment"></div>
+        <div class="coach-wrap" id="coachBox"></div>
         <div class="rv-accrow" id="accRow"></div>
         <svg class="rv-graph" id="graph" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
         <ol class="moves rv-moves" id="moves"></ol>
@@ -96,7 +98,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=36"></script>
-<script src="board.js?v=23"></script>
+<script src="board.js?v=24"></script>
+<script src="coach.js?v=2"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   import { openShare } from './share.js?v=1';
@@ -191,6 +194,7 @@
         white: P[g.white] || { username: 'White' }, black: P[g.black] || { username: 'Black' },
         whiteRating: g.white_games >= RATED_AFTER ? g.white_rating : null, blackRating: g.black_games >= RATED_AFTER ? g.black_rating : null,
         orientation: me === g.black ? 'black' : 'white', back: `game.html?id=${g.id}`,
+        me: me && me === g.white ? 'w' : me && me === g.black ? 'b' : null,
         saveRef: { game_id: g.id }, moveMs: g.move_ms && g.move_ms.length === g.moves.length ? g.move_ms : null,
         share: {
           link: 'review.html?id=' + g.id, date: g.ended_at || g.created_at,
@@ -206,13 +210,14 @@
       const { data: b } = me ? await sb.from('bot_games').select('*').eq('id', id).maybeSingle() : { data: null };
       if (!b) return missing();
       const { profile } = await getMyProfile();
-      const meP = profile || { username: 'You' }, botP = { username: `Stockfish level ${b.level}`, bot: true };
+      const bc = charByLevel(b.level);   // each level is one of the club's characters
+      const meP = profile || { username: 'You' }, botP = { username: bc.name, bot: true, char: bc.id };
       game = {
         moves: b.moves, result: b.result, reason: b.reason, key: 'review:bot:' + b.id,
         white: b.my_color === 'w' ? meP : botP, black: b.my_color === 'w' ? botP : meP,
-        orientation: b.my_color === 'b' ? 'black' : 'white', back: 'index.html#games',
+        orientation: b.my_color === 'b' ? 'black' : 'white', back: 'index.html#games', me: b.my_color,
         saveRef: { bot_game_id: b.id },
-        share: { date: b.created_at, event: `Game vs Stockfish level ${b.level}` }
+        share: { date: b.created_at, event: `Game vs ${bc.name} (bot)` }
       };
       if (b.my_accuracy == null) game.saveAcc = acc => sb.from('bot_games').update({
         my_accuracy: +(b.my_color === 'w' ? acc.white : acc.black).toFixed(1),
@@ -238,11 +243,15 @@
       const latest = JSON.parse(localStorage.getItem('reviewGame') || 'null');
       const saved = list.find(x => x.date === params.get('local')) || latest;
       if (!saved || !saved.moves || saved.moves.length < 2) return missing();
-      const bot = n => n.startsWith('Stockfish') ? { username: n, bot: true } : { username: n };
+      // The bot's side: one of the club's characters (newer games keep which one), or "Stockfish level N" (older ones)
+      const botSide = saved.myColor === 'b' ? saved.white : saved.black;
+      const bot = n => n !== botSide ? { username: n }
+        : CHARACTERS[saved.botId] ? { username: n, bot: true, char: saved.botId }
+        : { username: n, bot: true, char: saved.level ? charByLevel(saved.level).id : null };
       game = {
         moves: saved.moves, result: saved.result, reason: saved.reason, key: 'review:local:' + saved.date,
         white: bot(saved.white), black: bot(saved.black),
-        orientation: saved.myColor === 'b' ? 'black' : 'white', back: 'computer.html',
+        orientation: saved.myColor === 'b' ? 'black' : 'white', back: 'computer.html', me: saved.myColor === 'b' ? 'b' : 'w',
         share: { date: saved.date, event: 'Game vs ' + (saved.myColor === 'b' ? saved.white : saved.black) }
       };
       game.saveAcc = acc => {
@@ -512,14 +521,74 @@
     // Store the accuracy so the game lists can show it
     if (game.saveAcc) { try { Promise.resolve(game.saveAcc(game.acc)).catch(() => {}); } catch {} game.saveAcc = null; }
     $('summary').innerHTML = summaryHTML(W, B);
+    sideStats = { w: W, b: B };
+    drawIntro();
     renderAcc();
     $('startReview').disabled = false;
     render();
   }
 
+  // ---------- Coach: one of the club's characters talks you through the game ----------
+  let coachId = getCoach(), sideStats = null;
+  // Whose side the coach talks to: the player who played (or, for a shared game, the side at the bottom)
+  const meColor = () => game.me || game.orientation[0];
+  function coachPicker() {
+    return `<select class="coach-pick" id="coachPick" aria-label="Choose your coach">${COACH_IDS.map(id =>
+      `<option value="${id}"${id === coachId ? ' selected' : ''}>${CHARACTERS[id].name} · ${CHARACTERS[id].title}</option>`).join('')}
+      <option value="off"${coachId === 'off' ? ' selected' : ''}>No coach</option></select>`;
+  }
+  function coachHTML(text) {
+    if (coachId === 'off') return `<div class="coach off"><span class="meta">Coach is off</span>${coachPicker()}</div>`;
+    const C = CHARACTERS[coachId];
+    return `<div class="coach">${charAvatar(coachId, 42)}<div class="coach-body"><div class="coach-head"><b>${C.name}</b><span class="meta">Coach</span>${coachPicker()}</div><div class="coach-say">${text}</div></div></div>`;
+  }
+  function drawIntro() {
+    if (!sideStats) return;
+    const c = meColor(), S = sideStats[c], res = game.result;
+    const outcome = res === '1/2-1/2' ? 'draw' : res === '*' ? null : (res === '1-0') === (c === 'w') ? 'win' : 'loss';
+    $('coachIntro').hidden = false;
+    $('coachIntro').innerHTML = coachHTML(coachId === 'off' ? '' : coachIntro(coachId, { acc: S.acc, blunders: S.counts.blunder, misses: S.counts.miss, outcome }));
+  }
+  // What the coach knows about move i: who played it, what it did, Stockfish's choice and the answer to it
+  function moveCtx(i) {
+    const r = results[i], whiteMoved = i % 2 === 0;
+    const pos = new Chess(fens[i]), wasCheck = pos.inCheck(), mv = pos.move(sans[i]);
+    const toMove = (fen, u) => { try { return new Chess(fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }); } catch { return null; } };
+    const b = bestOf(i), bm = b && b !== ucis[i] ? toMove(fens[i], b) : null;
+    const rb = bestOf(i + 1), rm = rb ? toMove(fens[i + 1], rb) : null;
+    // A piece "hangs" when the answer takes it and the move itself didn't win as much (a trade isn't hanging)
+    const hung = rm && rm.captured && PIECE_VALUE[rm.captured] >= 3 && !(mv.captured && PIECE_VALUE[mv.captured] >= PIECE_VALUE[rm.captured]) ? rm.captured : null;
+    const e = evals[i + 1];
+    return {
+      kind: r.kind, forced: r.forced, mine: (whiteMoved ? 'w' : 'b') === meColor(),
+      name: escapeHTML(game[whiteMoved ? 'white' : 'black'].username),
+      move: sans[i], best: bm ? bm.san : '', reply: rm ? rm.san : '', hungPiece: hung,
+      bestCaptures: bm && bm.captured, bestChecks: bm && /[+#]$/.test(bm.san),
+      mateIn: r.why && r.why.mateIn, allowsMate: r.why && r.why.allowsMate, punish: r.why && r.why.punish,
+      castled: /[kq]/.test(mv.flags), earlyQueen: i < 12 && mv.piece === 'q' && !mv.captured,
+      develop: i < 16 && 'nb'.includes(mv.piece) && /[18]$/.test(mv.from),
+      kingWalk: i < 20 && mv.piece === 'k' && !/[kq]/.test(mv.flags) && !wasCheck && !mv.captured,
+      checkmate: !!(e && e.mate === 0), afterCp: e ? (whiteMoved ? e.cp : -e.cp) : 0,
+      seed: i * 7 + coachId.length
+    };
+  }
+  function drawCoach() {
+    const box = $('coachBox');
+    if (ex) { box.hidden = true; return; }
+    box.hidden = false;
+    if (!ply) return box.innerHTML = coachHTML(coachId === 'off' ? '' : coachHello(coachId));
+    const r = results[ply - 1];
+    box.innerHTML = coachHTML(coachId === 'off' ? '' : r ? coachSay(coachId, moveCtx(ply - 1)) : '<span class="meta">Hmm, let me look at this one…</span>');
+  }
+  document.addEventListener('change', e => {
+    if (e.target.id !== 'coachPick') return;
+    coachId = e.target.value; setCoach(coachId);
+    drawIntro(); render();
+  });
+
   // ---------- Summary and Start review ----------
   function summaryHTML(W, B) {
-    const pic = p => p.bot ? '<span class="avatar bot" style="width:56px;height:56px;font-size:26px">🤖</span>' : avatarHTML(p, 56);
+    const pic = p => p.char ? charAvatar(p.char, 56) : p.bot ? '<span class="avatar bot" style="width:56px;height:56px;font-size:26px">🤖</span>' : avatarHTML(p, 56);
     const acc = S => S ? S.acc.toFixed(1) : '—';
     // A count above zero is a button: click it to jump to that kind of move (click again for the next one)
     const n = (S, k, side) => !S ? '·' : S.counts[k]
@@ -575,7 +644,7 @@
   function playerBar(color) {
     const p = game[color];
     const rating = color === 'white' ? game.whiteRating : game.blackRating;
-    const pic = p.bot ? '<span class="avatar bot" style="width:40px;height:40px">🤖</span>' : avatarHTML(p, 40);
+    const pic = p.char ? charAvatar(p.char, 40) : p.bot ? '<span class="avatar bot" style="width:40px;height:40px">🤖</span>' : avatarHTML(p, 40);
     const name = p.bot ? `<b>${escapeHTML(p.username)}</b>` : `<a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>`;
     const acc = game.acc ? `<span class="rv-pill">${game.acc[color].toFixed(1)}%</span>` : '';
     return `${pic}<div class="who">${name} ${rating ? `<span class="meta">(${rating})</span>` : ''}<div class="sub2">${color === 'white' ? 'White' : 'Black'}</div><div class="caps" data-caps="${color}"></div></div>${acc}`;
@@ -630,6 +699,7 @@
       }
     }
 
+    drawCoach();
     renderList();
     updateLines();
   }
@@ -899,6 +969,7 @@
     }).join(' ');
   }
   function renderExplore() {
+    $('coachBox').hidden = true;   // the coach waits while you try moves
     const c = ex.chess, h = c.history({ verbose: true }), lastMv = h[h.length - 1];
     board.set(c, lastMv ? { from: lastMv.from, to: lastMv.to } : null);
     const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';

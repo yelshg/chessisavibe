@@ -8,7 +8,7 @@
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Saved games — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=50">
+<link rel="stylesheet" href="pages.css?v=53">
 </head>
 <body>
 
@@ -65,6 +65,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=36"></script>
+<script src="coach.js?v=2"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -220,7 +221,7 @@
         moves = Math.ceil(main.length / 2); date = r.added_at;
       } else {
         const b = r.bot_games, meW = b.my_color === 'w';
-        const meRow = `<div class="me">${escapeHTML(myName)}</div>`, botRow = `<div>Stockfish <span class="muted">level ${b.level}</span></div>`;
+        const meRow = `<div class="me">${escapeHTML(myName)}</div>`, botRow = `<div>${charByLevel(b.level).name} <span class="muted">(bot)</span></div>`;
         url = 'review.html?bot=' + b.id;
         players = meW ? meRow + botRow : botRow + meRow;
         time = 'No clock';

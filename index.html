@@ -12,7 +12,7 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
 <title>Chess Is A Vibe — Online Chess Club</title>
 <meta name="description" content="Chess Is A Vibe is a friendly online chess club for players of every level.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=50">
+<link rel="stylesheet" href="pages.css?v=53">
 <style>
   html{scroll-behavior:smooth}
   /* Members get the dashboard; visitors get the welcome page */
@@ -162,7 +162,7 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
       </a>
       <a class="d-card" id="cBot" href="computer.html">
         <div class="mini" id="mBot"></div>
-        <div class="d-card-body"><div class="d-info" id="iBot"></div><span class="btn ghost" id="bBot">Play Stockfish</span></div>
+        <div class="d-card-body"><div class="d-info" id="iBot"></div><span class="btn ghost" id="bBot">Play a bot</span></div>
       </a>
     </div>
 
@@ -200,7 +200,7 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
 
   <section id="games" class="guest" hidden>
     <p class="eyebrow">Your games</p>
-    <h2>Games vs Stockfish</h2>
+    <h2>Games vs the bots</h2>
     <p class="lead" id="gamesNote">Click a game to open its review.</p>
     <div class="panel"><div id="botGames"></div></div>
   </section>
@@ -211,7 +211,7 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
     <p class="lead">We play chess online together. Win or lose, the point is to have fun, get a little better and meet people who love the game.</p>
     <div class="grid">
       <div data-ico="♟"><h3>Every level welcome</h3><p>Just learning how the pieces move, or chasing a higher rating: there's a seat at the board for you.</p></div>
-      <div data-ico="♞"><h3>Play anyone, any time</h3><p>Challenge a member, get matched by time control, or practise against Stockfish.</p></div>
+      <div data-ico="♞"><h3>Play anyone, any time</h3><p>Challenge a member, get matched by time control, or practise against the club's bots, from Pip (400) to Nova (2700).</p></div>
       <div data-ico="♛"><h3>Learn from every game</h3><p>Every finished game gets a move-by-move review, so you know what to try next time.</p></div>
     </div>
   </section>
@@ -254,7 +254,8 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=36"></script>
-<script src="board.js?v=23"></script>
+<script src="board.js?v=24"></script>
+<script src="coach.js?v=2"></script>
 <script>
   const $ = id => document.getElementById(id);
   $('yr').textContent = new Date().getFullYear();
@@ -350,7 +351,7 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
       const r = g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (g.color === 'w') ? 'win' : 'loss';
       return `<tr class="click" data-url="${g.url}">
         <td><span class="res ${r}" title="${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span></td>
-        <td class="players"><a href="${g.url}"><div class="me">${escapeHTML(g.name)} <span class="muted">(${g.color === 'w' ? 'White' : 'Black'})</span></div><div>Stockfish <span class="muted">level ${g.level || '?'}</span></div></a></td>
+        <td class="players"><a href="${g.url}"><div class="me">${escapeHTML(g.name)} <span class="muted">(${g.color === 'w' ? 'White' : 'Black'})</span></div><div>${g.level ? charByLevel(g.level).name : 'Bot'} <span class="muted">(bot)</span></div></a></td>
         <td class="num acc"><div>${acc(g.me)}</div><div>${acc(g.bot)}</div></td>
         <td class="hide-sm num">${Math.ceil(g.moves / 2)}</td>
         <td class="muted">${new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td></tr>`;
@@ -405,9 +406,9 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
     // Stockfish card: continue an unfinished game, or start a new one
     let saved = null; try { saved = JSON.parse(localStorage.getItem('computerGame') || 'null'); } catch {}
     miniBoard($('mBot'));
-    $('iBot').innerHTML = `<span class="ico">⚙</span><div>Stockfish<small>Practise at any level</small></div>`;
+    $('iBot').innerHTML = `<span class="ico">⚙</span><div>Play a bot<small>Eight characters, 400 to 2700</small></div>`;
     if (saved && saved.pgn) {
-      $('iBot').innerHTML = `<span class="ico">⚙</span><div>Game in progress<small>vs Stockfish level ${saved.level}</small></div>`;
+      $('iBot').innerHTML = `<span class="ico">⚙</span><div>Game in progress<small>vs ${charByLevel(saved.botId && CHARACTERS[saved.botId] ? CHARACTERS[saved.botId].level : saved.level).name}</small></div>`;
       $('bBot').textContent = 'Continue game';
       fenAfter(null, saved.pgn).then(f => f && miniBoard($('mBot'), f, saved.myColor === 'b'));
     }
@@ -428,14 +429,14 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
         oppName: name(people[w ? g.black : g.white]) + (g[w ? 'black_rating' : 'white_rating'] ? ` <span class="muted">(${g[w ? 'black_rating' : 'white_rating']})</span>` : ''),
         meAcc: g[w ? 'white_accuracy' : 'black_accuracy'], oppAcc: g[w ? 'black_accuracy' : 'white_accuracy'], moves: g.moves.length, fen: g.fen, opp: people[w ? g.black : g.white] }; }),
       ...(bots.data || []).map(g => ({ kind: 'bot', url: 'review.html?bot=' + g.id, date: g.created_at, color: g.my_color, result: g.result,
-        meName: name(profile), oppName: `Stockfish <span class="muted">level ${g.level}</span>`, meAcc: g.my_accuracy, oppAcc: g.bot_accuracy, moves: g.moves.length, sans: g.moves, level: g.level }))
+        meName: name(profile), oppName: `${charByLevel(g.level).name} <span class="muted">(bot)</span>`, meAcc: g.my_accuracy, oppAcc: g.bot_accuracy, moves: g.moves.length, sans: g.moves, level: g.level }))
     ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
     const outcome = g => g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (g.color === 'w') ? 'win' : 'loss';
     const acc = v => v == null ? '<span class="muted">—</span>' : Number(v).toFixed(1);
     $('dHistory').innerHTML = games.length ? `<div class="table-wrap"><table class="games"><thead><tr><th></th><th>Players</th><th>Result</th><th>Accuracy</th><th class="hide-sm">Moves</th><th class="hide-sm">Date</th></tr></thead><tbody>${games.map(g => {
       const r = outcome(g);
       return `<tr class="click" data-url="${g.url}">
-        <td><span class="d-tag" title="${g.kind === 'bot' ? 'Stockfish' : g.kind}">${IC[g.kind] || IC.blitz}</span></td>
+        <td><span class="d-tag" title="${g.kind === 'bot' ? 'Bot' : g.kind}">${IC[g.kind] || IC.blitz}</span></td>
         <td class="players"><a href="${g.url}"><div class="me">${g.meName}</div><div>${g.oppName}</div></a></td>
         <td><span class="res ${r}" title="${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span></td>
         <td class="num acc"><div>${acc(g.meAcc)}</div><div>${acc(g.oppAcc)}</div></td>
@@ -449,7 +450,7 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
     if (last) {
       const r = outcome(last), word = { win: 'You won', loss: 'You lost', draw: 'Draw' }[r];
       $('cGame').href = last.url; $('bGame').textContent = 'Review game';
-      $('iGame').innerHTML = `<span class="ico">♛</span><div>${word}<small>vs ${last.kind === 'bot' ? 'Stockfish level ' + last.level : escapeHTML(last.opp ? last.opp.username : 'Player')} · ${timeAgo(last.date)}</small></div>`;
+      $('iGame').innerHTML = `<span class="ico">♛</span><div>${word}<small>vs ${last.kind === 'bot' ? charByLevel(last.level).name : escapeHTML(last.opp ? last.opp.username : 'Player')} · ${timeAgo(last.date)}</small></div>`;
       miniBoard($('mGame'), last.fen || null, last.color === 'b');
       if (!last.fen && last.sans) fenAfter(last.sans).then(f => f && miniBoard($('mGame'), f, last.color === 'b'));
     } else {

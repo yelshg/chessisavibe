@@ -47,7 +47,6 @@
   const PIECE_SETS = {
     boxwood:    { label: 'Boxwood', by: 'Chess Is A Vibe', license: '© Chess Is A Vibe', local: 'webp' },
     cburnett:   { label: 'Classic', by: 'Colin M.L. Burnett', license: 'GPLv2+' },
-    staunty:    { label: 'Staunty', by: 'sadsnake1', license: 'CC BY-NC-SA 4.0' },
     merida:     { label: 'Merida', by: 'Armando Hernandez Marroquin', license: 'GPLv2+' },
     chessnut:   { label: 'Chessnut', by: 'Alexis Luengas', license: 'Apache 2.0' },
     mpchess:    { label: 'MPChess', by: 'Maxime Chupin', license: 'GPLv3+' },
@@ -406,7 +405,6 @@
     nes:        { label: 'NES', by: 'Enigmahack, Lichess', license: 'AGPLv3+', kind: 'file' },
     piano:      { label: 'Piano', by: 'Enigmahack, Lichess', license: 'AGPLv3+', kind: 'file' },
     futuristic: { label: 'Futuristic', by: 'Enigmahack, Lichess', license: 'AGPLv3+', kind: 'file' },
-    lisp:       { label: 'Lisp', by: 'EdinburghCollective, Lichess', license: 'CC BY-NC-SA 4.0', kind: 'file', castle: 'Castles' },
     none:       { label: 'Silent', by: '', license: '', kind: 'none' }
   };
   const DEFAULT_PICK = { move: 'classic', capture: 'classic', castle: 'classic', check: 'classic', end: 'classic', lowtime: 'classic' };

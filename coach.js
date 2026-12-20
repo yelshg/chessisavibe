@@ -1,0 +1,223 @@
+// Chess Is A Vibe: the club's characters. They play against you on "Play the computer" (each at its own
+// strength and style) and three of them coach you through Game Review. All characters and lines are the
+// club's own. Window globals, like board.js: CHARACTERS, COACH_IDS, charAvatar, getCoach/setCoach,
+// coachSay, coachIntro, botSay.
+(function () {
+  // level: the Stockfish strength (1–8) on Play the computer. style: how the bot picks among good moves.
+  //   blunder: chance per move of a human-type slip (a plausible but worse move)
+  //   spread: how far (centipawns) below the best move it will still happily play
+  //   likes: 'captures' | 'checks' | 'quiet' | 'trades' | null, which kinds of moves it prefers
+  const CHARACTERS = {
+    pip:    { name: 'Pip',    level: 1, elo: 400, color: '#f2a93b', title: 'Brand-new player', blurb: 'Just learned how the knight moves. Very excited about it.', blunder: .30, spread: 400, likes: 'captures' },
+    bea:    { name: 'Bea',    level: 2, elo: 700, color: '#e06c9f', title: 'Park regular', blurb: 'Plays every Saturday in the park and loves trading pieces.', blunder: .2, spread: 220, likes: 'trades' },
+    rosa:   { name: 'Rosa',   level: 3, elo: 1000, color: '#3f9a8c', title: 'Patient teacher', blurb: 'A kind club coach. Plays fair, explains everything.', blunder: .12, spread: 150, likes: null, coach: true },
+    dex:    { name: 'Dex',    level: 4, elo: 1300, color: '#ff7a2f', title: 'Hype attacker', blurb: 'All gas, no brakes. Goes for your king every game.', blunder: .1, spread: 120, likes: 'checks', coach: true },
+    mei:    { name: 'Mei',    level: 5, elo: 1650, color: '#5b8def', title: 'Calm strategist', blurb: 'Quiet, solid and patient. Waits for you to slip.', blunder: .06, spread: 60, likes: 'quiet' },
+    tariq:  { name: 'Tariq',  level: 6, elo: 1950, color: '#9b6bd6', title: 'Tactics wizard', blurb: 'Loves sharp positions, sacrifices and traps.', blunder: .04, spread: 45, likes: 'captures' },
+    viktor: { name: 'Viktor', level: 7, elo: 2250, color: '#7a8594', title: 'Old master', blurb: 'Fifty years of tournaments. Says exactly what he thinks.', blunder: .02, spread: 25, likes: null, coach: true },
+    nova:   { name: 'Nova',   level: 8, elo: 2700, color: '#2b2f3a', title: 'The prodigy', blurb: 'Nobody knows where Nova learned. Rarely talks, rarely loses.', blunder: 0, spread: 0, likes: null }
+  };
+  for (const id in CHARACTERS) CHARACTERS[id].id = id;
+  const COACH_IDS = ['rosa', 'dex', 'viktor'];
+  // Each strength level (1–8) belongs to one character, so saved games that only kept the level still show who it was
+  const charByLevel = lv => Object.values(CHARACTERS).find(c => c.level === +lv) || CHARACTERS.rosa;
+
+  // A round portrait: the character's colour, their initial, and a little piece badge
+  function charAvatar(id, px) {
+    const c = CHARACTERS[id] || CHARACTERS.rosa; px = px || 40;
+    const dark = c.color === '#2b2f3a';
+    return `<span class="char-av" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .46)}px;background:radial-gradient(circle at 30% 25%, ${shade(c.color, 28)}, ${c.color} 62%, ${shade(c.color, -22)});${dark ? 'box-shadow:inset 0 0 0 2px #8f7bff;' : ''}" aria-hidden="true">${c.name[0]}</span>`;
+  }
+  function shade(hex, pct) {
+    const n = parseInt(hex.slice(1), 16), f = pct / 100;
+    const ch = s => { const v = (n >> s) & 255; return Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)); };
+    return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+  }
+
+  const getCoach = () => { const c = localStorage.getItem('coach'); return c === 'off' ? 'off' : COACH_IDS.includes(c) ? c : 'rosa'; };
+  const setCoach = c => localStorage.setItem('coach', c);
+
+  // ---------- Words ----------
+  const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+  const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  // Same lines each time a move is shown (the pick depends on the move, not on chance)
+  const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
+  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] != null ? v[k] : '');
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+  // Lines per coach. Words in {braces} are filled in: {move} the move played, {best} Stockfish's move,
+  // {piece} a piece name, {reply} the opponent's best answer, {n} a number, {you}/{You}/{your} the player
+  // (written so they read right for "you" and for a name: "Black's queen", "Black played").
+  const L = {
+    rosa: {
+      best: ['{move} — exactly what I would have played. Lovely.', 'Perfect. {move} is the engine\'s first choice too.', 'Yes! {move} is the best move here. Well spotted.', 'That\'s the one. {move} keeps everything under control.'],
+      excellent: ['{move} is a very strong move. Nicely done.', 'Good thinking. {move} is nearly as good as the best move.', '{move} works well. You can feel good about that one.'],
+      good: ['{move} is fine. {best} was a little more precise.', 'A solid move. If you want to polish it, {best} was slightly better.', 'Not bad at all. {best} would have squeezed out a bit more.'],
+      inaccuracy: ['{move} is a small slip. {best} was more accurate.', 'Hmm, {move} gives away a little. Try to look for {best} in spots like this.', '{move} isn\'t terrible, but {best} kept more of the advantage.'],
+      mistake: ['Careful — {move} is a mistake. {best} was the move.', '{move} lets things slip. Take a breath before moves like this; {best} held on.', 'Oh dear, {move} costs quite a bit. {best} was much better.'],
+      blunder: ['Ouch. {move} is a blunder. {best} was needed here.', 'Let\'s learn from this one: {move} is a big mistake. {best} was the move.', 'That\'s a costly slip. {move} throws a lot away; {best} was much safer.'],
+      miss: ['So close! There was something better: {best}.', '{move} is okay, but {you} missed a chance with {best}.'],
+      forced: ['Only one legal move here, so nothing to think about.', 'Forced. No choice in this position.'],
+      hung: [' The problem: after {reply}, {your} {piece} is lost.', ' It leaves {your} {piece} hanging to {reply}.'],
+      mateMiss: [' There was checkmate in {n}, starting with {best}! Always look at checks first.', ' {best} would have started a forced mate in {n}. Checks, captures, threats — in that order.'],
+      mate1Miss: [' {best} was checkmate right away!', ' Look again — {best} was mate in one.'],
+      allowsMate: [' Now there\'s a forced mate against {you}. Always ask what the opponent threatens.', ' This allows a forced checkmate. Before moving, check what your opponent can do next.'],
+      punish: [' The move before was an error, and {best} would have punished it.'],
+      bestTakes: [' {best} would have won the {piece}.', ' {best} picks up the {piece}.'],
+      bestCheck: [' {best} — with check — was stronger.'],
+      castle: [' Castling early keeps the king safe. Great habit.', ' King tucked away safely. Good.'],
+      earlyQueen: [' Be careful bringing the queen out this early — it can get chased around.'],
+      develop: [' Getting the pieces out early is exactly right.'],
+      kingWalk: [' Moving the king this early can be risky. Castling is usually safer.'],
+      checkmate: [' And that\'s checkmate! Well played.'],
+      gotMated: ['{name} finishes it with {move}, checkmate. That one stings, but every lost game teaches something.'],
+      winning: [' {You} are winning now — trade pieces and keep it simple.'],
+      losing: [' Things are tough, but keep fighting. Look for tricks.'],
+      startSelf: ['Hi! I\'m Rosa. Let\'s go through your game together, one move at a time.', 'Hello again! Let\'s see what we can learn from this game.'],
+      sumGood: ['Lovely game: {acc}% accuracy is really solid.', 'You played well — {acc}% accuracy.'],
+      sumOk: ['{acc}% accuracy. Some good ideas, and a few moments to look at.'],
+      sumBad: ['{acc}% accuracy. Don\'t worry, everyone has games like this — let\'s find the turning points.'],
+      tipBlunders: ['Before every move, ask: "What can my opponent take or threaten next?" That alone will save a lot of points.'],
+      tipMisses: ['You missed a few chances. When your opponent errs, slow down and look for checks and captures.'],
+      tipClean: ['No blunders at all — that\'s a big deal. Keep it up!'],
+      endWin: ['Congratulations on the win!'], endLoss: ['Not this time, but there\'s plenty to learn here.'], endDraw: ['A hard-fought draw.'],
+      oppGood: ['{name} answered with {move}, a good move. Your turn to think carefully.', '{move} from {name} — solid.', '{name} played {move}. Nothing wrong with that.'],
+      oppBad: ['{name} slipped with {move}! The way to punish it was {reply}.', '{move} is an error by {name}. Did you spot {reply}?', 'Here\'s your chance: {move} was a mistake, and {reply} takes advantage.'],
+      oppBadNoReply: ['{name} slipped with {move}. Look for a way to take advantage.']
+    },
+    dex: {
+      best: ['{move}!! LET\'S GO! That\'s the top engine move!', 'Boom. {move}. Absolute cinema.', '{move}? Chef\'s kiss. Best move, no notes.', 'Ice cold. {move} is THE move.'],
+      excellent: ['{move} — big brain energy. Love it.', 'Yesss, {move} is strong. Keep that pressure on!', '{move} slaps. Nearly perfect.'],
+      good: ['{move} works! {best} was a tiny bit spicier though.', 'Solid. But {best} was the real heater.', 'Fine move. {best} had a bit more juice.'],
+      inaccuracy: ['Eh, {move} is a little sleepy. {best} was the vibe.', '{move}? Slight wobble. {best} kept the momentum.', 'Not your cleanest — {best} was the move.'],
+      mistake: ['Ooof, {move}. That\'s a mistake, fam. {best} was it.', 'Hold up — {move} leaks a lot. {best} was right there!', '{move}... we don\'t talk about {move}. {best} was way better.'],
+      blunder: ['NOOO. {move} is a blunder! {best} was the play!', 'Bro. {move}?! That one hurts. {best} saves the day.', 'Big oof. {move} throws it. {best} was the move.'],
+      miss: ['Wait wait wait — {best} was RIGHT THERE!', 'You had a shot with {best} and walked past it!'],
+      forced: ['Only one move. Easy.', 'Forced. Nothing to see here.'],
+      hung: [' {reply} just eats {your} {piece}. Yikes.', ' {your} {piece} is free after {reply}. Nooo.'],
+      mateMiss: [' There was MATE IN {n} starting with {best}! Go for the king!', ' {best} = forced mate in {n}. Always look for checks!'],
+      mate1Miss: [' {best} was MATE IN ONE. Hunt that king!', ' {best} ends the game on the spot!'],
+      allowsMate: [' Uh oh — now there\'s a forced mate against {you}. Watch your king!', ' That opens the door to checkmate. Defense matters too!'],
+      punish: [' They slipped up just before — {best} punishes it!'],
+      bestTakes: [' {best} grabs the {piece}. Free stuff!', ' {best} wins the {piece}!'],
+      bestCheck: [' {best} with check was the aggressive play.'],
+      castle: [' King safe, now attack!', ' Castled. Now let\'s cook.'],
+      earlyQueen: [' Queen out early is fun, but she\'ll get chased. Careful!'],
+      develop: [' Pieces out, let\'s get this party started.'],
+      kingWalk: [' King on a walk already? Risky business.'],
+      checkmate: [' CHECKMATE! GG!'],
+      gotMated: ['{move} — and that\'s mate. Brutal! Run it back and we\'ll get \'em next time.'],
+      winning: [' {You} are crushing — keep it clean and close it out!'],
+      losing: [' Down bad, but games flip all the time. Find a trick!'],
+      startSelf: ['Yo! Dex here. Let\'s break down this game!', 'Alright, let\'s see the highlights!'],
+      sumGood: ['{acc}% accuracy?! You were cooking!', 'Heater game — {acc}% accuracy!'],
+      sumOk: ['{acc}% accuracy. Some bangers, some oofs. Let\'s look.'],
+      sumBad: ['{acc}% accuracy. Rough one, but every loss is a lesson. Let\'s go!'],
+      tipBlunders: ['Quick tip: before you move, scan what they can take. Blunder check, every move!'],
+      tipMisses: ['You left some free stuff on the board. When they slip, pounce!'],
+      tipClean: ['Zero blunders. Clean as it gets!'],
+      endWin: ['W! Nice dub.'], endLoss: ['L for now. Run it back!'], endDraw: ['Draw. Respect.'],
+      oppGood: ['{name} hits back with {move}. Respect.', '{move} from {name} — decent. Your move!', '{name} plays {move}. Solid stuff.'],
+      oppBad: ['{name} fumbled with {move}! {reply} was the punish!', 'WAIT. {move} is a gift — {reply} cashes in!', '{move}?! Free chance for you: {reply}!'],
+      oppBadNoReply: ['{name} fumbled with {move}! Time to pounce.']
+    },
+    viktor: {
+      best: ['{move}. Correct.', '{move}. The best move. Good.', 'Yes. {move}. As it should be.', '{move}. No complaints.'],
+      excellent: ['{move}. Strong.', '{move} is a good move. Almost the best.', 'Acceptable. {move} is strong.'],
+      good: ['{move}. Playable. {best} was more exact.', '{move} is fine. A master plays {best}.', 'Not bad. {best} was cleaner.'],
+      inaccuracy: ['{move}? Imprecise. {best}.', '{move} is a small inaccuracy. {best} was the move.', 'Careless. {best} was better.'],
+      mistake: ['{move}? A mistake. {best} was obvious.', 'No. {move} is wrong. {best}.', '{move} spoils the position. {best} was needed.'],
+      blunder: ['{move}?? A blunder. {best}.', '{move}. Terrible. {best} was necessary.', '{move} throws the game away. {best} was the move.'],
+      miss: ['{best} was winning. You did not see it.', 'A missed chance. {best}.'],
+      forced: ['Forced.', 'Only move.'],
+      hung: [' {reply} wins {your} {piece}.', ' After {reply}, the {piece} is gone.'],
+      mateMiss: [' Mate in {n} with {best}. Calculate.', ' {best} mates in {n}. You must see this.'],
+      mate1Miss: [' {best} is mate. In one move.', ' Mate in one with {best}. Look at the board.'],
+      allowsMate: [' Now it is forced mate. Look at your king.', ' This allows mate.'],
+      punish: [' The previous move was an error. {best} punishes it.'],
+      bestTakes: [' {best} simply wins the {piece}.'],
+      bestCheck: [' {best}, check, was stronger.'],
+      castle: [' Castling. Good.', ' The king is safe.'],
+      earlyQueen: [' The queen out so early. Amateur.'],
+      develop: [' Develop the pieces. Yes.'],
+      kingWalk: [' The king does not walk in the opening.'],
+      checkmate: [' Checkmate.'],
+      gotMated: ['{move}. Mate. Study the moves before it; the loss happened there.'],
+      winning: [' Winning. Now technique.'],
+      losing: [' Lost position. Resist.'],
+      startSelf: ['Viktor. We look at your game.', 'Sit. Let us see.'],
+      sumGood: ['{acc}% accuracy. Respectable.'],
+      sumOk: ['{acc}% accuracy. Too many errors.'],
+      sumBad: ['{acc}% accuracy. We have work to do.'],
+      tipBlunders: ['You leave pieces undefended. Before each move: what does the opponent take?'],
+      tipMisses: ['When the opponent errs, you must punish. Look for forcing moves.'],
+      tipClean: ['No blunders. Good discipline.'],
+      endWin: ['A win.'], endLoss: ['A loss. Study it.'], endDraw: ['A draw.'],
+      oppGood: ['{name}: {move}. Reasonable.', '{move}. Your opponent knows something.', '{name} plays {move}. Fine.'],
+      oppBad: ['{move}? An error. {reply} punishes it.', '{name} errs with {move}. {reply} was the answer.'],
+      oppBadNoReply: ['{move}? An error by {name}.']
+    }
+  };
+
+  // What a coach says about one move. ctx:
+  //   kind (best…blunder, miss), forced, mine (the viewer played it), name ("White"/"Black"/a username),
+  //   move, best (SAN), reply (opponent's best answer, SAN), hungPiece, bestCaptures, bestChecks,
+  //   mateIn (missed mate), allowsMate, punish, castled, earlyQueen, develop, kingWalk, checkmate,
+  //   afterCp (mover's view, centipawns), seed
+  function coachSay(coachId, ctx) {
+    const T = L[coachId] || L.rosa, s = ctx.seed || 0;
+    const v = { move: '<b>' + ctx.move + '</b>', best: ctx.best ? '<b>' + ctx.best + '</b>' : 'another move', reply: '<b>' + (ctx.reply || '') + '</b>',
+      you: 'you', You: 'You', your: 'your', name: ctx.name, n: ctx.mateIn || ctx.allowsMate || '' };
+    const bad = ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(ctx.kind);
+    if (ctx.checkmate) return ctx.mine ? cap(fill(pick(T.best, s), v) + fill(pick(T.checkmate, s), v)) : cap(fill(pick(T.gotMated, s), v));
+    if (ctx.forced) return fill(pick(T.forced, s), v);
+    // The opponent's moves: a short note, or a nudge to punish their mistake
+    if (!ctx.mine) return cap(fill(pick(!bad || ctx.kind === 'inaccuracy' ? T.oppGood : ctx.reply ? T.oppBad : T.oppBadNoReply, s), v));
+    let out = fill(pick(T[ctx.kind] || T.good, s), v);
+    if (ctx.mateIn === 1) out += fill(pick(T.mate1Miss, s), v);
+    else if (ctx.mateIn) out += fill(pick(T.mateMiss, s), v);
+    else if (ctx.allowsMate) out += fill(pick(T.allowsMate, s), v);
+    else if (ctx.punish) out += fill(pick(T.punish, s), v);
+    else if (bad && ctx.hungPiece) out += fill(pick(T.hung, s), { ...v, piece: PIECE[ctx.hungPiece] });
+    else if (bad && ctx.bestCaptures && VALUE[ctx.bestCaptures] >= 3) out += fill(pick(T.bestTakes, s), { ...v, piece: PIECE[ctx.bestCaptures] });
+    else if (bad && ctx.bestChecks) out += fill(pick(T.bestCheck, s), v);
+    else if (!bad && ctx.castled) out += pick(T.castle, s);
+    else if (ctx.earlyQueen) out += pick(T.earlyQueen, s);
+    else if (ctx.kingWalk) out += pick(T.kingWalk, s);
+    else if (!bad && ctx.develop) out += pick(T.develop, s);
+    else if (!bad && ctx.afterCp >= 500 && s % 3 === 0) out += fill(pick(T.winning, s), v);
+    else if (ctx.afterCp <= -500 && s % 3 === 0) out += fill(pick(T.losing, s), v);
+    return cap(out.trim());
+  }
+
+  // The coach's opening words on the summary: accuracy, the main lesson, the result.
+  //   acc (the viewer's, or null), blunders, misses, outcome ('win' | 'loss' | 'draw' | null)
+  function coachIntro(coachId, o) {
+    const T = L[coachId] || L.rosa, s = Math.round((o.acc || 0) * 10);
+    let out = pick(T.startSelf, s) + ' ';
+    if (o.acc != null) out += fill(pick(o.acc >= 85 ? T.sumGood : o.acc >= 65 ? T.sumOk : T.sumBad, s), { acc: o.acc.toFixed(1) }) + ' ';
+    out += pick(o.blunders >= 2 ? T.tipBlunders : o.misses >= 2 ? T.tipMisses : o.blunders === 0 ? T.tipClean : T.tipBlunders, s);
+    if (o.outcome) out += ' ' + pick(o.outcome === 'win' ? T.endWin : o.outcome === 'loss' ? T.endLoss : T.endDraw, s);
+    return out;
+  }
+
+  const coachHello = id => pick((L[id] || L.rosa).startSelf, 0) + ' Step through the moves with the arrows below, and I\'ll tell you what I think of each one.';
+
+  // ---------- Bots talking during a game ----------
+  const B = {
+    pip:    { hello: ['Hi!! I just learned chess! Let\'s play!', 'Ooh, a game! I love the horsey piece.'], yourBlunder: ['Wait, can I take that? I\'m taking it!', 'Free piece? Yay!'], myBlunder: ['Oops! I didn\'t see that.', 'Uh oh. Was that bad?'], goodMove: ['Whoa, how did you see that?', 'That was cool!'], check: ['Check! I think? Yes, check!'], win: ['I WON?! I actually won!'], lose: ['Good game! Can we play again?'], draw: ['A draw! Is that good?'] },
+    bea:    { hello: ['Lovely day for chess. Let\'s have a nice game.', 'Hello, dear. Shall we?'], yourBlunder: ['Oh, thank you for that piece!', 'I\'ll just tidy that up for you.'], myBlunder: ['Oh my, I left that hanging, didn\'t I?', 'My eyes aren\'t what they used to be.'], goodMove: ['Ooh, very nice.', 'You\'ve been practising!'], check: ['Check, dear.'], win: ['Good game! Better luck next time.'], lose: ['Well played! You got me.'], draw: ['A draw. How civilised.'] },
+    rosa:   { hello: ['Hi! Let\'s have a good game. I\'ll go easy… mostly.', 'Ready when you are. Have fun!'], yourBlunder: ['Hmm, careful there — that one costs you.', 'Check what you leave undefended!'], myBlunder: ['Oh, good catch!', 'Well spotted, you got me there.'], goodMove: ['Nice move!', 'That\'s a strong idea.'], check: ['Check!'], win: ['Good game! Want to review it together?'], lose: ['Well played! You earned that.'], draw: ['A draw — well fought.'] },
+    dex:    { hello: ['Let\'s gooo! I\'m coming for your king!', 'Buckle up. Full attack mode.'], yourBlunder: ['FREE REAL ESTATE!', 'Thanks for the gift!'], myBlunder: ['Nooo, I got too excited!', 'Okay okay, that was a bit much.'], goodMove: ['Okay, I see you!', 'Sheesh, nice move.'], check: ['Check! Run, king, run!', 'Check! The pressure is ON.'], win: ['GG! Rematch?'], lose: ['You cooked me. GG!'], draw: ['Draw? I\'ll take it. This time.'] },
+    mei:    { hello: ['Good luck. Let\'s play a clean game.', 'Take your time.'], yourBlunder: ['That was a mistake.', 'I think that loses something.'], myBlunder: ['Hm. My error.', 'I misjudged that.'], goodMove: ['Precise.', 'Good move.'], check: ['Check.'], win: ['Good game.'], lose: ['Well played. Thank you.'], draw: ['A fair result.'] },
+    tariq:  { hello: ['Let\'s make this sharp. Watch out for traps!', 'I hope you like tactics.'], yourBlunder: ['Gotcha! Did you see the trap?', 'Tactics, my friend.'], myBlunder: ['Ah, my combination doesn\'t work!', 'I sacrificed too much there.'], goodMove: ['Ooh, nice tactic!', 'Very sharp.'], check: ['Check! Now the fun begins.'], win: ['Good game! That was a fun one.'], lose: ['Brilliant play. You out-tricked me.'], draw: ['Perpetual chaos, eh? Draw.'] },
+    viktor: { hello: ['We play. Do not waste my time.', 'Sit. Begin.'], yourBlunder: ['A gift. Thank you.', 'You did not calculate.'], myBlunder: ['Hm. Unusual for me.', 'An old man\'s mistake.'], goodMove: ['Not bad.', 'Good. You think.'], check: ['Check.'], win: ['As expected.'], lose: ['Well played. I mean it.'], draw: ['A draw. Acceptable.'] },
+    nova:   { hello: ['…', 'Begin.'], yourBlunder: ['Noted.', '…'], myBlunder: ['Interesting.'], goodMove: ['Correct.'], check: ['Check.'], win: ['Game over.'], lose: ['Impressive.'], draw: ['Draw.'] }
+  };
+  function botSay(id, event, seed) {
+    const T = B[id] || B.rosa, list = T[event];
+    return list ? pick(list, seed == null ? Math.floor(Math.random() * 97) : seed) : '';
+  }
+
+  Object.assign(window, { CHARACTERS, COACH_IDS, charByLevel, charAvatar, getCoach, setCoach, coachSay, coachIntro, coachHello, botSay, PIECE_VALUE: VALUE });
+})();

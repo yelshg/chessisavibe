@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=50">
+<link rel="stylesheet" href="pages.css?v=53">
 </head>
 <body>
 
@@ -33,8 +33,9 @@
   <div class="game">
     <div class="board-col">
       <div class="pbar">
-        <span class="avatar bot" style="width:40px;height:40px">🤖</span>
-        <div class="who"><b>Stockfish</b> <span class="meta" id="botLevel"></span><div class="sub2" id="thinking">&nbsp;</div><div class="caps" id="botCaps"></div></div>
+        <span id="botAv"></span>
+        <div class="who"><b id="botName">Rosa</b> <span class="meta" id="botLevel"></span><div class="sub2" id="thinking">&nbsp;</div><div class="caps" id="botCaps"></div></div>
+        <div class="bot-chat" id="botChat" hidden aria-live="polite"><div class="coach-say" id="botSays"></div></div>
       </div>
       <div id="board"></div>
       <div class="pbar">
@@ -57,8 +58,9 @@
       <section class="panel">
         <div class="panel-head"><h2>Play the computer</h2></div>
         <div class="panel-body">
-          <div class="field-label" style="margin-top:0">Strength</div>
-          <div class="choice-grid" id="levels" style="grid-template-columns:repeat(4,1fr)"></div>
+          <div class="field-label" style="margin-top:0">Opponent</div>
+          <div class="char-grid" id="levels" role="group" aria-label="Choose your opponent"></div>
+          <div class="char-info" id="charInfo"></div>
           <div class="field-label">Your color</div>
           <div class="seg" id="colors">
             <button class="choice" type="button" data-color="white">White</button>
@@ -72,7 +74,7 @@
         <div class="panel-head"><h2>Moves</h2><span class="meta" id="status"></span></div>
         <ol class="moves" id="moves"></ol>
       </section>
-      <p class="source">Engine: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser.</p>
+      <p class="source">The club's bots think with <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser, each at its own strength and style.</p>
     </div>
   </div>
 </main>
@@ -81,7 +83,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=36"></script>
-<script src="board.js?v=23"></script>
+<script src="board.js?v=24"></script>
+<script src="coach.js?v=2"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -100,17 +103,25 @@
   ];
   const SAVE_KEY = 'computerGame';
   let chess = new Chess(), level = 3, myColor = 'w', pickColor = 'random', over = false, thinking = false, searchId = 0;
+  // The opponent: one of the club's characters (coach.js). Each plays at its own level and in its own style.
+  let botId = 'rosa';
+  const CH = () => CHARACTERS[botId];
   // Practice from a position (from Analysis): new games start there again, and the side to move is yours
   let practiceFen = null;
 
   // ---------- Stockfish, in a background worker ----------
   const engine = makeStockfish();
   let onBest = null, searching = false, ignoreBest = 0, lastScore = null;
+  let cands = {};   // the engine's top moves this search: multipv number → { move, cp } (side to move's view)
   engine.onmessage = e => {
     const line = typeof e.data === 'string' ? e.data : '';
     if (line.startsWith('info') && ignoreBest === 0) {
       const s = line.match(/ score (cp|mate) (-?\d+)/);
-      if (s) lastScore = s[1] === 'cp' ? +s[2] : (+s[2] > 0 ? 10000 : -10000);
+      if (!s || / (lower|upper)bound/.test(line)) return;
+      const cp = s[1] === 'cp' ? +s[2] : (+s[2] > 0 ? 10000 - +s[2] : -10000 - +s[2]);
+      const k = +((line.match(/ multipv (\d+)/) || [])[1] || 1), mv = (line.match(/ pv (\S+)/) || [])[1];
+      if (k === 1) lastScore = cp;
+      if (mv) cands[k] = { move: mv, cp };
       return;
     }
     if (!line.startsWith('bestmove')) return;
@@ -130,22 +141,85 @@
   function engineMove() {
     if (over || chess.turn() === myColor) return;
     cancelSearch();
-    const id = ++searchId, L = LEVELS[level - 1], started = Date.now();
-    thinking = true; $('thinking').textContent = 'Thinking…';
+    const id = ++searchId, L = LEVELS[level - 1], started = Date.now(), C = CH();
+    thinking = true; $('thinking').textContent = `${C.name} is thinking…`;
     engine.postMessage('setoption name Skill Level value ' + L.skill);
+    engine.postMessage('setoption name MultiPV value ' + (C.spread || C.blunder ? 4 : 1));
     engine.postMessage('position fen ' + chess.fen());
+    cands = {};
     onBest = uci => {
       if (id !== searchId) return;
-      // Small pause so very fast replies feel natural
+      const pickMove = choose(uci);
+      react();
+      // Think like a person: quick in easy spots, longer when several moves are close
+      const close = Object.values(cands).filter(c => Object.values(cands)[0] && c.cp >= Object.values(cands)[0].cp - 40).length;
+      const wait = 450 + Math.random() * 500 + (close > 2 ? 400 + Math.random() * 600 : 0) * (C.level >= 4 ? 1 : .4);
       setTimeout(() => {
         if (id !== searchId) return;
         thinking = false; $('thinking').innerHTML = '&nbsp;';
-        if (!uci || uci === '(none)') return;
-        play({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-      }, Math.max(0, 450 - (Date.now() - started)));
+        if (!pickMove || pickMove === '(none)') return;
+        play({ from: pickMove.slice(0, 2), to: pickMove.slice(2, 4), promotion: pickMove[4] });
+        const last = chess.history({ verbose: true }).pop();
+        if (!over && last && /\+$/.test(last.san) && Math.random() < .35) say('check');
+      }, Math.max(0, wait - (Date.now() - started)));
     };
     searching = true;
     engine.postMessage(`go depth ${L.depth} movetime ${L.time}`);
+  }
+
+  // ---------- How each character picks its move ----------
+  // Stockfish (at the character's level) suggests its top four moves. A character mostly plays Stockfish's
+  // choice, but sometimes slips into a plausible worse move (a human-type mistake, not a random one), and
+  // among moves that are nearly as good it prefers its own taste: captures, checks, trades or quiet moves.
+  let slipped = false, prevScore = null, lastTalk = -9;
+  function choose(best) {
+    const C = CH(), list = Object.values(cands).sort((a, b) => b.cp - a.cp);
+    if (list.length < 2) return best;
+    const top = list[0].cp;
+    const info = c => { try { return new Chess(chess.fen()).move({ from: c.move.slice(0, 2), to: c.move.slice(2, 4), promotion: c.move[4] || 'q' }); } catch { return null; } };
+    // A slip: strong characters only slip a little, beginners can drop a piece
+    const maxSlip = C.level >= 6 ? 200 : C.level >= 4 ? 450 : 5000;
+    if (Math.random() < C.blunder) {
+      const pool = list.slice(1).filter(c => top - c.cp >= 40 && top - c.cp <= maxSlip && top < 9000);
+      if (pool.length) { const c = pool[Math.floor(Math.random() * pool.length)]; slipped = top - c.cp >= 150; return c.move; }
+    }
+    const ok = list.filter(c => c.cp >= top - C.spread);
+    if (C.likes && ok.length > 1 && Math.random() < .7) {
+      const fits = ok.filter(c => {
+        const m = info(c); if (!m) return false;
+        if (C.likes === 'captures') return !!m.captured;
+        if (C.likes === 'checks') return /[+#]$/.test(m.san);
+        if (C.likes === 'quiet') return !m.captured && !/[+#]$/.test(m.san);
+        if (C.likes === 'trades') return !!m.captured && PIECE_VALUE[m.captured] === PIECE_VALUE[m.piece];
+        return false;
+      });
+      if (fits.length) return fits[0].move;
+    }
+    return best;
+  }
+  // The character reacts to how the game is going: its score now against its score last turn
+  function react() {
+    const list = Object.values(cands).sort((a, b) => b.cp - a.cp);
+    if (!list.length) return;
+    const now = list[0].cp, ply = chess.history().length;
+    if (prevScore != null && ply - lastTalk >= 3) {
+      const d = now - prevScore;
+      if (d >= 200 && now >= 100 && Math.random() < .75) say('yourBlunder');
+      else if (d <= -200 && Math.random() < .7) say(slipped ? 'myBlunder' : 'goodMove');
+    }
+    slipped = false;
+    prevScore = now;
+  }
+  let talkTimer = 0;
+  function say(event, stay) {
+    const text = botSay(botId, event); if (!text) return;
+    lastTalk = chess.history().length;
+    $('botSays').textContent = text;
+    $('botChat').hidden = false;
+    // Restart the little pop-in each time
+    const b = $('botSays'); b.style.animation = 'none'; b.offsetWidth; b.style.animation = '';
+    clearTimeout(talkTimer);
+    if (!stay) talkTimer = setTimeout(() => $('botChat').hidden = true, 6000);
   }
 
   // ---------- Board ----------
@@ -173,7 +247,9 @@
     updateCaptures(chess);
     $('moves').innerHTML = moveListHTML(chess.history());
     $('moves').scrollTop = $('moves').scrollHeight;
-    $('botLevel').textContent = `Level ${level} · about ${LEVELS[level - 1].elo}`;
+    $('botLevel').textContent = `(${CH().elo})`;
+    $('botName').textContent = CH().name;
+    $('botAv').innerHTML = charAvatar(botId, 40);
     $('meColor').textContent = 'Playing ' + (myColor === 'w' ? 'White' : 'Black');
     const reason = gameOverReason(chess);
     if (reason) finish(reason === 'checkmate' ? (chess.turn() === myColor ? 'loss' : 'win') : 'draw', reason);
@@ -200,26 +276,27 @@
   function finish(outcome, reason) {
     over = true; cancelSearch();
     setTimeout(() => playSound('end'), 250);
-    const title = outcome === 'win' ? 'You won! 🎉' : outcome === 'loss' ? 'Stockfish won' : 'Draw';
+    const title = outcome === 'win' ? 'You won! 🎉' : outcome === 'loss' ? `${CH().name} won` : 'Draw';
+    say(outcome === 'win' ? 'lose' : outcome === 'loss' ? 'win' : 'draw', true);
     // Keep the finished game so it can be reviewed
     const canReview = !practiceFen && chess.history().length >= 2;   // Game Review needs games from the normal start
     if (canReview) {
-      const meName = $('meName').textContent, bot = `Stockfish level ${level}`;
+      const meName = $('meName').textContent, bot = CH().name;
       const winner = outcome === 'draw' ? null : (outcome === 'win') === (myColor === 'w') ? 'w' : 'b';
       const rec = {
         moves: chess.history(), white: myColor === 'w' ? meName : bot, black: myColor === 'w' ? bot : meName,
-        result: winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2', reason, myColor, level, date: new Date().toISOString()
+        result: winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2', reason, myColor, level, botId, date: new Date().toISOString()
       };
       localStorage.setItem('reviewGame', JSON.stringify(rec));
       // Keep it in the game list: in the account when logged in, otherwise in this browser
       saveBotGame(rec).then(url => { const a = document.getElementById('reviewLink'); if (a && url) a.href = url; });
     }
     $('over').hidden = false;
-    const back = practiceFen ? `<a class="btn small ghost" href="analysis.html?fen=${encodeURIComponent(practiceFen)}">Back to analysis</a><a class="btn small ghost" href="computer.html?level=${level}">Normal game</a>` : '';
+    const back = practiceFen ? `<a class="btn small ghost" href="analysis.html?fen=${encodeURIComponent(practiceFen)}">Back to analysis</a><a class="btn small ghost" href="computer.html?bot=${botId}">Normal game</a>` : '';
     $('over').innerHTML = `<h3>${title}</h3><p>${REASON_TEXT[reason] ? (outcome === 'draw' ? 'Draw ' : 'Game over ') + REASON_TEXT[reason] : ''}</p>
-      <div class="row">${canReview ? '<a class="btn small" id="reviewLink" href="review.html?local=1">★ Game review</a>' : ''}<button class="btn small ${canReview ? 'ghost' : ''}" id="again">${practiceFen ? 'Try the position again' : 'Play again'}</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Try level ' + (level + 1) + '</button>' : ''}${back}</div>`;
+      <div class="row">${canReview ? '<a class="btn small" id="reviewLink" href="review.html?local=1">★ Review with a coach</a>' : ''}<button class="btn small ${canReview ? 'ghost' : ''}" id="again">${practiceFen ? 'Try the position again' : 'Rematch'}</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Play ' + charByLevel(level + 1).name + ' (' + charByLevel(level + 1).elo + ')</button>' : ''}${back}</div>`;
     $('again').onclick = newGame;
-    if ($('harder')) $('harder').onclick = () => { level++; renderLevels(); newGame(); };
+    if ($('harder')) $('harder').onclick = () => { pickBot(charByLevel(level + 1).id); newGame(); };
     $('status').textContent = 'Game over';
     localStorage.removeItem(SAVE_KEY);
   }
@@ -232,22 +309,38 @@
     board.setOrientation(myColor === 'w' ? 'white' : 'black');
     $('over').hidden = true;
     engine.postMessage('ucinewgame');
+    prevScore = null; slipped = false; lastTalk = -9;
     refresh();
     save();
+    say('hello');
     engineMove();
   }
 
   function save() {
     if (over) return;
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ pgn: chess.pgn(), level, myColor, practiceFen }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ pgn: chess.pgn(), level, botId, myColor, practiceFen }));
   }
 
   // ---------- Controls ----------
-  function renderLevels() {
-    $('levels').innerHTML = LEVELS.map((L, i) =>
-      `<button class="choice" type="button" data-level="${i + 1}" aria-pressed="${i + 1 === level}">${i + 1}<small>~${L.elo}</small></button>`).join('');
-    $('levels').querySelectorAll('button').forEach(b => b.onclick = () => { level = +b.dataset.level; renderLevels(); refresh(); save(); });
+  // The opponents: a card for each character, and a line about the one picked
+  function pickBot(id) {
+    if (!CHARACTERS[id]) return;
+    botId = id; level = CHARACTERS[id].level;
+    localStorage.setItem('computerBot', id);
+    renderLevels();
   }
+  function renderLevels() {
+    $('levels').innerHTML = Object.values(CHARACTERS).map(c =>
+      `<button class="char-card" type="button" data-bot="${c.id}" aria-pressed="${c.id === botId}" title="${c.name}: ${c.title}">${charAvatar(c.id, 36)}<b>${c.name}</b><small>${c.elo}</small></button>`).join('');
+    const C = CH();
+    $('charInfo').innerHTML = `${charAvatar(botId, 34)}<div><b>${C.name}</b> · ${C.title} · about ${C.elo}<br>${C.blurb}</div>`;
+  }
+  $('levels').addEventListener('click', e => {
+    const b = e.target.closest('[data-bot]'); if (!b) return;
+    const changed = b.dataset.bot !== botId;
+    pickBot(b.dataset.bot); refresh(); save();
+    if (changed) say('hello');
+  });
   $('colors').querySelectorAll('button').forEach(b => b.onclick = () => {
     pickColor = b.dataset.color;
     $('colors').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -311,20 +404,26 @@
 
   // Start: settings from the link, or resume a saved game
   const params = new URLSearchParams(location.search);
-  if (params.get('level')) level = Math.min(8, Math.max(1, +params.get('level') || 3));
+  // Who to play: ?bot=dex, or ?level=4 (each level is one character), or the last one picked
+  pickBot(CHARACTERS[localStorage.getItem('computerBot')] ? localStorage.getItem('computerBot') : 'rosa');
+  if (params.get('level')) pickBot(charByLevel(Math.min(8, Math.max(1, +params.get('level') || 3))).id);
+  if (CHARACTERS[params.get('bot')]) pickBot(params.get('bot'));
   if (params.get('color')) pickColor = ['white', 'black'].includes(params.get('color')) ? params.get('color') : 'random';
   $('colors').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.color === pickColor));
   if (params.get('fen')) { try { practiceFen = new Chess(params.get('fen')).fen(); } catch { practiceFen = null; } }
   renderLevels();
-  const saved = !params.get('level') && !practiceFen && JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  const saved = !params.get('level') && !params.get('bot') && !practiceFen && JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
   if (saved) {
-    try { chess.loadPgn(saved.pgn); level = saved.level; myColor = saved.myColor; practiceFen = saved.practiceFen || null; } catch { chess = new Chess(); }
+    try {
+      chess.loadPgn(saved.pgn); myColor = saved.myColor; practiceFen = saved.practiceFen || null;
+      pickBot(CHARACTERS[saved.botId] ? saved.botId : charByLevel(saved.level).id);
+    } catch { chess = new Chess(); }
     renderLevels();
     board.setOrientation(myColor === 'w' ? 'white' : 'black');
     refresh();
     engineMove();
   } else newGame();
-  if (params.get('level') || params.get('fen')) history.replaceState(null, '', 'computer.html');
+  if (params.get('level') || params.get('bot') || params.get('fen')) history.replaceState(null, '', 'computer.html');
 </script>
 </body>
 </html>

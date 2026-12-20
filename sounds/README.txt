@@ -12,5 +12,5 @@ Files are unmodified apart from being renamed.
 The sound picker (sounds.html) can also play these Lichess sets, streamed from
 https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/sound/<set>/ :
 - nes, piano, futuristic: by Enigmahack, AGPLv3+
-- lisp: by EdinburghCollective (https://lichess.org/@/EdinburghCollective), CC BY-NC-SA 4.0
+(The "Lisp" set and the "Staunty" pieces were removed: their CC BY-NC-SA licence doesn't allow commercial use.)
 The Classic wood, Tournament, Club and Felt sounds are generated in board.js.
