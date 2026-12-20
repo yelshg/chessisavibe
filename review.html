@@ -468,9 +468,27 @@
     done = true;
     rateMoves();
     $('progressBox').hidden = true;
+    // Game accuracy the way Lichess works it out: the average of
+    //  • a weighted mean, where moves in sharp stretches of the game (big swings in winning chances) count more, and
+    //  • a harmonic mean, which drags the score down hard for each really bad move.
+    // A plain average let one blunder among many good moves hardly matter.
+    const wins = evals.map(e => e ? winPct(e.cp) : 50);
+    const win = Math.min(8, Math.max(2, Math.floor(sans.length / 10)));
+    const stdev = a => { const m = a.reduce((s, x) => s + x, 0) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length); };
+    const weight = i => {   // how sharp the game was around move i (window of win chances ending after it)
+      const end = Math.max(win, i + 2), w = wins.slice(Math.max(0, end - win), end);
+      return Math.min(12, Math.max(.5, stdev(w)));
+    };
     const side = color => {
-      const r = results.filter((x, i) => x && (i % 2 === 0) === (color === 'white'));
-      const acc = r.length ? r.reduce((a, x) => a + x.acc, 0) / r.length : 100;
+      const idx = results.map((x, i) => i).filter(i => results[i] && (i % 2 === 0) === (color === 'white'));
+      const r = idx.map(i => results[i]);
+      let acc = 100;
+      if (r.length) {
+        const ws = idx.map(weight);
+        const weighted = r.reduce((s, x, k) => s + x.acc * ws[k], 0) / ws.reduce((s, x) => s + x, 0);
+        const harmonic = r.length / r.reduce((s, x) => s + 1 / Math.max(1, x.acc), 0);
+        acc = (weighted + harmonic) / 2;
+      }
       const counts = Object.fromEntries(Object.keys(KINDS).map(k => [k, r.filter(x => x.kind === k).length]));
       return { acc, counts };
     };
