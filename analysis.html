@@ -104,6 +104,27 @@
   .an-hbtn.b2{right:48px}
   .an-lines{grid-template-rows:none;height:auto;min-height:34px}
   .an-noeval .evalbar{display:none}
+  .an-acts{flex-wrap:nowrap;justify-content:space-around}
+  .an-more{position:relative}
+  .an-dots{padding:7px 9px}
+  .an-dots svg{width:20px;height:20px;stroke:none}
+  .an-menu{position:absolute;right:0;bottom:calc(100% + 8px);z-index:40;min-width:250px;padding:6px;border-radius:12px;background:var(--panel);border:1px solid var(--line-strong);box-shadow:0 14px 40px rgba(0,0,0,.45);display:grid;animation:anFade .1s ease-out}
+  .an-menu[hidden]{display:none}
+  .an-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--text);font:inherit;font-weight:650;font-size:.9rem;text-align:left;cursor:pointer;white-space:nowrap}
+  .an-menu button:hover,.an-menu button:focus-visible{background:var(--soft2);outline:0}
+  .an-menu button[aria-disabled="true"]{opacity:.4;pointer-events:none}
+  .an-menu svg{width:21px;height:21px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .an-menu hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
+  .an-saved{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .an-saved li{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);cursor:pointer}
+  .an-saved li:hover{border-color:var(--accent)}
+  .an-saved li.empty{cursor:default;color:var(--muted);justify-content:center;border-style:dashed}
+  .an-saved li.empty:hover{border-color:var(--line)}
+  .an-saved .an-st{flex:1;min-width:0}
+  .an-saved .an-st b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .an-saved .an-st small{color:var(--muted);font-size:.8rem}
+  .an-saved .an-del{flex:none;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;font-size:1.2rem}
+  .an-saved .an-del:hover{background:var(--soft2);color:var(--danger)}
   .an-judge{padding:6px 10px 6px;border-bottom:1px solid var(--line);display:grid;gap:2px;flex:none;min-width:0}
   .an-judge[hidden]{display:none}
   .an-jrow{display:flex;align-items:center;gap:8px;width:100%;min-width:0;height:32px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-size:.82rem;text-align:left;cursor:pointer}
@@ -177,7 +198,7 @@
       <div class="pbar an-pbar" id="topBar"></div>
       <div class="rv-row">
         <div class="evalbar" id="evalbar" title="Evaluation"><div class="evalfill" id="evalfill" style="height:50%"></div><span id="evaltext">0.0</span></div>
-        <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="an-edit" id="editLayer" hidden></div></div>
+        <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="coll-pop" id="collPop" role="dialog" aria-label="Add to game collection" hidden></div><div class="an-edit" id="editLayer" hidden></div></div>
       </div>
       <div class="pbar an-pbar" id="bottomBar"></div>
     </div>
@@ -192,6 +213,7 @@
           <p class="an-err" id="pasteErr" role="alert"></p>
           <button class="an-card" id="goSetup" type="button"><span class="an-tile"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M12 3.5v17"/><path d="m14 17.5 5.5-5.5 1.8 1.8-5.5 5.5H14z" fill="currentColor" stroke="none"/></svg></span><span><b>Set up position</b><small>Start analysis from any position</small></span></button>
           <button class="an-card" id="goNew" type="button"><span class="an-tile alt"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M7.5 10.5h6M10.5 7.5v6"/></svg></span><span><b>New analysis</b><small>Start with a new board</small></span></button>
+          <button class="an-prev" id="openSaved" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M9.5 9.5V20"/></svg>Saved analysis</button>
           <button class="an-prev" id="loadPrev" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5M12 8v4l3 2"/></svg>Load previous</button>
         </div>
       </section>
@@ -250,14 +272,38 @@
           </div>
           <div class="an-acts">
             <button class="an-act" type="button" id="newBtn"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"/></svg>New</button>
-            <button class="an-act" type="button" id="flipBtn"><svg viewBox="0 0 24 24"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg>Flip</button>
-            <button class="an-act" type="button" id="delBtn" title="Delete this move and everything after it"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg>Delete move</button>
-            <button class="an-act" type="button" id="copyPgn"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>PGN</button>
-            <button class="an-act" type="button" id="copyFen"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>FEN</button>
-            <a class="an-act" id="reviewBtn" href="review.html" aria-disabled="true" title="Full game review of the main line (from the starting position)"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.6 9l6 .6-4.5 4 1.3 5.9L12 16.6l-5.4 2.9 1.3-5.9-4.5-4 6-.6z"/></svg>Review</a>
+            <button class="an-act" type="button" id="saveBtn" title="Save to Saved Analysis (in this browser)"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>Save</button>
+            <a class="an-act" id="reviewBtn" href="review.html" aria-disabled="true" title="Full game review of the line on the board"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.6 9l6 .6-4.5 4 1.3 5.9L12 16.6l-5.4 2.9 1.3-5.9-4.5-4 6-.6z"/></svg>Review</a>
+            <div class="an-more">
+              <button class="an-act an-dots" type="button" id="moreBtn" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button>
+              <div class="an-menu" id="moreMenu" role="menu" hidden>
+                <button type="button" role="menuitem" data-m="edit"><svg viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Edit position</button>
+                <button type="button" role="menuitem" data-m="collect"><svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="11" height="13" rx="2"/><path d="M7 7V5.5A1.5 1.5 0 0 1 8.5 4h9A1.5 1.5 0 0 1 19 5.5v8"/><circle cx="18" cy="18" r="3.6"/><path d="M18 16.3v3.4M16.3 18h3.4"/></svg>Add to game collection</button>
+                <button type="button" role="menuitem" data-m="practice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="m12 12 7-7M16.5 5H19v2.5"/></svg>Practice vs computer</button>
+                <button type="button" role="menuitem" data-m="saved"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M9.5 9.5V20"/><path d="M13 13.5h4M13 16.5h3"/></svg>Saved analysis</button>
+                <button type="button" role="menuitem" data-m="share"><svg viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>Share game</button>
+                <hr>
+                <button type="button" role="menuitem" data-m="flip" id="flipBtn"><svg viewBox="0 0 24 24"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg>Flip board</button>
+                <button type="button" role="menuitem" data-m="del" id="delBtn"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg>Delete this move</button>
+                <button type="button" role="menuitem" data-m="pgn" id="copyPgn"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>Copy PGN</button>
+                <button type="button" role="menuitem" data-m="fen" id="copyFen"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>Copy FEN</button>
+              </div>
+            </div>
           </div>
         </div>
         <div class="an-toast" id="toast" role="status"></div>
+      </section>
+
+      <!-- Saved analysis (kept in this browser) -->
+      <section class="panel an-panel" id="savedP" hidden>
+        <div class="an-head">
+          <button class="an-back" type="button" id="savedBack" title="Back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M9.5 9.5V20"/></svg>Saved analysis</h2>
+        </div>
+        <div class="an-body">
+          <ul class="an-saved" id="savedList"></ul>
+          <p class="meta" style="margin:0">Saved analyses stay in this browser. To keep one in your account, use <b>⋯ → Add to game collection</b>.</p>
+        </div>
       </section>
       <div class="an-modal" id="setModal" hidden>
         <div class="an-dlg" role="dialog" aria-modal="true" aria-labelledby="setTitle">
@@ -313,7 +359,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=35"></script>
+<script src="auth.js?v=36"></script>
 <script src="board.js?v=23"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -350,11 +396,16 @@
   }
   function show(v) {
     view = v;
-    $('homeP').hidden = v !== 'home'; $('setupP').hidden = v !== 'setup'; $('anaP').hidden = v !== 'analysis';
+    $('homeP').hidden = v !== 'home'; $('setupP').hidden = v !== 'setup'; $('anaP').hidden = v !== 'analysis'; $('savedP').hidden = v !== 'saved';
     $('editLayer').hidden = v !== 'setup';
+    closeMenu(); closeColl();
     if (v !== 'analysis' && lineEng && lineBusy) { lineNext = null; lineEng.postMessage('stop'); }
     if (v !== 'analysis') { $('arrows').innerHTML = ''; updateThreat(); needJudge(); } else loadOpenings();
-    if (v === 'home') { board.set(new Chess(START)); setEval(null); names = { white: 'White', black: 'Black' }; bars(); $('loadPrev').hidden = !localStorage.getItem('analysisLast'); }
+    if (v === 'home') {
+      board.set(new Chess(START)); setEval(null); names = { white: 'White', black: 'Black' }; bars(); savedId = null; collMade = {};
+      $('loadPrev').hidden = !localStorage.getItem('analysisLast'); $('openSaved').hidden = !readSaved().length;
+    }
+    if (v === 'saved') drawSaved();
     if (v === 'setup') { setEval(null); renderSetup(); }
     if (v === 'analysis') render();
   }
@@ -364,7 +415,7 @@
   }
 
   // ---------- Home ----------
-  $('goNew').onclick = () => { newTree(START); show('analysis'); };
+  $('goNew').onclick = () => { newTree(START); savedId = null; collMade = {}; show('analysis'); };
   $('goSetup').onclick = () => { posFromFen(START); show('setup'); };
   $('loadPaste').onclick = () => {
     const text = $('paste').value.trim();
@@ -561,6 +612,8 @@
   $('last').onclick = () => { let n = cur; while (n.kids[0]) n = n.kids[0]; go(n); };
   addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$('setModal').hidden) return closeSettings();
+    if (e.key === 'Escape' && !menu.hidden) { closeMenu(); return $('moreBtn').focus(); }
+    if (e.key === 'Escape' && !pop.hidden) return closeColl();
     if (view !== 'analysis' || !P.keys || !$('setModal').hidden || e.target.closest('input,textarea,select,button,a') || e.altKey || e.ctrlKey || e.metaKey) return;
     const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last' }[e.key];
     if (k) { e.preventDefault(); $(k).click(); }
@@ -639,7 +692,10 @@
   $('anaBack').onclick = () => show('home');
   $('editPos').onclick = () => { posFromFen(cur.fen); show('setup'); };
   const toast = t => { $('toast').textContent = t; $('toast').classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('show'), 1600); };
-  const copy = async (text, what) => { try { await navigator.clipboard.writeText(text); toast(what + ' copied'); } catch { prompt('Copy the ' + what, text); } };
+  const copy = async (text, what) => {
+    try { await navigator.clipboard.writeText(text); return toast(what + ' copied'); } catch {}
+    try { prompt('Copy the ' + what, text); } catch { toast("Couldn't copy: this browser blocked the clipboard"); }
+  };
   $('copyPgn').onclick = () => copy(pgn(), 'PGN');
   $('copyFen').onclick = () => copy(cur.fen, 'FEN');
 
@@ -649,12 +705,195 @@
     clearTimeout(changed.t);
     changed.t = setTimeout(() => {
       if (!root || !root.kids.length) return;
-      const path = []; for (let n = cur; n && n.parent; n = n.parent) path.unshift(n.parent.kids.indexOf(n));
-      localStorage.setItem('analysisLast', JSON.stringify({ fen: root.fen, names, result, tree: root.kids.map(ser), path }));
+      localStorage.setItem('analysisLast', JSON.stringify(snapshot()));
     }, 400);
   }
+  // The whole analysis (moves, side lines, names, where you are) as plain data
+  function snapshot() {
+    const path = []; for (let n = cur; n && n.parent; n = n.parent) path.unshift(n.parent.kids.indexOf(n));
+    return { fen: root.fen, names, result, tree: root.kids.map(ser), path };
+  }
+  const mainLen = () => { let k = 0; for (let n = root.kids[0]; n; n = n.kids[0]) k++; return k; };
+  const titleNow = () => names.white !== 'White' || names.black !== 'Black' ? `${names.white} – ${names.black}`
+    : $('openName').textContent || (root.fen === START ? 'Analysis' : 'Custom position');
+
+  // ---------- ⋯ menu ----------
+  const menu = $('moreMenu');
+  const closeMenu = () => { menu.hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); };
+  $('moreBtn').onclick = e => {
+    e.stopPropagation();
+    if (!menu.hidden) return closeMenu();
+    menu.hidden = false; $('moreBtn').setAttribute('aria-expanded', 'true');
+    menu.querySelector('[data-m="collect"]').setAttribute('aria-disabled', !root.kids.length);
+    menu.querySelector('[data-m="share"]').setAttribute('aria-disabled', !root.kids.length && root.fen === START);
+    menu.querySelector('button').focus();
+  };
+  menu.addEventListener('click', e => {
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    closeMenu();
+    const m = b.dataset.m;
+    if (m === 'edit') $('editPos').click();
+    else if (m === 'collect') { e.stopPropagation(); openColl(); }
+    else if (m === 'practice') location.href = 'computer.html?fen=' + encodeURIComponent(cur.fen);
+    else if (m === 'saved') show('saved');
+    else if (m === 'share') shareGame();
+  });
+  menu.addEventListener('keydown', e => {   // arrow keys move through the menu
+    const items = [...menu.querySelectorAll('button:not([aria-disabled="true"])')], i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
+  });
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+
+  // ---------- Save and Saved analysis (this browser) ----------
+  const SAVED_KEY = 'analysisSaved';
+  const timeAgo = iso => {
+    const s = (Date.now() - new Date(iso)) / 1000;
+    if (!(s >= 0)) return '';
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    if (s < 86400 * 7) { const d = Math.floor(s / 86400); return d + (d === 1 ? ' day ago' : ' days ago'); }
+    return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  let savedId = null;
+  const readSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]') || []; } catch { return []; } };
+  $('saveBtn').onclick = () => {
+    if (!root.kids.length) return toast('Make a move first');
+    const list = readSaved(), id = savedId || Date.now().toString(36);
+    const i = list.findIndex(x => x.id === id);
+    if (i >= 0) list.splice(i, 1);
+    list.unshift({ id, title: titleNow(), date: new Date().toISOString(), moves: mainLen(), data: snapshot() });
+    try { localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 100))); } catch { return toast("Couldn't save: this browser's storage is full"); }
+    savedId = id;
+    toast(i >= 0 ? 'Saved analysis updated' : 'Saved to Saved analysis');
+  };
+  function drawSaved() {
+    const list = readSaved();
+    $('savedList').innerHTML = list.length ? list.map(x => `<li data-open="${escapeHTML(x.id)}" tabindex="0"><span class="an-st"><b>${escapeHTML(x.title || 'Analysis')}</b>
+      <small>${Math.ceil((x.moves || 0) / 2)} move${Math.ceil((x.moves || 0) / 2) === 1 ? '' : 's'} · ${escapeHTML(timeAgo(x.date))}</small></span>
+      <button type="button" class="an-del" data-del="${escapeHTML(x.id)}" title="Delete" aria-label="Delete ${escapeHTML(x.title || 'analysis')}">×</button></li>`).join('')
+      : '<li class="empty">Nothing saved yet. Press <b>&nbsp;Save&nbsp;</b> under an analysis.</li>';
+  }
+  $('savedList').addEventListener('click', e => {
+    const d = e.target.closest('[data-del]');
+    if (d) {
+      const x = readSaved().find(s => s.id === d.dataset.del);
+      if (!x || !confirm(`Delete "${x.title || 'Analysis'}" from Saved analysis? This can't be undone.`)) return;
+      localStorage.setItem(SAVED_KEY, JSON.stringify(readSaved().filter(s => s.id !== x.id)));
+      if (savedId === x.id) savedId = null;
+      return drawSaved();
+    }
+    const o = e.target.closest('[data-open]'); if (!o) return;
+    const x = readSaved().find(s => s.id === o.dataset.open);
+    if (x && restore(x.data)) { savedId = x.id; show('analysis'); }
+  });
+  $('savedList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-open]')) e.target.click(); });
+  $('savedBack').onclick = () => show(root ? 'analysis' : 'home');
+  $('openSaved').onclick = () => show('saved');
+
+  // ---------- Add to game collection (a member's saved games) ----------
+  const COLL_ICONS = ['♞', '♜', '♝', '♛', '♚', '♟'];
+  const COLL_COLORS = ['#ff8c1a', '#3f8f5f', '#3b7dd8', '#c8372d', '#8a5cd0', '#d4a017', '#2aa3a3', '#6b6b66'];
+  const pop = $('collPop');
+  let colls = [], collMade = {}, newIcon = COLL_ICONS[0], newColor = COLL_COLORS[0];
+  const collNote = html => { pop.innerHTML = `<div class="coll-note">${html}</div>`; };
+  async function openColl() {
+    pop.hidden = false;
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return collNote('<a href="account.html">Log in</a> to add analyses to your game collections.');
+    collNote('Loading…');
+    const { data, error } = await sb.from('collections').select('id, name, icon, color, collection_games(count)').order('created_at');
+    if (error) return collNote("Couldn't load your collections. Please try again.");
+    colls = (data || []).map(c => ({ ...c, count: c.collection_games[0] ? c.collection_games[0].count : 0 }));
+    if (!pop.hidden) drawColl();
+  }
+  function drawColl() {
+    pop.innerHTML = `
+      <div class="coll-note" style="padding:2px 4px 0"><b>Add this analysis to a collection</b></div>
+      <ul class="coll-list" id="collList"></ul>
+      <div class="coll-new" id="collNew"><button class="coll-create" type="button" id="collCreateOpen"><span aria-hidden="true">+</span> Create new collection</button></div>
+      <div class="coll-foot"><a href="saved.html">See all saved games →</a></div>`;
+    $('collList').innerHTML = colls.length ? colls.map(c => {
+      const has = !!collMade[c.id];
+      return `<li><span class="coll-ico" style="background:${c.color}">${c.icon}</span>
+        <span class="coll-name">${escapeHTML(c.name)} <span>(${c.count} game${c.count === 1 ? '' : 's'})</span></span>
+        <button class="coll-add${has ? ' on' : ''}" type="button" data-coll="${c.id}" aria-label="${has ? 'Remove from' : 'Add to'} ${escapeHTML(c.name)}">${has ? '✓' : '+'}</button></li>`;
+    }).join('') : '<li class="coll-empty">No collections yet. Create one below.</li>';
+    $('collCreateOpen').onclick = drawCollCreate;
+  }
+  const addRow = id => sb.from('collection_games').insert({ collection_id: id, analysis: snapshot(), title: titleNow().slice(0, 80) }).select('id').single();
+  function drawCollCreate() {
+    $('collNew').innerHTML = `
+      <form class="coll-form" id="collForm" novalidate>
+        <input id="collName" maxlength="40" placeholder="Collection name" autocomplete="off" aria-label="Collection name">
+        <div class="coll-pick" aria-label="Icon">${COLL_ICONS.map(i => `<button type="button" class="coll-pi${i === newIcon ? ' on' : ''}" data-icon="${i}" aria-label="Icon ${i}">${i}</button>`).join('')}</div>
+        <div class="coll-pick" aria-label="Colour">${COLL_COLORS.map(c => `<button type="button" class="coll-pc${c === newColor ? ' on' : ''}" data-color="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}</div>
+        <div class="coll-row"><button class="btn" type="submit" id="collMake">Create and add</button><button class="btn ghost" type="button" id="collCancel">Cancel</button></div>
+        <div class="coll-err" id="collErr" role="alert"></div>
+      </form>`;
+    $('collName').focus();
+    $('collCancel').onclick = drawColl;
+    $('collForm').onclick = e => {
+      const i = e.target.closest('[data-icon]'), c = e.target.closest('[data-color]');
+      if (i) { newIcon = i.dataset.icon; $('collForm').querySelectorAll('.coll-pi').forEach(b => b.classList.toggle('on', b === i)); }
+      if (c) { newColor = c.dataset.color; $('collForm').querySelectorAll('.coll-pc').forEach(b => b.classList.toggle('on', b === c)); }
+    };
+    $('collForm').onsubmit = async e => {
+      e.preventDefault();
+      const name = $('collName').value.trim();
+      if (!name) return $('collErr').textContent = 'Give your collection a name.';
+      $('collMake').disabled = true;
+      const { data, error } = await sb.from('collections').insert({ name, icon: newIcon, color: newColor }).select('id').single();
+      if (error) { $('collMake').disabled = false; return $('collErr').textContent = error.message; }
+      const r = await addRow(data.id);
+      if (r.error) { $('collMake').disabled = false; return $('collErr').textContent = "The collection was made, but the analysis couldn't be added: " + r.error.message; }
+      collMade[data.id] = r.data.id;
+      await openColl(); toast('Added to your collection');
+    };
+  }
+  pop.addEventListener('click', async e => {
+    e.stopPropagation();
+    const b = e.target.closest('[data-coll]'); if (!b) return;
+    const id = +b.dataset.coll, c = colls.find(x => x.id === id);
+    b.disabled = true;
+    if (collMade[id]) {
+      const { error } = await sb.from('collection_games').delete().eq('id', collMade[id]);
+      if (!error) { delete collMade[id]; c.count--; }
+    } else {
+      const { data, error } = await addRow(id);
+      if (error) { b.disabled = false; return toast("Couldn't add it: " + error.message); }
+      collMade[id] = data.id; c.count++;
+    }
+    drawColl();
+  });
+  const closeColl = () => { pop.hidden = true; };
+  document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target)) closeColl(); });
+
+  // ---------- Share: a link that opens this line on the Analysis board ----------
+  function shareURL() {
+    const line = [];
+    for (let n = cur; n && n.parent; n = n.parent) line.unshift(n.san);
+    const at = line.length;
+    for (let n = cur.kids[0]; n; n = n.kids[0]) line.push(n.san);
+    const u = new URL('analysis.html', location.href);
+    if (root.fen !== START) u.searchParams.set('from', root.fen);
+    if (line.length) u.searchParams.set('moves', line.join('.'));
+    if (at && at < line.length) u.searchParams.set('ply', at);
+    if (names.white !== 'White') u.searchParams.set('w', names.white);
+    if (names.black !== 'Black') u.searchParams.set('b', names.black);
+    if (result) u.searchParams.set('r', result);
+    return u.href;
+  }
+  async function shareGame() {
+    const url = shareURL();
+    // Phones: the system share sheet. Computers: copy the link.
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: titleNow() + ' — Chess Is A Vibe analysis', url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    copy(url, 'Link');
+  }
   function restore(json) {
-    let d; try { d = JSON.parse(json); } catch { return false; }
+    let d; try { d = typeof json === 'string' ? JSON.parse(json) : json; } catch { return false; }
     if (!d || !d.fen) return false;
     try { new Chess(d.fen); } catch { return false; }
     newTree(d.fen); names = d.names || names; result = d.result || '';
@@ -1022,7 +1261,31 @@
 
   // ---------- Start ----------
   const params = new URLSearchParams(location.search);
-  if (params.get('fen') && loadText(params.get('fen'))) show('analysis');
+  // A shared link: ?moves=e4.e5...  (&from=FEN for a custom start, &ply= where to stand, &w= &b= names, &r= result)
+  function loadShared() {
+    let start = START;
+    if (params.get('from')) { try { start = new Chess(params.get('from')).fen(); } catch { return false; } }
+    newTree(start);
+    names = { white: (params.get('w') || 'White').slice(0, 60), black: (params.get('b') || 'Black').slice(0, 60) };
+    result = ['1-0', '0-1', '1/2-1/2'].includes(params.get('r')) ? params.get('r') : '';
+    for (const s of (params.get('moves') || '').split('.').filter(Boolean).slice(0, 600)) if (!addMove(s)) break;
+    const ply = params.has('ply') ? +params.get('ply') : Infinity;
+    cur = root; for (let i = 0; i < ply && cur.kids[0]; i++) cur = cur.kids[0];
+    return true;
+  }
+  // An analysis kept in one of the member's game collections: ?saved=<row id>
+  async function loadFromCollection(id) {
+    const { data, error } = await sb.from('collection_games').select('analysis, title').eq('id', id).maybeSingle();
+    if (error || !data || !data.analysis || !restore(data.analysis)) {
+      show('home');
+      $('pasteErr').textContent = "Couldn't open that saved analysis. Log in with the account that saved it.";
+      return;
+    }
+    show('analysis');
+  }
+  if (params.get('saved') && /^\d+$/.test(params.get('saved'))) { show('home'); loadFromCollection(+params.get('saved')); }
+  else if ((params.has('moves') || params.has('from')) && loadShared()) show('analysis');
+  else if (params.get('fen') && loadText(params.get('fen'))) show('analysis');
   else if (params.has('setup')) { posFromFen(START); show('setup'); }
   else show('home');
 </script>

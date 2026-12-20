@@ -64,7 +64,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=35"></script>
+<script src="auth.js?v=36"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -177,7 +177,7 @@
     $('games').innerHTML = '<div class="empty">Loading games…</div>';
     const sel = current;
     const { data, error } = await sb.from('collection_games')
-      .select('id, added_at, games(id, white, black, result, termination, base_seconds, increment_seconds, time_class, moves, white_accuracy, black_accuracy, white_rating, black_rating, white_games, black_games, ended_at, created_at), bot_games(id, level, my_color, result, reason, moves, my_accuracy, bot_accuracy, created_at)')
+      .select('id, added_at, title, analysis, games(id, white, black, result, termination, base_seconds, increment_seconds, time_class, moves, white_accuracy, black_accuracy, white_rating, black_rating, white_games, black_games, ended_at, created_at), bot_games(id, level, my_color, result, reason, moves, my_accuracy, bot_accuracy, created_at)')
       .eq('collection_id', id).order('added_at', { ascending: false });
     if (sel !== current) return;   // picked another collection meanwhile
     if (error) { $('games').innerHTML = '<div class="empty">Couldn\'t load the games. Please try again.</div>'; return; }
@@ -187,12 +187,12 @@
       const { data: ps } = await sb.from('profiles').select('id, username').in('id', ids);
       (ps || []).forEach(p => P[p.id] = p.username);
     }
-    drawGames((data || []).filter(r => r.games || r.bot_games), P);
+    drawGames((data || []).filter(r => r.games || r.bot_games || r.analysis), P);
   }
 
   function drawGames(rows, P) {
     current.count = rows.length; drawHead(); drawList();
-    if (!rows.length) { $('games').innerHTML = '<div class="empty">No games in this collection yet. Open a game\'s review and press <b>Add to saved games</b> under the moves.</div>'; return; }
+    if (!rows.length) { $('games').innerHTML = '<div class="empty">No games in this collection yet. Open a game\'s review and press <b>Add to saved games</b> under the moves, or use <b>⋯ → Add to Game Collection</b> on the Analysis board.</div>'; return; }
     const accCell = (a, b) => a == null ? '<span class="muted">—</span>' : `<div>${Number(a).toFixed(1)}</div><div>${Number(b).toFixed(1)}</div>`;
     const resCell = (result, myColor) => {
       if (!myColor) return `<span class="muted">${result === '1/2-1/2' ? '½–½' : escapeHTML(result || '')}</span>`;
@@ -209,6 +209,15 @@
         time = `${escapeHTML(g.time_class[0].toUpperCase() + g.time_class.slice(1))}<div style="font-size:.78rem">${Math.round(g.base_seconds / 60) || '¼'}${g.increment_seconds ? ' + ' + g.increment_seconds : ' min'}</div>`;
         acc = accCell(g.white_accuracy, g.black_accuracy); res = resCell(g.result, myColor);
         moves = Math.ceil(g.moves.length / 2); date = g.ended_at || g.created_at;
+      } else if (r.analysis) {
+        // An analysis from the Analysis board
+        const a = r.analysis, nm = a.names || {}, main = [];
+        for (let t = a.tree && a.tree[0]; Array.isArray(t); t = t[1]) main.push(t[0]);
+        url = 'analysis.html?saved=' + r.id;
+        players = `<div>${escapeHTML(r.title || 'Analysis')}</div><div class="muted" style="font-size:.8rem">${escapeHTML(nm.white || 'White')} – ${escapeHTML(nm.black || 'Black')}</div>`;
+        time = 'Analysis'; acc = '<span class="muted">—</span>';
+        res = `<span class="muted">${a.result === '1/2-1/2' ? '½–½' : escapeHTML(a.result || '*')}</span>`;
+        moves = Math.ceil(main.length / 2); date = r.added_at;
       } else {
         const b = r.bot_games, meW = b.my_color === 'w';
         const meRow = `<div class="me">${escapeHTML(myName)}</div>`, botRow = `<div>Stockfish <span class="muted">level ${b.level}</span></div>`;

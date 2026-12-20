@@ -80,7 +80,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=35"></script>
+<script src="auth.js?v=36"></script>
 <script src="board.js?v=23"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -100,6 +100,8 @@
   ];
   const SAVE_KEY = 'computerGame';
   let chess = new Chess(), level = 3, myColor = 'w', pickColor = 'random', over = false, thinking = false, searchId = 0;
+  // Practice from a position (from Analysis): new games start there again, and the side to move is yours
+  let practiceFen = null;
 
   // ---------- Stockfish, in a background worker ----------
   const engine = makeStockfish();
@@ -200,7 +202,7 @@
     setTimeout(() => playSound('end'), 250);
     const title = outcome === 'win' ? 'You won! 🎉' : outcome === 'loss' ? 'Stockfish won' : 'Draw';
     // Keep the finished game so it can be reviewed
-    const canReview = chess.history().length >= 2;
+    const canReview = !practiceFen && chess.history().length >= 2;   // Game Review needs games from the normal start
     if (canReview) {
       const meName = $('meName').textContent, bot = `Stockfish level ${level}`;
       const winner = outcome === 'draw' ? null : (outcome === 'win') === (myColor === 'w') ? 'w' : 'b';
@@ -213,8 +215,9 @@
       saveBotGame(rec).then(url => { const a = document.getElementById('reviewLink'); if (a && url) a.href = url; });
     }
     $('over').hidden = false;
+    const back = practiceFen ? `<a class="btn small ghost" href="analysis.html?fen=${encodeURIComponent(practiceFen)}">Back to analysis</a><a class="btn small ghost" href="computer.html?level=${level}">Normal game</a>` : '';
     $('over').innerHTML = `<h3>${title}</h3><p>${REASON_TEXT[reason] ? (outcome === 'draw' ? 'Draw ' : 'Game over ') + REASON_TEXT[reason] : ''}</p>
-      <div class="row">${canReview ? '<a class="btn small" id="reviewLink" href="review.html?local=1">★ Game review</a>' : ''}<button class="btn small ${canReview ? 'ghost' : ''}" id="again">Play again</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Try level ' + (level + 1) + '</button>' : ''}</div>`;
+      <div class="row">${canReview ? '<a class="btn small" id="reviewLink" href="review.html?local=1">★ Game review</a>' : ''}<button class="btn small ${canReview ? 'ghost' : ''}" id="again">${practiceFen ? 'Try the position again' : 'Play again'}</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Try level ' + (level + 1) + '</button>' : ''}${back}</div>`;
     $('again').onclick = newGame;
     if ($('harder')) $('harder').onclick = () => { level++; renderLevels(); newGame(); };
     $('status').textContent = 'Game over';
@@ -223,8 +226,9 @@
 
   function newGame() {
     cancelSearch(); over = false;
-    chess = new Chess();
-    myColor = pickColor === 'random' ? (Math.random() < .5 ? 'w' : 'b') : pickColor[0];
+    chess = practiceFen ? new Chess(practiceFen) : new Chess();
+    myColor = practiceFen ? chess.turn() : pickColor === 'random' ? (Math.random() < .5 ? 'w' : 'b') : pickColor[0];
+    if (practiceFen) note('Practising from your analysis position. You play ' + (myColor === 'w' ? 'White' : 'Black') + '.');
     board.setOrientation(myColor === 'w' ? 'white' : 'black');
     $('over').hidden = true;
     engine.postMessage('ucinewgame');
@@ -235,7 +239,7 @@
 
   function save() {
     if (over) return;
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ pgn: chess.pgn(), level, myColor }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ pgn: chess.pgn(), level, myColor, practiceFen }));
   }
 
   // ---------- Controls ----------
@@ -310,16 +314,17 @@
   if (params.get('level')) level = Math.min(8, Math.max(1, +params.get('level') || 3));
   if (params.get('color')) pickColor = ['white', 'black'].includes(params.get('color')) ? params.get('color') : 'random';
   $('colors').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.color === pickColor));
+  if (params.get('fen')) { try { practiceFen = new Chess(params.get('fen')).fen(); } catch { practiceFen = null; } }
   renderLevels();
-  const saved = !params.get('level') && JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  const saved = !params.get('level') && !practiceFen && JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
   if (saved) {
-    try { chess.loadPgn(saved.pgn); level = saved.level; myColor = saved.myColor; } catch { chess = new Chess(); }
+    try { chess.loadPgn(saved.pgn); level = saved.level; myColor = saved.myColor; practiceFen = saved.practiceFen || null; } catch { chess = new Chess(); }
     renderLevels();
     board.setOrientation(myColor === 'w' ? 'white' : 'black');
     refresh();
     engineMove();
   } else newGame();
-  if (params.get('level')) history.replaceState(null, '', 'computer.html');
+  if (params.get('level') || params.get('fen')) history.replaceState(null, '', 'computer.html');
 </script>
 </body>
 </html>
