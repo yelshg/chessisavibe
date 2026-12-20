@@ -83,7 +83,8 @@
       endWin: ['Congratulations on the win!'], endLoss: ['Not this time, but there\'s plenty to learn here.'], endDraw: ['A hard-fought draw.'],
       oppGood: ['{name} answered with {move}, a good move. Your turn to think carefully.', '{move} from {name} — solid.', '{name} played {move}. Nothing wrong with that.'],
       oppBad: ['{name} slipped with {move}! The way to punish it was {reply}.', '{move} is an error by {name}. Did you spot {reply}?', 'Here\'s your chance: {move} was a mistake, and {reply} takes advantage.'],
-      oppBadNoReply: ['{name} slipped with {move}. Look for a way to take advantage.']
+      oppBadNoReply: ['{name} slipped with {move}. Look for a way to take advantage.'],
+      oppMeh: ['{name} played {move}. Not the most accurate, but there\'s nothing big to punish yet.', '{move} from {name} is a little loose. Keep an eye out for chances.']
     },
     dex: {
       best: ['{move}!! LET\'S GO! That\'s the top engine move!', 'Boom. {move}. Absolute cinema.', '{move}? Chef\'s kiss. Best move, no notes.', 'Ice cold. {move} is THE move.'],
@@ -119,7 +120,8 @@
       endWin: ['W! Nice dub.'], endLoss: ['L for now. Run it back!'], endDraw: ['Draw. Respect.'],
       oppGood: ['{name} hits back with {move}. Respect.', '{move} from {name} — decent. Your move!', '{name} plays {move}. Solid stuff.'],
       oppBad: ['{name} fumbled with {move}! {reply} was the punish!', 'WAIT. {move} is a gift — {reply} cashes in!', '{move}?! Free chance for you: {reply}!'],
-      oppBadNoReply: ['{name} fumbled with {move}! Time to pounce.']
+      oppBadNoReply: ['{name} fumbled with {move}! Time to pounce.'],
+      oppMeh: ['{move} from {name}? Kinda sloppy. Stay sharp!', '{name} plays {move}. Loose, but no free stuff yet.']
     },
     viktor: {
       best: ['{move}. Correct.', '{move}. The best move. Good.', 'Yes. {move}. As it should be.', '{move}. No complaints.'],
@@ -155,7 +157,8 @@
       endWin: ['A win.'], endLoss: ['A loss. Study it.'], endDraw: ['A draw.'],
       oppGood: ['{name}: {move}. Reasonable.', '{move}. Your opponent knows something.', '{name} plays {move}. Fine.'],
       oppBad: ['{move}? An error. {reply} punishes it.', '{name} errs with {move}. {reply} was the answer.'],
-      oppBadNoReply: ['{move}? An error by {name}.']
+      oppBadNoReply: ['{move}? An error by {name}.'],
+      oppMeh: ['{move}. Imprecise from {name}.', '{name} plays {move}. Not best, but not punishable.']
     }
   };
 
@@ -172,7 +175,7 @@
     if (ctx.checkmate) return ctx.mine ? cap(fill(pick(T.best, s), v) + fill(pick(T.checkmate, s), v)) : cap(fill(pick(T.gotMated, s), v));
     if (ctx.forced) return fill(pick(T.forced, s), v);
     // The opponent's moves: a short note, or a nudge to punish their mistake
-    if (!ctx.mine) return cap(fill(pick(!bad || ctx.kind === 'inaccuracy' ? T.oppGood : ctx.reply ? T.oppBad : T.oppBadNoReply, s), v));
+    if (!ctx.mine) return cap(fill(pick(ctx.kind === 'inaccuracy' ? T.oppMeh : !bad ? T.oppGood : ctx.reply ? T.oppBad : T.oppBadNoReply, s), v));
     let out = fill(pick(T[ctx.kind] || T.good, s), v);
     if (ctx.mateIn === 1) out += fill(pick(T.mate1Miss, s), v);
     else if (ctx.mateIn) out += fill(pick(T.mateMiss, s), v);
@@ -201,6 +204,60 @@
     return out;
   }
 
+  // ---------- Voices: the browser's own speech (free, runs on the device, nothing is sent anywhere) ----------
+  // Each character gets a voice type, pitch and speed. The voices themselves come with the device, so they
+  // sound a bit different on Windows, Mac, iPhone and Android.
+  const VOICE = {
+    pip:    { type: 'f', pitch: 1.6,  rate: 1.15 },
+    bea:    { type: 'f', pitch: 1.2,  rate: 1.05 },
+    rosa:   { type: 'f', pitch: 1.05, rate: .95 },
+    dex:    { type: 'm', pitch: 1.1,  rate: 1.2 },
+    mei:    { type: 'f', pitch: .95,  rate: .9 },
+    tariq:  { type: 'm', pitch: .95,  rate: 1.05 },
+    viktor: { type: 'm', pitch: .7,   rate: .85 },
+    nova:   { type: 'f', pitch: 1.1,  rate: 1 }
+  };
+  const FEMALE = /female|zira|aria|jenny|samantha|victoria|karen|moira|tessa|susan|hazel|libby|sonia|serena|fiona|ava|allison|emma|michelle|natasha|clara|catherine|joanna|salli|kendra|kimberly|ivy/i;
+  const MALE = /\bmale|david|guy|mark|daniel|alex\b|fred|tom\b|george|ryan|christopher|eric|rishi|aaron|arthur|oliver|james|william|brian|matthew|justin|joey|liam/i;
+  const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  let voices = [];
+  const loadVoices = () => { voices = canSpeak ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : []; };
+  if (canSpeak) { loadVoices(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', loadVoices); }
+  function voiceFor(id) {
+    if (!voices.length) loadVoices();
+    if (!voices.length) return null;
+    const want = (VOICE[id] || VOICE.rosa).type, re = want === 'f' ? FEMALE : MALE, other = want === 'f' ? MALE : FEMALE;
+    // Nicer-sounding voices first (Edge "Natural"/"Online", Google, Apple "Enhanced"/"Premium")
+    const score = v => (re.test(v.name) && !(want === 'f' && /\bmale/i.test(v.name) && !/female/i.test(v.name)) ? 10 : other.test(v.name) ? -10 : 0)
+      + (/natural|online|neural|enhanced|premium/i.test(v.name) ? 3 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+    const sorted = voices.slice().sort((a, b) => score(b) - score(a));
+    // Two characters of the same type shouldn't always share a voice: spread them over the good matches
+    const good = sorted.filter(v => score(v) >= score(sorted[0]) - 3);
+    const n = Object.keys(VOICE).filter(k => VOICE[k].type === want).indexOf(id);
+    return good[Math.max(0, n) % good.length] || sorted[0];
+  }
+  const voiceOn = () => canSpeak && localStorage.getItem('coachVoice') === 'on';
+  const setVoiceOn = on => { localStorage.setItem('coachVoice', on ? 'on' : 'off'); if (!on) stopSpeaking(); };
+  const stopSpeaking = () => { if (canSpeak) speechSynthesis.cancel(); };
+  // Say a line out loud as the character (cuts off whatever was being said). force: speak even when voice is off.
+  function speak(id, text, force) {
+    if (!canSpeak || (!voiceOn() && !force) || !text) return;
+    const plain = String(text).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&[a-z#0-9]+;/gi, ' ')
+      // Read chess moves the way people say them: "Nf6" → "knight f6", "exd5" → "e takes d5"
+      .replace(/\bO-O-O\b/g, 'castles long').replace(/\bO-O\b/g, 'castles')
+      .replace(/\b([KQRBN])([a-h]?[1-8]?)(x?)([a-h][1-8])(=([QRBN]))?([+#]?)/g, (m, p, from, x, to, _, promo, chk) =>
+        `${PIECE[p.toLowerCase()]} ${from ? from + ' ' : ''}${x ? 'takes ' : ''}${to}${promo ? ' promotes to ' + PIECE[promo.toLowerCase()] : ''}${chk === '#' ? ', checkmate' : chk ? ', check' : ''}`)
+      .replace(/\b([a-h])x([a-h][1-8])(=([QRBN]))?([+#]?)/g, (m, f, to, _, promo, chk) =>
+        `${f} takes ${to}${promo ? ' promotes to ' + PIECE[promo.toLowerCase()] : ''}${chk === '#' ? ', checkmate' : chk ? ', check' : ''}`)
+      .replace(/\b([a-h][1-8])(=([QRBN]))?([+#])/g, (m, to, _, promo, chk) => `${to}${promo ? ' promotes to ' + PIECE[promo.toLowerCase()] : ''}${chk === '#' ? ', checkmate' : ', check'}`)
+      .replace(/\?\?|\?!|!\?/g, '').replace(/—/g, ', ').replace(/\s+/g, ' ').replace(/\s*,(\s*,)+/g, ',').replace(/\s+([,.!?])/g, '$1').replace(/\b(checkmate|check)\b[,.]?\s+\1\b/gi, '$1').trim();
+    stopSpeaking();
+    const u = new SpeechSynthesisUtterance(plain), V = VOICE[id] || VOICE.rosa, v = voiceFor(id);
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+    u.pitch = V.pitch; u.rate = V.rate;
+    speechSynthesis.speak(u);
+  }
+
   const coachHello = id => pick((L[id] || L.rosa).startSelf, 0) + ' Step through the moves with the arrows below, and I\'ll tell you what I think of each one.';
 
   // ---------- Bots talking during a game ----------
@@ -219,5 +276,5 @@
     return list ? pick(list, seed == null ? Math.floor(Math.random() * 97) : seed) : '';
   }
 
-  Object.assign(window, { CHARACTERS, COACH_IDS, charByLevel, charAvatar, getCoach, setCoach, coachSay, coachIntro, coachHello, botSay, PIECE_VALUE: VALUE });
+  Object.assign(window, { CHARACTERS, COACH_IDS, charByLevel, charAvatar, getCoach, setCoach, coachSay, coachIntro, coachHello, botSay, speak, stopSpeaking, voiceOn, setVoiceOn, canSpeak, PIECE_VALUE: VALUE });
 })();

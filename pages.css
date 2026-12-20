@@ -1075,6 +1075,14 @@ html[data-theme="light"] .pl-tcmenu,html[data-theme="light"] .pl-row{border-colo
 .coach-say{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:4px 12px 12px 12px;padding:9px 12px;font-size:.88rem;line-height:1.5;color:var(--text)}
 .coach-say b{color:var(--text)}
 #coachBox{min-height:92px}
+/* With a coach on, the coach replaces the engine lines and the move comment */
+#movesPanel.coached .rv-eng,#movesPanel.coached #lines,#movesPanel.coached #comment{display:none}
+#movesPanel.coached #coachBox{padding-top:14px}
+.coach-say .rv-best{display:inline-flex;margin:6px 0 0;vertical-align:middle}
+.coach-voice{flex:none;display:grid;place-items:center;width:28px;height:26px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--soft);color:var(--text);font-size:.9rem;cursor:pointer;line-height:1}
+.coach-voice:hover{border-color:var(--line-strong)}
+.coach-voice[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--soft))}
+.coach.off .coach-voice{display:none}
 #coachIntro{margin-bottom:14px}
 /* Sits in the player bar (to the right of the name) so the board never moves when it shows or hides */
 .pbar{position:relative}
