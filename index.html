@@ -48,7 +48,8 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
   html[data-theme="light"] #puzzle .puzzle,html[data-theme="light"] #join .join-card{border-color:transparent}
   @media (max-width:560px){#puzzle .puzzle,#join .join-card{padding:22px}}
   .sq{display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
-  .sq.l,.mini .l{background:var(--sq-l,#d6d0c4) var(--sq-img,none)}.sq.d,.mini .d{background:var(--sq-d,#8e8574) var(--sq-img,none)}
+  /* colour and texture set apart: the grain texture has two layers, which the one-line background shorthand can't take */
+  .sq.l,.mini .l{background-color:var(--sq-l,#d6d0c4);background-image:var(--sq-img,none)}.sq.d,.mini .d{background-color:var(--sq-d,#8e8574);background-image:var(--sq-img,none)}
   .sq.sel{box-shadow:inset 0 0 0 3px rgba(21,21,21,.55)}
   .sq.hint::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(21,21,21,.2);position:absolute}
   .piece,.mini img{width:100%;height:100%;display:block;pointer-events:none;user-select:none}
