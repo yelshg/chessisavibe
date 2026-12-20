@@ -119,6 +119,52 @@
             a4 {The a-pawn joins in.} g6
             a5 {The pawn kicks the queen, and it has to step back. Our pieces are more active, and Black is on the defence.}` }
       ]
+    },
+    {
+      name: 'When Black plays ...Bf5',
+      intro: 'Black copies us and brings the light-squared bishop out to f5. It looks harmless, but it leaves b7 without its defender. Here you\'ll learn how to trade that bishop off and how to aim at b7.',
+      lines: [
+        { id: 'bf5-cxd3', name: 'Trade bishops, take back with the c-pawn',
+          moves: `d4 d5 Bf4 Nf6 e3 Bf5 {Black copies us: the bishop comes out before ...e6, just like ours did.}
+            Bd3 {We offer to trade light-squared bishops. Black's bishop on f5 is one of its best pieces.} Bxd3
+            cxd3 {A surprising recapture! Taking with the c-pawn opens the c-file for our rook, and the pawn on d3 guards the c4 and e4 squares.} e6
+            Nc3 c6
+            Rc1 {The rook goes straight to the half-open c-file.} Bd6
+            Bxd6 Qxd6
+            Nf3 {Everything is developed. Next we castle, then push on the queenside with our rook on c1 behind it.}` },
+        { id: 'bf5-hfile', name: '...e6 first: c4, then the h-file',
+          moves: `d4 d5 Bf4 Bf5 e3 e6
+            c4 {With Black's bishop out on f5, the b7 pawn has lost its defender. c4 adds pressure on d5 and gets ready for Qb3.} Nf6
+            Nf3 Bd6
+            Bg3 {Same idea as always: we keep our bishop and let Black decide whether to trade.} c6
+            Nbd2 Bxg3
+            hxg3 {Our h-pawn takes back, and the h-file opens for our rook.}` },
+        { id: 'bf5-qb3', name: 'Queen to b3: aim at b7',
+          moves: `d4 d5 Bf4 Nf6 e3 Bf5 c4 e6
+            Nc3 {More pressure on d5.} c6 {Black makes d5 rock solid.}
+            Qb3 {Our queen attacks b7, which Black's bishop used to protect from c8. Black has to spend a move defending it.} Qc8 {The queen defends b7, but on c8 it's rather passive.}
+            Nf3 {We develop calmly and keep the pressure. Later, Nh4 can chase Black's bishop on f5.}` },
+        { id: 'bf5-c5', name: '...c5 too early: take it and keep it',
+          moves: `d4 d5 Bf4 Nf6 e3 Bf5 Nf3 c5 {Black hits our centre straight away.}
+            dxc5 {We take the pawn. Black needs time to win it back: first ...e6, then ...Bxc5.} e6
+            b4 {We use that time: the b-pawn protects our extra pawn on c5.} Be7
+            Bb5+ {A check that slows Black down. Black has to block it, and its pieces get in each other's way.} Nbd7
+            Nbd2 {We're a pawn up with a safe position. Next we castle and keep everything protected.}` },
+        { id: 'bf5-bd6', name: '...Bd6 after c4: trade on d6',
+          moves: `d4 d5 Bf4 Nf6 e3 Bf5 c4 e6 Nf3 Bd6
+            Bxd6 {This time we trade. Black takes back with the c-pawn and gets two pawns on the d-file for a moment.} cxd6
+            Nc3 dxc4
+            Bxc4 {Our bishop takes back and lands on an active square.} O-O
+            O-O {Both kings are safe. Black's pawns aren't doubled any more, but we're ahead in development and our pieces are well placed.}` },
+        { id: 'bf5-qxd3', name: 'Bd3 and Qxd3: the normal recapture',
+          moves: `d4 d5 Bf4 Bf5 e3 e6
+            Bd3 {We offer the bishop trade again.} Bxd3
+            Qxd3 {This time we take back with the queen. On d3 it watches the long diagonal toward Black's h7 pawn.} Nf6
+            Nf3 Bd6
+            Bg3 O-O
+            Nbd2 c5
+            c3 {The familiar London setup. With the light-squared bishops gone, Black has fewer ways to cause trouble.}` }
+      ]
     }
   ]
 };
