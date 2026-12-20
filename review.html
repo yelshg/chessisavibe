@@ -684,15 +684,8 @@
     const s = .42, x = Math.min(f + .83, 7.79) - s / 2, y = Math.max(r + .17, .21) - s / 2;
     return `<svg x="${x}" y="${y}" width="${s}" height="${s * 1.06}" viewBox="0 -.2 20 21.2" overflow="visible">${iconBody(K)}</svg>`;
   }
-  function arrow(uci, color) {
-    const flip = board.orientation === 'black';
-    const xy = sq => { let f = 'abcdefgh'.indexOf(sq[0]), r = 8 - +sq[1]; if (flip) { f = 7 - f; r = 7 - r; } return [f + .5, r + .5]; };
-    const [x1, y1] = xy(uci.slice(0, 2)), [x2, y2] = xy(uci.slice(2, 4));
-    const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
-    const ex = x2 - ux * .35, ey = y2 - uy * .35;
-    return `<g opacity=".85"><line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${color}" stroke-width=".18" stroke-linecap="round"/>
-      <polygon points="${x2},${y2} ${ex - uy * .3},${ey + ux * .3} ${ex + uy * .3},${ey - ux * .3}" fill="${color}"/></g>`;
-  }
+  // Same arrows as the ones drawn with right-click (a knight's jump bends into an L)
+  const arrow = (uci, color) => board.shapeSVG({ from: uci.slice(0, 2), to: uci.slice(2, 4), color });
 
   function drawGraph() {
     const n = fens.length - 1 || 1, H = 100;

@@ -104,6 +104,19 @@
   .an-hbtn.b2{right:48px}
   .an-lines{grid-template-rows:none;height:auto;min-height:34px}
   .an-noeval .evalbar{display:none}
+  .an-judge{padding:6px 10px 6px;border-bottom:1px solid var(--line);display:grid;gap:2px;flex:none;min-width:0}
+  .an-judge[hidden]{display:none}
+  .an-jrow{display:flex;align-items:center;gap:8px;width:100%;min-width:0;height:32px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-size:.82rem;text-align:left;cursor:pointer}
+  .an-jrow:hover{background:var(--soft2)}
+  .an-jrow.none{color:var(--muted);cursor:default}.an-jrow.none:hover{background:none}
+  .an-jrow .rv-ico{flex:none}
+  .an-jrow b{flex:none;font-size:.92rem;white-space:nowrap;display:inline-flex;align-items:center}
+  .an-jrow b .rv-fig{filter:drop-shadow(0 0 1px rgba(0,0,0,.4))}
+  .an-jrow .rv-lt{color:var(--muted)}
+  .an-open{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:.86rem;font-weight:600;flex:none}
+  .an-open[hidden]{display:none}
+  .an-open span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .an-open svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .an-lt-fig .rv-fig{width:1.1em;height:1.1em}
 
   /* Settings window */
@@ -223,7 +236,9 @@
           <label class="pl-switch"><input type="checkbox" id="engOn" role="switch"><i aria-hidden="true"></i><span>Engine</span></label>
           <span class="an-depth" id="engDepth">Stockfish 19</span>
         </div>
+        <div class="an-judge" id="judge" hidden></div>
         <div class="rv-lines an-lines" id="lines"></div>
+        <div class="an-open" id="opening" hidden><span id="openName"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11M9 8h5"/></svg></div>
         <div class="an-pos"><b id="posTitle">Starting position</b><span class="meta" id="posResult"></span></div>
         <div class="an-moves" id="moves"></div>
         <div class="an-ctrl">
@@ -261,6 +276,8 @@
               <p class="an-note">Stockfish runs on your own device, so nothing is sent anywhere. Longer thinking gives deeper, more reliable lines but uses more battery.</p>
             </div>
             <div class="an-pane" data-pane="interface" hidden>
+              <label class="pl-switch an-sw"><span>Move comments</span><input type="checkbox" id="sJudge" role="switch"><i aria-hidden="true"></i></label>
+              <label class="pl-switch an-sw"><span>Show move classification on board</span><input type="checkbox" id="sBadge" role="switch"><i aria-hidden="true"></i></label>
               <label class="pl-switch an-sw"><span>Suggestion arrow</span><input type="checkbox" id="sArrow" role="switch"><i aria-hidden="true"></i></label>
               <label class="pl-switch an-sw"><span>Show threats</span><input type="checkbox" id="sThreat" role="switch"><i aria-hidden="true"></i></label>
               <label class="pl-switch an-sw"><span>Evaluation bar</span><input type="checkbox" id="sEval" role="switch"><i aria-hidden="true"></i></label>
@@ -272,7 +289,7 @@
                 <li><span><kbd>E</kbd></span>Engine on / off</li>
                 <li><span><kbd>Space</kbd></span>Play the engine's best move</li>
               </ul>
-              <p class="an-note">The suggestion arrow shows the engine's best move. Threats (red) show what your opponent would play if it were their turn.</p>
+              <p class="an-note">Move comments rate the last move (best, excellent, good, inaccuracy, mistake, blunder or miss) and show the best move when it was something else. The suggestion arrow shows the engine's best move. Threats (red) show what your opponent would play if it were their turn.</p>
             </div>
             <div class="an-pane" data-pane="board" hidden>
               <div class="an-set"><label for="sPieces">Pieces</label><select id="sPieces"></select></div>
@@ -288,7 +305,7 @@
           </div>
         </div>
       </div>
-      <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser.</p>
+      <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser. Opening names: <a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noopener">lichess-org/chess-openings</a> (CC0).</p>
     </div>
   </div>
 </main>
@@ -308,7 +325,7 @@
   const fmtEval = e => !e ? '' : e.mate === 0 ? '#' : e.mate != null ? (e.mate > 0 ? '+M' : '−M') + Math.abs(e.mate) : (e.cp > 0 ? '+' : e.cp < 0 ? '−' : '') + (Math.abs(e.cp) / 100).toFixed(2);
   // Analysis settings, kept in this browser
   const P = (() => {
-    const d = { time: 10, lines: 3, arrow: true, threat: false, evalbar: true, keys: true, notation: 'fig', anim: 'medium' };
+    const d = { time: 10, lines: 3, judge: true, badge: true, arrow: true, threat: false, evalbar: true, keys: true, notation: 'fig', anim: 'medium' };
     try { return { ...d, ...(JSON.parse(localStorage.getItem('analysisPrefs') || '{}') || {}) }; } catch { return d; }
   })();
   const saveP = () => localStorage.setItem('analysisPrefs', JSON.stringify(P));
@@ -336,7 +353,7 @@
     $('homeP').hidden = v !== 'home'; $('setupP').hidden = v !== 'setup'; $('anaP').hidden = v !== 'analysis';
     $('editLayer').hidden = v !== 'setup';
     if (v !== 'analysis' && lineEng && lineBusy) { lineNext = null; lineEng.postMessage('stop'); }
-    if (v !== 'analysis') { $('arrows').innerHTML = ''; updateThreat(); }
+    if (v !== 'analysis') { $('arrows').innerHTML = ''; updateThreat(); needJudge(); } else loadOpenings();
     if (v === 'home') { board.set(new Chess(START)); setEval(null); names = { white: 'White', black: 'Black' }; bars(); $('loadPrev').hidden = !localStorage.getItem('analysisLast'); }
     if (v === 'setup') { setEval(null); renderSetup(); }
     if (v === 'analysis') render();
@@ -560,13 +577,17 @@
     $('posResult').textContent = result;
     renderMoves();
     $('delBtn').setAttribute('aria-disabled', !cur.parent);
-    // Review the main line (from the normal start)
-    const main = []; for (let n = root.kids[0]; n; n = n.kids[0]) main.push(n.san);
-    const canReview = root.fen === START && main.length >= 2;
+    // Review the line on the board: the moves up to here, then on to the end of that line
+    const main = [];
+    for (let n = cur; n && n.parent; n = n.parent) main.unshift(n.san);
+    for (let n = cur.kids[0]; n; n = n.kids[0]) main.push(n.san);
+    const canReview = root.fen === START && main.length >= 1;
     $('reviewBtn').setAttribute('aria-disabled', !canReview);
+    $('reviewBtn').title = root.fen !== START ? 'Game Review only works for games from the normal starting position' : 'Full game review of the line on the board';
     $('reviewBtn').href = canReview ? `review.html?moves=${main.map(encodeURIComponent).join('.')}${result ? '&r=' + encodeURIComponent(result) : ''}&o=${board.orientation[0]}` : 'review.html';
     updateLines();
-    drawArrows();   // after a flip, or hide the old arrow until the new position's lines arrive
+    needJudge(); drawJudge();   // the move comment; also redraws the arrows (after a flip, or to hide the old ones)
+    drawOpening();
   }
   // The move list: main line, with side lines indented underneath the move they replace
   function lineHTML(n, needNum) {
@@ -649,14 +670,14 @@
   $('engOn').onchange = () => {
     localStorage.setItem('analysisEngine', $('engOn').checked ? 'on' : 'off');
     if (!$('engOn').checked && lineEng && lineBusy) { lineNext = null; lineEng.postMessage('stop'); }
-    lineFen = null; updateLines();
+    lineFen = null; updateLines(); needJudge(); drawJudge();
   };
   function updateLines() {
     const on = $('engOn').checked && view === 'analysis';
     $('lines').hidden = !on;
     $('lines').style.minHeight = on ? P.lines * 30 + 4 + 'px' : '';
     updateThreat();
-    if (!on) { $('engDepth').textContent = 'Stockfish 19'; drawArrows(); return setEval(null); }
+    if (!on) { $('engDepth').textContent = 'Stockfish 19'; needJudge(); drawJudge(); return setEval(null); }
     const fen = cur.fen;
     if (fen === lineFen && !lineNext) return;
     lineStale = true; $('lines').classList.add('stale');
@@ -692,38 +713,29 @@
     const cp = line.match(/ score cp (-?\d+)/), mt = line.match(/ score mate (-?\d+)/);
     const e = mt ? { mate: +mt[1] * sign, cp: (+mt[1] > 0 ? 10000 : -10000) * sign } : { cp: +(cp ? cp[1] : 0) * sign, mate: null };
     lineData[k] = { ...e, pv: line.split(' pv ')[1].trim().split(/\s+/).slice(0, 14), depth: d };
+    if (k === 0 && d >= JUDGE_DEPTH) putEval(lineFen, { cp: e.cp, mate: e.mate, best: lineData[0].pv[0], pv: lineData[0].pv, depth: d });
     lineDepth = Math.max(lineDepth, d);
     if (!lineFrame) lineFrame = requestAnimationFrame(() => { lineFrame = 0; drawLines(); });
   }
   function drawLines(note) {
     $('engDepth').textContent = lineDepth ? `depth ${lineDepth} · Stockfish 19` : 'Stockfish 19';
-    drawArrows();
+    drawJudge();   // also redraws the arrows
     if (note) return $('lines').innerHTML = `<div class="rv-ln none">${note}</div>`;
     if (!lineData.length) return $('lines').innerHTML = '<div class="rv-ln none">Stockfish is thinking…</div>';
     if (lineData[0] && lineFen === cur.fen) setEval(lineData[0]);
-    const base = plyOfFen(lineFen);
-    $('lines').innerHTML = lineData.slice(0, P.lines).map((L, k) => !L ? '' : (() => {
-      const t = new Chess(lineFen), out = [];
-      for (const u of L.pv) { try { out.push(t.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); } catch { break; } }
-      const words = out.map((s, i) => { const p = base + i, n = Math.floor(p / 2) + 1; return (p % 2 === 0 ? n + '. ' : i === 0 ? n + '... ' : '') + fig(s); }).join(' ');
-      return `<button type="button" class="rv-ln" data-line="${k}" title="Play this move"><span class="rv-ev ${L.cp >= 0 ? 'w' : 'b'}">${fmtEval(L)}</span><span class="rv-lt">${words}</span></button>`;
-    })()).join('');
+    $('lines').innerHTML = lineData.slice(0, P.lines).map((L, k) => !L ? '' :
+      `<button type="button" class="rv-ln" data-line="${k}" title="Play this move"><span class="rv-ev ${L.cp >= 0 ? 'w' : 'b'}">${fmtEval(L)}</span><span class="rv-lt">${pvWords(lineFen, L.pv)}</span></button>`).join('');
   }
 
   // ---------- Arrows: the engine's suggestion and the opponent's threat ----------
-  function arrow(uci, color) {
-    const xy = sq => board.xy(sq);
-    const [x1, y1] = xy(uci.slice(0, 2)), [x2, y2] = xy(uci.slice(2, 4));
-    const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
-    const ex = x2 - ux * .38, ey = y2 - uy * .38, sx = x1 + ux * .2, sy = y1 + uy * .2;
-    return `<g opacity=".8"><line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${color}" stroke-width=".17" stroke-linecap="round"/>
-      <polygon points="${x2},${y2} ${ex - uy * .27},${ey + ux * .27} ${ex + uy * .27},${ey - ux * .27}" fill="${color}"/></g>`;
-  }
+  // Same arrows as the ones you draw with right-click (a knight's jump bends into an L)
+  const arrow = (uci, color) => board.shapeSVG({ from: uci.slice(0, 2), to: uci.slice(2, 4), color });
   function drawArrows() {
     let svg = '';
     const on = view === 'analysis' && $('engOn').checked;
     if (on && P.threat && thrMove && thrFor === cur.fen) svg += arrow(thrMove, '#e0453a');
     if (on && P.arrow && lineFen === cur.fen && !lineStale && lineData[0] && lineData[0].pv[0]) svg += arrow(lineData[0].pv[0], '#3f9a5c');
+    if (on && P.badge && P.judge && judged && judged.node === cur && cur.uci) svg += badge(cur.uci.slice(2, 4), KINDS[judged.kind]);
     $('arrows').innerHTML = svg;
   }
   // The threat: the best move for the other side if they could move now (a "null move")
@@ -765,6 +777,181 @@
     render();
   });
 
+  // ---------- Move comments: how good was the move that led here, and what was best ----------
+  // Same ratings, badges and limits as Game Review (review.html)
+  const KINDS = {
+    best:       { label: 'Best',       color: '#3b9c5c', phrase: 'best' },
+    excellent:  { label: 'Excellent',  color: '#55ad6c', phrase: 'excellent' },
+    good:       { label: 'Good',       color: '#83b24f', phrase: 'good' },
+    inaccuracy: { label: 'Inaccuracy', color: '#e2b324', phrase: 'an inaccuracy' },
+    miss:       { label: 'Miss',       color: '#e0566f', phrase: 'a miss' },
+    mistake:    { label: 'Mistake',    color: '#ec8a2e', phrase: 'a mistake' },
+    blunder:    { label: 'Blunder',    color: '#d83b31', phrase: 'a blunder' }
+  };
+  for (const k in KINDS) KINDS[k].key = k;
+  const star = (() => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 2.55 : 5.9; d += (k ? 'L' : 'M') + (10 + rr * Math.cos(a)).toFixed(2) + ' ' + (10.35 + rr * Math.sin(a)).toFixed(2); } return d + 'Z'; })();
+  const mark = (t, size) => `<text x="10" y="10.9" fill="#fff" font-size="${size}" font-weight="800" font-family="system-ui,'Segoe UI',Arial,sans-serif" text-anchor="middle" dominant-baseline="middle" letter-spacing="-.4">${t}</text>`;
+  const GLYPH = {
+    best: `<path d="${star}" fill="#fff" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/>`,
+    excellent: `<rect x="4.7" y="9.1" width="2.5" height="6.3" rx=".7" fill="#fff"/><path d="M8.1 9.4 10.5 5.3c.4-.7 1.5-.5 1.6.3.1.7-.1 1.6-.5 2.6h3c1 0 1.6.9 1.4 1.8l-.9 4.1c-.2.9-.9 1.3-1.7 1.3H8.1Z" fill="#fff"/>`,
+    good: `<path d="M5.9 10.5 8.7 13.2 14.2 7.5" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`,
+    inaccuracy: mark('?!', 10.5),
+    miss: `<path d="M6.9 6.9 13.1 13.1M13.1 6.9 6.9 13.1" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>`,
+    mistake: mark('?', 13.5),
+    blunder: mark('??', 10.5)
+  };
+  const iconBody = K => `<circle cx="10" cy="10.8" r="9" fill="#000" opacity=".22"/><circle cx="10" cy="10" r="9" fill="${K.color}"/>${GLYPH[K.key]}`;
+  const icon = (K, px) => `<svg class="rv-ico" width="${px}" height="${px}" viewBox="0 -.2 20 21.2" aria-hidden="true">${iconBody(K)}</svg>`;
+  const classify = (loss, isBest) => isBest ? 'best' : loss < 2.5 ? 'excellent' : loss < 5 ? 'good' : loss < 8 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'blunder';
+  // The badge in the top-right corner of the square the piece moved to
+  function badge(sq, K) {
+    const [cx, cy] = board.xy(sq), f = cx - .5, r = cy - .5;
+    const s = .42, x = Math.min(f + .83, 7.79) - s / 2, y = Math.max(r + .17, .21) - s / 2;
+    return `<svg x="${x}" y="${y}" width="${s}" height="${s * 1.06}" viewBox="0 -.2 20 21.2" overflow="visible">${iconBody(K)}</svg>`;
+  }
+
+  // Evaluations of positions (White's point of view), shared by the line engine and the rating engine
+  const EV = new Map();   // fen -> { cp, mate, best, pv, depth }
+  const JUDGE_DEPTH = 14;
+  const putEval = (fen, e) => { const o = EV.get(fen); if (!o || e.depth >= o.depth) EV.set(fen, e); if (EV.size > 3000) EV.delete(EV.keys().next().value); };
+  // Finished games need no engine
+  function terminalEval(fen) {
+    const c = new Chess(fen);
+    if (c.isCheckmate()) return { cp: c.turn() === 'w' ? -10000 : 10000, mate: 0, best: null, pv: [], depth: 99 };
+    if (c.isGameOver()) return { cp: 0, mate: null, best: null, pv: [], depth: 99 };
+    return null;
+  }
+  // A small second Stockfish that checks the position before the move and after it
+  let jEng = null, jBusy = false, jQueue = [], jFen = null, jLast = null;
+  function needJudge() {
+    const want = P.judge && $('engOn').checked && view === 'analysis' && cur && cur.parent;
+    const need = [];
+    if (want) for (const f of [cur.parent.fen, cur.fen]) {
+      const o = EV.get(f);
+      if (o && o.depth >= JUDGE_DEPTH) continue;
+      const t = terminalEval(f);
+      if (t) { putEval(f, t); continue; }
+      need.push(f);
+    }
+    if (jBusy && !need.includes(jFen)) { jQueue = need; jEng.postMessage('stop'); return; }
+    jQueue = need.filter(f => !(jBusy && f === jFen));
+    if (!jQueue.length) return;
+    if (!jEng) { jEng = makeStockfish(); jEng.onmessage = e => onJudge(String(e.data || '')); jEng.postMessage('uci'); }
+    if (!jBusy) startJudge();
+  }
+  function startJudge() {
+    const f = jQueue.shift(); if (!f) return;
+    jFen = f; jLast = null; jBusy = true;
+    jEng.postMessage('position fen ' + f);
+    jEng.postMessage('go depth ' + JUDGE_DEPTH);
+  }
+  function onJudge(line) {
+    if (line.startsWith('bestmove')) {
+      jBusy = false;
+      if (jLast && jLast.depth >= JUDGE_DEPTH) { putEval(jFen, jLast); drawJudge(); }
+      return startJudge();
+    }
+    if (!line.startsWith('info') || !/ pv /.test(line) || / (lower|upper)bound/.test(line)) return;
+    const sign = jFen.split(' ')[1] === 'w' ? 1 : -1;
+    const cp = line.match(/ score cp (-?\d+)/), mt = line.match(/ score mate (-?\d+)/);
+    const pv = line.split(' pv ')[1].trim().split(/\s+/).slice(0, 14);
+    jLast = { ...(mt ? { mate: +mt[1] * sign, cp: (+mt[1] > 0 ? 10000 : -10000) * sign } : { cp: +(cp ? cp[1] : 0) * sign, mate: null }),
+      best: pv[0], pv, depth: +(line.match(/ depth (\d+)/) || [0, 0])[1] };
+  }
+  // Does the side that just moved (white = true) have a forced mate here?
+  function hasMate(e, white) {
+    if (!e || e.mate == null) return false;
+    if (e.mate === 0) return white ? e.cp > 0 : e.cp < 0;
+    return white ? e.mate > 0 : e.mate < 0;
+  }
+  // Rate the move that led to `node` (null until both positions are checked)
+  function rate(node) {
+    if (!node || !node.parent) return null;
+    const pf = node.parent.fen, B = EV.get(pf), A = EV.get(node.fen);
+    if (!B || !A) return null;
+    if (new Chess(pf).moves().length === 1) return { kind: 'best', B, A, isBest: true, forced: true };
+    const white = pf.split(' ')[1] === 'w', isBest = B.best === node.uci;
+    const wb = winPct(B.cp), wa = winPct(A.cp);
+    const loss = isBest ? 0 : Math.max(0, white ? wb - wa : wa - wb);
+    let kind = classify(loss, isBest), why = null;
+    const missedMate = !isBest && hasMate(B, white) && !hasMate(A, white);
+    if (missedMate) why = { mateIn: Math.abs(B.mate) };
+    if (!isBest && !missedMate && !hasMate(B, !white) && hasMate(A, !white)) {
+      // Lets the opponent force mate: a blunder, unless the game was already lost
+      const mine0 = white ? B.cp : -B.cp, worst = mine0 > -300 ? 'blunder' : mine0 > -1000 ? 'mistake' : 'inaccuracy';
+      const order = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
+      if (order.indexOf(worst) > order.indexOf(kind)) kind = worst;
+      why = { allowsMate: Math.abs(A.mate) };
+    }
+    if (missedMate && kind !== 'blunder') kind = 'miss';
+    return { kind, B, A, isBest, why };
+  }
+  // A line of engine moves from a position, as "4... Nxe5 5. Qxd4"
+  function pvWords(fen, pv) {
+    const t = new Chess(fen), base = plyOfFen(fen), out = [];
+    for (const u of pv) { try { out.push(t.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); } catch { break; } }
+    return out.map((s, i) => { const p = base + i, n = Math.floor(p / 2) + 1; return (p % 2 === 0 ? n + '. ' : i === 0 ? n + '... ' : '') + fig(s); }).join(' ');
+  }
+  let judged = null;   // { node, kind } for the badge on the board
+  function drawJudge() {
+    const el = $('judge');
+    const show = P.judge && $('engOn').checked && view === 'analysis' && cur && cur.parent;
+    el.hidden = !show;
+    const J = show ? rate(cur) : null;
+    judged = J ? { node: cur, kind: J.kind } : null;
+    let html;
+    if (!show) html = '';
+    else if (!J) html = `<div class="an-jrow none">Checking ${fig(cur.san)}…</div>`;
+    else {
+      const K = KINDS[J.kind], pf = cur.parent.fen;
+      const row = (e, K2, text, words, act, title) => `<button type="button" class="an-jrow" data-j="${act}" title="${title}"><span class="rv-ev ${e.cp >= 0 ? 'w' : 'b'}">${fmtEval(e)}</span>${icon(K2, 19)}<b style="color:${K2.color}">${text}</b><span class="rv-lt">${words}</span></button>`;
+      const said = J.forced ? 'the only move' : K.phrase;
+      html = row(J.A, K, `${fig(cur.san)}&nbsp;is ${said}`, J.A.pv && J.A.pv.length ? pvWords(cur.fen, J.A.pv) : '', 'played', 'Play the engine\'s reply');
+      if (!J.isBest && J.B.best) {
+        const c = new Chess(pf); let mv = null;
+        try { mv = c.move({ from: J.B.best.slice(0, 2), to: J.B.best.slice(2, 4), promotion: J.B.best[4] }); } catch {}
+        if (mv) {
+          const note = J.why && J.why.mateIn ? ` (mate in ${J.why.mateIn})` : '';
+          html += row(J.B, KINDS.best, `${fig(mv.san)}&nbsp;is best${note}`, pvWords(c.fen(), J.B.pv.slice(1)), 'best', 'Try the best move');
+        }
+      }
+    }
+    if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+    drawArrows();
+  }
+  $('judge').addEventListener('click', e => {
+    const b = e.target.closest('[data-j]'); if (!b || !cur.parent) return;
+    const J = rate(cur); if (!J) return;
+    const u = b.dataset.j === 'best' ? J.B.best : J.A.pv && J.A.pv[0];
+    if (!u) return;
+    if (b.dataset.j === 'best') cur = cur.parent;
+    animate(u.slice(0, 2), u.slice(2, 4));
+    const n = addMove({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+    if (n) { playMoveSound(n.mv); changed(); }
+    render();
+  });
+
+  // ---------- Opening name (from the free Lichess list) ----------
+  let OPEN = null, openTried = false;
+  async function loadOpenings() {
+    if (openTried) return; openTried = true;
+    try {
+      const texts = await Promise.all('abcde'.split('').map(l => fetch(`https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/${l}.tsv`).then(r => r.ok ? r.text() : '')));
+      const m = new Map();
+      for (const t of texts) for (const ln of t.split('\n').slice(1)) { const [, name, pgn] = ln.split('\t'); if (name && pgn) m.set(pgn.trim(), name.trim()); }
+      if (m.size) { OPEN = m; drawOpening(); }
+    } catch {}
+  }
+  function drawOpening() {
+    let name = '';
+    if (OPEN && view === 'analysis' && root && root.fen === START) {
+      const path = []; for (let n = cur; n && n.parent; n = n.parent) path.unshift(n);
+      let s = '';
+      path.forEach((n, i) => { s += (i % 2 === 0 ? (i ? ' ' : '') + (i / 2 + 1) + '. ' : ' ') + n.san; const hit = OPEN.get(s); if (hit) name = hit; });
+    }
+    $('opening').hidden = !name; $('openName').textContent = name;
+  }
+
   // ---------- Settings window ----------
   const opts = (obj, label) => Object.entries(obj).map(([k, v]) => `<option value="${k}">${escapeHTML(label(v))}</option>`).join('');
   $('sPieces').innerHTML = opts(PIECE_SETS, v => v.label);
@@ -775,6 +962,7 @@
   function fillSettings() {
     const b = getBoardPrefs(), pick = getSoundPick(), same = SOUND_EVENTS.every(ev => pick[ev] === pick.move);
     $('sTime').value = String(P.time); $('sLines').value = String(P.lines);
+    $('sJudge').checked = P.judge; $('sBadge').checked = P.badge;
     $('sArrow').checked = P.arrow; $('sThreat').checked = P.threat; $('sEval').checked = P.evalbar; $('sKeys').checked = P.keys;
     $('keyList').hidden = !P.keys;
     $('sPieces').value = b.pieces; $('sBoard').value = b.board; $('sSound').value = same ? pick.move : '';
@@ -801,7 +989,9 @@
   const restartEngine = () => { lineFen = null; lineCfg = true; updateLines(); };
   $('sTime').onchange = () => { P.time = +$('sTime').value; saveP(); restartEngine(); };
   $('sLines').onchange = () => { P.lines = +$('sLines').value; saveP(); lineData = []; restartEngine(); };
-  $('sArrow').onchange = () => { P.arrow = $('sArrow').checked; saveP(); drawArrows(); };
+  $('sJudge').onchange = () => { P.judge = $('sJudge').checked; saveP(); needJudge(); drawJudge(); };
+  $('sBadge').onchange = () => { P.badge = $('sBadge').checked; saveP(); drawArrows(); };
+  $('sArrow').onchange =() => { P.arrow = $('sArrow').checked; saveP(); drawArrows(); };
   $('sThreat').onchange = () => { P.threat = $('sThreat').checked; saveP(); thrFor = null; updateThreat(); drawArrows(); };
   $('sEval').onchange = () => { P.evalbar = $('sEval').checked; saveP(); applyP(); };
   $('sKeys').onchange = () => { P.keys = $('sKeys').checked; saveP(); $('keyList').hidden = !P.keys; };
