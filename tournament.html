@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script>try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script>
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}})();</script>
 <title>Arena — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <link rel="stylesheet" href="pages.css?v=48">
@@ -60,6 +60,11 @@
           <div class="ar-podium" id="podium"></div>
         </section>
 
+        <section class="panel" id="livePanel" hidden>
+          <div class="panel-head"><h2><span class="tz-dot"></span>Live games</h2><span class="meta" id="liveCount"></span></div>
+          <div class="ar-watch" id="liveGames"></div>
+        </section>
+
         <section class="panel">
           <div class="panel-head"><h2>Standings</h2><span class="meta" id="countText"></span></div>
           <div class="table-wrap"><table class="games ar-table">
@@ -109,6 +114,21 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=33"></script>
 <script src="arena.js?v=3"></script>
+<script src="board.js?v=22"></script>
+<style>
+  .tz-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:9px;vertical-align:1px;animation:tzPulse 1.8s infinite}
+  @keyframes tzPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 60%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
+  .ar-watch{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:14px}
+  .ar-wg{display:flex;flex-direction:column;gap:7px;padding:8px;border-radius:12px;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:border-color .12s,transform .12s}
+  .ar-wg:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .ar-wg .mini{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:6px;overflow:hidden}
+  .ar-wg .mini div{display:flex}.ar-wg .mini .l{background:var(--sq-l,#d6d0c4)}.ar-wg .mini .d{background:var(--sq-d,#8e8574)}
+  .ar-wg .mini img{width:100%;height:100%}
+  .ar-wg-p{display:flex;justify-content:space-between;gap:6px;font-size:.8rem;font-weight:650;min-width:0}
+  .ar-wg-p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ar-wg-p i{font-style:normal;color:var(--muted);font-weight:500}
+  .ar-wg-w{font-size:.75rem;font-weight:700;color:var(--accent);text-align:center}
+</style>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -261,6 +281,35 @@
     const by = people[t.created_by];
     if ($('byName')) $('byName').innerHTML = by ? `<a href="${playerURL(by.username)}" style="color:var(--text)">${escapeHTML(by.username)}</a>` : 'a member';
     renderStandings(); renderMine(); renderPodium();
+    loadLiveGames();
+  }
+
+  // ---------- Games being played right now: anyone can watch ----------
+  const miniBoard = fen => {
+    const out = [];
+    (fen || '8/8/8/8/8/8/8/8').split(' ')[0].split('/').forEach((row, r) => { let f = 0; for (const ch of row) {
+      if (/\d/.test(ch)) for (let i = 0; i < +ch; i++) { out.push(`<div class="${(r + f) % 2 ? 'd' : 'l'}"></div>`); f++; }
+      else { out.push(`<div class="${(r + f) % 2 ? 'd' : 'l'}">${pieceImg((ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase())}</div>`); f++; }
+    } });
+    return `<div class="mini">${out.join('')}</div>`;
+  };
+  let watchScrolled = false;
+  async function loadLiveGames() {
+    if (!t || phase() !== 'live') { $('livePanel').hidden = true; return; }
+    const { data } = await sb.from('games').select('id, white, black, fen, created_at').eq('tournament_id', tid).eq('status', 'active').order('created_at', { ascending: false }).limit(24);
+    const games = data || [];
+    const need = [...new Set(games.flatMap(g => [g.white, g.black]))].filter(id => !people[id]);
+    if (need.length) { const { data: ps } = await sb.from('profiles').select(RATING_FIELDS).in('id', need); (ps || []).forEach(p => people[p.id] = p); }
+    // Highest-ranked players' games first
+    const rank = {}; players.forEach((p, i) => rank[p.player] = i);
+    games.sort((a, b) => Math.min(rank[a.white] ?? 999, rank[a.black] ?? 999) - Math.min(rank[b.white] ?? 999, rank[b.black] ?? 999));
+    $('livePanel').hidden = false;
+    $('liveCount').textContent = games.length ? `${games.length} game${games.length === 1 ? '' : 's'}` : '';
+    const nm = id => { const p = people[id]; return p ? `<span>${escapeHTML(p.username)}</span><i>${ratingOf(p)}</i>` : '<span>Player</span>'; };
+    $('liveGames').innerHTML = games.length ? games.map(g => `<a class="ar-wg" href="game.html?id=${g.id}" title="Watch this game">
+        <div class="ar-wg-p">${nm(g.black)}</div>${miniBoard(g.fen)}<div class="ar-wg-p">${nm(g.white)}</div><span class="ar-wg-w">Watch</span></a>`).join('')
+      : '<div class="empty" style="grid-column:1/-1;padding:18px">No games right now. Players are being paired; check back in a moment.</div>';
+    if (location.hash === '#watch' && !watchScrolled) { watchScrolled = true; $('livePanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
 
   const ratingOf = p => {

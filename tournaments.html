@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script>try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script>
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}})();</script>
 <title>Tournaments — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <link rel="stylesheet" href="pages.css?v=48">
@@ -34,7 +34,7 @@
 
   .tz-table{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
   html[data-theme="light"] .tz-table{border-color:transparent}
-  .tz-row{display:grid;grid-template-columns:76px minmax(0,1fr) 100px 96px 190px 84px 112px;align-items:center;gap:10px;padding:0 16px 0 0;min-height:70px;
+  .tz-row{display:grid;grid-template-columns:76px minmax(0,1fr) 90px 84px 180px 70px 186px;align-items:center;gap:10px;padding:0 16px 0 0;min-height:70px;
     border-top:1px solid var(--line);color:var(--text);text-decoration:none;position:relative;transition:background .12s}
   .tz-row:not(.tz-th):hover{background:var(--soft)}
   .tz-th{min-height:42px;border-top:0;font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
@@ -63,8 +63,10 @@
   .tz-bar{display:block;height:4px;border-radius:9px;background:var(--soft2);overflow:hidden;max-width:150px}
   .tz-bar span{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--good),color-mix(in srgb,var(--good) 60%,#fff))}
   .tz-pl{font-weight:650;font-size:.9rem;font-variant-numeric:tabular-nums}
-  .tz-go{display:flex;justify-content:flex-end}
-  .tz-act{min-width:96px}
+  .tz-go{display:flex;justify-content:flex-end;gap:6px}
+  .tz-act{min-width:84px}
+  .tz-watch{min-width:0;gap:5px}
+  .tz-watch svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .tz-in{color:var(--good) !important}
   .tz-row.s-live .tz-time{box-shadow:inset 3px 0 0 var(--good)}
   .tz-row.s-done{opacity:.85}
@@ -82,7 +84,7 @@
   .tz-rules[open] summary::after{content:"−"}
   .tz-rules[open] summary{border-bottom:1px solid var(--line)}
 
-  @media (max-width:1100px){.tz-row{grid-template-columns:64px minmax(0,1fr) 88px 170px 70px 104px}.tz-dur{display:none}.tz-th span:nth-child(4){display:none}}
+  @media (max-width:1100px){.tz-row{grid-template-columns:64px minmax(0,1fr) 80px 160px 60px 180px}.tz-dur{display:none}.tz-th span:nth-child(4){display:none}}
   @media (max-width:760px){
     .tz-th{display:none}
     .tz-row{grid-template-columns:auto 1fr auto;grid-template-areas:"name name go" "st st pl" "gt dur dur";gap:8px 12px;padding:14px 16px;min-height:0}
@@ -289,17 +291,38 @@
   let items = [], tab = 'schedule', me = null;
 
   async function loadLists() {
-    const since = new Date(Date.now() - 14 * 864e5).toISOString();
-    const [{ data: ts }, { data: evs }] = await Promise.all([
-      sb.from('tournaments').select(ARENA_FIELDS).is('event_id', null).gte('ends_at', since).order('starts_at', { ascending: true }).limit(100),
-      sb.from('events').select(EVENT_FIELDS).or(`status.neq.finished,finished_at.gte.${since}`).order('created_at', { ascending: false }).limit(100)
+    // Every running and upcoming tournament on the site, plus the last 30 days of finished ones
+    const nowISO = new Date().toISOString(), since = new Date(Date.now() - 30 * 864e5).toISOString();
+    const [{ data: tsOpen }, { data: tsDone }, { data: evOpen }, { data: evDone }] = await Promise.all([
+      sb.from('tournaments').select(ARENA_FIELDS).is('event_id', null).gt('ends_at', nowISO).order('starts_at', { ascending: true }).limit(1000),
+      sb.from('tournaments').select(ARENA_FIELDS).is('event_id', null).lte('ends_at', nowISO).gte('ends_at', since).order('ends_at', { ascending: false }).limit(150),
+      sb.from('events').select(EVENT_FIELDS).neq('status', 'finished').order('created_at', { ascending: true }).limit(1000),
+      sb.from('events').select(EVENT_FIELDS).eq('status', 'finished').gte('finished_at', since).order('finished_at', { ascending: false }).limit(150)
     ]);
-    const arenas = ts || [], kos = evs || [];
+    const arenas = [...(tsOpen || []), ...(tsDone || [])], kos = [...(evOpen || []), ...(evDone || [])];
+    // Games being played right now in each running arena (for "Watch")
+    const liveIds = arenas.filter(t => new Date(t.starts_at) <= Date.now() && new Date(t.ends_at) > Date.now()).map(t => t.id);
+    const liveGames = {};
+    if (liveIds.length) {
+      const { data: lg } = await sb.from('games').select('tournament_id').in('tournament_id', liveIds).eq('status', 'active');
+      (lg || []).forEach(g => liveGames[g.tournament_id] = (liveGames[g.tournament_id] || 0) + 1);
+    }
     const counts = {}, leaders = {}, joined = new Set(), ecounts = {};
+    // Ask in batches so a long list of tournaments doesn't make one huge request
+    const inBatches = async (table, cols, col, ids, order) => {
+      const out = [];
+      for (let i = 0; i < ids.length; i += 100) {
+        let q = sb.from(table).select(cols).in(col, ids.slice(i, i + 100));
+        if (order) q = q.order(order, { ascending: false });
+        const { data } = await q; out.push(...(data || []));
+      }
+      return { data: out };
+    };
     const [tpRes, epRes] = await Promise.all([
-      arenas.length ? sb.from('tournament_players').select('tournament_id, player, score').in('tournament_id', arenas.map(t => t.id)).order('score', { ascending: false }) : { data: [] },
-      kos.length ? sb.from('event_players').select('event_id, player').in('event_id', kos.map(e => e.id)) : { data: [] }
+      inBatches('tournament_players', 'tournament_id, player, score', 'tournament_id', arenas.map(t => t.id), 'score'),
+      inBatches('event_players', 'event_id, player', 'event_id', kos.map(e => e.id))
     ]);
+    (tpRes.data || []).sort((a, b) => b.score - a.score);
     (tpRes.data || []).forEach(r => { counts[r.tournament_id] = (counts[r.tournament_id] || 0) + 1; if (!leaders[r.tournament_id]) leaders[r.tournament_id] = r.player; if (r.player === me) joined.add('a' + r.tournament_id); });
     (epRes.data || []).forEach(r => { ecounts[r.event_id] = (ecounts[r.event_id] || 0) + 1; if (r.player === me) joined.add('k' + r.event_id); });
     const now = Date.now();
@@ -314,7 +337,7 @@
       ...arenas.map(t => {
         const st = new Date(t.starts_at), en = new Date(t.ends_at);
         return { kind: 'arena', key: 'a' + t.id, url: 'tournament.html?id=' + t.id, name: t.name, tc: t.time_class, base: t.base_seconds, inc: t.increment_seconds,
-          start: st, end: en, minutes: t.minutes, state: st > now ? 'soon' : en > now ? 'live' : 'done', players: counts[t.id] || 0, joined: joined.has('a' + t.id),
+          start: st, end: en, minutes: t.minutes, state: st > now ? 'soon' : en > now ? 'live' : 'done', players: counts[t.id] || 0, joined: joined.has('a' + t.id), games: liveGames[t.id] || 0,
           mine: t.created_by === me, winner: en <= now ? names[leaders[t.id]] : null, club: clubs[t.club_id],
           tags: [t.rated ? 'Rated' : 'Casual', t.berserkable && 'Berserk', t.allowed_usernames && 'Invite only'].filter(Boolean) };
       }),
@@ -359,7 +382,7 @@
 
       let status, pct = null;
       if (t.state === 'live') {
-        if (t.end) { pct = Math.min(100, Math.max(2, 100 * (now - t.start) / (t.end - t.start))); status = `<span class="tz-live"><i></i>Live</span> <span class="tz-muted">${minsLeft(t.end - now)} left</span>`; }
+        if (t.end) { pct = Math.min(100, Math.max(2, 100 * (now - t.start) / (t.end - t.start))); status = `<span class="tz-live"><i></i>Live</span> <span class="tz-muted">${minsLeft(t.end - now)} left${t.games ? ` · ${t.games} game${t.games === 1 ? '' : 's'}` : ''}</span>`; }
         else status = `<span class="tz-live"><i></i>In progress</span>`;
       } else if (t.state === 'soon') {
         status = !t.start ? '<span class="tz-soon">Registration open</span>'
@@ -369,9 +392,12 @@
 
       const ico = t.club ? clubBadge(t.club, 38) : `<span class="tz-ico" style="--tint:${TC_TINT[t.tc] || '#fb8b1e'}">${t.kind === 'ko' ? TC_IC.ko : TC_IC[t.tc] || TC_IC.blitz}</span>`;
       const fmt = t.kind === 'ko' ? 'Knockout' : 'Arena';
+      // Running tournaments: anyone can watch; arenas can also be joined while they run
+      const watch = t.state === 'live' ? `<span class="btn ghost small tz-act tz-watch" data-go="${t.url}${t.kind === 'arena' ? '#watch' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>Watch</span>` : '';
       const action = t.state === 'done' ? '<span class="btn ghost small tz-act">Results</span>'
-        : t.joined ? `<span class="btn ghost small tz-act tz-in">✓ Joined</span>`
-        : `<span class="btn small tz-act${t.state === 'live' ? '' : ' ghost'}">${t.state === 'live' && t.kind === 'ko' ? 'Watch' : t.kind === 'ko' ? 'Register' : 'Join'}</span>`;
+        : t.joined ? `${watch}<span class="btn ghost small tz-act tz-in">✓ Joined</span>`
+        : t.state === 'live' && t.kind === 'ko' ? watch.replace('btn ghost', 'btn')
+        : `${watch}<span class="btn small tz-act${t.state === 'live' ? '' : ' ghost'}">${t.kind === 'ko' ? 'Register' : 'Join'}</span>`;
       html += `<a class="tz-row s-${t.state}" href="${t.url}">
         <span class="tz-time">${timeCell}</span>
         <span class="tz-name">${ico}<span><b>${escapeHTML(t.name)}</b><small><em>${fmt}</em>${t.club ? ' · ' + escapeHTML(t.club.name) : ''} · ${t.tags.join(' · ')}</small></span></span>
@@ -398,6 +424,10 @@
     render();
   });
   ['q', 'fType', 'fFormat'].forEach(id => $(id).addEventListener('input', render));
+  $('lists').addEventListener('click', e => {
+    const w = e.target.closest('[data-go]');
+    if (w) { e.preventDefault(); location.href = w.dataset.go; }
+  });
 
   (async () => {
     ({ session } = await getMyProfile());
