@@ -2,7 +2,8 @@
 // Move rules come from chess.js; this file only draws the board and handles the mouse/touch.
 // Chess pieces: "cburnett" set by Colin M.L. Burnett (https://en.wikipedia.org/wiki/User:Cburnett),
 // licensed GPLv2+ (https://www.gnu.org/licenses/gpl-2.0.txt), via Lichess (github.com/lichess-org/lila).
-// Other piece sets (chosen in Settings) load from Lichess's repository; authors and licences are in PIECE_SETS below.
+// "Boxwood" is the club's own set (pieces/boxwood/). Other piece sets (chosen in Settings) load from Lichess's
+// repository; authors and licences are in PIECE_SETS below.
 (function () {
   const PIECES = {
     'bB':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCI+PHBhdGggZD0iTTkgMzZjMy40LTEgMTAuMS40IDEzLjUtMiAzLjQgMi40IDEwLjEgMSAxMy41IDIgMCAwIDEuNi41IDMgMi0uNyAxLTEuNiAxLTMgLjUtMy40LTEtMTAuMS41LTEzLjUtMS0zLjQgMS41LTEwLjEgMC0xMy41IDEtMS40LjUtMi4zLjUtMy0uNSAxLjQtMiAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0xNy41IDI2aDEwTTE1IDMwaDE1bS03LjUtMTQuNXY1TTIwIDE4aDUiLz48L2c+PC9zdmc+',
@@ -42,7 +43,9 @@
   // Free piece sets from Lichess (each set's author and licence are listed with it)
   const PIECE_CDN = 'https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/piece/';
   const PIECE_RAW = 'https://raw.githubusercontent.com/lichess-org/lila/master/public/piece/';
+  // "local" sets are this site's own pictures, in pieces/<set>/ (WebP, 256×256, transparent)
   const PIECE_SETS = {
+    boxwood:    { label: 'Boxwood', by: 'Chess Is A Vibe', license: '© Chess Is A Vibe', local: 'webp' },
     cburnett:   { label: 'Classic', by: 'Colin M.L. Burnett', license: 'GPLv2+' },
     staunty:    { label: 'Staunty', by: 'sadsnake1', license: 'CC BY-NC-SA 4.0' },
     merida:     { label: 'Merida', by: 'Armando Hernandez Marroquin', license: 'GPLv2+' },
@@ -69,7 +72,9 @@
   }
   function pieceSrc(code, set) {
     set = set || getBoardPrefs().pieces;
-    return set === 'cburnett' ? PIECES[code] : PIECE_CDN + set + '/' + code + '.svg';
+    if (set === 'cburnett') return PIECES[code];
+    const s = PIECE_SETS[set];
+    return s && s.local ? 'pieces/' + set + '/' + code + '.' + s.local : PIECE_CDN + set + '/' + code + '.svg';
   }
   // If the CDN refuses a piece picture, load it straight from GitHub
   window.cbPieceFallback = img => { img.onerror = null; img.src = img.src.replace(PIECE_CDN, PIECE_RAW); };
