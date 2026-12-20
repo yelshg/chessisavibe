@@ -5,13 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script>try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script>
+<script>try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}
+// Signed-in members see their dashboard; decide before the page draws so the welcome page doesn't flash
+try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getItem(k))document.documentElement.classList.add('member')}catch(e){}</script>
+<script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <title>Chess Is A Vibe — Online Chess Club</title>
 <meta name="description" content="Chess Is A Vibe is a friendly online chess club for players of every level.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <link rel="stylesheet" href="pages.css?v=47">
 <style>
   html{scroll-behavior:smooth}
+  /* Members get the dashboard; visitors get the welcome page */
+  html.member .guest{display:none !important}
+  html:not(.member) #dash{display:none}
+
   .hero{position:relative;display:grid;grid-template-columns:1fr minmax(280px,430px);gap:64px;align-items:center;padding:88px 0 96px}
   .hero{background:radial-gradient(520px 420px at 80% 50%,rgba(251,139,30,.2),transparent 70%),radial-gradient(400px 300px at 95% 15%,rgba(255,106,61,.14),transparent 70%)}
   .hero h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}.hero h1{font-size:clamp(2.6rem,6vw,4.4rem);line-height:1.02;margin:0 0 20px;letter-spacing:-.045em;font-weight:800}
@@ -21,8 +28,7 @@
   .cta{display:flex;gap:10px;flex-wrap:wrap}
   .cta .btn{padding:13px 24px;font-size:1rem}
   main{overflow-x:clip}
-  .hero-board{aspect-ratio:1;border-radius:14px;overflow:hidden;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);box-shadow:0 0 0 8px var(--panel),0 0 0 9px var(--line),0 30px 80px rgba(0,0,0,.5);transform:rotate(-2deg)}
-  .hero-board div{display:flex;align-items:center;justify-content:center}
+  .hero-board{aspect-ratio:1;border-radius:14px;overflow:hidden;box-shadow:0 0 0 8px var(--panel),0 0 0 9px var(--line),0 30px 80px rgba(0,0,0,.5);transform:rotate(-2deg)}
   @media (max-width:860px){.hero{grid-template-columns:1fr;gap:40px;padding:56px 0}.hero-board{max-width:340px}}
   section{padding:72px 0;scroll-margin-top:62px}
   .eyebrow{display:inline-block;color:var(--accent);font-size:.74rem;margin:0 0 14px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;background:var(--accent-soft);padding:5px 10px;border-radius:999px}
@@ -42,17 +48,64 @@
   html[data-theme="light"] #puzzle .puzzle,html[data-theme="light"] #join .join-card{border-color:transparent}
   @media (max-width:560px){#puzzle .puzzle,#join .join-card{padding:22px}}
   .sq{display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
-  .sq.l{background:#d6d0c4}.sq.d{background:#8e8574}
+  .sq.l,.mini .l{background:var(--sq-l,#d6d0c4) var(--sq-img,none)}.sq.d,.mini .d{background:var(--sq-d,#8e8574) var(--sq-img,none)}
   .sq.sel{box-shadow:inset 0 0 0 3px rgba(21,21,21,.55)}
   .sq.hint::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(21,21,21,.2);position:absolute}
-  .piece{width:100%;height:100%;display:block;pointer-events:none;user-select:none}
-  .coord{position:absolute;font-size:.6rem;font-weight:600;bottom:2px;right:3px;color:#8e8574}
-  .sq.d .coord{color:#d6d0c4}
+  .piece,.mini img{width:100%;height:100%;display:block;pointer-events:none;user-select:none}
+  .coord{position:absolute;font-size:.6rem;font-weight:600;bottom:2px;right:3px;color:var(--sq-d,#8e8574)}
+  .sq.d .coord{color:var(--sq-l,#d6d0c4)}
   .pmsg{margin-top:14px;font-size:.92rem;color:var(--muted);min-height:44px}
   .pmsg.ok{color:var(--good)}
   .pmsg.bad{color:var(--danger)}
   .puzzle .row{margin-top:8px}
   footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+  /* ---------- Member dashboard ---------- */
+  .mini{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;overflow:hidden}
+  .mini div{display:flex}
+  #dash{padding:26px 0 56px}
+  .d-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .d-me{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text)}
+  .d-me b{font-family:var(--display);font-size:1.25rem;letter-spacing:-.02em}
+  .d-me .avatar{border-radius:10px}
+  .d-ratings{display:flex;gap:8px;flex-wrap:wrap}
+  .d-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:.84rem;color:var(--muted);text-decoration:none}
+  .d-chip b{color:var(--text);font-size:.95rem}
+  .d-chip i{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-style:normal}
+  .d-chip svg,.d-link svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .d-hero{display:grid;grid-template-columns:minmax(230px,1fr) repeat(3,minmax(0,1fr));gap:14px;padding:14px;margin-bottom:16px}
+  .d-play h2,.d-col h2{font-size:1.05rem;margin:0 0 12px;letter-spacing:-.01em}
+  .d-tcs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+  .d-tcs button{padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:inherit;font-weight:700;font-size:.88rem;cursor:pointer}
+  .d-tcs button:hover{border-color:var(--line-strong)}
+  .d-tcs button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+  .d-start{width:100%;padding:13px;font-size:1.02rem;margin-bottom:14px}
+  .d-links{display:grid;gap:7px}
+  .d-link{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--line);color:var(--text);text-decoration:none;font-weight:650;font-size:.92rem}
+  .d-link:hover{border-color:var(--line-strong);background:var(--soft2)}
+  .d-link i{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--accent-soft);color:var(--accent);flex:none}
+  .d-card{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:border-color .12s,transform .12s}
+  .d-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .d-card .mini{border-bottom:1px solid var(--line)}
+  .d-card-body{display:flex;flex-direction:column;gap:12px;padding:12px;flex:1;justify-content:space-between}
+  .d-info{display:flex;align-items:center;gap:10px;min-height:38px;font-size:.88rem;font-weight:650}
+  .d-info .ico{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--grad);color:#1a0e02;font-size:19px;flex:none}
+  .d-info small{display:block;color:var(--muted);font-weight:500;font-size:.78rem}
+  .d-bar{height:6px;border-radius:9px;background:var(--soft2);overflow:hidden;margin-top:5px}
+  .d-bar span{display:block;height:100%;background:var(--grad)}
+  .d-card .btn{width:100%;background:var(--soft2);border-color:var(--line-strong)}
+  .d-card:hover .btn{background:var(--grad);color:var(--accent-ink);border-color:transparent}
+  .d-lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:16px;align-items:start}
+  .d-col{display:grid;gap:16px;min-width:0}
+  .d-more{color:var(--muted);font-size:.84rem;text-decoration:none}.d-more:hover{color:var(--accent)}
+  .d-empty{padding:18px 20px;color:var(--muted);font-size:.9rem}
+  .d-puzzle .board{box-shadow:none;border-radius:8px}
+  .d-puzzle .pmsg{min-height:0;margin:12px 0}
+  .d-tag{display:inline-flex;width:24px;justify-content:center;color:var(--accent)}
+  .d-tag svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  @media (max-width:1180px){.d-hero{grid-template-columns:1fr 1fr}.d-play{grid-row:span 2}}
+  @media (max-width:900px){.d-lower{grid-template-columns:1fr}}
+  @media (max-width:620px){.d-hero{grid-template-columns:1fr 1fr;padding:10px;gap:10px}.d-play{grid-column:1 / -1;grid-row:auto}.d-hero .d-card:last-child{display:none}.d-info .ico{display:none}}
 </style>
 </head>
 <body>
@@ -74,7 +127,64 @@
 
 <main class="wrap">
   <div class="msg ok" id="deletedMsg" role="status" style="margin-top:20px">Your account is deleted. Thanks for playing with us. You're always welcome back.</div>
-  <div class="hero">
+
+  <!-- ---------- Signed-in members: dashboard ---------- -->
+  <div id="dash">
+    <div class="d-top">
+      <a class="d-me" id="dMe" href="profile.html"></a>
+      <div class="d-ratings" id="dRatings"></div>
+    </div>
+
+    <div class="d-hero panel">
+      <div class="d-play">
+        <h2>Play online</h2>
+        <div class="d-tcs" id="dTcs">
+          <button type="button" data-base="180" data-inc="0">3 min</button>
+          <button type="button" data-base="180" data-inc="2">3 + 2</button>
+          <button type="button" data-base="600" data-inc="0">10 min</button>
+        </div>
+        <a class="btn d-start" id="dStart" href="play.html?go=1">Start game</a>
+        <div class="d-links">
+          <a class="d-link" href="play.html"><i><svg viewBox="0 0 24 24"><path d="M9 20h8M10 20l.8-5.5h4.4L16 20M9.5 14.5h7"/><path d="M11 14.5 9.6 10a3.4 3.4 0 1 1 6.8 0L15 14.5"/></svg></i>More time controls</a>
+          <a class="d-link" href="tournaments.html"><i><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v3.5M8 20.5h8"/></svg></i>Tournaments</a>
+          <a class="d-link" href="computer.html"><i><svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9.5 12h.01M14.5 12h.01M9.5 15h5"/></svg></i>Play the computer</a>
+          <a class="d-link" href="play.html?view=friend"><i><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M18 8v6M15 11h6"/></svg></i>Play a friend</a>
+        </div>
+      </div>
+      <a class="d-card" href="puzzles.html">
+        <div class="mini" id="mPuzzle"></div>
+        <div class="d-card-body"><div class="d-info" id="iPuzzle"></div><span class="btn ghost">Solve puzzles</span></div>
+      </a>
+      <a class="d-card" id="cGame" href="play.html">
+        <div class="mini" id="mGame"></div>
+        <div class="d-card-body"><div class="d-info" id="iGame"></div><span class="btn ghost" id="bGame">Play a game</span></div>
+      </a>
+      <a class="d-card" id="cBot" href="computer.html">
+        <div class="mini" id="mBot"></div>
+        <div class="d-card-body"><div class="d-info" id="iBot"></div><span class="btn ghost" id="bBot">Play Stockfish</span></div>
+      </a>
+    </div>
+
+    <div class="d-lower">
+      <div class="d-col">
+        <div class="panel">
+          <div class="panel-head"><h2>Friends online <span class="count" id="dFriendsN"></span></h2><a class="d-more" href="friends.html">All friends</a></div>
+          <div id="dFriends"><div class="d-empty">Loading…</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Game history</h2><a class="d-more" href="play.html">See all</a></div>
+          <div id="dHistory"><div class="d-empty">Loading…</div></div>
+        </div>
+      </div>
+      <div class="panel d-puzzle">
+        <div class="panel-head"><h2>Daily puzzle</h2><a class="d-more" href="puzzles.html">More</a></div>
+        <div id="dPuzzleSlot" style="padding:16px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- Visitors: welcome page ---------- -->
+  <div class="hero guest">
     <div>
       <span class="pill"><i></i>A friendly online chess club</span>
       <h1>Chess is a <span>vibe.</span></h1>
@@ -82,20 +192,19 @@
       <div class="cta">
         <a class="btn" href="play.html">Play now</a>
         <a class="btn ghost" href="account.html" data-guest-only>Create a free account</a>
-        <a class="btn ghost" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join on Chess.com</a>
       </div>
     </div>
-    <div class="hero-board" id="heroBoard" aria-hidden="true"></div>
+    <div class="hero-board mini" id="heroBoard" aria-hidden="true"></div>
   </div>
 
-  <section id="games" hidden>
+  <section id="games" class="guest" hidden>
     <p class="eyebrow">Your games</p>
     <h2>Games vs Stockfish</h2>
     <p class="lead" id="gamesNote">Click a game to open its review.</p>
     <div class="panel"><div id="botGames"></div></div>
   </section>
 
-  <section id="about">
+  <section id="about" class="guest">
     <p class="eyebrow">About</p>
     <h2>Good games, good people.</h2>
     <p class="lead">We play chess online together. Win or lose, the point is to have fun, get a little better and meet people who love the game.</p>
@@ -106,25 +215,25 @@
     </div>
   </section>
 
-  <section id="puzzle">
+  <section id="puzzle" class="guest">
     <div class="puzzle">
-      <div>
+      <div id="puzzleBox">
         <div class="board" id="board" role="grid" aria-label="Chess puzzle board"></div>
         <div class="pmsg" id="msg">White to move and mate in one. Click a white piece, then click where it should go.</div>
+        <div class="row" id="puzzleBtns">
+          <button class="btn ghost small" id="reset">Reset</button>
+          <button class="btn ghost small" id="hint">Hint</button><a class="btn small" href="puzzles.html">More puzzles →</a>
+        </div>
       </div>
       <div>
         <p class="eyebrow">Puzzle</p>
         <h2>Mate in one.</h2>
         <p class="lead">Black's king looks safe behind its pawns. Is it? Find the one move that ends the game.</p>
-        <div class="row">
-          <button class="btn ghost small" id="reset">Reset</button>
-          <button class="btn ghost small" id="hint">Hint</button><a class="btn small" href="puzzles.html">More puzzles →</a>
-        </div>
       </div>
     </div>
   </section>
 
-  <section id="join" data-guest-only><div class="join-card">
+  <section id="join" class="guest" data-guest-only><div class="join-card">
     <p class="eyebrow">Join</p>
     <h2>We're just getting started.</h2>
     <p class="lead">Create an account to play members here, or join our club on Chess.com to be there from day one.</p>
@@ -142,59 +251,34 @@
   </div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="auth.js?v=32"></script>
+<script src="board.js?v=22"></script>
 <script>
-  document.getElementById('yr').textContent = new Date().getFullYear();
-  if (new URLSearchParams(location.search).has('deleted')) { document.getElementById('deletedMsg').classList.add('show'); history.replaceState(null, '', 'index.html'); }
-
-  // Chess pieces: "cburnett" set by Colin M.L. Burnett (https://en.wikipedia.org/wiki/User:Cburnett),
-  // licensed GPLv2+ (https://www.gnu.org/licenses/gpl-2.0.txt), via Lichess (github.com/lichess-org/lila).
-  const PIECES = {
-    'bB':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCI+PHBhdGggZD0iTTkgMzZjMy40LTEgMTAuMS40IDEzLjUtMiAzLjQgMi40IDEwLjEgMSAxMy41IDIgMCAwIDEuNi41IDMgMi0uNyAxLTEuNiAxLTMgLjUtMy40LTEtMTAuMS41LTEzLjUtMS0zLjQgMS41LTEwLjEgMC0xMy41IDEtMS40LjUtMi4zLjUtMy0uNSAxLjQtMiAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0xNy41IDI2aDEwTTE1IDMwaDE1bS03LjUtMTQuNXY1TTIwIDE4aDUiLz48L2c+PC9zdmc+',
-    'bK':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSI+PHBhdGggc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTIyLjUgMTEuNlY2Ii8+PHBhdGggZmlsbD0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0yMi41IDI1czQuNS03LjUgMy0xMC41YzAgMC0xLTIuNS0zLTIuNXMtMyAyLjUtMyAyLjVjLTEuNSAzIDMgMTAuNSAzIDEwLjUiLz48cGF0aCBmaWxsPSIjMDAwIiBkPSJNMTEuNSAzN2EyMi4zIDIyLjMgMCAwIDAgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMHoiLz48cGF0aCBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMjAgOGg1Ii8+PHBhdGggc3Ryb2tlPSIjZWNlY2VjIiBkPSJNMzIgMjkuNXM4LjUtNCA2LTkuN0MzNC4xIDE0IDI1IDE4IDIyLjUgMjQuNnYyLjEtMi4xQzIwIDE4IDkuOSAxNCA3IDE5LjljLTIuNSA1LjYgNC44IDkgNC44IDkiLz48cGF0aCBzdHJva2U9IiNlY2VjZWMiIGQ9Ik0xMS41IDMwYzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMCIvPjwvZz48L3N2Zz4=',
-    'bN':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBmaWxsPSIjMDAwIiBkPSJNMjIgMTBjMTAuNSAxIDE2LjUgOCAxNiAyOUgxNWMwLTkgMTAtNi41IDgtMjEiLz48cGF0aCBmaWxsPSIjMDAwIiBkPSJNMjQgMThjLjM4IDIuOTEtNS41NSA3LjM3LTggOS0zIDItMi44MiA0LjM0LTUgNC0xLjA0LS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQgMS00LTQgMC0yIDYtMTIgNi0xMnMxLjg5LTEuOSAyLTMuNWMtLjczLTEtLjUtMi0uNS0zIDEtMSAzIDIuNSAzIDIuNWgycy43OC0yIDIuNS0zYzEgMCAxIDMgMSAzIi8+PHBhdGggZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSIjZWNlY2VjIiBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDBtNS40My05Ljc1YS41IDEuNSAzMCAxIDEtLjg2LS41LjUgMS41IDMwIDEgMSAuODYuNSIvPjxwYXRoIGZpbGw9IiNlY2VjZWMiIHN0cm9rZT0ibm9uZSIgZD0ibTI0LjU1IDEwLjQtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNHMtNS43OS02LjY0LTkuMTktNy4xNnoiLz48L2c+PC9zdmc+',
-    'bP':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxwYXRoIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSIgZD0iTTIyLjUgOWE0IDQgMCAwIDAtMy4yMiA2LjM4IDYuNDggNi40OCAwIDAgMC0uODcgMTAuNjVjLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3YTYuNDYgNi40NiAwIDAgMC0uODctMTAuNjVBNC4wMSA0LjAxIDAgMCAwIDIyLjUgOXoiLz48L3N2Zz4=',
-    'bQ':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBzdHJva2U9Im5vbmUiPjxjaXJjbGUgY3g9IjYiIGN5PSIxMiIgcj0iMi43NSIvPjxjaXJjbGUgY3g9IjE0IiBjeT0iOSIgcj0iMi43NSIvPjxjaXJjbGUgY3g9IjIyLjUiIGN5PSI4IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMzEiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMzkiIGN5PSIxMiIgcj0iMi43NSIvPjwvZz48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTkgMjZjOC41LTEuNSAyMS0xLjUgMjcgMGwyLjUtMTIuNUwzMSAyNWwtLjMtMTQuMS01LjIgMTMuNi0zLTE0LjUtMyAxNC41LTUuMi0xMy42TDE0IDI1IDYuNSAxMy41eiIvPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2VjZWNlYyIgZD0iTTExIDI5YTM1IDM1IDEgMCAxIDIzIDBtLTIxLjUgMi41aDIwbS0yMSAzYTM1IDM1IDEgMCAwIDIyIDBtLTIzIDNhMzUgMzUgMSAwIDAgMjQgMCIvPjwvZz48L3N2Zz4=',
-    'bR':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTkgMzloMjd2LTNIOXptMy41LTcgMS41LTIuNWgxN2wxLjUgMi41em0tLjUgNHYtNGgyMXY0eiIvPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMTQgMjkuNXYtMTNoMTd2MTN6Ii8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIGQ9Ik0xNCAxNi41IDExIDE0aDIzbC0zIDIuNXpNMTEgMTRWOWg0djJoNVY5aDV2Mmg1VjloNHY1eiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2VjZWNlYyIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMTIgMzUuNWgyMW0tMjAtNGgxOW0tMTgtMmgxN20tMTctMTNoMTdNMTEgMTRoMjMiLz48L2c+PC9zdmc+',
-    'wB':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBmaWxsPSIjZmZmIiBzdHJva2UtbGluZWNhcD0iYnV0dCI+PHBhdGggZD0iTTkgMzZjMy4zOS0uOTcgMTAuMTEuNDMgMTMuNS0yIDMuMzkgMi40MyAxMC4xMSAxLjAzIDEzLjUgMiAwIDAgMS42NS41NCAzIDItLjY4Ljk3LTEuNjUuOTktMyAuNS0zLjM5LS45Ny0xMC4xMS40Ni0xMy41LTEtMy4zOSAxLjQ2LTEwLjExLjAzLTEzLjUgMS0xLjM1LjQ5LTIuMzIuNDctMy0uNSAxLjM1LTEuOTQgMy0yIDMtMnoiLz48cGF0aCBkPSJNMTUgMzJjMi41IDIuNSAxMi41IDIuNSAxNSAwIC41LTEuNSAwLTIgMC0yIDAtMi41LTIuNS00LTIuNS00IDUuNS0xLjUgNi0xMS41LTUtMTUuNS0xMSA0LTEwLjUgMTQtNSAxNS41IDAgMC0yLjUgMS41LTIuNSA0IDAgMC0uNS41IDAgMnoiLz48cGF0aCBkPSJNMjUgOGEyLjUgMi41IDAgMSAxLTUgMCAyLjUgMi41IDAgMSAxIDUgMHoiLz48L2c+PHBhdGggc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTE3LjUgMjZoMTBNMTUgMzBoMTVtLTcuNS0xNC41djVNMjAgMThoNSIvPjwvZz48L3N2Zz4=',
-    'wK':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSI+PHBhdGggc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTIyLjUgMTEuNjNWNk0yMCA4aDUiLz48cGF0aCBmaWxsPSIjZmZmIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMHoiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiLz48L2c+PC9zdmc+',
-    'wN':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjIgMTBjMTAuNSAxIDE2LjUgOCAxNiAyOUgxNWMwLTkgMTAtNi41IDgtMjEiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjQgMThjLjM4IDIuOTEtNS41NSA3LjM3LTggOS0zIDItMi44MiA0LjM0LTUgNC0xLjA0Mi0uOTQgMS40MS0zLjA0IDAtMy0xIDAgLjE5IDEuMjMtMSAyLTEgMC00LjAwMyAxLTQtNCAwLTIgNi0xMiA2LTEyczEuODktMS45IDItMy41Yy0uNzMtLjk5NC0uNS0yLS41LTMgMS0xIDMgMi41IDMgMi41aDJzLjc4LTEuOTkyIDIuNS0zYzEgMCAxIDMgMSAzIi8+PHBhdGggZmlsbD0iIzAwMCIgZD0iTTkuNSAyNS41YS41LjUgMCAxIDEtMSAwIC41LjUgMCAxIDEgMSAwbTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjUiLz48L2c+PC9zdmc+',
-    'wP':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxwYXRoIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSIgZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiLz48L3N2Zz4=',
-    'wQ':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBkPSJNOCAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDBtMTYuNS00LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwTTQxIDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgME0xNiA4LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwTTMzIDlhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwIi8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi0xMi03IDExVjExbC01LjUgMTMuNS0zLTE1LTMgMTUtNS41LTE0VjI1TDcgMTR6Ii8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIGQ9Ik05IDI2YzAgMiAxLjUgMiAyLjUgNCAxIDEuNSAxIDEgLjUgMy41LTEuNSAxLTEuNSAyLjUtMS41IDIuNS0xLjUgMS41LjUgMi41LjUgMi41IDYuNSAxIDE2LjUgMSAyMyAwIDAgMCAxLjUtMSAwLTIuNSAwIDAgLjUtMS41LTEtMi41LS41LTIuNS0uNS0yIC41LTMuNSAxLTIgMi41LTIgMi41LTQtOC41LTEuNS0xOC41LTEuNS0yNyAweiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0xMS41IDMwYzMuNS0xIDE4LjUtMSAyMiAwTTEyIDMzLjVjNi0xIDE1LTEgMjEgMCIvPjwvZz48L3N2Zz4=',
-    'wR':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTkgMzloMjd2LTNIOXptMy0zdi00aDIxdjR6bS0xLTIyVjloNHYyaDVWOWg1djJoNVY5aDR2NSIvPjxwYXRoIGQ9Im0zNCAxNC0zIDNIMTRsLTMtMyIvPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMzEgMTd2MTIuNUgxNFYxNyIvPjxwYXRoIGQ9Im0zMSAyOS41IDEuNSAyLjVoLTIwbDEuNS0yLjUiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMTEgMTRoMjMiLz48L2c+PC9zdmc+'
-  };
-  function pieceImg(code){
-    const img = document.createElement('img');
-    img.src = PIECES[code]; img.className = 'piece'; img.alt = ''; img.draggable = false;
-    return img;
-  }
+  const $ = id => document.getElementById(id);
+  $('yr').textContent = new Date().getFullYear();
+  if (new URLSearchParams(location.search).has('deleted')) { $('deletedMsg').classList.add('show'); history.replaceState(null, '', 'index.html'); }
   const files = 'abcdefgh';
 
-  // Hero board: starting position
-  (function(){
-    const back = 'RNBQKBNR';
-    const hb = document.getElementById('heroBoard');
-    for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
-      const d = document.createElement('div');
-      d.style.background = (r + f) % 2 ? '#8e8574' : '#d6d0c4';
-      let p = null, white = r <= 2;
-      if (r === 1 || r === 8) p = back[f]; else if (r === 2 || r === 7) p = 'P';
-      if (p) d.appendChild(pieceImg((white ? 'w' : 'b') + p));
-      hb.appendChild(d);
-    }
-  })();
+  // A small picture of a position (FEN), in the player's own board colours and pieces
+  function miniBoard(el, fen, flip) {
+    const rows = (fen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR').split(' ')[0].split('/');
+    const sq = [];
+    rows.forEach((row, r) => { let f = 0; for (const ch of row) {
+      if (/\d/.test(ch)) { for (let i = 0; i < +ch; i++) sq.push([r, f++, null]); }
+      else sq.push([r, f++, (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase()]);
+    } });
+    if (flip) sq.reverse();
+    el.innerHTML = sq.map(([r, f, p]) => `<div class="${(r + f) % 2 ? 'd' : 'l'}">${p ? pieceImg(p) : ''}</div>`).join('');
+  }
+  miniBoard($('heroBoard'));
 
-  // Puzzle: back-rank mate. Solution Re1-e8#
-  const START = {
-    g1:'wK', e1:'wR', f2:'wP', g2:'wP', h2:'wP',
-    g8:'bK', f7:'bP', g7:'bP', h7:'bP', b4:'bN'
-  };
-  const SOLUTION = {from:'e1', to:'e8'};
+  // ---------- Puzzle: back-rank mate. Solution Re1-e8# ----------
+  const START = { g1:'wK', e1:'wR', f2:'wP', g2:'wP', h2:'wP', g8:'bK', f7:'bP', g7:'bP', h7:'bP', b4:'bN' };
+  const SOLUTION = { from:'e1', to:'e8' };
   let pos, sel, solved;
-  const boardEl = document.getElementById('board');
-  const msg = document.getElementById('msg');
-
+  const boardEl = $('board'), msg = $('msg');
   function setMsg(t, cls){ msg.textContent = t; msg.className = 'pmsg' + (cls ? ' ' + cls : ''); }
-
   // Simple pseudo-legal targets for white pieces (enough for this puzzle)
   function targets(sq){
     const p = pos[sq]; if (!p || p[0] !== 'w') return [];
@@ -217,22 +301,18 @@
     }
     return out;
   }
-
   function render(){
     boardEl.innerHTML = '';
     const hints = sel ? targets(sel) : [];
     for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
       const s = files[f] + r, d = document.createElement('div');
       d.className = 'sq ' + ((r + f) % 2 ? 'd' : 'l') + (s === sel ? ' sel' : '') + (hints.includes(s) ? ' hint' : '');
-      d.dataset.sq = s;
-      const p = pos[s];
-      if (p) d.appendChild(pieceImg(p));
+      if (pos[s]) d.insertAdjacentHTML('beforeend', pieceImg(pos[s], 'piece'));
       if (r === 1) { const c = document.createElement('span'); c.className = 'coord'; c.textContent = files[f]; d.appendChild(c); }
       d.addEventListener('click', () => click(s));
       boardEl.appendChild(d);
     }
   }
-
   function click(s){
     if (solved) return;
     if (pos[s] && pos[s][0] === 'w') { sel = s; render(); return; }
@@ -247,54 +327,153 @@
       setTimeout(reset, 1100);
     }
   }
-
   function reset(){ pos = {...START}; sel = null; solved = false; render(); setMsg('White to move and mate in one. Click a white piece, then click where it should go.'); }
-  document.getElementById('reset').onclick = reset;
-  document.getElementById('hint').onclick = () => { if (!solved) setMsg('Hint: look at the 8th rank. Can anything there stop a heavy piece?'); };
+  $('reset').onclick = reset;
+  $('hint').onclick = () => { if (!solved) setMsg('Hint: look at the 8th rank. Can anything there stop a heavy piece?'); };
   reset();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=32"></script>
 <script>
-  // ---------- Games against Stockfish ----------
-  // Logged in: saved in the account. Logged out: kept in this browser.
-  (async function loadBotGames() {
-    const { data: { session } } = await sb.auth.getSession();
-    let games = [], myName = 'You';
-    if (session) {
-      const { profile } = await getMyProfile();
-      if (profile && profile.username) myName = profile.username;
-      const { data } = await sb.from('bot_games').select('id, level, my_color, result, reason, moves, my_accuracy, bot_accuracy, created_at')
-        .order('created_at', { ascending: false }).limit(50);
-      games = (data || []).map(g => ({ url: 'review.html?bot=' + g.id, level: g.level, color: g.my_color, result: g.result,
-        moves: g.moves.length, me: g.my_accuracy, bot: g.bot_accuracy, date: g.created_at }));
-    } else {
-      games = JSON.parse(localStorage.getItem('botGames') || '[]').map(g => {
-        const meWhite = g.myColor === 'w';
-        return { url: 'review.html?local=' + encodeURIComponent(g.date), level: g.level || +(String(meWhite ? g.black : g.white).match(/\d+/) || [0])[0],
-          name: (meWhite ? g.white : g.black) || 'You', color: g.myColor, result: g.result, moves: g.moves.length,
-          me: g.acc ? (meWhite ? g.acc.white : g.acc.black) : null, bot: g.acc ? (meWhite ? g.acc.black : g.acc.white) : null, date: g.date };
-      });
-      if (games.length) document.getElementById('gamesNote').innerHTML = 'Saved in this browser only. <a href="account.html">Log in</a> to keep your games in your account. Click a game to open its review.';
-    }
+  // ---------- Visitors: games against Stockfish kept in this browser ----------
+  function loadLocalBotGames() {
+    const games = JSON.parse(localStorage.getItem('botGames') || '[]').map(g => {
+      const meWhite = g.myColor === 'w';
+      return { url: 'review.html?local=' + encodeURIComponent(g.date), level: g.level || +(String(meWhite ? g.black : g.white).match(/\d+/) || [0])[0],
+        name: (meWhite ? g.white : g.black) || 'You', color: g.myColor, result: g.result, moves: g.moves.length,
+        me: g.acc ? (meWhite ? g.acc.white : g.acc.black) : null, bot: g.acc ? (meWhite ? g.acc.black : g.acc.white) : null, date: g.date };
+    });
     if (!games.length) return;
-    const sec = document.getElementById('games');
-    sec.hidden = false;
+    $('gamesNote').innerHTML = 'Saved in this browser only. <a href="account.html">Log in</a> to keep your games in your account. Click a game to open its review.';
+    $('games').hidden = false;
     const acc = v => v == null ? '<span class="muted">—</span>' : Number(v).toFixed(1);
-    const rows = games.map(g => {
+    $('botGames').innerHTML = `<div class="table-wrap"><table class="games"><thead><tr><th></th><th>Players</th><th>Accuracy</th><th class="hide-sm">Moves</th><th>Date</th></tr></thead><tbody>${games.map(g => {
       const r = g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (g.color === 'w') ? 'win' : 'loss';
-      const d = new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
       return `<tr class="click" data-url="${g.url}">
         <td><span class="res ${r}" title="${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span></td>
-        <td class="players"><a href="${g.url}"><div class="me">${escapeHTML(g.name || myName)} <span class="muted">(${g.color === 'w' ? 'White' : 'Black'})</span></div><div>Stockfish <span class="muted">level ${g.level || '?'}</span></div></a></td>
-        <td class="muted">No clock</td>
+        <td class="players"><a href="${g.url}"><div class="me">${escapeHTML(g.name)} <span class="muted">(${g.color === 'w' ? 'White' : 'Black'})</span></div><div>Stockfish <span class="muted">level ${g.level || '?'}</span></div></a></td>
         <td class="num acc"><div>${acc(g.me)}</div><div>${acc(g.bot)}</div></td>
         <td class="hide-sm num">${Math.ceil(g.moves / 2)}</td>
-        <td class="muted">${d}</td></tr>`;
-    });
-    document.getElementById('botGames').innerHTML = `<div class="table-wrap"><table class="games"><thead><tr><th></th><th>Players</th><th>Time</th><th>Accuracy</th><th class="hide-sm">Moves</th><th>Date</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+        <td class="muted">${new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
     document.querySelectorAll('#botGames tr.click').forEach(tr => tr.onclick = e => { if (!e.target.closest('a')) location.href = tr.dataset.url; });
-    if (location.hash === '#games') sec.scrollIntoView();
+  }
+
+  // ---------- Members: dashboard ----------
+  const IC = {
+    bullet: '<svg viewBox="0 0 24 24"><path d="M5 19 15 9M13 5l6 6-6 6-6-6z"/></svg>',
+    blitz: '<svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>',
+    rapid: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 3h4"/></svg>',
+    bot: '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9.5 12h.01M14.5 12h.01"/></svg>'
+  };
+  const fmtDate = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  let chessLib = null;
+  const getChess = async () => chessLib || (chessLib = (await import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js')).Chess);
+  async function fenAfter(moves, pgn) {
+    try { const C = await getChess(), c = new C(); if (pgn) c.loadPgn(pgn); else for (const m of moves) c.move(m); return c.fen(); } catch { return null; }
+  }
+
+  // Quick time controls: remember the last one picked
+  const TC_KEY = 'playTimeControl';
+  function pickTc(base, inc) {
+    localStorage.setItem(TC_KEY, JSON.stringify({ base, inc }));
+    document.querySelectorAll('#dTcs button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.base === base && +b.dataset.inc === inc));
+    $('dStart').href = `play.html?base=${base}&inc=${inc}&go=1`;
+  }
+  document.querySelectorAll('#dTcs button').forEach(b => b.onclick = () => pickTc(+b.dataset.base, +b.dataset.inc));
+  (() => { let t = { base: 180, inc: 0 }; try { const v = JSON.parse(localStorage.getItem(TC_KEY)); if (v && v.base) t = v; } catch {} pickTc(t.base, t.inc); })();
+
+  async function loadDashboard(session, profile) {
+    const me = session.user.id;
+    // Header: you and your ratings
+    if (profile) {
+      $('dMe').href = playerURL(profile.username);
+      $('dMe').innerHTML = `${avatarHTML({ ...profile, last_seen_at: null }, 44)}<b>${escapeHTML(profile.username)}</b>${flagHTML(profile.country, 20)}`;
+      $('dRatings').innerHTML = ['bullet', 'blitz', 'rapid'].map(k => {
+        const rated = (profile['games_' + k] || 0) >= RATED_AFTER;
+        return `<a class="d-chip" href="${playerURL(profile.username)}#stats" title="${k[0].toUpperCase() + k.slice(1)} rating"><i>${IC[k]}</i>${k[0].toUpperCase() + k.slice(1)} <b>${rated ? profile['rating_' + k] : '—'}</b></a>`;
+      }).join('');
+    }
+    // The daily puzzle moves into the dashboard
+    $('dPuzzleSlot').appendChild($('puzzleBox'));
+
+    // Puzzles card
+    let ps = {}; try { ps = JSON.parse(localStorage.getItem('puzzleStats') || '{}') || {}; } catch {}
+    miniBoard($('mPuzzle'), 'r1b2rk1/pp3ppp/2n1p3/q2pP3/1b1P1B2/2NB1N2/PP3PPP/R2QK2R w KQ - 0 1');
+    const solvedPct = ps.n ? Math.round(100 * (ps.s || 0) / ps.n) : 0;
+    $('iPuzzle').innerHTML = `<span class="ico">♞</span><div style="flex:1">${ps.n ? `Puzzle rating ${Math.round(ps.r || 1000)}<small>${ps.s || 0} of ${ps.n} solved${ps.streak ? ` · streak ${ps.streak}` : ''}</small><div class="d-bar"><span style="width:${solvedPct}%"></span></div>` : 'Puzzles<small>Train your tactics</small>'}</div>`;
+
+    // Stockfish card: continue an unfinished game, or start a new one
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('computerGame') || 'null'); } catch {}
+    miniBoard($('mBot'));
+    $('iBot').innerHTML = `<span class="ico">⚙</span><div>Stockfish<small>Practise at any level</small></div>`;
+    if (saved && saved.pgn) {
+      $('iBot').innerHTML = `<span class="ico">⚙</span><div>Game in progress<small>vs Stockfish level ${saved.level}</small></div>`;
+      $('bBot').textContent = 'Continue game';
+      fenAfter(null, saved.pgn).then(f => f && miniBoard($('mBot'), f, saved.myColor === 'b'));
+    }
+
+    // Games: online and against Stockfish, newest first
+    const [online, bots] = await Promise.all([
+      sb.from('games').select('id, white, black, result, termination, base_seconds, increment_seconds, time_class, rated, moves, fen, white_accuracy, black_accuracy, white_rating, black_rating, ended_at, created_at')
+        .or(`white.eq.${me},black.eq.${me}`).eq('status', 'finished').order('ended_at', { ascending: false }).limit(10),
+      sb.from('bot_games').select('id, level, my_color, result, moves, my_accuracy, bot_accuracy, created_at').order('created_at', { ascending: false }).limit(10)
+    ]);
+    const ids = [...new Set((online.data || []).flatMap(g => [g.white, g.black]))];
+    const people = {};
+    if (ids.length) { const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, country').in('id', ids); (data || []).forEach(p => people[p.id] = p); }
+    const name = p => p ? escapeHTML(p.username) : 'Player';
+    const games = [
+      ...(online.data || []).map(g => { const w = g.white === me; return { kind: g.time_class, url: 'review.html?id=' + g.id, date: g.ended_at || g.created_at, color: w ? 'w' : 'b', result: g.result,
+        meName: name(people[me]) + (g[w ? 'white_rating' : 'black_rating'] ? ` <span class="muted">(${g[w ? 'white_rating' : 'black_rating']})</span>` : ''),
+        oppName: name(people[w ? g.black : g.white]) + (g[w ? 'black_rating' : 'white_rating'] ? ` <span class="muted">(${g[w ? 'black_rating' : 'white_rating']})</span>` : ''),
+        meAcc: g[w ? 'white_accuracy' : 'black_accuracy'], oppAcc: g[w ? 'black_accuracy' : 'white_accuracy'], moves: g.moves.length, fen: g.fen, opp: people[w ? g.black : g.white] }; }),
+      ...(bots.data || []).map(g => ({ kind: 'bot', url: 'review.html?bot=' + g.id, date: g.created_at, color: g.my_color, result: g.result,
+        meName: name(profile), oppName: `Stockfish <span class="muted">level ${g.level}</span>`, meAcc: g.my_accuracy, oppAcc: g.bot_accuracy, moves: g.moves.length, sans: g.moves, level: g.level }))
+    ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
+    const outcome = g => g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (g.color === 'w') ? 'win' : 'loss';
+    const acc = v => v == null ? '<span class="muted">—</span>' : Number(v).toFixed(1);
+    $('dHistory').innerHTML = games.length ? `<div class="table-wrap"><table class="games"><thead><tr><th></th><th>Players</th><th>Result</th><th>Accuracy</th><th class="hide-sm">Moves</th><th class="hide-sm">Date</th></tr></thead><tbody>${games.map(g => {
+      const r = outcome(g);
+      return `<tr class="click" data-url="${g.url}">
+        <td><span class="d-tag" title="${g.kind === 'bot' ? 'Stockfish' : g.kind}">${IC[g.kind] || IC.blitz}</span></td>
+        <td class="players"><a href="${g.url}"><div class="me">${g.meName}</div><div>${g.oppName}</div></a></td>
+        <td><span class="res ${r}" title="${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span></td>
+        <td class="num acc"><div>${acc(g.meAcc)}</div><div>${acc(g.oppAcc)}</div></td>
+        <td class="hide-sm num">${Math.ceil(g.moves / 2)}</td>
+        <td class="hide-sm muted">${fmtDate(g.date)}</td></tr>`; }).join('')}</tbody></table></div>`
+      : '<div class="d-empty">No games yet. Pick a time control above and press <b>Start game</b>, or play the computer.</div>';
+    document.querySelectorAll('#dHistory tr.click').forEach(tr => tr.onclick = e => { if (!e.target.closest('a')) location.href = tr.dataset.url; });
+
+    // Last game card
+    const last = games[0];
+    if (last) {
+      const r = outcome(last), word = { win: 'You won', loss: 'You lost', draw: 'Draw' }[r];
+      $('cGame').href = last.url; $('bGame').textContent = 'Review game';
+      $('iGame').innerHTML = `<span class="ico">♛</span><div>${word}<small>vs ${last.kind === 'bot' ? 'Stockfish level ' + last.level : escapeHTML(last.opp ? last.opp.username : 'Player')} · ${timeAgo(last.date)}</small></div>`;
+      miniBoard($('mGame'), last.fen || null, last.color === 'b');
+      if (!last.fen && last.sans) fenAfter(last.sans).then(f => f && miniBoard($('mGame'), f, last.color === 'b'));
+    } else {
+      miniBoard($('mGame'));
+      $('iGame').innerHTML = `<span class="ico">♛</span><div>Your games<small>Reviews appear here</small></div>`;
+    }
+
+    // Friends online
+    const { data: fr } = await sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`);
+    const fids = (fr || []).map(f => f.requester === me ? f.addressee : f.requester);
+    let friends = [];
+    if (fids.length) { const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, last_seen_at, rating_blitz, games_blitz').in('id', fids); friends = data || []; }
+    const on = friends.filter(isOnline).sort((a, b) => a.username.localeCompare(b.username));
+    $('dFriendsN').textContent = on.length || '';
+    $('dFriends').innerHTML = on.length ? '<div class="people">' + on.slice(0, 6).map(f => `<div class="person">${avatarHTML(f, 36)}
+        <div class="who"><a href="${playerURL(f.username)}">${escapeHTML(f.username)}</a> ${flagHTML(f.country, 13)}<div class="sub2">Blitz ${(f.games_blitz || 0) >= RATED_AFTER ? f.rating_blitz : 'unrated'}</div></div>
+        <div class="acts"><a class="btn small" href="play.html?opponent=${encodeURIComponent(f.username)}">Challenge</a></div></div>`).join('') + '</div>'
+      : `<div class="d-empty">${friends.length ? 'None of your friends are online right now.' : 'No friends yet. <a href="friends.html" style="color:var(--accent)">Find players</a> to add some.'}</div>`;
+  }
+
+  (async () => {
+    const { session, profile } = await getMyProfile();
+    document.documentElement.classList.toggle('member', !!session);
+    if (session) loadDashboard(session, profile);
+    else loadLocalBotGames();
   })();
 </script>
 </body>

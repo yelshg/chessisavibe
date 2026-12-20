@@ -433,13 +433,18 @@
     if (!session) {
       $('friendLoggedOut').hidden = false; $('startBtn').textContent = 'Log in to play';
       loadMyGames(); loadFriends();
-      if (params.get('opponent')) show('friend');
+      if (params.get('opponent') || params.get('view') === 'friend') show('friend');
       return;
     }
     me = session.user.id; myProfile = profile; renderMe();
     $('challengeForm').hidden = false;
     const wanted = params.get('opponent');
     if (wanted) { pickOpponent(wanted); show('friend'); }
+    else if (params.get('view') === 'friend') show('friend');
+    // From the home page: ?base=180&inc=2&go=1 starts looking for an opponent straight away
+    const b = +params.get('base'), inc = +(params.get('inc') || 0);
+    if (b >= 30 && b <= 10800 && inc >= 0 && inc <= 180) setTc(b, inc);
+    if (params.get('go')) { history.replaceState(null, '', 'play.html'); openMenu(false); seek(); }
     await Promise.all([loadMyGames(), loadFriends()]);
     // Update when a challenge arrives or is accepted
     const onChange = p => {
