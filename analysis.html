@@ -1042,6 +1042,15 @@
   const iconBody = K => `<circle cx="10" cy="10.8" r="9" fill="#000" opacity=".22"/><circle cx="10" cy="10" r="9" fill="${K.color}"/>${GLYPH[K.key]}`;
   const icon = (K, px) => `<svg class="rv-ico" width="${px}" height="${px}" viewBox="0 -.2 20 21.2" aria-hidden="true">${iconBody(K)}</svg>`;
   const classify = (loss, isBest) => isBest ? 'best' : loss < 2.5 ? 'excellent' : loss < 5 ? 'good' : loss < 8 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'blunder';
+  // Winning chances hardly move once a game is lost, so on their own they call hanging a queen "excellent".
+  // Also look at how much of the score the move threw away (mover's centipawns, mates count as ±20).
+  function scoreFloor(best, after) {
+    best = Math.max(-2000, Math.min(2000, best)); after = Math.max(-2000, Math.min(2000, after));
+    if (after >= 400 || best <= -1500) return null;   // still clearly winning, or long since lost
+    const drop = best - after;
+    return drop >= 500 ? 'blunder' : drop >= 250 ? 'mistake' : drop >= 130 ? 'inaccuracy' : null;
+  }
+  const KIND_ORDER = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
   // The badge in the top-right corner of the square the piece moved to
   function badge(sq, K) {
     const [cx, cy] = board.xy(sq), f = cx - .5, r = cy - .5;
@@ -1118,10 +1127,11 @@
     if (!isBest && !missedMate && !hasMate(B, !white) && hasMate(A, !white)) {
       // Lets the opponent force mate: a blunder, unless the game was already lost
       const mine0 = white ? B.cp : -B.cp, worst = mine0 > -300 ? 'blunder' : mine0 > -1000 ? 'mistake' : 'inaccuracy';
-      const order = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
-      if (order.indexOf(worst) > order.indexOf(kind)) kind = worst;
+      if (KIND_ORDER.indexOf(worst) > KIND_ORDER.indexOf(kind)) kind = worst;
       why = { allowsMate: Math.abs(A.mate) };
     }
+    const floor = !isBest && !missedMate && scoreFloor(white ? B.cp : -B.cp, white ? A.cp : -A.cp);
+    if (floor && KIND_ORDER.indexOf(floor) > KIND_ORDER.indexOf(kind)) kind = floor;
     if (missedMate && kind !== 'blunder') kind = 'miss';
     return { kind, B, A, isBest, why };
   }

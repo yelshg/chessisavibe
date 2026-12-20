@@ -134,6 +134,16 @@
   const icon = (K, px, cls = 'rv-ico') => `<svg class="${cls}" width="${px}" height="${px}" viewBox="0 -.2 20 21.2" aria-hidden="true">${iconBody(K)}</svg>`;
   // Limits on lost winning chances (percentage points), tuned against Chess.com's Game Review on 13 club games
   const classify = (loss, isBest) => isBest ? 'best' : loss < 2.5 ? 'excellent' : loss < 5 ? 'good' : loss < 8 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'blunder';
+  // Winning chances hardly move once a game is lost (from -7 to -21 is only about 5% to 0%), so on their own
+  // they call hanging a queen "excellent". Also look at how much the move threw away in the score itself:
+  // best and after are the mover's scores in centipawns (mates count as ±20). Returns the floor it deserves.
+  function scoreFloor(best, after) {
+    best = Math.max(-2000, Math.min(2000, best)); after = Math.max(-2000, Math.min(2000, after));
+    if (after >= 400 || best <= -1500) return null;   // still clearly winning, or long since lost
+    const drop = best - after;
+    return drop >= 500 ? 'blunder' : drop >= 250 ? 'mistake' : drop >= 130 ? 'inaccuracy' : null;
+  }
+  const KIND_ORDER = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances
   const moveAccuracy = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
 
@@ -384,7 +394,7 @@
     rateMoves();
     // Also when the score swings against the player even though it was the quick pass's own choice: then that choice is suspect
     const swing = i => { const wb = winPct(evals[i].cp), wa = winPct(evals[i + 1].cp); return i % 2 === 0 ? wb - wa : wa - wb; };
-    const flagged = results.map((r, i) => r && !r.forced && (r.loss >= 2 || r.kind === 'miss' || swing(i) >= 2) ? i : -1).filter(i => i >= 0);
+    const flagged = results.map((r, i) => r && !r.forced && (r.loss >= 2 || r.kind === 'miss' || swing(i) >= 2 || r.cpLoss >= 130) ? i : -1).filter(i => i >= 0);
     // Neighbouring moves share positions (the position after one move is the position before the next),
     // so each position is searched deeply only once
     const deepSeen = new Map();
@@ -441,9 +451,14 @@
       if (allowsMate) {
         const mine0 = white ? B.cp : -B.cp;
         const worst = mine0 > -300 ? 'blunder' : mine0 > -1000 ? 'mistake' : 'inaccuracy';
-        const order = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
-        if (order.indexOf(worst) > order.indexOf(kind)) { kind = worst; effLoss = Math.max(loss, { inaccuracy: 5, mistake: 10, blunder: 20 }[worst]); }
+        if (KIND_ORDER.indexOf(worst) > KIND_ORDER.indexOf(kind)) { kind = worst; effLoss = Math.max(loss, { inaccuracy: 5, mistake: 10, blunder: 20 }[worst]); }
         why = { allowsMate: Math.abs(A.mate) };
+      }
+      // Threw away a lot of the score (a piece, a queen) even if the winning chances barely moved
+      const B0 = B.alt || B, cpLoss = isBest ? 0 : (white ? B0.cp - A.cp : A.cp - B0.cp);
+      const floor = !isBest && !missedMate && scoreFloor(white ? B0.cp : -B0.cp, white ? A.cp : -A.cp);
+      if (floor && KIND_ORDER.indexOf(floor) > KIND_ORDER.indexOf(kind)) {
+        kind = floor; effLoss = Math.max(effLoss, { inaccuracy: 5, mistake: 10, blunder: 20 }[floor]);
       }
       if (missedMate && kind !== 'blunder') {
         // Had a forced mate and played something that isn't: win chances barely move when already
@@ -455,7 +470,7 @@
         kind = 'miss'; why = { punish: true };
       }
       const top = white ? wb : 100 - wb;                 // the mover's chances with Stockfish's move
-      results[i] = { loss, kind, why, acc: moveAccuracy(effLoss), top };
+      results[i] = { loss, kind, why, acc: moveAccuracy(effLoss), top, cpLoss };
     }
   }
   // Does the side that just moved (white = true) have a forced mate in this position?
