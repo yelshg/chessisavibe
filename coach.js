@@ -59,6 +59,7 @@
       miss: ['So close! There was something better: {best}.', '{move} is okay, but {you} missed a chance with {best}.'],
       forced: ['Only one legal move here, so nothing to think about.', 'Forced. No choice in this position.'],
       hung: [' The problem: after {reply}, {your} {piece} is lost.', ' It leaves {your} {piece} hanging to {reply}.'],
+      badTrade: [' After {reply} and the recapture, {you} have given up a {piece} for a {for}. That\'s not a good trade.'],
       mateMiss: [' There was checkmate in {n}, starting with {best}! Always look at checks first.', ' {best} would have started a forced mate in {n}. Checks, captures, threats — in that order.'],
       mate1Miss: [' {best} was checkmate right away!', ' Look again — {best} was mate in one.'],
       allowsMate: [' Now there\'s a forced mate against {you}. Always ask what the opponent threatens.', ' This allows a forced checkmate. Before moving, check what your opponent can do next.'],
@@ -84,7 +85,22 @@
       oppGood: ['{name} answered with {move}, a good move. Your turn to think carefully.', '{move} from {name} — solid.', '{name} played {move}. Nothing wrong with that.'],
       oppBad: ['{name} slipped with {move}! The way to punish it was {reply}.', '{move} is an error by {name}. Did you spot {reply}?', 'Here\'s your chance: {move} was a mistake, and {reply} takes advantage.'],
       oppBadNoReply: ['{name} slipped with {move}. Look for a way to take advantage.'],
-      oppMeh: ['{name} played {move}. Not the most accurate, but there\'s nothing big to punish yet.', '{move} from {name} is a little loose. Keep an eye out for chances.']
+      oppMeh: ['{name} played {move}. Not the most accurate, but there\'s nothing big to punish yet.', '{move} from {name} is a little loose. Keep an eye out for chances.'],
+      opening: ['This is the {opening}. {idea}', 'We\'re in the {opening} now. {idea}', 'That\'s the {opening}. {idea}'],
+      book: ['{move} is a standard move in the {opening}. Good to know your theory!', 'Still following known {opening} theory. {move} is a main move here.'],
+      great: ['{move}! The only good move here, and you found it.', 'Great find! {move} was the one move that holds everything together.'],
+      oppGreat: ['{name} found the only good move, {move}. Impressive.', 'Careful, {name} is sharp: {move} was the only move, and they found it.'],
+      leftBook: ['That takes us out of known opening theory. ', 'Now we\'re past the opening book. '],
+      bookRisky: ['The engine isn\'t a big fan, though: {best} is more solid.', 'It\'s known, but risky: {best} is the safer choice.'],
+      ignored: [' The {thing} was under attack, and this move leaves it there.', ' The {thing} needed help: it was attacked and nothing was protecting it.'],
+      looseMade: [' It leaves the {thing} without protection.', ' Watch the {thing}: after this it\'s attacked and not defended.'],
+      dblMade: [' It also doubles {your} pawns on the {file}-file, and doubled pawns are harder to defend.'],
+      isoMade: [' It also leaves the pawn on {sq} isolated: no neighbouring pawn can ever protect it.'],
+      dblAllowed: [' After the trade that follows, {your} pawns end up doubled on the {file}-file.'],
+      isoAllowed: [' After the trade that follows, the pawn on {sq} is left isolated.'],
+      bestRook: [' {best} would have brought the rook to the {file}-file, where it has room to work.'],
+      bestPressure: [' {best} puts pressure on the {thing}.', ' With {best}, the {thing} comes under real pressure.'],
+      passedMade: [' And now {you} have a passed pawn on {sq}. Nothing can stop it but pieces!']
     },
     dex: {
       best: ['{move}!! LET\'S GO! That\'s the top engine move!', 'Boom. {move}. Absolute cinema.', '{move}? Chef\'s kiss. Best move, no notes.', 'Ice cold. {move} is THE move.'],
@@ -95,7 +111,8 @@
       blunder: ['NOOO. {move} is a blunder! {best} was the play!', 'Bro. {move}?! That one hurts. {best} saves the day.', 'Big oof. {move} throws it. {best} was the move.'],
       miss: ['Wait wait wait — {best} was RIGHT THERE!', 'You had a shot with {best} and walked past it!'],
       forced: ['Only one move. Easy.', 'Forced. Nothing to see here.'],
-      hung: [' {reply} just eats {your} {piece}. Yikes.', ' {your} {piece} is free after {reply}. Nooo.'],
+      hung: [' {reply} just eats {your} {piece}. Yikes.', ' After {reply}, {your} {piece} is just free. Nooo.'],
+      badTrade: [' After {reply}, that\'s a {piece} for a {for}. Bad deal!'],
       mateMiss: [' There was MATE IN {n} starting with {best}! Go for the king!', ' {best} = forced mate in {n}. Always look for checks!'],
       mate1Miss: [' {best} was MATE IN ONE. Hunt that king!', ' {best} ends the game on the spot!'],
       allowsMate: [' Uh oh — now there\'s a forced mate against {you}. Watch your king!', ' That opens the door to checkmate. Defense matters too!'],
@@ -121,7 +138,22 @@
       oppGood: ['{name} hits back with {move}. Respect.', '{move} from {name} — decent. Your move!', '{name} plays {move}. Solid stuff.'],
       oppBad: ['{name} fumbled with {move}! {reply} was the punish!', 'WAIT. {move} is a gift — {reply} cashes in!', '{move}?! Free chance for you: {reply}!'],
       oppBadNoReply: ['{name} fumbled with {move}! Time to pounce.'],
-      oppMeh: ['{move} from {name}? Kinda sloppy. Stay sharp!', '{name} plays {move}. Loose, but no free stuff yet.']
+      oppMeh: ['{move} from {name}? Kinda sloppy. Stay sharp!', '{name} plays {move}. Loose, but no free stuff yet.'],
+      opening: ['{opening}! {idea}', 'Ooh, the {opening}. {idea}'],
+      book: ['{move}, straight out of the {opening} playbook.', 'Textbook {opening} stuff. {move}, nice.'],
+      great: ['{move}!! Only move and you NAILED it!', 'Clutch! {move} was the only way, and you saw it!'],
+      oppGreat: ['{name} found {move}, the only move. Respect!', 'Ooh, {move} was the only move and {name} found it!'],
+      leftBook: ['Out of book, freestyle time! ', 'No more theory, now it\'s real chess! '],
+      bookRisky: ['Spicy! The engine likes {best} more, but hey.', 'Risky line! {best} is the engine\'s pick.'],
+      ignored: [' The {thing} was under fire and you left it hanging out there!', ' Yo, the {thing} was being attacked. It needed backup!'],
+      looseMade: [' Now the {thing} is just chilling with zero protection.', ' The {thing} has no bodyguard now. Risky!'],
+      dblMade: [' Plus doubled pawns on the {file}-file. Not a great look.'],
+      isoMade: [' And the pawn on {sq} is isolated now, all alone out there.'],
+      dblAllowed: [' After the trade, doubled pawns on the {file}-file. Meh.'],
+      isoAllowed: [' After the trade, the pawn on {sq} ends up all alone.'],
+      bestRook: [' {best} gets the rook rolling on the {file}-file!'],
+      bestPressure: [' {best} piles on the {thing}!', ' {best} turns up the heat on the {thing}!'],
+      passedMade: [' Passed pawn on {sq}! Let it run!']
     },
     viktor: {
       best: ['{move}. Correct.', '{move}. The best move. Good.', 'Yes. {move}. As it should be.', '{move}. No complaints.'],
@@ -133,6 +165,7 @@
       miss: ['{best} was winning. You did not see it.', 'A missed chance. {best}.'],
       forced: ['Forced.', 'Only move.'],
       hung: [' {reply} wins {your} {piece}.', ' After {reply}, the {piece} is gone.'],
+      badTrade: [' After {reply}, a {piece} for a {for}. A bad trade.'],
       mateMiss: [' Mate in {n} with {best}. Calculate.', ' {best} mates in {n}. You must see this.'],
       mate1Miss: [' {best} is mate. In one move.', ' Mate in one with {best}. Look at the board.'],
       allowsMate: [' Now it is forced mate. Look at your king.', ' This allows mate.'],
@@ -158,7 +191,22 @@
       oppGood: ['{name}: {move}. Reasonable.', '{move}. Your opponent knows something.', '{name} plays {move}. Fine.'],
       oppBad: ['{move}? An error. {reply} punishes it.', '{name} errs with {move}. {reply} was the answer.'],
       oppBadNoReply: ['{move}? An error by {name}.'],
-      oppMeh: ['{move}. Imprecise from {name}.', '{name} plays {move}. Not best, but not punishable.']
+      oppMeh: ['{move}. Imprecise from {name}.', '{name} plays {move}. Not best, but not punishable.'],
+      opening: ['The {opening}. {idea}', '{opening}. {idea}'],
+      book: ['{move}. Theory.', 'Book move. Still the {opening}.'],
+      great: ['{move}! The only move. Well found.', 'Only move. {move}. Good.'],
+      oppGreat: ['{move}. The only move, and {name} found it.', '{name} finds {move}. Accurate.'],
+      leftBook: ['Out of book. ', 'Theory ends here. '],
+      bookRisky: ['Dubious, though. {best} is better.', 'Known, but unsound. {best}.'],
+      ignored: [' The {thing} was attacked. You ignored it.', ' The {thing} needed defending.'],
+      looseMade: [' The {thing} is now undefended.'],
+      dblMade: [' Doubled pawns on the {file}-file. A permanent weakness.'],
+      isoMade: [' The pawn on {sq} is isolated. A target for the rest of the game.'],
+      dblAllowed: [' After the exchange, doubled pawns on the {file}-file.'],
+      isoAllowed: [' After the exchange, an isolated pawn on {sq}.'],
+      bestRook: [' {best}. The rook belongs on the {file}-file.'],
+      bestPressure: [' {best} attacks the {thing}.'],
+      passedMade: [' A passed pawn on {sq}. Good.']
     }
   };
 
@@ -174,23 +222,52 @@
     const bad = ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(ctx.kind);
     if (ctx.checkmate) return ctx.mine ? cap(fill(pick(T.best, s), v) + fill(pick(T.checkmate, s), v)) : cap(fill(pick(T.gotMated, s), v));
     if (ctx.forced) return fill(pick(T.forced, s), v);
+    // Still in a known opening: name it and explain the idea (a known-but-risky line also gets the engine's view)
+    if (ctx.opening) {
+      v.opening = '<b>' + ctx.opening.name + '</b>'; v.idea = ctx.opening.idea;
+      const intro = fill(pick(ctx.opening.isNew ? T.opening : T.book, s), v);
+      return cap(['mistake', 'blunder', 'miss'].includes(ctx.kind) && ctx.best ? intro + ' ' + fill(pick(T.bookRisky, s), v) : intro);
+    }
+    // First move after the known opening: say so, then the usual comment
+    const lead = ctx.leftBook ? pick(T.leftBook, s) : '';
     // The opponent's moves: a short note, or a nudge to punish their mistake
-    if (!ctx.mine) return cap(fill(pick(ctx.kind === 'inaccuracy' ? T.oppMeh : !bad ? T.oppGood : ctx.reply ? T.oppBad : T.oppBadNoReply, s), v));
+    if (!ctx.mine) return lead + cap(fill(pick(ctx.kind === 'great' ? T.oppGreat : ctx.kind === 'inaccuracy' ? T.oppMeh : !bad ? T.oppGood : ctx.reply ? T.oppBad : T.oppBadNoReply, s), v));
     let out = fill(pick(T[ctx.kind] || T.good, s), v);
     if (ctx.mateIn === 1) out += fill(pick(T.mate1Miss, s), v);
     else if (ctx.mateIn) out += fill(pick(T.mateMiss, s), v);
     else if (ctx.allowsMate) out += fill(pick(T.allowsMate, s), v);
     else if (ctx.punish) out += fill(pick(T.punish, s), v);
-    else if (bad && ctx.hungPiece) out += fill(pick(T.hung, s), { ...v, piece: PIECE[ctx.hungPiece] });
-    else if (bad && ctx.bestCaptures && VALUE[ctx.bestCaptures] >= 3) out += fill(pick(T.bestTakes, s), { ...v, piece: PIECE[ctx.bestCaptures] });
-    else if (bad && ctx.bestChecks) out += fill(pick(T.bestCheck, s), v);
+    else if (bad && badWhy()) out += badWhy();
+    else if (!bad && ctx.themes && ctx.themes.passedMade) out += fill(pick(T.passedMade, s), { ...v, sq: ctx.themes.passedMade });
     else if (!bad && ctx.castled) out += pick(T.castle, s);
     else if (ctx.earlyQueen) out += pick(T.earlyQueen, s);
     else if (ctx.kingWalk) out += pick(T.kingWalk, s);
     else if (!bad && ctx.develop) out += pick(T.develop, s);
     else if (!bad && ctx.afterCp >= 500 && s % 3 === 0) out += fill(pick(T.winning, s), v);
     else if (ctx.afterCp <= -500 && s % 3 === 0) out += fill(pick(T.losing, s), v);
-    return cap(out.trim());
+    return lead + cap(out.trim());
+
+    // For a bad move: what went wrong (one thing), then what Stockfish's move does (one thing)
+    function badWhy() {
+      const t = ctx.themes || {};
+      let why = '';
+      if (ctx.hungPiece && ctx.hungFor) why = fill(pick(T.badTrade, s), { ...v, piece: PIECE[ctx.hungPiece], for: PIECE[ctx.hungFor] });
+      else if (ctx.hungPiece) why = fill(pick(T.hung, s), { ...v, piece: PIECE[ctx.hungPiece] });
+      else if (t.ignored) why = fill(pick(T.ignored, s), { ...v, thing: t.ignored });
+      else if (t.looseMade) why = fill(pick(T.looseMade, s), { ...v, thing: t.looseMade });
+      else if (t.dblMade) why = fill(pick(T.dblMade, s), { ...v, file: t.dblMade });
+      else if (t.isoMade) why = fill(pick(T.isoMade, s), { ...v, sq: t.isoMade });
+      else if (t.dblAllowed) why = fill(pick(T.dblAllowed, s), { ...v, file: t.dblAllowed });
+      else if (t.isoAllowed) why = fill(pick(T.isoAllowed, s), { ...v, sq: t.isoAllowed });
+      let idea = '';
+      if (ctx.bestCaptures && VALUE[ctx.bestCaptures] >= 3) idea = fill(pick(T.bestTakes, s), { ...v, piece: PIECE[ctx.bestCaptures] });
+      else if (ctx.bestChecks) idea = fill(pick(T.bestCheck, s), v);
+      else if (t.bestRook) idea = fill(pick(T.bestRook, s), { ...v, file: t.bestRook });
+      else if (t.bestPressure) idea = fill(pick(T.bestPressure, s), { ...v, thing: t.bestPressure });
+      // A missing piece already explains it; don't stack a second reason on top
+      // A lost piece already explains it, so only add the better move's idea when that idea wins material
+      return why + (ctx.hungPiece && !ctx.bestCaptures ? '' : idea);
+    }
   }
 
   // The coach's opening words on the summary: accuracy, the main lesson, the result.
@@ -207,18 +284,22 @@
   // ---------- Voices: the browser's own speech (free, runs on the device, nothing is sent anywhere) ----------
   // Each character gets a voice type, pitch and speed. The voices themselves come with the device, so they
   // sound a bit different on Windows, Mac, iPhone and Android.
+  // Small pitch changes only: big ones make any voice sound synthetic. Speed carries most of the personality.
+  // prefer: voice names that suit the character when the device has them (Edge's natural voices, Apple's voices)
   const VOICE = {
-    pip:    { type: 'f', pitch: 1.6,  rate: 1.15 },
-    bea:    { type: 'f', pitch: 1.2,  rate: 1.05 },
-    rosa:   { type: 'f', pitch: 1.05, rate: .95 },
-    dex:    { type: 'm', pitch: 1.1,  rate: 1.2 },
-    mei:    { type: 'f', pitch: .95,  rate: .9 },
-    tariq:  { type: 'm', pitch: .95,  rate: 1.05 },
-    viktor: { type: 'm', pitch: .7,   rate: .85 },
-    nova:   { type: 'f', pitch: 1.1,  rate: 1 }
+    pip:    { type: 'f', pitch: 1.2,  rate: 1.1,  prefer: ['ana', 'maisie', 'ivy', 'samantha'] },
+    bea:    { type: 'f', pitch: 1.08, rate: 1.04, prefer: ['emma', 'libby', 'karen'] },
+    rosa:   { type: 'f', pitch: 1,    rate: .96,  prefer: ['jenny', 'samantha', 'sonia', 'google us english'] },
+    dex:    { type: 'm', pitch: 1.05, rate: 1.12, prefer: ['andrew', 'guy', 'aaron'] },
+    mei:    { type: 'f', pitch: .97,  rate: .93,  prefer: ['michelle', 'moira', 'natasha', 'tessa'] },
+    tariq:  { type: 'm', pitch: 1,    rate: 1.04, prefer: ['christopher', 'ryan', 'rishi', 'daniel'] },
+    viktor: { type: 'm', pitch: .88,  rate: .9,   prefer: ['roger', 'thomas', 'arthur', 'fred', 'george'] },
+    nova:   { type: 'f', pitch: 1.02, rate: 1,    prefer: ['ava', 'aria', 'serena', 'emily'] }
   };
-  const FEMALE = /female|zira|aria|jenny|samantha|victoria|karen|moira|tessa|susan|hazel|libby|sonia|serena|fiona|ava|allison|emma|michelle|natasha|clara|catherine|joanna|salli|kendra|kimberly|ivy/i;
-  const MALE = /\bmale|david|guy|mark|daniel|alex\b|fred|tom\b|george|ryan|christopher|eric|rishi|aaron|arthur|oliver|james|william|brian|matthew|justin|joey|liam/i;
+  const FEMALE = /female|zira|aria|jenny|samantha|victoria|karen|moira|tessa|susan|hazel|libby|sonia|serena|fiona|\bava\b|allison|emma|michelle|natasha|clara|catherine|joanna|salli|kendra|kimberly|ivy|\bana\b|maisie|emily|molly|leah|neerja|google us english/i;
+  const MALE = /\bmale|david|guy|mark|daniel|alex\b|fred|tom\b|thomas|george|ryan|christopher|eric|rishi|prabhat|aaron|arthur|oliver|james|william|brian|matthew|justin|joey|liam|andrew|roger|steffan|connor|mitchell/i;
+  // Voices that sound like people: Edge "Online (Natural)", Chrome's Google voices, Apple "Enhanced"/"Premium"
+  const NATURAL = /natural|neural|online|enhanced|premium|siri/i;
   const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   let voices = [];
   const loadVoices = () => { voices = canSpeak ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : []; };
@@ -226,12 +307,23 @@
   function voiceFor(id) {
     if (!voices.length) loadVoices();
     if (!voices.length) return null;
-    const want = (VOICE[id] || VOICE.rosa).type, re = want === 'f' ? FEMALE : MALE, other = want === 'f' ? MALE : FEMALE;
-    // Nicer-sounding voices first (Edge "Natural"/"Online", Google, Apple "Enhanced"/"Premium")
-    const score = v => (re.test(v.name) && !(want === 'f' && /\bmale/i.test(v.name) && !/female/i.test(v.name)) ? 10 : other.test(v.name) ? -10 : 0)
-      + (/natural|online|neural|enhanced|premium/i.test(v.name) ? 3 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+    const V = VOICE[id] || VOICE.rosa, want = V.type;
+    // Position in the character's list of favourite voices (-1: not a favourite)
+    const pref = v => V.prefer.findIndex(w => new RegExp('\\b' + w + '\\b', 'i').test(v.name));
+    const gender = v => /female/i.test(v.name) ? 'f' : FEMALE.test(v.name) ? 'f' : MALE.test(v.name) ? 'm' : null;
+    // Quality first (a natural voice of the wrong kind is never picked over one of the right kind, though),
+    // then the character's favourite voices, then American/British English
+    const score = v => {
+      const g = gender(v);
+      return (g === want ? 40 : g ? -60 : 0)
+        + (NATURAL.test(v.name) ? 30 : /google/i.test(v.name) ? 22 : 0)
+        + (pref(v) >= 0 ? 14 - pref(v) : 0)
+        + (/^en[-_](US|GB)/i.test(v.lang) ? 2 : 0);
+    };
     const sorted = voices.slice().sort((a, b) => score(b) - score(a));
-    // Two characters of the same type shouldn't always share a voice: spread them over the good matches
+    // Characters of the same kind shouldn't all share one voice: spread them over the best matches
+    // (a character's favourite voice still wins when the device has it)
+    if (pref(sorted[0]) >= 0) return sorted[0];
     const good = sorted.filter(v => score(v) >= score(sorted[0]) - 3);
     const n = Object.keys(VOICE).filter(k => VOICE[k].type === want).indexOf(id);
     return good[Math.max(0, n) % good.length] || sorted[0];
@@ -254,7 +346,9 @@
     stopSpeaking();
     const u = new SpeechSynthesisUtterance(plain), V = VOICE[id] || VOICE.rosa, v = voiceFor(id);
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-    u.pitch = V.pitch; u.rate = V.rate;
+    // Natural voices sound worse when their pitch is pushed, so they get only a hint of it
+    const natural = v && (NATURAL.test(v.name) || /google/i.test(v.name));
+    u.pitch = natural ? 1 + (V.pitch - 1) * .35 : V.pitch; u.rate = V.rate;
     speechSynthesis.speak(u);
   }
 
