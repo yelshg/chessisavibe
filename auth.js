@@ -102,6 +102,48 @@ function addNavIcons() {
       : h.startsWith('tournament') ? 'tournaments' : h.startsWith('club') ? 'clubs' : h.startsWith('fairplay') ? 'fairplay' : null;
     if (key) a.insertAdjacentHTML('afterbegin', `<span class="nav-ic" aria-hidden="true">${NAV_ICONS[key]}</span>`);
   });
+  addPlayMenu();
+}
+
+// "Play" opens a small menu on hover: play online, play the computer, tournaments
+const PLAY_SUB = [
+  ['play.html', 'Play online', 'Get matched or challenge a member', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>', /^(play|game)\.html$/],
+  ['computer.html', 'Play the computer', 'Stockfish at any level', '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9.5 12h.01M14.5 12h.01M9.5 15h5"/></svg>', /^computer\.html$/],
+  ['tournaments.html', 'Tournaments', 'Arenas and knockouts', NAV_ICONS.tournaments, /^(tournaments?|events?)\.html$/]
+];
+function addPlayMenu() {
+  const play = document.querySelector('header .links > a[href^="play.html"]:not(.btn)');
+  if (!play || play.closest('.nav-drop')) return;
+  const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const drop = document.createElement('div');
+  drop.className = 'nav-drop';
+  play.replaceWith(drop);
+  drop.appendChild(play);
+  play.setAttribute('aria-haspopup', 'true');
+  play.setAttribute('aria-expanded', 'false');
+  let here = false;
+  const sub = document.createElement('div');
+  sub.className = 'nav-sub';
+  sub.innerHTML = PLAY_SUB.map(([href, name, desc, ic, re]) => {
+    const cur = re.test(page); if (cur) here = true;
+    return `<a href="${href}"${cur ? ' aria-current="page"' : ''}><span class="ns-ic" aria-hidden="true">${ic}</span><span><b>${name}</b><small>${desc}</small></span></a>`;
+  }).join('');
+  drop.appendChild(sub);
+  if (here && !document.querySelector('header .links > a[aria-current]')) play.setAttribute('aria-current', 'page');
+  // Open on hover (with a short grace period so the pointer can travel to the menu), and on keyboard focus
+  let t;
+  const place = () => {
+    if (!matchMedia('(min-width:1061px)').matches) { sub.style.top = ''; return; }
+    const r = play.getBoundingClientRect();
+    sub.style.top = Math.max(8, Math.min(r.top - 8, innerHeight - sub.offsetHeight - 8)) + 'px';
+  };
+  const open = () => { clearTimeout(t); drop.classList.add('open'); play.setAttribute('aria-expanded', 'true'); place(); };
+  const close = () => { t = setTimeout(() => { drop.classList.remove('open'); play.setAttribute('aria-expanded', 'false'); }, 180); };
+  drop.addEventListener('mouseenter', open);
+  drop.addEventListener('mouseleave', close);
+  drop.addEventListener('focusin', open);
+  drop.addEventListener('focusout', e => { if (!drop.contains(e.relatedTarget)) close(); });
+  drop.addEventListener('keydown', e => { if (e.key === 'Escape') { drop.classList.remove('open'); play.focus(); } });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addNavIcons); else addNavIcons();
 
