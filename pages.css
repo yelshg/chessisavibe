@@ -43,6 +43,31 @@ nav{display:flex;align-items:center;justify-content:space-between;height:62px;ga
 @media (max-width:860px){.links a:not(.btn):not([data-auth-link]){display:none}.hide-sm{display:none}}
 @media (max-width:420px){.wrap{padding:0 16px}.links{gap:2px}.logo{font-size:0;gap:0}}
 main{flex:1}
+.nav-ic{display:none}
+
+/* Wide screens: the menu becomes a sidebar on the left. Main links at the top;
+   search, your profile and your icons (friends, messages, alerts…) at the bottom. */
+@media (min-width:1061px){
+  body:has(header .links){padding-left:212px}
+  header:has(.links){position:fixed;top:0;bottom:0;left:0;width:212px;border-bottom:0;border-right:1px solid var(--hdr-line);box-shadow:none;overflow-y:auto;overflow-x:hidden}
+  header nav.wrap{flex-direction:column;align-items:stretch;justify-content:flex-start;height:100%;min-height:520px;max-width:none;margin:0;padding:16px 12px 14px;gap:2px}
+  header .logo{order:0;padding:2px 6px 16px}
+  header .links{display:contents}
+  header .links > a:not(.btn):not([data-auth-link]){order:1;display:flex;align-items:center;gap:12px;padding:10px 12px;font-size:.96rem;font-weight:600;color:var(--hdr-muted)}
+  header .links > a:not(.btn):not([data-auth-link]):hover{color:var(--hdr-text)}
+  header .links > a[aria-current]{color:var(--hdr-text);box-shadow:inset 3px 0 0 var(--accent)}
+  .nav-ic{display:inline-grid;place-items:center;width:22px;height:22px;flex:none;color:var(--accent)}
+  .nav-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  header .links .btn{order:2;align-self:flex-start;margin:12px 0 0 12px}
+  header .hsearch{order:3;margin:auto 0 8px;flex:none;max-width:none;min-width:0}
+  header .hsearch .hs-list{top:auto;bottom:44px}
+  header .links a[data-auth-link]{order:4;margin:0 0 6px;padding:6px 10px 6px 6px;border-radius:11px;overflow:hidden}
+  header .links a[data-auth-link] .ub-name{overflow:hidden;text-overflow:ellipsis}
+  header .links a[data-auth-link]:not(:has(.avatar)){justify-content:center;border:1px solid var(--line-strong);padding:9px 12px}
+  header .userbar{order:5;display:flex;justify-content:space-between;margin:0;padding:8px 0 0;border-left:0;border-top:1px solid var(--hdr-line)}
+  header .links .userbar a.ub-icon{width:34px;height:34px;padding:0}
+  header .links:has(.userbar) .btn[data-member-only]{display:inline-flex}
+}
 
 /* Type */
 h1{font-family:var(--display);font-size:1.9rem;font-weight:700;margin:0 0 6px;letter-spacing:-.03em;line-height:1.15}
