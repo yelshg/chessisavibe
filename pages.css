@@ -1213,3 +1213,59 @@ a.lr-card:hover{border-color:var(--accent);transform:translateY(-2px)}
 @keyframes cbArrowIn{from{opacity:0;transform:translate(var(--ix),var(--iy))}to{opacity:1;transform:translate(0,0)}}
 @media (prefers-reduced-motion:reduce){.cb-arrow-in{animation:cbArrowFade .3s ease-out both}}
 @keyframes cbArrowFade{from{opacity:0}to{opacity:1}}
+/* Course player, v2 (course.html): one tall panel with a top bar, coach, move list, progress and a toolbar */
+.crs-panel{position:relative;display:flex;flex-direction:column;min-height:min(640px,calc(100vh - 120px));padding:0;overflow:visible}
+.crs-top{position:relative;display:flex;align-items:center;gap:6px;padding:10px 10px 8px;border-bottom:1px solid var(--line)}
+.crs-ib{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;padding:0;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer;text-decoration:none}
+.crs-ib:hover:not(:disabled){background:var(--soft);color:var(--text)}
+.crs-ib:disabled{opacity:.3;cursor:default}
+.crs-ib[hidden]{display:none}
+.crs-ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.crs-top .crs-pick{position:static;flex:1;min-width:0;margin:0}
+.crs-title{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;padding:4px 26px 4px 8px;border-radius:10px;cursor:pointer;list-style:none;position:relative}
+.crs-title::-webkit-details-marker{display:none}
+.crs-title b{font-size:1.02rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crs-title .meta{font-size:.74rem}
+.crs-title::after{content:'';position:absolute;right:10px;top:50%;width:7px;height:7px;margin-top:-6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+.crs-pick[open] .crs-title::after{transform:rotate(-135deg);margin-top:-2px}
+.crs-title:hover,.crs-pick[open] .crs-title{background:var(--soft)}
+.crs-top .crs-drop{left:8px;right:8px;top:calc(100% + 4px)}
+.crs-drop-head{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px 0}
+.crs-modes{display:flex;gap:4px;margin:12px 14px 0;padding:4px;border-radius:12px;background:var(--soft)}
+.crs-modes button{flex:1;padding:7px 10px;border:0;border-radius:9px;background:none;color:var(--muted);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.crs-modes button[aria-pressed="true"]{background:var(--panel);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.crs-panel .crs-coach{margin:14px 14px 0;min-height:0}
+.crs-moves{flex:1;min-height:120px;max-height:340px;overflow-y:auto;margin:14px 14px 0;padding:0;list-style:none;font-size:.92rem}
+.crs-moves li{display:grid;grid-template-columns:38px 1fr 1fr;align-items:center;padding:3px 6px;border-radius:6px}
+.crs-moves li:nth-child(odd){background:rgba(255,255,255,.03)}
+.crs-moves .mn{color:var(--faint);font-size:.8rem}
+.crs-moves span:not(.mn){justify-self:start;padding:2px 6px;border-radius:5px;font-weight:600}
+.crs-moves span.cur{background:var(--accent-soft);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.crs-fig{font-style:normal;font-size:1.08em;margin-right:1px}
+.crs-foot{padding:14px 14px 12px}
+.crs-bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.crs-bar span{display:block;height:100%;width:0;border-radius:99px;background:#3fae5a;transition:width .3s ease}
+.crs-panel .crs-acts{flex-direction:column;margin-top:12px}
+.crs-panel .crs-acts .btn{width:100%;justify-content:center}
+.crs-go{padding:13px 18px;font-size:1.02rem}
+.crs-tools{display:flex;align-items:center;gap:2px;padding:6px 8px;border-top:1px solid var(--line)}
+.crs-sp{flex:1}
+/* Settings window */
+.crs-dlg{width:min(440px,calc(100vw - 32px));padding:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.crs-dlg::backdrop{background:rgba(0,0,0,.6)}
+.crs-dlg[open]{animation:popIn .15s ease-out}
+.crs-dlg-head{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 12px 20px;border-bottom:1px solid var(--line)}
+.crs-dlg-head h2{font-size:1.15rem;margin:0}
+.crs-dlg-body{display:flex;flex-direction:column;gap:16px;padding:18px 20px 20px}
+.crs-dlg-course{font-size:1.02rem}
+.crs-set{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.crs-set span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.crs-set small{color:var(--muted);font-size:.8rem;line-height:1.35}
+.crs-set select{flex:none;width:140px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:inherit}
+.crs-del{padding-top:16px;border-top:1px solid var(--line)}
+.crs-danger{color:#e5534b;flex:none}
+.crs-danger:hover{border-color:#e5534b}
+/* Keep the course panel inside narrow screens: the long line name must shrink, not stretch the panel */
+.crs-panel{min-width:0;max-width:100%;box-sizing:border-box}
+.crs-top .crs-pick{flex:1 1 0;width:0}
+.crs-title .meta{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
