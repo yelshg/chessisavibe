@@ -100,6 +100,44 @@
   .an-toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);padding:7px 14px;border-radius:99px;background:var(--text);color:var(--bg);font-size:.82rem;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
   .an-toast.show{opacity:1}
   @media (max-width:900px){.an-panel{height:auto;min-height:0}.an-moves{max-height:260px}}
+  .an-head{padding:0 92px}
+  .an-hbtn.b2{right:48px}
+  .an-lines{grid-template-rows:none;height:auto;min-height:34px}
+  .an-noeval .evalbar{display:none}
+  .an-lt-fig .rv-fig{width:1.1em;height:1.1em}
+
+  /* Settings window */
+  .an-modal{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.5);animation:anFade .12s ease-out}
+  .an-modal[hidden]{display:none}
+  @keyframes anFade{from{opacity:0}}
+  .an-dlg{width:min(470px,100%);max-height:min(720px,calc(100dvh - 32px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line-strong);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.55);overflow:hidden}
+  .an-dhead{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 12px 20px;border-bottom:1px solid var(--line)}
+  .an-dhead h2{margin:0;font-size:1.2rem}
+  .an-x{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
+  .an-x:hover{background:var(--soft2);color:var(--text)}
+  .an-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+  .an-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 12px 0;border-bottom:1px solid var(--line)}
+  .an-tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px 10px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-weight:700;font-size:.82rem;cursor:pointer;border-radius:9px 9px 0 0}
+  .an-tabs button:hover{color:var(--text);background:var(--soft)}
+  .an-tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
+  .an-tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .an-tabs svg .fill{fill:currentColor;stroke:none;opacity:.7}
+  .an-tabs button[aria-selected="true"] svg{color:var(--accent)}
+  .an-dbody{overflow-y:auto;padding:14px 20px 20px}
+  .an-pane{display:grid;gap:12px}
+  .an-pane[hidden]{display:none}
+  .an-pane h3{margin:2px 0 0;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .an-set{display:grid;grid-template-columns:1fr minmax(0,1.35fr);align-items:center;gap:12px}
+  .an-set label{margin:0;color:var(--text);font-size:.92rem;font-weight:500}
+  .an-set select{padding:9px 11px;font-size:.9rem}
+  .an-sw{padding:2px 0;font-weight:500;font-size:.92rem}
+  .an-note{margin:2px 0 0;color:var(--muted);font-size:.8rem;line-height:1.5}
+  .an-keys{list-style:none;margin:0;padding:10px 12px;border-radius:10px;background:var(--soft);display:grid;gap:7px;font-size:.84rem;color:var(--muted)}
+  .an-keys[hidden]{display:none}
+  .an-keys li{display:flex;align-items:center;gap:10px}
+  .an-keys li span{display:flex;gap:4px;min-width:64px}
+  .an-keys kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;border:1px solid var(--line-strong);border-bottom-width:2px;background:var(--panel);color:var(--text);font:600 .76rem/1 inherit}
+  @media (max-width:480px){.an-set{grid-template-columns:1fr}.an-set label{font-size:.86rem;color:var(--muted)}.an-dbody{padding:12px 14px 18px}}
   @media (max-width:480px){.an-row{flex-wrap:wrap;justify-content:space-between}.an-row select{flex:1 1 100%}.an-body{padding:12px}}
 </style>
 </head>
@@ -126,7 +164,7 @@
       <div class="pbar an-pbar" id="topBar"></div>
       <div class="rv-row">
         <div class="evalbar" id="evalbar" title="Evaluation"><div class="evalfill" id="evalfill" style="height:50%"></div><span id="evaltext">0.0</span></div>
-        <div class="rv-board"><div id="board"></div><div class="an-edit" id="editLayer" hidden></div></div>
+        <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="an-edit" id="editLayer" hidden></div></div>
       </div>
       <div class="pbar an-pbar" id="bottomBar"></div>
     </div>
@@ -178,7 +216,8 @@
         <div class="an-head">
           <button class="an-back" type="button" id="anaBack" title="Analysis home" aria-label="Analysis home"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
           <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"/></svg>Analysis</h2>
-          <button class="an-hbtn" type="button" id="editPos" title="Edit this position" aria-label="Edit this position"><svg viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>
+          <button class="an-hbtn b2" type="button" id="editPos" title="Edit this position" aria-label="Edit this position"><svg viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>
+          <button class="an-hbtn" type="button" id="setBtn" title="Settings" aria-label="Analysis settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/></svg></button>
         </div>
         <div class="an-eng">
           <label class="pl-switch"><input type="checkbox" id="engOn" role="switch"><i aria-hidden="true"></i><span>Engine</span></label>
@@ -205,6 +244,50 @@
         </div>
         <div class="an-toast" id="toast" role="status"></div>
       </section>
+      <div class="an-modal" id="setModal" hidden>
+        <div class="an-dlg" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+          <div class="an-dhead"><h2 id="setTitle">Settings</h2><button class="an-x" type="button" id="setClose" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+          <div class="an-tabs" role="tablist">
+            <button type="button" role="tab" data-tab="engine" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>Engine</button>
+            <button type="button" role="tab" data-tab="interface" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="13" height="11" rx="2"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5h10A1.5 1.5 0 0 1 21 6.5v8a1.5 1.5 0 0 1-1.5 1.5H16"/></svg>Interface</button>
+            <button type="button" role="tab" data-tab="board" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/><path class="fill" d="M3.5 3.5h5.7v5.7H3.5zM14.8 3.5h5.7v5.7h-5.7zM9.2 9.2h5.6v5.6H9.2zM3.5 14.8h5.7v5.7H3.5zM14.8 14.8h5.7v5.7h-5.7z"/></svg>Board</button>
+          </div>
+          <div class="an-dbody">
+            <div class="an-pane" data-pane="engine">
+              <h3>Analysis</h3>
+              <div class="an-set"><label for="sEngine">Chess engine</label><select id="sEngine"><option>Stockfish 19 Lite</option></select></div>
+              <div class="an-set"><label for="sTime">Maximum time</label><select id="sTime"><option value="2">2 sec</option><option value="5">5 sec</option><option value="10">10 sec</option><option value="30">30 sec</option><option value="60">1 min</option><option value="0">Unlimited</option></select></div>
+              <div class="an-set"><label for="sLines">Number of lines</label><select id="sLines"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+              <p class="an-note">Stockfish runs on your own device, so nothing is sent anywhere. Longer thinking gives deeper, more reliable lines but uses more battery.</p>
+            </div>
+            <div class="an-pane" data-pane="interface" hidden>
+              <label class="pl-switch an-sw"><span>Suggestion arrow</span><input type="checkbox" id="sArrow" role="switch"><i aria-hidden="true"></i></label>
+              <label class="pl-switch an-sw"><span>Show threats</span><input type="checkbox" id="sThreat" role="switch"><i aria-hidden="true"></i></label>
+              <label class="pl-switch an-sw"><span>Evaluation bar</span><input type="checkbox" id="sEval" role="switch"><i aria-hidden="true"></i></label>
+              <label class="pl-switch an-sw"><span>Use hotkeys</span><input type="checkbox" id="sKeys" role="switch"><i aria-hidden="true"></i></label>
+              <ul class="an-keys" id="keyList">
+                <li><span><kbd>←</kbd><kbd>→</kbd></span>Back / forward one move</li>
+                <li><span><kbd>↑</kbd><kbd>↓</kbd></span>Start / end of the line</li>
+                <li><span><kbd>F</kbd></span>Flip the board</li>
+                <li><span><kbd>E</kbd></span>Engine on / off</li>
+                <li><span><kbd>Space</kbd></span>Play the engine's best move</li>
+              </ul>
+              <p class="an-note">The suggestion arrow shows the engine's best move. Threats (red) show what your opponent would play if it were their turn.</p>
+            </div>
+            <div class="an-pane" data-pane="board" hidden>
+              <div class="an-set"><label for="sPieces">Pieces</label><select id="sPieces"></select></div>
+              <div class="an-set"><label for="sBoard">Board</label><select id="sBoard"></select></div>
+              <div class="an-set"><label for="sSound">Sound theme</label><select id="sSound"></select></div>
+              <div class="an-set"><label for="sCoords">Coordinates</label><select id="sCoords"><option value="1">Inside</option><option value="0">Hidden</option></select></div>
+              <div class="an-set"><label for="sNotation">Piece notation</label><select id="sNotation"><option value="fig">Figurine</option><option value="letter">Letter</option></select></div>
+              <div class="an-set"><label for="sAnim">Piece animations</label><select id="sAnim"><option value="none">None</option><option value="fast">Fast</option><option value="medium">Medium (default)</option><option value="slow">Slow</option></select></div>
+              <label class="pl-switch an-sw"><span>Highlight last move</span><input type="checkbox" id="sHighlight" role="switch"><i aria-hidden="true"></i></label>
+              <label class="pl-switch an-sw"><span>Play sounds</span><input type="checkbox" id="sSounds" role="switch"><i aria-hidden="true"></i></label>
+              <label class="pl-switch an-sw"><span>Show legal moves</span><input type="checkbox" id="sLegal" role="switch"><i aria-hidden="true"></i></label>
+            </div>
+          </div>
+        </div>
+      </div>
       <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser.</p>
     </div>
   </div>
@@ -223,7 +306,15 @@
   const FILES = 'abcdefgh';
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
   const fmtEval = e => !e ? '' : e.mate === 0 ? '#' : e.mate != null ? (e.mate > 0 ? '+M' : '−M') + Math.abs(e.mate) : (e.cp > 0 ? '+' : e.cp < 0 ? '−' : '') + (Math.abs(e.cp) / 100).toFixed(2);
-  const fig = san => 'NBRQK'.includes(san[0]) ? pieceImg('w' + san[0], 'rv-fig') + san.slice(1) : san;
+  // Analysis settings, kept in this browser
+  const P = (() => {
+    const d = { time: 10, lines: 3, arrow: true, threat: false, evalbar: true, keys: true, notation: 'fig', anim: 'medium' };
+    try { return { ...d, ...(JSON.parse(localStorage.getItem('analysisPrefs') || '{}') || {}) }; } catch { return d; }
+  })();
+  const saveP = () => localStorage.setItem('analysisPrefs', JSON.stringify(P));
+  const ANIM_MS = { none: 0, fast: 130, medium: 260, slow: 450 };
+  const animate = (from, to) => { if (ANIM_MS[P.anim]) board.anim = { from, to, ms: ANIM_MS[P.anim] }; };
+  const fig = san => P.notation === 'fig' && 'NBRQK'.includes(san[0]) ? pieceImg('w' + san[0], 'rv-fig') + san.slice(1) : san;
   const PERSON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.5 21a8.5 8.5 0 0 1 17 0z"/></svg>';
 
   let view = 'home', names = { white: 'White', black: 'Black' };
@@ -245,6 +336,7 @@
     $('homeP').hidden = v !== 'home'; $('setupP').hidden = v !== 'setup'; $('anaP').hidden = v !== 'analysis';
     $('editLayer').hidden = v !== 'setup';
     if (v !== 'analysis' && lineEng && lineBusy) { lineNext = null; lineEng.postMessage('stop'); }
+    if (v !== 'analysis') { $('arrows').innerHTML = ''; updateThreat(); }
     if (v === 'home') { board.set(new Chess(START)); setEval(null); names = { white: 'White', black: 'Black' }; bars(); $('loadPrev').hidden = !localStorage.getItem('analysisLast'); }
     if (v === 'setup') { setEval(null); renderSetup(); }
     if (v === 'analysis') render();
@@ -440,10 +532,10 @@
     cur = k; return k;
   }
   const find = (id, n = root) => { if (n.id === id) return n; for (const k of n.kids) { const f = find(id, k); if (f) return f; } return null; };
-  function go(n, animate) {
+  function go(n, dir) {
     if (!n) return;
-    if (animate === 'fwd' && n.uci) { board.anim = { from: n.uci.slice(0, 2), to: n.uci.slice(2, 4) }; playMoveSound(n.mv); }
-    else if (animate === 'back' && cur.uci) board.anim = { from: cur.uci.slice(2, 4), to: cur.uci.slice(0, 2) };
+    if (dir === 'fwd' && n.uci) { animate(n.uci.slice(0, 2), n.uci.slice(2, 4)); playMoveSound(n.mv); }
+    else if (dir === 'back' && cur.uci) animate(cur.uci.slice(2, 4), cur.uci.slice(0, 2));
     cur = n; render();
   }
   $('first').onclick = () => go(root);
@@ -451,9 +543,13 @@
   $('next').onclick = () => cur.kids[0] && go(cur.kids[0], 'fwd');
   $('last').onclick = () => { let n = cur; while (n.kids[0]) n = n.kids[0]; go(n); };
   addEventListener('keydown', e => {
-    if (view !== 'analysis' || e.target.closest('input,textarea,select') || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape' && !$('setModal').hidden) return closeSettings();
+    if (view !== 'analysis' || !P.keys || !$('setModal').hidden || e.target.closest('input,textarea,select,button,a') || e.altKey || e.ctrlKey || e.metaKey) return;
     const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last' }[e.key];
     if (k) { e.preventDefault(); $(k).click(); }
+    else if (e.key === 'f' || e.key === 'F') $('flipBtn').click();
+    else if (e.key === 'e' || e.key === 'E') { $('engOn').checked = !$('engOn').checked; $('engOn').onchange(); }
+    else if (e.key === ' ') { e.preventDefault(); const b = $('lines').querySelector('[data-line="0"]'); if (b) b.click(); }
   });
 
   function render() {
@@ -470,6 +566,7 @@
     $('reviewBtn').setAttribute('aria-disabled', !canReview);
     $('reviewBtn').href = canReview ? `review.html?moves=${main.map(encodeURIComponent).join('.')}${result ? '&r=' + encodeURIComponent(result) : ''}&o=${board.orientation[0]}` : 'review.html';
     updateLines();
+    drawArrows();   // after a flip, or hide the old arrow until the new position's lines arrive
   }
   // The move list: main line, with side lines indented underneath the move they replace
   function lineHTML(n, needNum) {
@@ -547,7 +644,7 @@
   }
 
   // ---------- Engine: three best lines for the position on the board ----------
-  let lineEng = null, lineBusy = false, lineFen = null, lineNext = null, lineData = [], lineDepth = 0, lineFrame = 0, lineStale = false, lineIgnore = false;
+  let lineEng = null, lineBusy = false, lineFen = null, lineNext = null, lineData = [], lineDepth = 0, lineFrame = 0, lineStale = false, lineIgnore = false, lineCfg = true;
   $('engOn').checked = localStorage.getItem('analysisEngine') !== 'off';
   $('engOn').onchange = () => {
     localStorage.setItem('analysisEngine', $('engOn').checked ? 'on' : 'off');
@@ -557,7 +654,9 @@
   function updateLines() {
     const on = $('engOn').checked && view === 'analysis';
     $('lines').hidden = !on;
-    if (!on) { $('engDepth').textContent = 'Stockfish 19'; return setEval(null); }
+    $('lines').style.minHeight = on ? P.lines * 30 + 4 + 'px' : '';
+    updateThreat();
+    if (!on) { $('engDepth').textContent = 'Stockfish 19'; drawArrows(); return setEval(null); }
     const fen = cur.fen;
     if (fen === lineFen && !lineNext) return;
     lineStale = true; $('lines').classList.add('stale');
@@ -572,7 +671,7 @@
       lineEng = makeStockfish();
       lineEng.onmessage = e => onLine(String(e.data || ''));
       lineEng.postMessage('uci');
-      lineEng.postMessage('setoption name MultiPV value 3');
+      lineCfg = true;
     }
     lineNext = fen;
     if (lineBusy) lineEng.postMessage('stop'); else startLines();
@@ -580,8 +679,9 @@
   function startLines() {
     if (!lineNext) return;
     lineFen = lineNext; lineNext = null; lineBusy = true;
+    if (lineCfg) { lineEng.postMessage('setoption name MultiPV value ' + P.lines); lineCfg = false; }   // only while the engine is idle
     lineEng.postMessage('position fen ' + lineFen);
-    lineEng.postMessage('go depth 22');
+    lineEng.postMessage(P.time ? 'go movetime ' + P.time * 1000 : 'go infinite');
   }
   function onLine(line) {
     if (line.startsWith('bestmove')) { lineBusy = false; lineIgnore = false; if (lineNext) startLines(); return; }
@@ -597,27 +697,138 @@
   }
   function drawLines(note) {
     $('engDepth').textContent = lineDepth ? `depth ${lineDepth} · Stockfish 19` : 'Stockfish 19';
+    drawArrows();
     if (note) return $('lines').innerHTML = `<div class="rv-ln none">${note}</div>`;
     if (!lineData.length) return $('lines').innerHTML = '<div class="rv-ln none">Stockfish is thinking…</div>';
     if (lineData[0] && lineFen === cur.fen) setEval(lineData[0]);
-    const c = new Chess(lineFen), base = plyOfFen(lineFen);
-    void c;
-    $('lines').innerHTML = lineData.filter(Boolean).map((L, k) => {
+    const base = plyOfFen(lineFen);
+    $('lines').innerHTML = lineData.slice(0, P.lines).map((L, k) => !L ? '' : (() => {
       const t = new Chess(lineFen), out = [];
       for (const u of L.pv) { try { out.push(t.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); } catch { break; } }
-      const words = out.map((s, i) => { const p = base + i, n = Math.floor(p / 2) + 1; return (p % 2 === 0 ? n + '. ' : i === 0 ? n + '... ' : '') + s; }).join(' ');
+      const words = out.map((s, i) => { const p = base + i, n = Math.floor(p / 2) + 1; return (p % 2 === 0 ? n + '. ' : i === 0 ? n + '... ' : '') + fig(s); }).join(' ');
       return `<button type="button" class="rv-ln" data-line="${k}" title="Play this move"><span class="rv-ev ${L.cp >= 0 ? 'w' : 'b'}">${fmtEval(L)}</span><span class="rv-lt">${words}</span></button>`;
-    }).join('');
+    })()).join('');
+  }
+
+  // ---------- Arrows: the engine's suggestion and the opponent's threat ----------
+  function arrow(uci, color) {
+    const xy = sq => board.xy(sq);
+    const [x1, y1] = xy(uci.slice(0, 2)), [x2, y2] = xy(uci.slice(2, 4));
+    const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+    const ex = x2 - ux * .38, ey = y2 - uy * .38, sx = x1 + ux * .2, sy = y1 + uy * .2;
+    return `<g opacity=".8"><line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${color}" stroke-width=".17" stroke-linecap="round"/>
+      <polygon points="${x2},${y2} ${ex - uy * .27},${ey + ux * .27} ${ex + uy * .27},${ey - ux * .27}" fill="${color}"/></g>`;
+  }
+  function drawArrows() {
+    let svg = '';
+    const on = view === 'analysis' && $('engOn').checked;
+    if (on && P.threat && thrMove && thrFor === cur.fen) svg += arrow(thrMove, '#e0453a');
+    if (on && P.arrow && lineFen === cur.fen && !lineStale && lineData[0] && lineData[0].pv[0]) svg += arrow(lineData[0].pv[0], '#3f9a5c');
+    $('arrows').innerHTML = svg;
+  }
+  // The threat: the best move for the other side if they could move now (a "null move")
+  let thrEng = null, thrBusy = false, thrNext = null, thrFen = null, thrFor = null, thrMove = null;
+  const passFen = fen => { const p = fen.split(' '); p[1] = p[1] === 'w' ? 'b' : 'w'; p[3] = '-'; return p.join(' '); };
+  function updateThreat() {
+    const want = P.threat && $('engOn').checked && view === 'analysis' && root;
+    if (want && thrFor === cur.fen) return;
+    thrMove = null; thrFor = want ? cur.fen : null;
+    let f = null;
+    if (want) {
+      try { const c = new Chess(cur.fen); if (!c.inCheck() && !c.isGameOver()) { const t = new Chess(passFen(cur.fen)); if (t.moves().length) f = passFen(cur.fen); } } catch {}
+    }
+    if (!f) { thrNext = null; if (thrEng && thrBusy) thrEng.postMessage('stop'); return; }
+    if (!thrEng) { thrEng = makeStockfish(); thrEng.onmessage = e => onThreat(String(e.data || '')); thrEng.postMessage('uci'); }
+    thrNext = f;
+    if (thrBusy) thrEng.postMessage('stop'); else startThreat();
+  }
+  function startThreat() {
+    if (!thrNext) return;
+    thrFen = thrNext; thrNext = null; thrBusy = true;
+    thrEng.postMessage('position fen ' + thrFen);
+    thrEng.postMessage('go depth 14');
+  }
+  function onThreat(line) {
+    if (!line.startsWith('bestmove')) return;
+    thrBusy = false;
+    if (thrNext) return startThreat();
+    const m = line.split(/\s+/)[1];
+    if (P.threat && thrFor && passFen(thrFor) === thrFen && m && m !== '(none)') { thrMove = m; drawArrows(); }
   }
   $('lines').addEventListener('click', e => {
     const b = e.target.closest('[data-line]'); if (!b) return;
     const L = lineData[+b.dataset.line]; if (!L || !L.pv.length || cur.fen !== lineFen) return;
     const u = L.pv[0];
-    board.anim = { from: u.slice(0, 2), to: u.slice(2, 4) };
+    animate(u.slice(0, 2), u.slice(2, 4));
     const n = addMove({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
     if (n) { playMoveSound(n.mv); changed(); }
     render();
   });
+
+  // ---------- Settings window ----------
+  const opts = (obj, label) => Object.entries(obj).map(([k, v]) => `<option value="${k}">${escapeHTML(label(v))}</option>`).join('');
+  $('sPieces').innerHTML = opts(PIECE_SETS, v => v.label);
+  $('sBoard').innerHTML = opts(BOARD_THEMES, v => v.label);
+  $('sSound').innerHTML = opts(SOUND_SETS, v => v.label) + '<option value="" hidden>Custom (set in Settings)</option>';
+  document.body.appendChild($('setModal'));   // above everything else on the page
+  let lastFocus = null;
+  function fillSettings() {
+    const b = getBoardPrefs(), pick = getSoundPick(), same = SOUND_EVENTS.every(ev => pick[ev] === pick.move);
+    $('sTime').value = String(P.time); $('sLines').value = String(P.lines);
+    $('sArrow').checked = P.arrow; $('sThreat').checked = P.threat; $('sEval').checked = P.evalbar; $('sKeys').checked = P.keys;
+    $('keyList').hidden = !P.keys;
+    $('sPieces').value = b.pieces; $('sBoard').value = b.board; $('sSound').value = same ? pick.move : '';
+    $('sCoords').value = b.coords ? '1' : '0'; $('sNotation').value = P.notation; $('sAnim').value = P.anim;
+    $('sHighlight').checked = b.highlight; $('sSounds').checked = soundOn(); $('sLegal').checked = b.legal;
+  }
+  function openSettings() { lastFocus = document.activeElement; fillSettings(); $('setModal').hidden = false; $('setModal').querySelector('[aria-selected="true"]').focus(); }
+  function closeSettings() { $('setModal').hidden = true; if (lastFocus) lastFocus.focus(); }
+  $('setBtn').onclick = openSettings;
+  $('setClose').onclick = closeSettings;
+  $('setModal').addEventListener('click', e => { if (e.target === $('setModal')) closeSettings(); });
+  $('setModal').querySelectorAll('[data-tab]').forEach(t => t.onclick = () => {
+    $('setModal').querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === t));
+    $('setModal').querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t.dataset.tab);
+  });
+  // Keep Tab inside the window while it is open
+  $('setModal').addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const f = [...$('setModal').querySelectorAll('button,select,input')].filter(x => x.offsetParent);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  });
+  const restartEngine = () => { lineFen = null; lineCfg = true; updateLines(); };
+  $('sTime').onchange = () => { P.time = +$('sTime').value; saveP(); restartEngine(); };
+  $('sLines').onchange = () => { P.lines = +$('sLines').value; saveP(); lineData = []; restartEngine(); };
+  $('sArrow').onchange = () => { P.arrow = $('sArrow').checked; saveP(); drawArrows(); };
+  $('sThreat').onchange = () => { P.threat = $('sThreat').checked; saveP(); thrFor = null; updateThreat(); drawArrows(); };
+  $('sEval').onchange = () => { P.evalbar = $('sEval').checked; saveP(); applyP(); };
+  $('sKeys').onchange = () => { P.keys = $('sKeys').checked; saveP(); $('keyList').hidden = !P.keys; };
+  $('sNotation').onchange = () => { P.notation = $('sNotation').value; saveP(); if (view === 'analysis') { renderMoves(); redrawLines(); } };
+  $('sAnim').onchange = () => { P.anim = $('sAnim').value; saveP(); };
+  // Board and sound choices are the site-wide ones: saved to a member's account too, so they follow them
+  const toAccount = () => { clearTimeout(toAccount.t); toAccount.t = setTimeout(() => { if (window.saveSettingsToAccount) saveSettingsToAccount().catch(() => {}); }, 800); };
+  const board_ = p => { setBoardPrefs(p); toAccount(); };
+  $('sPieces').onchange = () => { board_({ pieces: $('sPieces').value }); refreshPieces(); };
+  $('sBoard').onchange = () => board_({ board: $('sBoard').value });
+  $('sCoords').onchange = () => board_({ coords: $('sCoords').value === '1' });
+  $('sHighlight').onchange = () => board_({ highlight: $('sHighlight').checked });
+  $('sLegal').onchange = () => board_({ legal: $('sLegal').checked });
+  $('sSounds').onchange = () => { setSound($('sSounds').checked); toAccount(); if ($('sSounds').checked) playSound('move'); };
+  $('sSound').onchange = () => {
+    const v = $('sSound').value; if (!v) return;
+    setSoundPick(Object.fromEntries(SOUND_EVENTS.map(ev => [ev, v])));
+    toAccount(); previewSound(v, 'move');
+  };
+  const redrawLines = () => { if (lineData.length && lineFen === cur.fen) drawLines(); };
+  // New piece pictures for the palette and the move list too
+  function refreshPieces() {
+    document.querySelectorAll('#palette [data-pc]').forEach(b => b.innerHTML = pieceImg(b.dataset.pc));
+    if (view === 'analysis') { renderMoves(); redrawLines(); } else if (view === 'setup') renderSetup();
+  }
+  function applyP() { document.querySelector('.game').classList.toggle('an-noeval', !P.evalbar); }
+  applyP();
 
   // ---------- Start ----------
   const params = new URLSearchParams(location.search);
