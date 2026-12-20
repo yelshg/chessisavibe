@@ -220,13 +220,31 @@
       const len = Math.hypot(x2 - px, y2 - py), ux = (x2 - px) / len, uy = (y2 - py) / len;
       const head = .42, hw = .26, bx = x2 - ux * head, by = y2 - uy * head;
       pts.push([bx, by]);
-      // Start a little away from the centre so the piece stays visible
-      const [sx, sy] = pts[1], sl = Math.hypot(sx - x1, sy - y1) || 1;
-      pts[0] = [x1 + (sx - x1) / sl * .18, y1 + (sy - y1) / sl * .18];
-      const arrow = `<g opacity="${op}"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${s.color}" stroke-width=".17" stroke-linejoin="miter"/>
+      // Start just outside the piece (near the edge of its square) so the arrow doesn't cover it;
+      // on a very short arrow keep a little body before the head
+      const [sx, sy] = pts[1], sl = Math.hypot(sx - x1, sy - y1) || 1, off = Math.max(.18, Math.min(.4, sl - .15));
+      pts[0] = [x1 + (sx - x1) / sl * off, y1 + (sy - y1) / sl * off];
+      const arrow = `<g opacity="${op}"><polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${s.color}" stroke-width=".22" stroke-linejoin="miter"/>
         <polygon points="${x2},${y2} ${bx - uy * hw},${by + ux * hw} ${bx + uy * hw},${by - ux * hw}" fill="${s.color}"/></g>`;
-      // A hint arrow (s.move) glides back and forth the way it points, a quarter of a square
-      return s.move ? `<g class="cb-arrow-move" style="--mx:${(ux * .25).toFixed(3)}px;--my:${(uy * .25).toFixed(3)}px">${arrow}</g>` : arrow;
+      const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // A hint arrow eases in: it fades up while sliding a little way into place along its first leg
+      if (s.move && !s._in) {
+        const [fx, fy] = pts[1], fl = Math.hypot(fx - pts[0][0], fy - pts[0][1]) || 1;
+        const ix = ((fx - pts[0][0]) / fl * .3).toFixed(3), iy = ((fy - pts[0][1]) / fl * .3).toFixed(3);
+        return `<g class="cb-arrow-in" style="--ix:${-ix}px;--iy:${-iy}px">${this.shapeSVG({ ...s, _in: true }, preview)}</g>`;
+      }
+      // A knight's hint arrow: the long arm stays put and only the short arm (with the head) glides
+      if (s.move && knight && !still) {
+        const [cx, cy] = pts[1], d = .25, ex = (bx + ux * d).toFixed(3), ey = (by + uy * d).toFixed(3);
+        const anim = 'dur="1.1s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".42 0 .58 1;.42 0 .58 1"';
+        return `<g opacity="${op}"><polyline points="${pts[0].join(',')} ${cx},${cy}" fill="none" stroke="${s.color}" stroke-width=".22" stroke-linecap="square"/>
+          <line x1="${cx}" y1="${cy}" x2="${bx}" y2="${by}" stroke="${s.color}" stroke-width=".22">
+            <animate attributeName="x2" values="${bx};${ex};${bx}" ${anim}/><animate attributeName="y2" values="${by};${ey};${by}" ${anim}/></line>
+          <polygon points="${x2},${y2} ${bx - uy * hw},${by + ux * hw} ${bx + uy * hw},${by - ux * hw}" fill="${s.color}">
+            <animateTransform attributeName="transform" type="translate" values="0 0;${(ux * d).toFixed(3)} ${(uy * d).toFixed(3)};0 0" ${anim}/></polygon></g>`;
+      }
+      // Any other hint arrow (s.move) glides back and forth the way it points, a quarter of a square
+      return s.move ?`<g class="cb-arrow-move" style="--mx:${(ux * .25).toFixed(3)}px;--my:${(uy * .25).toFixed(3)}px">${arrow}</g>` : arrow;
     }
     drawShapes() {
       let svg = this.el.querySelector('.cb-draw');
