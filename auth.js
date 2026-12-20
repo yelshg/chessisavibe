@@ -56,9 +56,9 @@ function avatarHTML(p, size) {
     // A plain circle with the player's first letter
     : `<span class="avatar avatar-letter" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${escapeHTML(name[0].toUpperCase())}</span>`;
   if (!isOnline(p)) return av;
-  // Big (rounded-square) pictures get the dot tucked inside the corner
-  const o = size >= 64 ? Math.round(size * 0.05) : -1;
-  return `<span class="av-on" style="--d:${Math.max(8, Math.round(size * (size >= 64 ? 0.2 : 0.26)))}px;--o:${o}px" title="Online now">${av}</span>`;
+  // A small dot on the bottom-right corner, just over the edge, ringed in the page colour
+  const big = size >= 64;
+  return `<span class="av-on" style="--d:${Math.max(8, Math.round(size * (big ? 0.14 : 0.2)))}px;--o:${big ? -3 : -2}px;--r:${big ? 3 : 2}px" title="Online now">${av}</span>`;
 }
 function timeAgo(date) {
   const s = (Date.now() - new Date(date)) / 1000;
@@ -93,7 +93,8 @@ const ICONS = {
   .links a[data-auth-link] .avatar{box-shadow:0 0 0 2px var(--hdr,#16161a),0 0 0 3px rgba(251,139,30,.6)}
   .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:cover;flex:none;background:var(--soft2,#2d2d33);color:var(--text,#f4f3f0);font-weight:700;line-height:1}
   .av-on{position:relative;display:inline-flex;flex:none;vertical-align:middle}
-  .av-on::after{content:"";position:absolute;right:var(--o,-1px);bottom:var(--o,-1px);width:var(--d);height:var(--d);border-radius:50%;background:#5bbf6e;box-shadow:0 0 0 2px var(--card,#1c1c21)}
+  .av-on::after{content:"";position:absolute;right:var(--o,-1px);bottom:var(--o,-1px);width:var(--d);height:var(--d);border-radius:50%;background:#81b64c;box-shadow:0 0 0 var(--r,2px) var(--card,#1c1c21)}
+  .avatar-edit .av-on::after{right:4px;bottom:4px}
   .userbar{display:inline-flex;align-items:center;gap:2px;padding-left:6px;margin-left:4px;border-left:1px solid var(--hdr-line,#26262c)}
   .links .userbar a.ub-icon{position:relative;display:inline-flex !important;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;color:var(--hdr-muted,var(--muted))}
   .links .userbar a.ub-icon:hover,.links .userbar a.ub-icon[aria-current]{color:var(--hdr-text,var(--text));background:var(--hdr-soft,var(--soft));box-shadow:none}
