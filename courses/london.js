@@ -62,6 +62,63 @@
             c3 Nc6
             Bd3 {Same setup, same plans. That's the beauty of the London: you know where your pieces go.}` }
       ]
+    },
+    {
+      name: 'When Black plays ...c5 and ...Qb6',
+      intro: 'Black\'s queen loves to come to b6 and attack our b2 pawn. Here you\'ll learn when to guard it, when to offer it, and the knight trick on b5 that punishes a greedy queen.',
+      lines: [
+        { id: 'qb6-qb3', name: 'Queen to b3, then chase the bishop',
+          moves: `d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 {Black's queen attacks our b2 pawn. This is Black's most popular way to bother the London.}
+            Qb3 {We meet queen with queen. Now b2 is protected, and if Black swaps on b3, we take back with the a-pawn and our rook gets the open a-file.} c4 {Black kicks our queen and grabs space.}
+            Qc2 {The queen steps back to a great square. From c2 it watches f5, so Black's light-squared bishop can't come out there.} Nf6
+            Nd2 Bg4 {The bishop comes out on the other side instead.}
+            Ngf3 e6
+            Nh4 {The knight takes the f5 square away from the bishop and gets ready to chase it.} Bh5 {The bishop moves back before h3 can hit it.}
+            h3 {Now g4 is coming. The bishop would have to go to g6, where our knight takes it, and we would win the bishop pair.}` },
+        { id: 'qb6-swap', name: 'Black swaps queens on b3',
+          moves: `d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3
+            Qxb3 {Black swaps queens.}
+            axb3 {We take back with the a-pawn. Our rook on a1 now looks straight down the open a-file at Black's a7 pawn, and our b3 pawn controls the c4 square.} e6
+            Nd2 Nf6 Ngf3 Be7
+            Bd3 {With the queens gone there is no danger to our king. We have the open a-file and an easy, comfortable game.}` },
+        { id: 'qb6-nd2', name: 'Knight to d2 first, then e4',
+          moves: `d4 d5 Bf4 Nf6 e3 c5 c3 Nc6
+            Nd2 {Knight to d2 before f3. It keeps the b3 square covered and gets ready to support a later e4.} Qb6
+            Qb3 {Queen meets queen again.} c4
+            Qc2 {The queen is safe on c2, and b2 is no longer attacked.} g6 {Black prepares ...Bf5, this time with the g-pawn ready to support it.}
+            e4 {With Black's pawn on c4, it no longer presses on d4, so we strike in the centre. Our knight and queen both support the push.}` },
+        { id: 'qb6-qc1', name: 'Knight to f3 first: guard b2 with Qc1',
+          moves: `d4 d5 Bf4 Nf6 e3 c5 c3 Nc6
+            Nf3 Qb6 {b2 is under attack again.}
+            Qc1 {A calm answer: the queen simply guards b2 and keeps the queens on the board.} Bg4
+            Nbd2 {Now if Black takes on f3, we take back with the knight and our pawns stay healthy.} e6
+            Be2 {A modest square, but a useful one: the bishop also protects the f3 knight.} Be7
+            O-O {Castled and solid. Every piece has a job, and Black's early queen move hasn't achieved much.}` },
+        { id: 'qb6-early', name: 'An early ...Qb6: the knight trick',
+          moves: `d4 d5 Bf4 c5 e3 Qb6 {Black's queen attacks b2 before any of Black's knights come out.}
+            Nc3 {We don't defend b2. We develop! If Black takes it, Nb5 threatens Nc7+, forking the king and the rook.} e6
+            Nb5 {The knight jumps forward, eyeing the c7 square. Black has to defend it.} Na6 {The knight covers c7, but from the edge of the board it doesn't do much.}
+            Nf3 Nf6
+            a4 {Our a-pawn marches on. Next comes a5, pushing Black's queen away. Black's queen and knight are getting in each other's way.}` },
+        { id: 'qb6-trap', name: 'Trap: the poisoned b2 pawn',
+          moves: `d4 Nf6 Bf4 c5 e3 Qb6
+            Nc3 {Again we offer the b2 pawn instead of defending it.} Qxb2 {Black grabs it. This is very risky for Black.}
+            Nb5 {Threatening Nc7+, forking the king and the rook on a8.} Na6 {Black covers c7. It looks safe, but...}
+            a3 {...now the queen is in a cage! Next comes Rb1, driving the queen toward the corner, where it can get trapped. Black is already in big trouble.}` },
+        { id: 'cxd4-main', name: 'Black swaps on d4',
+          moves: `d4 d5 Bf4 c5 e3 cxd4 {Black swaps pawns in the centre.}
+            exd4 {We take back with the e-pawn. Our bishop is already outside the pawn chain, and the e-file opens up for our pieces.} Nc6
+            c3 {The pyramid returns, with c3 supporting d4.} Bf5
+            Nd2 e6 Ngf3 Bd6
+            Bxd6 {This time we trade. Black's bishop was a strong defender, and our bishop has done its job.} Qxd6
+            Bb5 {The bishop pins the c6 knight to Black's king and gets us ready to castle.}` },
+        { id: 'cxd4-qb6', name: '...cxd4, then ...Qb6',
+          moves: `d4 d5 Bf4 c5 e3 cxd4 exd4 Qb6 {Black's queen hits b2 and d4 at the same time.}
+            Nc3 {We develop and let Black decide. Our queen already guards d4, and if Black takes on b2, Nb5 and Rb1 make the queen's life miserable.} Nf6
+            Nb5 {Our favourite trick again: the knight eyes c7, threatening Nc7+.} Na6
+            a4 {The a-pawn joins in.} g6
+            a5 {The pawn kicks the queen, and it has to step back. Our pieces are more active, and Black is on the defence.}` }
+      ]
     }
   ]
 };
