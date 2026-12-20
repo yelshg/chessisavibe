@@ -153,7 +153,7 @@
     }
     player = await findProfile(wanted);
     if (player && !player.chesscom_verified_at) player.chesscom_username = null; // only show Chess.com accounts the player proved are theirs
-    if (player && player.id === me && player.last_seen_at) player.last_seen_at = new Date().toISOString();   // you're here now
+    if (player && player.id === me) player.last_seen_at = null;   // no online dot or "Online now" on your own profile
     $('loading').hidden = true;
     if (!player) {
       $('notFound').hidden = false;
