@@ -14,7 +14,7 @@ window.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
-const PROFILE_FIELDS = 'id, username, display_name, chesscom_username, chesscom_verified_at, status, country, avatar_url, views, created_at, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid, settings';
+const PROFILE_FIELDS = 'id, username, display_name, chesscom_username, chesscom_verified_at, status, country, avatar_url, views, created_at, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid, settings, last_seen_at';
 // A player gets a rating in a time control only after this many rated games in it
 const RATED_AFTER = 5;
 
@@ -40,14 +40,25 @@ function countryName(code) {
   try { return new Intl.DisplayNames(undefined, { type: 'region' }).of(code); } catch { return code; }
 }
 function playerURL(username) { return 'player.html?u=' + encodeURIComponent(username); }
+// Online = opened a page in the last 10 minutes (members who hide it have no last_seen_at)
+const ONLINE_MS = 10 * 60e3;
+function isOnline(p) { return !!(p && p.last_seen_at && Date.now() - new Date(p.last_seen_at) < ONLINE_MS); }
+function lastOnlineText(p) {
+  if (!p || !p.last_seen_at) return '';
+  if (isOnline(p)) return 'Online now';
+  return 'Online ' + timeAgo(p.last_seen_at);
+}
 function avatarHTML(p, size) {
   size = size || 32;
   const name = (p && (p.display_name || p.username)) || '?';
-  if (p && p.avatar_url) {
-    return `<img class="avatar" src="${escapeHTML(p.avatar_url)}" alt="" width="${size}" height="${size}" referrerpolicy="no-referrer" style="width:${size}px;height:${size}px">`;
-  }
-  // A plain circle with the player's first letter
-  return `<span class="avatar avatar-letter" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${escapeHTML(name[0].toUpperCase())}</span>`;
+  const av = p && p.avatar_url
+    ? `<img class="avatar" src="${escapeHTML(p.avatar_url)}" alt="" width="${size}" height="${size}" referrerpolicy="no-referrer" style="width:${size}px;height:${size}px">`
+    // A plain circle with the player's first letter
+    : `<span class="avatar avatar-letter" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${escapeHTML(name[0].toUpperCase())}</span>`;
+  if (!isOnline(p)) return av;
+  // Big (rounded-square) pictures get the dot tucked inside the corner
+  const o = size >= 64 ? Math.round(size * 0.05) : -1;
+  return `<span class="av-on" style="--d:${Math.max(8, Math.round(size * (size >= 64 ? 0.2 : 0.26)))}px;--o:${o}px" title="Online now">${av}</span>`;
 }
 function timeAgo(date) {
   const s = (Date.now() - new Date(date)) / 1000;
@@ -81,6 +92,8 @@ const ICONS = {
   .links a[data-auth-link]:hover{background:var(--hdr-soft,var(--soft))}
   .links a[data-auth-link] .avatar{box-shadow:0 0 0 2px var(--hdr,#16161a),0 0 0 3px rgba(251,139,30,.6)}
   .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;object-fit:cover;flex:none;background:var(--soft2,#2d2d33);color:var(--text,#f4f3f0);font-weight:700;line-height:1}
+  .av-on{position:relative;display:inline-flex;flex:none;vertical-align:middle}
+  .av-on::after{content:"";position:absolute;right:var(--o,-1px);bottom:var(--o,-1px);width:var(--d);height:var(--d);border-radius:50%;background:#5bbf6e;box-shadow:0 0 0 2px var(--card,#1c1c21)}
   .userbar{display:inline-flex;align-items:center;gap:2px;padding-left:6px;margin-left:4px;border-left:1px solid var(--hdr-line,#26262c)}
   .links .userbar a.ub-icon{position:relative;display:inline-flex !important;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;color:var(--hdr-muted,var(--muted))}
   .links .userbar a.ub-icon:hover,.links .userbar a.ub-icon[aria-current]{color:var(--hdr-text,var(--text));background:var(--hdr-soft,var(--soft));box-shadow:none}
@@ -158,7 +171,7 @@ async function updateAuthLink() {
   links.forEach(el => {
     if (session) {
       const name = profile ? profile.username : 'My profile';
-      el.innerHTML = (profile ? avatarHTML(profile, 28) : '') + `<span class="ub-name">${escapeHTML(name)}</span>`;
+      el.innerHTML = (profile ? avatarHTML({ ...profile, last_seen_at: null }, 28) : '') + `<span class="ub-name">${escapeHTML(name)}</span>`;
       el.href = profile ? playerURL(profile.username) : 'profile.html';
       el.title = 'My profile';
       ensureBar(el);
@@ -270,7 +283,7 @@ async function addAdminLink() {
       const q = input.value.trim().replace(/[^\p{L}\p{N}_ .-]/gu, '');
       if (!q) return close();
       const my = ++seq;
-      const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, rating_blitz, games_blitz')
+      const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, rating_blitz, games_blitz, last_seen_at')
         .not('username', 'is', null)
         .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).order('username').limit(8);
       if (my !== seq) return;   // a newer search already answered

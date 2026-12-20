@@ -8,7 +8,7 @@
 <script>try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script>
 <title>Messages — Chess Is A Vibe</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
-<link rel="stylesheet" href="pages.css?v=44">
+<link rel="stylesheet" href="pages.css?v=45">
 </head>
 <body>
 
@@ -42,7 +42,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=29"></script>
+<script src="auth.js?v=30"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -78,7 +78,7 @@
     });
     const missing = Object.keys(latest).filter(id => !people[id]);
     if (missing.length) {
-      const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url, country').in('id', missing);
+      const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, last_seen_at').in('id', missing);
       (ps || []).forEach(p => people[p.id] = p);
     }
     const ids = Object.keys(latest);
