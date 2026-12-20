@@ -22,11 +22,11 @@
   // Each strength level (1–8) belongs to one character, so saved games that only kept the level still show who it was
   const charByLevel = lv => Object.values(CHARACTERS).find(c => c.level === +lv) || CHARACTERS.rosa;
 
-  // A round portrait: the character's colour, their initial, and a little piece badge
+  // A round portrait (avatars/<id>.jpg) over the character's colour and initial, which show if the picture can't load
   function charAvatar(id, px) {
     const c = CHARACTERS[id] || CHARACTERS.rosa; px = px || 40;
     const dark = c.color === '#2b2f3a';
-    return `<span class="char-av" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .46)}px;background:radial-gradient(circle at 30% 25%, ${shade(c.color, 28)}, ${c.color} 62%, ${shade(c.color, -22)});${dark ? 'box-shadow:inset 0 0 0 2px #8f7bff;' : ''}" aria-hidden="true">${c.name[0]}</span>`;
+    return `<span class="char-av has-img" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .46)}px;background:radial-gradient(circle at 30% 25%, ${shade(c.color, 28)}, ${c.color} 62%, ${shade(c.color, -22)});${dark ? 'box-shadow:inset 0 0 0 2px #8f7bff;' : ''}" aria-hidden="true">${c.name[0]}<img src="avatars/${c.id}.jpg?v=1" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>`;
   }
   function shade(hex, pct) {
     const n = parseInt(hex.slice(1), 16), f = pct / 100;
@@ -261,7 +261,7 @@
       else if (t.isoAllowed) why = fill(pick(T.isoAllowed, s), { ...v, sq: t.isoAllowed });
       let idea = '';
       if (ctx.bestCaptures && VALUE[ctx.bestCaptures] >= 3) idea = fill(pick(T.bestTakes, s), { ...v, piece: PIECE[ctx.bestCaptures] });
-      else if (ctx.bestChecks) idea = fill(pick(T.bestCheck, s), v);
+      else if (ctx.bestChecks && !why) idea = fill(pick(T.bestCheck, s), v);
       else if (t.bestRook) idea = fill(pick(T.bestRook, s), { ...v, file: t.bestRook });
       else if (t.bestPressure) idea = fill(pick(T.bestPressure, s), { ...v, thing: t.bestPressure });
       // A missing piece already explains it; don't stack a second reason on top

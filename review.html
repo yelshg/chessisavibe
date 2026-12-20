@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=56">
+<link rel="stylesheet" href="pages.css?v=57">
 </head>
 <body>
 
@@ -99,7 +99,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=36"></script>
 <script src="board.js?v=24"></script>
-<script src="coach.js?v=13"></script>
+<script src="coach.js?v=15"></script>
 <script src="openings.js?v=2"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -677,7 +677,10 @@
     // Pawn structure: made by the move itself, or by the trade Stockfish expects next (reply and recapture)
     const pB = pawnFacts(before, me), pA = pawnFacts(after, me);
     const e1 = evals[i + 1], line = (e1 && e1.deep && e1.deep.pv) || (e1 && e1.pv) || [];
-    const later = line.length >= 2 ? playLine(fens[i + 1], line.slice(0, 2)) : null;
+    // Only a real trade: the answer captures and the player takes back on the same square
+    const taken = line.length >= 2 ? after.get(line[0].slice(2, 4)) : null;
+    const isTrade = !!(taken && taken.color === me && line[1].slice(2, 4) === line[0].slice(2, 4));
+    const later = isTrade ? playLine(fens[i + 1], line.slice(0, 2)) : null;
     const pL = later ? pawnFacts(later, me) : pA;
     const isoNew = pA.iso.find(s => !pB.iso.includes(s));
     const dblNew = pA.dbl.find(f => !pB.dbl.includes(f));
@@ -724,14 +727,15 @@
     const b = bestOf(i), bm = b && b !== ucis[i] ? toMove(fens[i], b) : null;
     const rb = bestOf(i + 1), rm = rb ? toMove(fens[i + 1], rb) : null;
     // A piece "hangs" when the answer takes it and the move itself didn't win as much (a trade isn't hanging)
-    let hung = rm && rm.captured && PIECE_VALUE[rm.captured] >= 3 && !(mv.captured && PIECE_VALUE[mv.captured] >= PIECE_VALUE[rm.captured]) ? rm.captured : null;
+    let hung = rm && rm.captured && !(mv.captured && PIECE_VALUE[mv.captured] >= PIECE_VALUE[rm.captured]) ? rm.captured : null;
     // Taken, then taken back (Stockfish's line): a trade. Only a bad trade (a rook for a bishop) is worth a word.
+    // A pawn only counts when it's simply taken (nothing takes back).
     let hungFor = null;
     if (hung) {
       const e1 = evals[i + 1], line = (e1 && e1.deep && e1.deep.pv) || (e1 && e1.pv) || [];
-      if (line[0] === rb && line[1] && line[1].slice(2, 4) === rm.to) {
-        if (PIECE_VALUE[hung] - PIECE_VALUE[rm.piece] >= 2) hungFor = rm.piece; else hung = null;
-      }
+      const retaken = line[0] === rb && line[1] && line[1].slice(2, 4) === rm.to;
+      if (hung === 'p') { if (retaken) hung = null; }
+      else if (retaken) { if (PIECE_VALUE[hung] - PIECE_VALUE[rm.piece] >= 2) hungFor = rm.piece; else hung = null; }
     }
     const e = evals[i + 1];
     return {
