@@ -65,6 +65,7 @@
       <section class="panel setup-only">
         <div class="panel-head"><h2>Play the computer</h2></div>
         <div class="panel-body">
+          <div id="resumeBox" hidden></div>
           <div class="field-label" style="margin-top:0">Opponent</div>
           <div class="char-grid" id="levels" role="group" aria-label="Choose your opponent"></div>
           <div class="char-info" id="charInfo"></div>
@@ -332,9 +333,16 @@
     board.setOrientation(pickColor === 'black' ? 'black' : 'white');
     myColor = pickColor === 'black' ? 'b' : 'w';
     $('over').hidden = true;
-    localStorage.removeItem(SAVE_KEY);
     refresh();
     $('meColor').innerHTML = '&nbsp;';
+    // An unfinished game from before: offer to carry on with it (starting a new game replaces it)
+    const s = loadSaved(), rb = $('resumeBox');
+    rb.hidden = !s;
+    if (s) {
+      const C = CHARACTERS[s.botId] || charByLevel(s.level);
+      rb.innerHTML = `<button class="btn ghost" type="button" id="resumeBtn" style="width:100%;margin-bottom:16px">Continue your game vs ${C.name} · move ${Math.max(1, Math.ceil(s.plies / 2))}</button>`;
+      $('resumeBtn').onclick = () => resumeSaved(s);
+    }
     say('hello');
     scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -461,21 +469,31 @@
   $('colors').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.color === pickColor));
   if (params.get('fen')) { try { practiceFen = new Chess(params.get('fen')).fen(); } catch { practiceFen = null; } }
   renderLevels();
-  let saved = !params.get('level') && !params.get('bot') && !practiceFen && JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-  // A game practising a position (saved before that moved to its own page) isn't resumed here: it made
-  // New game restart from that position every time. Practising a position is on practice.html now.
-  if (saved && saved.practiceFen) { localStorage.removeItem(SAVE_KEY); saved = null; }
-  if (saved) {
-    try {
-      chess.loadPgn(saved.pgn); myColor = saved.myColor; practiceFen = saved.practiceFen || null;
-      pickBot(CHARACTERS[saved.botId] ? saved.botId : charByLevel(saved.level).id);
-    } catch { chess = new Chess(); }
-    renderLevels();
+
+  // The unfinished game kept on this device, if any (with at least one move played)
+  function loadSaved() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch {}
+    // A game practising a position (saved before that moved to its own page) isn't resumed here: it made
+    // New game restart from that position every time. Practising a position is on practice.html now.
+    if (s && s.practiceFen) { localStorage.removeItem(SAVE_KEY); return null; }
+    if (!s || !s.pgn) return null;
+    try { const c = new Chess(); c.loadPgn(s.pgn); s.plies = c.history().length; } catch { return null; }
+    return s.plies ? s : null;
+  }
+  function resumeSaved(s) {
+    cancelSearch(); over = false; setMode(false);
+    chess = new Chess();
+    try { chess.loadPgn(s.pgn); myColor = s.myColor; } catch { chess = new Chess(); }
+    practiceFen = null;
+    pickBot(CHARACTERS[s.botId] ? s.botId : charByLevel(s.level).id);
     board.setOrientation(myColor === 'w' ? 'white' : 'black');
     refresh();
     engineMove();
-  } else if (params.get('level') || params.get('bot') || params.get('fen')) newGame();   // chosen already (e.g. on Play)
-  else showSetup();
+  }
+
+  // Always start on the picker (a link may preselect the opponent and colour); then the game
+  showSetup();
   if (params.get('level') || params.get('bot') || params.get('fen')) history.replaceState(null, '', 'computer');
 </script>
 </body>
