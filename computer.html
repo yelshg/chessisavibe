@@ -432,7 +432,10 @@
   $('colors').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.color === pickColor));
   if (params.get('fen')) { try { practiceFen = new Chess(params.get('fen')).fen(); } catch { practiceFen = null; } }
   renderLevels();
-  const saved = !params.get('level') && !params.get('bot') && !practiceFen && JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  let saved = !params.get('level') && !params.get('bot') && !practiceFen && JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  // A game practising a position (saved before that moved to its own page) isn't resumed here: it made
+  // New game restart from that position every time. Practising a position is on practice.html now.
+  if (saved && saved.practiceFen) { localStorage.removeItem(SAVE_KEY); saved = null; }
   if (saved) {
     try {
       chess.loadPgn(saved.pgn); myColor = saved.myColor; practiceFen = saved.practiceFen || null;
