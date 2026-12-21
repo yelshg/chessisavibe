@@ -7,21 +7,34 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Player — Chess Is A Vibe</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Player — Chess Is A Vibe">
+<meta property="og:description" content="A friendly online chess club for players of every level.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=69">
 </head>
 <body>
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -105,11 +118,11 @@
   </div>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
-<script src="arena.js?v=3"></script>
+<script src="auth.js?v=41"></script>
+<script src="arena.js?v=4"></script>
 <script src="board.js?v=29"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -149,7 +162,7 @@
     const wanted = params.get('u');
     if (!wanted) {
       if (mine) return location.replace(playerURL(mine.username));
-      return location.replace('account.html');
+      return location.replace('account');
     }
     player = await findProfile(wanted);
     if (player && !player.chesscom_verified_at) player.chesscom_username = null; // only show Chess.com accounts the player proved are theirs
@@ -157,7 +170,7 @@
     $('loading').hidden = true;
     if (!player) {
       $('notFound').hidden = false;
-      $('notFound').innerHTML = `We couldn't find a player called <b>${escapeHTML(wanted)}</b>.<br><a class="btn small" href="friends.html">Find players</a>`;
+      $('notFound').innerHTML = `We couldn't find a player called <b>${escapeHTML(wanted)}</b>.<br><a class="btn small" href="friends">Find players</a>`;
       return;
     }
     document.title = player.username + ' — Chess Is A Vibe';
@@ -238,7 +251,7 @@
     $('pName').innerHTML = escapeHTML(p.username) + ' ' + flagHTML(p.country, 22);
     if (p.display_name && p.display_name !== p.username) { $('pDisplay').hidden = false; $('pDisplay').textContent = p.display_name; }
     if (p.status) { $('pStatus').hidden = false; $('pStatus').textContent = '“' + p.status + '”'; }
-    else if (p.id === me) { $('pStatus').hidden = false; $('pStatus').innerHTML = '<a href="profile.html" style="color:var(--muted)">Add a status ✎</a>'; }
+    else if (p.id === me) { $('pStatus').hidden = false; $('pStatus').innerHTML = '<a href="profile" style="color:var(--muted)">Add a status ✎</a>'; }
     $('sideJoined').textContent = 'Chess Is A Vibe · since ' + fmtDate(p.created_at);
     if (p.chesscom_username) {
       $('sideChesscom').hidden = false;
@@ -299,11 +312,11 @@
 
   function renderActions() {
     const box = $('pActions');
-    const watch = liveGame ? `<a class="btn ghost p-watch" href="game.html?id=${liveGame.id}" title="${me === player.id ? 'Open your game in progress' : 'Watch the game ' + escapeHTML(player.username) + ' is playing now'}"><span class="live-dot" aria-hidden="true"></span>${me === player.id ? 'Your game' : 'Watch'}</a>` : '';
-    if (me === player.id) { box.innerHTML = watch + '<a class="btn ghost" href="profile.html">Edit profile</a>'; return; }
-    if (!me) { box.innerHTML = watch + '<a class="btn" href="account.html">Log in to add friend</a>'; return; }
-    const message = `<a class="btn ghost" href="play.html?opponent=${encodeURIComponent(player.username)}">Challenge</a>` +
-      `<a class="btn ghost" href="messages.html?u=${encodeURIComponent(player.username)}">Message</a>`;
+    const watch = liveGame ? `<a class="btn ghost p-watch" href="game?id=${liveGame.id}" title="${me === player.id ? 'Open your game in progress' : 'Watch the game ' + escapeHTML(player.username) + ' is playing now'}"><span class="live-dot" aria-hidden="true"></span>${me === player.id ? 'Your game' : 'Watch'}</a>` : '';
+    if (me === player.id) { box.innerHTML = watch + '<a class="btn ghost" href="profile">Edit profile</a>'; return; }
+    if (!me) { box.innerHTML = watch + '<a class="btn" href="account">Log in to add friend</a>'; return; }
+    const message = `<a class="btn ghost" href="play?opponent=${encodeURIComponent(player.username)}">Challenge</a>` +
+      `<a class="btn ghost" href="messages?u=${encodeURIComponent(player.username)}">Message</a>`;
     let friend;
     if (!relation) friend = '<button class="btn" data-act="add">Add friend</button>';
     else if (relation.status === 'accepted') friend = confirmRemove
@@ -343,7 +356,7 @@
     $('friendsCount').textContent = friends.length;
     $('friendsCountBig').textContent = friends.length;
     const none = me === player.id
-      ? '<div class="empty">No friends yet.<br><a class="btn small" href="friends.html">Find players</a></div>'
+      ? '<div class="empty">No friends yet.<br><a class="btn small" href="friends">Find players</a></div>'
       : '<div class="empty">No friends yet.</div>';
     $('friendsSide').innerHTML = friends.length
       ? '<div class="friend-grid">' + friends.slice(0, 15).map(f => `<a href="${playerURL(f.username)}" title="${escapeHTML(f.username)}">${avatarHTML(f, 52)}</a>`).join('') + '</div>'
@@ -367,7 +380,7 @@
       return `<a class="person" href="${clubURL(c)}" style="text-decoration:none;color:inherit">${clubBadge(c, 40)}
       <div class="who"><b>${escapeHTML(c.name)}</b><div class="sub2">${ROLE[m.role] ? ROLE[m.role] + ' · ' : ''}${m.joined_at ? 'Joined ' + fmtDate(m.joined_at) : (c.member_count || 0) + ' members'}</div></div></a>`; }).join('');
     const own = me === player.id;
-    const none = `<div class="empty" style="padding:16px">${own ? 'You haven\'t joined a club yet.<br><a class="btn small" href="clubs.html">Find a club</a>' : 'Not in any clubs yet.'}</div>`;
+    const none = `<div class="empty" style="padding:16px">${own ? 'You haven\'t joined a club yet.<br><a class="btn small" href="clubs">Find a club</a>' : 'Not in any clubs yet.'}</div>`;
     $('clubsCount').textContent = clubs.length;
     $('clubsSide').innerHTML = rows || none;
     $('clubsList').innerHTML = (rows || none) + `<a class="person" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${CLUB_ICON}
@@ -388,7 +401,7 @@
     $('chesscomGames').remove();
     $('chesscomRecords').remove();
     $('ratingsBox').innerHTML = me === player.id
-      ? '<div class="p-tip"><b>Tip</b> Link your Chess.com account in <a href="profile.html#profile">Settings</a> to show your Chess.com ratings and games here too.</div>'
+      ? '<div class="p-tip"><b>Tip</b> Link your Chess.com account in <a href="profile#profile">Settings</a> to show your Chess.com ratings and games here too.</div>'
       : '';
   }
 
@@ -403,7 +416,7 @@
           ${rated ? `<div class="rt-sub" id="club-${k}-n">${n} rated games</div>`
             : `<div class="rt-bar" title="${n} of ${RATED_AFTER} rated games"><i style="width:${Math.min(100, n / RATED_AFTER * 100)}%"></i></div><div class="rt-sub" id="club-${k}-n">${n} of ${RATED_AFTER} games to a rating</div>`}</div>`;
       }).join('') +
-      `<a class="rating rt-link rt-bot" href="computer.html"><div class="label"><span class="rt-ico">${IC.bot}</span>Practice</div><div class="rt-sub" style="margin-top:12px">Play Stockfish at any level</div><div class="rt-go">Play Stockfish →</div></a></div>
+      `<a class="rating rt-link rt-bot" href="computer"><div class="label"><span class="rt-ico">${IC.bot}</span>Practice</div><div class="rt-sub" style="margin-top:12px">Play Stockfish at any level</div><div class="rt-go">Play Stockfish →</div></a></div>
       <div class="source" style="margin-top:10px">Club ratings come from rated games on Chess Is A Vibe. You get one in a time control after ${RATED_AFTER} rated games.</div>`;
   }
 
@@ -415,7 +428,7 @@
     $('clubGameCount').textContent = games.length ? '(' + games.length + ')' : '';
     if (!games.length) {
       const own = me === player.id;
-      $('clubGamesBox').innerHTML = `<div class="empty">No club games yet.${own ? '<br><a class="btn small" href="play.html">Play a game</a>' : me ? `<br><a class="btn small" href="play.html?opponent=${encodeURIComponent(player.username)}">Challenge ${escapeHTML(player.username)}</a>` : ''}</div>`;
+      $('clubGamesBox').innerHTML = `<div class="empty">No club games yet.${own ? '<br><a class="btn small" href="play">Play a game</a>' : me ? `<br><a class="btn small" href="play?opponent=${encodeURIComponent(player.username)}">Challenge ${escapeHTML(player.username)}</a>` : ''}</div>`;
       return;
     }
     const ids = [...new Set(games.flatMap(g => [g.white, g.black]))];
@@ -435,7 +448,7 @@
       const side = (id, rating, n) => `<div class="${id === player.id ? 'me' : ''}">${nm(id)} <span class="muted">${rating && n >= RATED_AFTER ? '(' + rating + ')' : ''}</span></div>`;
       const myBefore = isWhite ? g.white_games : g.black_games;
       const d = g.rating_change == null || myBefore == null || myBefore + 1 < RATED_AFTER ? '' : (isWhite ? g.rating_change : (g.black_rating_change ?? -g.rating_change));
-      const url = g.status === 'finished' ? `review.html?id=${g.id}` : `game.html?id=${g.id}`;
+      const url = g.status === 'finished' ? `review?id=${g.id}` : `game?id=${g.id}`;
       const acc = v => v == null ? '<span class="muted">—</span>' : Number(v).toFixed(1);
       const accCell = g.status === 'finished' ? `<div>${acc(g.white_accuracy)}</div><div>${acc(g.black_accuracy)}</div>` : '<span class="muted">—</span>';
       return `<tr class="click" data-url="${url}">

@@ -8,21 +8,35 @@
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Clubs — Chess Is A Vibe</title>
 <meta name="description" content="Chess clubs on Chess Is A Vibe: join a club, chat with members and play club tournaments and knockout events.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Clubs — Chess Is A Vibe">
+<meta property="og:description" content="Chess clubs on Chess Is A Vibe: join a club, chat with members and play club tournaments and knockout events.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta property="og:url" content="https://chessisavibe.com/clubs">
+<link rel="canonical" href="https://chessisavibe.com/clubs">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=69">
 </head>
 <body>
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html" aria-current="page">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs" aria-current="page">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -33,20 +47,20 @@
     <h1 style="margin:0">Clubs</h1>
     <button class="btn" id="newBtn">＋ Create a club</button>
   </div>
-  <p class="meta" style="margin:0 0 24px;max-width:70ch">Clubs bring players together: members chat, read announcements and play the club's own arenas and knockout events. <a href="events.html" style="color:var(--accent)">See all club events</a></p>
+  <p class="meta" style="margin:0 0 24px;max-width:70ch">Clubs bring players together: members chat, read announcements and play the club's own arenas and knockout events. <a href="events" style="color:var(--accent)">See all club events</a></p>
 
   <!-- Create a club -->
   <section class="panel" id="createPanel" hidden style="margin-bottom:24px">
     <div class="panel-head"><h2>New club</h2><button class="linkbtn" id="closeCreate" type="button">Close</button></div>
     <div class="panel-body">
-      <p class="meta" id="createLogin" hidden>Log in to create a club. <a href="account.html" style="color:var(--accent)">Log in</a></p>
+      <p class="meta" id="createLogin" hidden>Log in to create a club. <a href="account" style="color:var(--accent)">Log in</a></p>
       <form id="createForm" novalidate>
         <div class="club-preview" id="preview"></div>
 
         <div class="ar-grid">
           <div><label for="cName">Club name</label><input id="cName" maxlength="40" placeholder="e.g. Friday Night Blitz" required></div>
           <div><label for="cSlug">Club address</label>
-            <div class="slug-field"><span>club.html?c=</span><input id="cSlug" maxlength="30" autocomplete="off" spellcheck="false" placeholder="friday-night-blitz"></div></div>
+            <div class="slug-field"><span>club?c=</span><input id="cSlug" maxlength="30" autocomplete="off" spellcheck="false" placeholder="friday-night-blitz"></div></div>
           <div><label for="cLoc">Location <span class="meta">(optional)</span></label><input id="cLoc" maxlength="60" placeholder="e.g. London, or Online"></div>
         </div>
 
@@ -100,11 +114,11 @@
   </section>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
-<script src="arena.js?v=3"></script>
+<script src="auth.js?v=41"></script>
+<script src="arena.js?v=4"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -160,7 +174,7 @@
     });
     btn.disabled = false;
     if (error) return msg(error.message);
-    location.href = 'club.html?c=' + encodeURIComponent(data) + '&new=1';
+    location.href = 'club?c=' + encodeURIComponent(data) + '&new=1';
   });
 
   // ---------- Lists ----------

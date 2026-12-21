@@ -39,7 +39,7 @@ function flagHTML(code, h) {
 function countryName(code) {
   try { return new Intl.DisplayNames(undefined, { type: 'region' }).of(code); } catch { return code; }
 }
-function playerURL(username) { return 'player.html?u=' + encodeURIComponent(username); }
+function playerURL(username) { return 'player?u=' + encodeURIComponent(username); }
 // Online = opened a page in the last 10 minutes (members who hide it have no last_seen_at)
 const ONLINE_MS = 10 * 60e3;
 function isOnline(p) { return !!(p && p.last_seen_at && Date.now() - new Date(p.last_seen_at) < ONLINE_MS); }
@@ -98,8 +98,8 @@ const NAV_ICONS = {
 };
 function addNavIcons() {
   // "Learn" sits after Puzzles on every page (added here, so each page's header doesn't need editing)
-  const pz = document.querySelector('header .links > a[href^="puzzles.html"]');
-  if (pz && !document.querySelector('header .links a[href^="learn.html"]')) pz.insertAdjacentHTML('afterend', '<a href="learn.html">Learn</a>');
+  const pz = document.querySelector('header .links > a[href^="puzzles"]');
+  if (pz && !document.querySelector('header .links a[href^="learn"]')) pz.insertAdjacentHTML('afterend', '<a href="learn">Learn</a>');
   document.querySelectorAll('header .links > a:not(.btn):not([data-auth-link])').forEach(a => {
     if (a.querySelector('.nav-ic')) return;
     const h = a.getAttribute('href') || '';
@@ -107,21 +107,25 @@ function addNavIcons() {
       : h.startsWith('analysis') ? 'analysis' : h.startsWith('tournament') ? 'tournaments' : h.startsWith('club') ? 'clubs' : h.startsWith('fairplay') ? 'fairplay' : null;
     if (key) a.insertAdjacentHTML('afterbegin', `<span class="nav-ic" aria-hidden="true">${NAV_ICONS[key]}</span>`);
   });
-  addDropMenu('play.html', PLAY_SUB);
-  addDropMenu('learn.html', LEARN_SUB);
+  addDropMenu('play', PLAY_SUB);
+  addDropMenu('learn', LEARN_SUB);
   addPhoneMenu();
 }
 
 // Phones: the menu links don't fit in the header, so a ☰ button opens them all in a panel
 // (with Play's and Learn's own pages listed under them)
+// This page's name without ".html" ("play", "index" for the home page). Works for /play, /play.html and /
+// (GitHub Pages serves play.html at /play, and the site's links leave .html out)
+const pageOf = href => (String(href).split(/[?#]/)[0].split('/').pop() || '').toLowerCase().replace(/\.html$/, '') || 'index';
+const PAGE_NAME = pageOf(location.pathname);
 function addPhoneMenu() {
   const links = document.querySelector('header .links');
   if (!links || links.querySelector('.nav-burger')) return;
-  const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const SUBS = { 'play.html': PLAY_SUB, 'learn.html': LEARN_SUB };
+  const page = PAGE_NAME;
+  const SUBS = { 'play': PLAY_SUB, 'learn': LEARN_SUB };
   const main = [...links.querySelectorAll(':scope > a:not(.btn):not([data-auth-link]), :scope > .nav-drop > a')];
   const row = (href, label, ic, sub) => {
-    const cur = href.split('#')[0].toLowerCase() === page && !href.includes('#');
+    const cur = pageOf(href) === page && !href.includes('#');
     return `<a href="${href}" class="${sub ? 'nm-sub' : ''}"${cur ? ' aria-current="page"' : ''}>${ic ? `<span class="nm-ic" aria-hidden="true">${ic}</span>` : ''}<span>${escapeHTML(label)}</span></a>`;
   };
   const html = main.map(a => {
@@ -150,21 +154,21 @@ function addPhoneMenu() {
 
 // "Play" opens a small menu on hover: play online, play the computer, tournaments
 const PLAY_SUB = [
-  ['play.html', 'Play online', 'Get matched or challenge a member', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>', /^(play|game)\.html$/],
-  ['computer.html', 'Play the computer', 'Stockfish at any level', '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9.5 12h.01M14.5 12h.01M9.5 15h5"/></svg>', /^computer\.html$/],
-  ['tournaments.html', 'Tournaments', 'Arenas and knockouts', NAV_ICONS.tournaments, /^(tournaments?|events?)\.html$/]
+  ['play', 'Play online', 'Get matched or challenge a member', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>', /^(play|game)$/],
+  ['computer', 'Play the computer', 'Stockfish at any level', '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9.5 12h.01M14.5 12h.01M9.5 15h5"/></svg>', /^computer$/],
+  ['tournaments', 'Tournaments', 'Arenas and knockouts', NAV_ICONS.tournaments, /^(tournaments?|events?)$/]
 ];
 // "Learn" opens: openings courses, puzzles, reviewing your own games
 const LEARN_SUB = [
-  ['openings.html', 'Openings', 'Learn lines for White and Black', '<svg viewBox="0 0 24 24"><path d="M4 19h16M6 19V9l3 2 3-5 3 5 3-2v10"/></svg>', /^(openings|course)\.html$/],
-  ['puzzles.html', 'Puzzles', 'Sharpen your tactics', NAV_ICONS.puzzles, /^puzzles\.html$/],
-  ['saved.html', 'Review your games', 'Learn from your own mistakes', '<svg viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/></svg>', /^(saved|review)\.html$/]
+  ['openings', 'Openings', 'Learn lines for White and Black', '<svg viewBox="0 0 24 24"><path d="M4 19h16M6 19V9l3 2 3-5 3 5 3-2v10"/></svg>', /^(openings|course)$/],
+  ['puzzles', 'Puzzles', 'Sharpen your tactics', NAV_ICONS.puzzles, /^puzzles$/],
+  ['saved', 'Review your games', 'Learn from your own mistakes', '<svg viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/></svg>', /^(saved|review)$/]
 ];
 // A main-menu link that opens a small menu on hover (Play, Learn)
 function addDropMenu(href, items) {
   const play = document.querySelector(`header .links > a[href^="${href}"]:not(.btn)`);
   if (!play || play.closest('.nav-drop')) return;
-  const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const page = PAGE_NAME;
   const drop = document.createElement('div');
   drop.className = 'nav-drop';
   play.replaceWith(drop);
@@ -214,7 +218,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   .ub-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .ub-badge{position:absolute;top:2px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:linear-gradient(135deg,#ffa23a,#ff6a3d);color:#1a0e02;font-size:.64rem;font-weight:800;line-height:17px;text-align:center;box-shadow:0 0 0 2px var(--hdr,#16161a)}
   @media (max-width:1180px){.links:has(.userbar) .btn[data-member-only]{display:none}}
-  @media (max-width:860px){.ub-name{display:none}.links a[data-auth-link]{padding:3px;margin-left:2px}.links .userbar a.ub-icon{width:34px}.links a[href="play.html"]{display:inline-flex !important}}
+  @media (max-width:860px){.ub-name{display:none}.links a[data-auth-link]{padding:3px;margin-left:2px}.links .userbar a.ub-icon{width:34px}.links a[href="play"]{display:inline-flex !important}}
   @media (max-width:420px){.links .userbar a.ub-icon{width:30px}.userbar{padding-left:2px;margin-left:2px}}
   .toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:grid;gap:10px;width:min(360px,calc(100vw - 32px))}
   .toast{background:#1d1d22;border:1px solid #2e2e35;color:#f4f3f0;border-radius:14px;padding:14px 16px;box-shadow:0 18px 40px rgba(0,0,0,.55);display:flex;gap:12px;align-items:flex-start;font-size:.9rem}
@@ -273,16 +277,16 @@ function ensureBar(link) {
   bar = document.createElement('span');
   bar.className = 'userbar';
   const items = [
-    ['friends', 'friends.html', 'Friends'],
-    ['messages', 'messages.html', 'Messages'],
-    ['notifications', 'notifications.html', 'Notifications'],
-    ['settings', 'profile.html', 'Settings']
+    ['friends', 'friends', 'Friends'],
+    ['messages', 'messages', 'Messages'],
+    ['notifications', 'notifications', 'Notifications'],
+    ['settings', 'profile', 'Settings']
   ];
   bar.innerHTML = items.map(([key, href, label]) =>
     `<a class="ub-icon" data-ub="${key}" href="${href}" title="${label}" aria-label="${label}" aria-haspopup="dialog" aria-expanded="false">${ICONS[key]}<span class="ub-badge" hidden></span></a>`).join('');
-  const here = location.pathname.split('/').pop();
+  const here = PAGE_NAME;
   bar.querySelectorAll('a').forEach(a => {
-    if (a.getAttribute('href') === here) a.setAttribute('aria-current', 'page');
+    if (pageOf(a.getAttribute('href')) === here) a.setAttribute('aria-current', 'page');
     // Each icon opens a small panel; the full page is one click further, from the panel
     a.addEventListener('click', e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;   // new tab etc. still opens the page
@@ -343,26 +347,26 @@ function togglePop(key, btn) {
 async function renderPop() {
   const key = popKey, el = popEl;
   if (!el) return;
-  const full = { friends: ['friends.html', 'All friends'], messages: ['messages.html', 'All messages'], notifications: ['notifications.html', 'All notifications'] }[key];
+  const full = { friends: ['friends', 'All friends'], messages: ['messages', 'All messages'], notifications: ['notifications', 'All notifications'] }[key];
   const unreadToggle = key === 'messages' || key === 'notifications';
   if (key === 'settings') {
     const light = document.documentElement.dataset.theme === 'light', mini = document.documentElement.classList.contains('nav-mini');
     el.innerHTML = `<div class="pop-menu">
-      <a href="profile.html">${POP_IC.gear}All settings</a>
-      <a href="saved.html">${POP_IC.saved}Saved games</a>
-      <a href="sounds.html">${POP_IC.sound}Sounds</a>
+      <a href="profile">${POP_IC.gear}All settings</a>
+      <a href="saved">${POP_IC.saved}Saved games</a>
+      <a href="sounds">${POP_IC.sound}Sounds</a>
       <button type="button" data-act="theme">${light ? POP_IC.moon : POP_IC.sun}${light ? 'Dark mode' : 'Light mode'}</button>
       <button type="button" data-act="mini" class="pop-wide">${mini ? POP_IC.expand : POP_IC.collapse}${mini ? 'Expand menu' : 'Collapse menu'}</button>
-      <a href="fairplay.html">${POP_IC.shield}Fair play</a>
+      <a href="fairplay">${POP_IC.shield}Fair play</a>
       <button type="button" data-act="logout">${POP_IC.logout}Log out</button></div>`;
     el.querySelector('[data-act=theme]').onclick = () => { setTheme(light ? 'dark' : 'light'); renderPop(); };
     el.querySelector('[data-act=mini]').onclick = () => { const on = !mini; localStorage.setItem('navMini', on ? '1' : ''); document.documentElement.classList.toggle('nav-mini', on); closePop(); };
-    el.querySelector('[data-act=logout]').onclick = async () => { await sb.auth.signOut(); location.replace('index.html'); };
+    el.querySelector('[data-act=logout]').onclick = async () => { await sb.auth.signOut(); location.replace('/'); };
     placePop(); return;
   }
   el.innerHTML = `<div class="pop-head"><b>${popBtn.title}</b><a href="${full[0]}">${full[1]} →</a></div><div class="pop-list"><div class="pop-empty">Loading…</div></div>
     <div class="pop-foot"><a class="pop-dots" href="${full[0]}" title="${full[1]}" aria-label="${full[1]}">${POP_IC.dots}</a>
-    ${unreadToggle ? `<label class="pop-switch">Only show unread<input type="checkbox" ${popUnread() ? 'checked' : ''}><i></i></label>` : '<a class="pop-link" href="friends.html">Find players</a>'}</div>`;
+    ${unreadToggle ? `<label class="pop-switch">Only show unread<input type="checkbox" ${popUnread() ? 'checked' : ''}><i></i></label>` : '<a class="pop-link" href="friends">Find players</a>'}</div>`;
   placePop();
   const sw = el.querySelector('.pop-switch input');
   if (sw) sw.onchange = () => { localStorage.setItem('popUnread', sw.checked ? '1' : ''); renderPop(); };
@@ -397,8 +401,8 @@ async function popFriends(me) {
     return popRow(playerURL(p.username), avatarHTML(p, 36), escapeHTML(p.username), 'Wants to be your friend', '', true,
       `<button class="pop-btn" data-fr-accept="${f.id}">Accept</button>`); }).join('');
   html += list.map(p => popRow(playerURL(p.username), avatarHTML(p, 36), escapeHTML(p.username) + ' ' + flagHTML(p.country, 12), lastOnlineText(p) || 'Friend', '', false,
-    `<a class="pop-ic" href="messages.html?u=${encodeURIComponent(p.username)}" title="Message">${POP_IC.chat}</a><a class="pop-ic" href="play.html?opponent=${encodeURIComponent(p.username)}" title="Challenge">${POP_IC.swords}</a>`)).join('');
-  return html || '<div class="pop-empty">No friends yet.<br><a href="friends.html">Find players to add</a></div>';
+    `<a class="pop-ic" href="messages?u=${encodeURIComponent(p.username)}" title="Message">${POP_IC.chat}</a><a class="pop-ic" href="play?opponent=${encodeURIComponent(p.username)}" title="Challenge">${POP_IC.swords}</a>`)).join('');
+  return html || '<div class="pop-empty">No friends yet.<br><a href="friends">Find players to add</a></div>';
 }
 async function popMessages(me) {
   const { data } = await sb.from('messages').select('id, sender, recipient, body, created_at, read_at').or(`sender.eq.${me},recipient.eq.${me}`).order('created_at', { ascending: false }).limit(300);
@@ -413,7 +417,7 @@ async function popMessages(me) {
   const ppl = await popProfiles(list.map(([id]) => id));
   const html = list.slice(0, 30).map(([id, c]) => { const p = ppl[id] || { username: 'Player' };
     const snip = (c.last.sender === me ? 'You: ' : '') + c.last.body;
-    return popRow('messages.html?u=' + encodeURIComponent(p.username), avatarHTML(p, 36), escapeHTML(p.username),
+    return popRow('messages?u=' + encodeURIComponent(p.username), avatarHTML(p, 36), escapeHTML(p.username),
       c.unread > 1 ? `${c.unread} new messages` : escapeHTML(snip.length > 60 ? snip.slice(0, 60) + '…' : snip), shortAgo(c.last.created_at), c.unread > 0); }).join('');
   return html || `<div class="pop-empty">${popUnread() ? 'No unread messages.' : 'No messages yet.'}</div>`;
 }
@@ -433,21 +437,21 @@ async function popNotifications(me) {
   const tc = x => `${x.base_seconds >= 60 ? x.base_seconds / 60 : (x.base_seconds / 60).toFixed(1)}+${x.increment_seconds}`;
   const html = notes.map(n => {
     const p = ppl[n.actor] || { username: 'Chess Is A Vibe' }, who = escapeHTML(p.username);
-    let title = who, sub = '', url = 'notifications.html', acts = '';
+    let title = who, sub = '', url = 'notifications', acts = '';
     const g = games[n.game_id], a = arenas[n.tournament_id], e = events[n.event_id], c = clubs[n.club_id];
-    const clubURL = c ? 'club.html?c=' + encodeURIComponent(c.slug) : 'clubs.html';
+    const clubURL = c ? 'club?c=' + encodeURIComponent(c.slug) : 'clubs';
     switch (n.type) {
       case 'friend_request': sub = 'Sent you a friend request'; url = playerURL(p.username);
         if (pendingBy[n.actor]) acts = `<button class="pop-btn" data-fr-accept="${pendingBy[n.actor]}">Accept</button>`; break;
       case 'friend_accepted': sub = 'Accepted your friend request'; url = playerURL(p.username); break;
       case 'new_member': sub = 'Just joined Chess Is A Vibe'; url = playerURL(p.username); break;
-      case 'challenge': sub = g ? `Challenged you to a ${tc(g)} ${g.rated ? 'rated' : 'casual'} game` : 'Challenged you'; url = g ? 'game.html?id=' + g.id : url;
+      case 'challenge': sub = g ? `Challenged you to a ${tc(g)} ${g.rated ? 'rated' : 'casual'} game` : 'Challenged you'; url = g ? 'game?id=' + g.id : url;
         if (g && g.status === 'pending') acts = `<button class="pop-btn" data-ch-accept="${g.id}">Accept</button>`; break;
-      case 'challenge_accepted': sub = g ? `Accepted your ${tc(g)} challenge` : 'Accepted your challenge'; url = g ? 'game.html?id=' + g.id : url; break;
+      case 'challenge_accepted': sub = g ? `Accepted your ${tc(g)} challenge` : 'Accepted your challenge'; url = g ? 'game?id=' + g.id : url; break;
       case 'challenge_declined': sub = 'Declined your challenge'; break;
-      case 'arena_invite': title = a ? escapeHTML(a.name) : 'Arena'; sub = `${who} invited you to this arena`; url = a ? 'tournament.html?id=' + a.id : 'tournaments.html'; break;
-      case 'event_invite': title = e ? escapeHTML(e.name) : 'Knockout'; sub = `${who} invited you to this knockout`; url = e ? 'event.html?id=' + e.id : 'tournaments.html'; break;
-      case 'event_started': title = e ? escapeHTML(e.name) : 'Knockout'; sub = 'The bracket is ready'; url = e ? 'event.html?id=' + e.id : 'tournaments.html'; break;
+      case 'arena_invite': title = a ? escapeHTML(a.name) : 'Arena'; sub = `${who} invited you to this arena`; url = a ? 'tournament?id=' + a.id : 'tournaments'; break;
+      case 'event_invite': title = e ? escapeHTML(e.name) : 'Knockout'; sub = `${who} invited you to this knockout`; url = e ? 'event?id=' + e.id : 'tournaments'; break;
+      case 'event_started': title = e ? escapeHTML(e.name) : 'Knockout'; sub = 'The bracket is ready'; url = e ? 'event?id=' + e.id : 'tournaments'; break;
       case 'club_invite': title = c ? escapeHTML(c.name) : 'Club'; sub = `${who} invited you to join`; url = clubURL; break;
       case 'club_request': title = c ? escapeHTML(c.name) : 'Club'; sub = `${who} asked to join`; url = clubURL + (c ? '&tab=settings' : ''); break;
       case 'club_accepted': title = c ? escapeHTML(c.name) : 'Club'; sub = "You're now a member"; url = clubURL; break;
@@ -468,7 +472,7 @@ function wirePop(el) {
   });
   el.querySelectorAll('[data-ch-accept]').forEach(b => b.onclick = async () => {
     b.disabled = true; const { error } = await sb.rpc('respond_challenge', { p_game: +b.dataset.chAccept, p_accept: true });
-    if (!error) location.href = 'game.html?id=' + b.dataset.chAccept; else b.textContent = 'Expired';
+    if (!error) location.href = 'game?id=' + b.dataset.chAccept; else b.textContent = 'Expired';
   });
 }
 document.addEventListener('click', e => { if (popEl && !popEl.contains(e.target) && !(popBtn && popBtn.contains(e.target))) closePop(); });
@@ -513,12 +517,12 @@ async function updateAuthLink() {
     if (session) {
       const name = profile ? profile.username : 'My profile';
       el.innerHTML = (profile ? avatarHTML({ ...profile, last_seen_at: null }, 28) : '') + `<span class="ub-name">${escapeHTML(name)}</span>`;
-      el.href = profile ? playerURL(profile.username) : 'profile.html';
+      el.href = profile ? playerURL(profile.username) : 'profile';
       el.title = 'My profile';
       ensureBar(el);
     } else {
       el.textContent = 'Log in';
-      el.href = 'account.html';
+      el.href = 'account';
       el.removeAttribute('title');
       const bar = el.nextElementSibling;
       if (bar && bar.classList.contains('userbar')) bar.remove();
@@ -581,7 +585,7 @@ async function addAdminLink() {
   const auth = document.querySelector('.links [data-auth-link]');
   if (!auth) return;
   const a = document.createElement('a');
-  a.href = 'fairplay.html'; a.textContent = 'Fair play'; a.setAttribute('data-admin-link', '');
+  a.href = 'fairplay'; a.textContent = 'Fair play'; a.setAttribute('data-admin-link', '');
   auth.before(a);
   addNavIcons();
 }
@@ -803,7 +807,7 @@ async function onNewNotification(n) {
       sb.from('tournaments').select('id, name').eq('id', n.tournament_id).maybeSingle()
     ]);
     if (actor && t) showToast(avatarHTML(actor, 36) + '<div><p><b>' + escapeHTML(actor.username) + '</b> invited you to the arena <b>' +
-      escapeHTML(t.name) + '</b></p><div class="t-acts"><a class="t-btn" href="tournament.html?id=' + t.id + '">Open arena</a></div></div>');
+      escapeHTML(t.name) + '</b></p><div class="t-acts"><a class="t-btn" href="tournament?id=' + t.id + '">Open arena</a></div></div>');
     return;
   }
   if ((n.type === 'event_invite' || n.type === 'event_started') && n.event_id) {
@@ -815,7 +819,7 @@ async function onNewNotification(n) {
     showToast(avatarHTML(actor, 36) + '<div><p>' + (n.type === 'event_invite'
       ? '<b>' + escapeHTML(actor.username) + '</b> invited you to the knockout event <b>' + escapeHTML(e.name) + '</b>'
       : 'The knockout event <b>' + escapeHTML(e.name) + '</b> has started!') +
-      '</p><div class="t-acts"><a class="t-btn" href="event.html?id=' + e.id + '">' + (n.type === 'event_invite' ? 'Open event' : 'See bracket') + '</a></div></div>');
+      '</p><div class="t-acts"><a class="t-btn" href="event?id=' + e.id + '">' + (n.type === 'event_invite' ? 'Open event' : 'See bracket') + '</a></div></div>');
     return;
   }
   if (n.type && n.type.startsWith('club_') && n.club_id) {
@@ -829,7 +833,7 @@ async function onNewNotification(n) {
       club_accepted: 'Welcome! You\'re now a member of ' + club, club_post: who + ' posted an announcement in ' + club }[n.type];
     if (!text) return;
     const tab = n.type === 'club_request' ? '&tab=settings' : '';
-    showToast(avatarHTML(actor, 36) + '<div><p>' + text + '</p><div class="t-acts"><a class="t-btn" href="club.html?c=' +
+    showToast(avatarHTML(actor, 36) + '<div><p>' + text + '</p><div class="t-acts"><a class="t-btn" href="club?c=' +
       encodeURIComponent(c.slug) + tab + '">' + (n.type === 'club_request' ? 'Review' : 'Open club') + '</a></div></div>');
     return;
   }
@@ -841,7 +845,7 @@ async function onNewNotification(n) {
   if (!actor || !g) return;
   const tc = (g.base_seconds >= 60 ? g.base_seconds / 60 : (g.base_seconds / 60).toFixed(1)) + '+' + g.increment_seconds;
   const who = '<b>' + escapeHTML(actor.username) + '</b>';
-  const here = location.pathname.split('/').pop();
+  const here = PAGE_NAME;
   if (typeof window.onGameNotice === 'function' && window.onGameNotice(n, g)) return;   // the page shows it itself (a rematch offer)
   if (n.type === 'challenge' && g.status === 'pending') {
     showToast(avatarHTML(actor, 36) + '<div><p>' + who + ' challenged you to a ' + tc + ' ' + (g.rated ? 'rated' : 'casual') + ' game</p><div class="t-acts"><button class="t-btn" data-a="yes">Accept</button><button class="t-btn ghost" data-a="no">Decline</button></div></div>', t => {
@@ -849,12 +853,12 @@ async function onNewNotification(n) {
         b.disabled = true;
         const { error } = await sb.rpc('respond_challenge', { p_game: g.id, p_accept: b.dataset.a === 'yes' });
         t.remove();
-        if (!error && b.dataset.a === 'yes') location.href = 'game.html?id=' + g.id;
+        if (!error && b.dataset.a === 'yes') location.href = 'game?id=' + g.id;
         refreshBadges();
       });
     });
-  } else if (n.type === 'challenge_accepted' && g.status === 'active' && !(here === 'game.html' && location.search.includes('id=' + g.id))) {
-    showToast(avatarHTML(actor, 36) + '<div><p>' + who + ' accepted your ' + tc + ' challenge</p><div class="t-acts"><a class="t-btn" href="game.html?id=' + g.id + '">Play now</a></div></div>');
+  } else if (n.type === 'challenge_accepted' && g.status === 'active' && !(here === 'game' && location.search.includes('id=' + g.id))) {
+    showToast(avatarHTML(actor, 36) + '<div><p>' + who + ' accepted your ' + tc + ' challenge</p><div class="t-acts"><a class="t-btn" href="game?id=' + g.id + '">Play now</a></div></div>');
   }
 }
 

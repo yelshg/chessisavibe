@@ -32,7 +32,7 @@
   const CLUB_FIELDS = 'id, slug, name, description, icon, color, location, owner, join_policy, time_class, min_rating, max_rating, ' +
     'min_rated_games, min_account_days, chat, member_count, created_at';
   const clubBadge = (c, size) => `<span class="club-badge" style="--cc:${/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#fb8b1e'};width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${escapeHTML(c.icon || '♞')}</span>`;
-  const clubURL = c => 'club.html?c=' + encodeURIComponent(c.slug);
+  const clubURL = c => 'club?c=' + encodeURIComponent(c.slug);
 
   Object.assign(window, { CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
   if (!window.formatClock) window.formatClock = fmtClock;

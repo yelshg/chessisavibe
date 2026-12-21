@@ -7,7 +7,22 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Game review — Chess Is A Vibe</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta name="description" content="Review your chess games with a coach: accuracy, best moves and mistakes, move by move.">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Game review — Chess Is A Vibe">
+<meta property="og:description" content="Review your chess games with a coach: accuracy, best moves and mistakes, move by move.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta property="og:url" content="https://chessisavibe.com/review">
+<link rel="canonical" href="https://chessisavibe.com/review">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="stylesheet" href="pages.css?v=69">
@@ -16,14 +31,14 @@
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -31,7 +46,7 @@
 
 <main class="wrap page">
   <p class="sub" id="loading">Loading game…</p>
-  <div class="panel empty" id="missing" hidden>There's no finished game to review here.<br><a class="btn small" href="play.html">Back to Play</a></div>
+  <div class="panel empty" id="missing" hidden>There's no finished game to review here.<br><a class="btn small" href="play">Back to Play</a></div>
 
   <div class="game rv-pre" id="view" hidden>
     <div class="board-col">
@@ -94,10 +109,10 @@
   </div>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
+<script src="auth.js?v=41"></script>
 <script src="board.js?v=29"></script>
 <script src="coach.js?v=15"></script>
 <script src="openings.js?v=2"></script>
@@ -211,11 +226,11 @@
         moves: g.moves, result: g.result, reason: g.termination, key: 'review:game:' + g.id,
         white: P[g.white] || { username: 'White' }, black: P[g.black] || { username: 'Black' },
         whiteRating: g.white_games >= RATED_AFTER ? g.white_rating : null, blackRating: g.black_games >= RATED_AFTER ? g.black_rating : null,
-        orientation: me === g.black ? 'black' : 'white', back: `game.html?id=${g.id}`,
+        orientation: me === g.black ? 'black' : 'white', back: `game?id=${g.id}`,
         me: me && me === g.white ? 'w' : me && me === g.black ? 'b' : null,
         saveRef: { game_id: g.id }, moveMs: g.move_ms && g.move_ms.length === g.moves.length ? g.move_ms : null,
         share: {
-          link: 'review.html?id=' + g.id, date: g.ended_at || g.created_at,
+          link: 'review?id=' + g.id, date: g.ended_at || g.created_at,
           event: `${g.rated ? 'Rated' : 'Casual'} ${g.time_class} game`,
           timeControl: g.base_seconds + '+' + g.increment_seconds, clocks: clockTimes(g),
           whiteElo: g.white_rating, blackElo: g.black_rating
@@ -233,7 +248,7 @@
       game = {
         moves: b.moves, result: b.result, reason: b.reason, key: 'review:bot:' + b.id,
         white: b.my_color === 'w' ? meP : botP, black: b.my_color === 'w' ? botP : meP,
-        orientation: b.my_color === 'b' ? 'black' : 'white', back: 'index.html#games', me: b.my_color,
+        orientation: b.my_color === 'b' ? 'black' : 'white', back: '/#games', me: b.my_color,
         saveRef: { bot_game_id: b.id },
         share: { date: b.created_at, event: `Game vs ${bc.name} (bot)` }
       };
@@ -252,7 +267,7 @@
       game = {
         moves, result, reason: (params.get('why') || '').slice(0, 20) || null, key: 'review:shared:' + moves.join('.').slice(0, 200),
         white: who(name('w', 'White')), black: who(name('b', 'Black')),
-        orientation: params.get('o') === 'b' ? 'black' : 'white', back: 'index.html',
+        orientation: params.get('o') === 'b' ? 'black' : 'white', back: '/',
         share: { date: /^\d{4}-\d{2}-\d{2}$/.test(params.get('d') || '') ? params.get('d') : null, event: 'Shared game' }
       };
     } else {
@@ -269,7 +284,7 @@
       game = {
         moves: saved.moves, result: saved.result, reason: saved.reason, key: 'review:local:' + saved.date,
         white: bot(saved.white), black: bot(saved.black),
-        orientation: saved.myColor === 'b' ? 'black' : 'white', back: 'computer.html', me: saved.myColor === 'b' ? 'b' : 'w',
+        orientation: saved.myColor === 'b' ? 'black' : 'white', back: 'computer', me: saved.myColor === 'b' ? 'b' : 'w',
         share: { date: saved.date, event: 'Game vs ' + (saved.myColor === 'b' ? saved.white : saved.black) }
       };
       game.saveAcc = acc => {
@@ -1305,7 +1320,7 @@
       <div class="coll-new" id="collNew">
         <button class="coll-create" type="button" id="collCreateOpen"><span aria-hidden="true">+</span> Create new collection</button>
       </div>
-      <div class="coll-foot"><a href="saved.html">See all saved games →</a></div>`;
+      <div class="coll-foot"><a href="saved">See all saved games →</a></div>`;
     drawList();
     $('collFilter').oninput = drawList;
     $('collCreateOpen').onclick = drawCreate;
@@ -1364,7 +1379,7 @@
   });
   async function openPop() {
     pop.hidden = false; $('saveGame').setAttribute('aria-expanded', 'true');
-    if (!myId) return collNote('<a href="account.html">Log in</a> to save games to your collections.');
+    if (!myId) return collNote('<a href="account">Log in</a> to save games to your collections.');
     if (!game || !game.saveRef) return collNote('This game is only kept in this browser, so it can\'t be added to a collection. Log in before you play to save your games.');
     collNote('Loading…');
     await loadColls();

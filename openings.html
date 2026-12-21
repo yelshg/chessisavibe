@@ -7,22 +7,37 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Openings — Chess Is A Vibe</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta name="description" content="Opening courses: learn the London System line by line with a coach, then lock it in with spaced-repetition drills.">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Openings — Chess Is A Vibe">
+<meta property="og:description" content="Opening courses: learn the London System line by line with a coach, then lock it in with spaced-repetition drills.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta property="og:url" content="https://chessisavibe.com/openings">
+<link rel="canonical" href="https://chessisavibe.com/openings">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=69">
 </head>
 <body>
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="learn.html">Learn</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="learn">Learn</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -38,10 +53,10 @@
   <div class="lr-grid" id="list"></div>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
+<script src="auth.js?v=41"></script>
 <script src="courses/london.js?v=9"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -60,11 +75,11 @@
       const due = window.courseDue ? courseDue(c, p).length : 0;
       return `<div class="lr-card lr-live">
         <span class="lr-ic" aria-hidden="true">${side === 'w' ? '♔' : '♚'}</span>
-        <b><a class="lr-main" href="course.html?c=${c.id}">${c.name}</a></b>
+        <b><a class="lr-main" href="course?c=${c.id}">${c.name}</a></b>
         <span class="muted">${c.blurb}</span>
         <span class="lr-prog"><span style="width:${pct}%"></span></span>
         <span class="lr-meta">${learned} of ${lines.length} lines learned · <span class="lr-go">${learned ? 'Continue' : 'Start'} →</span></span>
-        ${due ? `<a class="lr-drill" href="course.html?c=${c.id}&mode=drill">🔁 ${due} line${due === 1 ? '' : 's'} due for review · <b>Drill</b></a>` : ''}
+        ${due ? `<a class="lr-drill" href="course?c=${c.id}&mode=drill">🔁 ${due} line${due === 1 ? '' : 's'} due for review · <b>Drill</b></a>` : ''}
       </div>`;
     });
     const soon = SOON[side].map(([n, d]) => `<div class="lr-card lr-soon" aria-disabled="true">

@@ -7,21 +7,34 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Saved games — Chess Is A Vibe</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Saved games — Chess Is A Vibe">
+<meta property="og:description" content="A friendly online chess club for players of every level.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=69">
 </head>
 <body>
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -30,7 +43,7 @@
 <main class="wrap page">
   <h1>Saved games</h1>
   <p class="sub" id="loading">Loading…</p>
-  <div class="panel empty" id="loggedOut" hidden><a href="account.html" style="color:var(--accent)">Log in</a> to see your saved games.</div>
+  <div class="panel empty" id="loggedOut" hidden><a href="account" style="color:var(--accent)">Log in</a> to see your saved games.</div>
 
   <div class="sv-grid" id="view" hidden>
     <aside class="panel sv-side">
@@ -61,10 +74,10 @@
   </div>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
+<script src="auth.js?v=41"></script>
 <script src="coach.js?v=15"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -86,7 +99,7 @@
   function drawList() {
     $('collCount').textContent = colls.length ? '(' + colls.length + ')' : '';
     $('collList').innerHTML = colls.length ? colls.map(c => `
-      <li><a href="saved.html?c=${c.id}" data-c="${c.id}"${current && current.id === c.id ? ' aria-current="page"' : ''}>
+      <li><a href="saved?c=${c.id}" data-c="${c.id}"${current && current.id === c.id ? ' aria-current="page"' : ''}>
         <span class="coll-ico" style="background:${c.color}">${c.icon}</span>
         <span class="coll-name">${escapeHTML(c.name)}</span><span class="sv-n">${c.count}</span></a></li>`).join('')
       : '<li class="coll-empty">No collections yet.</li>';
@@ -153,7 +166,7 @@
     $('delGo').disabled = false;
     if (error) return showToast('Couldn\'t delete the collection: ' + escapeHTML(error.message));
     colls = colls.filter(c => c.id !== current.id);
-    current = null; history.replaceState(null, '', 'saved.html');
+    current = null; history.replaceState(null, '', 'saved');
     drawList(); showMain();
   };
 
@@ -170,7 +183,7 @@
   }
   async function select(id, push) {
     current = colls.find(c => c.id === id) || null;
-    if (push) history.pushState(null, '', current ? 'saved.html?c=' + id : 'saved.html');
+    if (push) history.pushState(null, '', current ? 'saved?c=' + id : 'saved');
     $('editBox').hidden = true; $('delBox').hidden = true;
     drawList(); showMain();
     if (!current) return;
@@ -205,7 +218,7 @@
       if (r.games) {
         const g = r.games, myColor = g.white === me ? 'w' : g.black === me ? 'b' : null;
         const side = (id, rating, games, color) => `<div class="${myColor === color ? 'me' : ''}">${escapeHTML(P[id] || (color === 'w' ? 'White' : 'Black'))}${rating && games >= RATED_AFTER ? ` <span class="muted">(${rating})</span>` : ''}</div>`;
-        url = 'review.html?id=' + g.id;
+        url = 'review?id=' + g.id;
         players = side(g.white, g.white_rating, g.white_games, 'w') + side(g.black, g.black_rating, g.black_games, 'b');
         time = `${escapeHTML(g.time_class[0].toUpperCase() + g.time_class.slice(1))}<div style="font-size:.78rem">${Math.round(g.base_seconds / 60) || '¼'}${g.increment_seconds ? ' + ' + g.increment_seconds : ' min'}</div>`;
         acc = accCell(g.white_accuracy, g.black_accuracy); res = resCell(g.result, myColor);
@@ -214,7 +227,7 @@
         // An analysis from the Analysis board
         const a = r.analysis, nm = a.names || {}, main = [];
         for (let t = a.tree && a.tree[0]; Array.isArray(t); t = t[1]) main.push(t[0]);
-        url = 'analysis.html?saved=' + r.id;
+        url = 'analysis?saved=' + r.id;
         players = `<div>${escapeHTML(r.title || 'Analysis')}</div><div class="muted" style="font-size:.8rem">${escapeHTML(nm.white || 'White')} – ${escapeHTML(nm.black || 'Black')}</div>`;
         time = 'Analysis'; acc = '<span class="muted">—</span>';
         res = `<span class="muted">${a.result === '1/2-1/2' ? '½–½' : escapeHTML(a.result || '*')}</span>`;
@@ -222,7 +235,7 @@
       } else {
         const b = r.bot_games, meW = b.my_color === 'w';
         const meRow = `<div class="me">${escapeHTML(myName)}</div>`, botRow = `<div>${charByLevel(b.level).name} <span class="muted">(bot)</span></div>`;
-        url = 'review.html?bot=' + b.id;
+        url = 'review?bot=' + b.id;
         players = meW ? meRow + botRow : botRow + meRow;
         time = 'No clock';
         acc = meW ? accCell(b.my_accuracy, b.bot_accuracy) : accCell(b.bot_accuracy, b.my_accuracy);
@@ -266,7 +279,7 @@
     $('view').hidden = false;
     const want = +new URLSearchParams(location.search).get('c');
     if (want && colls.some(c => c.id === want)) select(want, false);
-    else { drawList(); showMain(); if (want) history.replaceState(null, '', 'saved.html'); }
+    else { drawList(); showMain(); if (want) history.replaceState(null, '', 'saved'); }
   })();
 </script>
 </body>

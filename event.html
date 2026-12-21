@@ -7,21 +7,34 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Event — Chess Is A Vibe</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Event — Chess Is A Vibe">
+<meta property="og:description" content="A friendly online chess club for players of every level.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=69">
 </head>
 <body>
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html" aria-current="page">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs" aria-current="page">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -29,12 +42,12 @@
 
 <main class="wrap page">
   <p class="meta" id="loading">Loading event…</p>
-  <div class="empty" id="missing" hidden>This event doesn't exist or was deleted. <br><a class="btn" href="events.html">All events</a></div>
+  <div class="empty" id="missing" hidden>This event doesn't exist or was deleted. <br><a class="btn" href="events">All events</a></div>
 
   <div id="view" hidden>
     <div class="ar-head panel">
       <div class="ar-head-main">
-        <p class="eyebrow" style="margin:0 0 6px"><span id="clubLink"><a href="events.html" style="color:inherit;text-decoration:none">Events</a></span> · <span id="fmtLabel"></span></p>
+        <p class="eyebrow" style="margin:0 0 6px"><span id="clubLink"><a href="events" style="color:inherit;text-decoration:none">Events</a></span> · <span id="fmtLabel"></span></p>
         <h1 id="eName" style="margin:0 0 6px"></h1>
         <div class="meta" id="eInfo"></div>
         <div class="meta" id="eBy" style="margin-top:4px"></div>
@@ -111,11 +124,11 @@
   <div class="msg" id="dlgMsg" role="status"></div>
 </dialog>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
-<script src="arena.js?v=3"></script>
+<script src="auth.js?v=41"></script>
+<script src="arena.js?v=4"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -163,7 +176,7 @@
     }, 15000);
     if (new URLSearchParams(location.search).get('new')) {
       msg('Your event is ready. Share the invite link, then start the bracket once everyone has joined.', true);
-      history.replaceState(null, '', 'event.html?id=' + eid);
+      history.replaceState(null, '', 'event?id=' + eid);
     }
   }
   function missing() { $('loading').hidden = true; $('missing').hidden = false; }
@@ -232,7 +245,7 @@
     let html = '';
     if (ev.status === 'registration') {
       const n = players.length;
-      if (!me) html = `<div class="ar-cta"><div><b>Registration is open</b><div class="meta">Log in to join this event.</div></div><a class="btn" href="account.html">Log in</a></div>`;
+      if (!me) html = `<div class="ar-cta"><div><b>Registration is open</b><div class="meta">Log in to join this event.</div></div><a class="btn" href="account">Log in</a></div>`;
       else if (mine) html = `<div class="ar-cta"><div><b>You're registered ✓</b><div class="meta">The bracket appears here when the organizer starts the event. You'll get a notification.</div></div>
         <div class="row"><button class="btn ghost" id="leaveBtn" type="button">Leave</button></div></div>`;
       else if (club && !inClub) html = `<div class="ar-cta"><div><b>This event is for members of ${escapeHTML(club.name)}</b><div class="meta">Join the club first, then come back to register.</div></div><a class="btn" href="${clubURL(club)}">Open club</a></div>`;
@@ -253,7 +266,7 @@
         if (a && new Date(a.ends_at) > now()) {
           const live = new Date(a.starts_at) <= now();
           sub = live ? `Your arena is live. ${countdown(new Date(a.ends_at) - now())} left.` : `Your arena starts in ${countdown(new Date(a.starts_at) - now())}. Be on the arena page to get paired.`;
-          btn = `<a class="btn" href="tournament.html?id=${a.id}">${live ? 'Play now' : 'Go to arena'}</a>`;
+          btn = `<a class="btn" href="tournament?id=${a.id}">${live ? 'Play now' : 'Go to arena'}</a>`;
         } else if (m.note) sub = escapeHTML(m.note) + '. The organizer will decide.';
         html = `<div class="ar-cta"><div><b>Your match ${matchName(m)}: vs ${nm(opp)}</b><div class="meta" data-live-sub>${sub}</div></div>${btn}</div>`;
       } else if (mine) {
@@ -277,7 +290,7 @@
     if ($('delBtn')) $('delBtn').onclick = confirmBtn($('delBtn'), 'Really delete it?', async () => {
       const { error } = await sb.rpc('event_delete', { p_e: eid });
       if (error) return msg(error.message);
-      location.href = club ? clubURL(club) + '&tab=tournaments' : 'events.html';
+      location.href = club ? clubURL(club) + '&tab=tournaments' : 'events';
     });
   }
   // Two-step buttons: first click asks, second click acts
@@ -374,8 +387,8 @@
     if (m.status === 'pending') return '<span class="faint">Waiting for players</span>';
     if (a && new Date(a.ends_at) > now()) {
       return new Date(a.starts_at) <= now()
-        ? `<a class="ev-live" href="tournament.html?id=${a.id}">● Arena live · <span data-cd="${a.ends_at}">${countdown(new Date(a.ends_at) - now())}</span> left</a>`
-        : `<a href="tournament.html?id=${a.id}">Arena in <span data-cd="${a.starts_at}">${countdown(new Date(a.starts_at) - now())}</span></a>`;
+        ? `<a class="ev-live" href="tournament?id=${a.id}">● Arena live · <span data-cd="${a.ends_at}">${countdown(new Date(a.ends_at) - now())}</span> left</a>`
+        : `<a href="tournament?id=${a.id}">Arena in <span data-cd="${a.starts_at}">${countdown(new Date(a.starts_at) - now())}</span></a>`;
     }
     if (m.note) return `<span style="color:var(--accent)">${escapeHTML(m.note)}</span>`;
     if (a) return '<span class="muted">Arena over, deciding…</span>';
@@ -475,7 +488,7 @@
     const arenaOpen = a && new Date(a.ends_at) > now();
     $('dlgTitle').textContent = `${matchName(m)} · ${roundName(m.bracket, m.rnd)}`;
     let h = `<div class="ev-dlg-players">${slotHTML(m, 1)}${slotHTML(m, 2)}</div><p class="meta" style="margin:8px 0 14px">${arenaLine(m) || 'Nothing to play: no players reached this match.'}</p>`;
-    if (a) h += `<p style="margin:0 0 14px"><a class="btn small ghost" href="tournament.html?id=${a.id}">Open the match arena</a></p>`;
+    if (a) h += `<p style="margin:0 0 14px"><a class="btn small ghost" href="tournament?id=${a.id}">Open the match arena</a></p>`;
     if (isOrg() && m.status === 'ready') {
       if (!arenaOpen) h += `<h3 class="ev-dlg-sub">${a ? 'Add another arena' : 'Add an arena'}</h3>${arenaFields('d')}<button class="btn" id="dArena" type="button" style="margin-top:10px">${a ? 'Add a new arena' : 'Add arena'}</button>`;
       h += `<h3 class="ev-dlg-sub">Or set the winner yourself</h3><p class="meta" style="margin:0 0 8px">For a game played elsewhere, a no-show or a tie-break.</p>
@@ -513,7 +526,7 @@
   }
 
   function renderInvite() {
-    const link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'event.html?id=' + eid;
+    const link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'event?id=' + eid;
     $('inviteLink').value = link;
     $('codeNote').textContent = hasCode ? 'This event needs an entry code: send it along with the link.' : '';
     $('copyLink').onclick = async () => {

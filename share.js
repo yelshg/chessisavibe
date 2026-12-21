@@ -44,7 +44,7 @@ export function shareLink(game) {
   if (game.reason) p.set('why', game.reason);
   const d = isoDate(game.share && game.share.date); if (d) p.set('d', d);
   if (game.orientation === 'black') p.set('o', 'b');
-  return absURL('review.html?' + p);
+  return absURL('review?' + p);
 }
 
 // ---------- PGN ----------
@@ -222,7 +222,7 @@ export async function openShare(ctx) {
       board: $(dlg, '#shBoard').value, pieces: $(dlg, '#shPieces').value, coords: $(dlg, '#shCoords').checked ? '1' : '0' });
     if (ctx.orientation === 'black') p.set('o', 'b');
     if ($(dlg, '#shAtMove').checked && view.ply) p.set('ply', view.ply);
-    return absURL('embed.html?' + p);
+    return absURL('embed?' + p);
   };
   const drawEmbed = () => {
     const url = embedURL();

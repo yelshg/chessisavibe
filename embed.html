@@ -7,6 +7,20 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <title>Chess game — Chess Is A Vibe</title>
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Chess game — Chess Is A Vibe">
+<meta property="og:description" content="A friendly online chess club for players of every level.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#111;color:#eee;font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -64,7 +78,7 @@
   if (!played.length) document.body.innerHTML = '<p class="err">This game couldn\'t be shown.</p>';
   let ply = Math.min(Math.max(+P.get('ply') || 0, 0), played.length);
 
-  const review = new URL('review.html', location.href);
+  const review = new URL('review', location.href);
   ['moves', 'w', 'b', 'r', 'o'].forEach(k => P.get(k) && review.searchParams.set(k, P.get(k)));
   $('open').href = review.href;
   const res = result === '1/2-1/2' ? '½' : result === '1-0' ? ['1', '0'] : result === '0-1' ? ['0', '1'] : null;

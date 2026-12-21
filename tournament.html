@@ -7,21 +7,34 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Arena — Chess Is A Vibe</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Arena — Chess Is A Vibe">
+<meta property="og:description" content="A friendly online chess club for players of every level.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=69">
 </head>
 <body>
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -29,12 +42,12 @@
 
 <main class="wrap page">
   <p class="meta" id="loading">Loading arena…</p>
-  <div class="empty" id="missing" hidden>This arena doesn't exist or was cancelled. <br><a class="btn" href="tournaments.html">All tournaments</a></div>
+  <div class="empty" id="missing" hidden>This arena doesn't exist or was cancelled. <br><a class="btn" href="tournaments">All tournaments</a></div>
 
   <div id="view" hidden>
     <div class="ar-head panel">
       <div class="ar-head-main">
-        <p class="eyebrow" style="margin:0 0 4px"><a href="tournaments.html" style="color:inherit;text-decoration:none">Tournaments</a> · Arena</p>
+        <p class="eyebrow" style="margin:0 0 4px"><a href="tournaments" style="color:inherit;text-decoration:none">Tournaments</a> · Arena</p>
         <h1 id="tName" style="margin:0 0 6px"></h1>
         <div class="meta" id="tInfo"></div>
         <div class="meta" id="tBy" style="margin-top:4px"></div>
@@ -110,11 +123,11 @@
   </div>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
-<script src="arena.js?v=3"></script>
+<script src="auth.js?v=41"></script>
+<script src="arena.js?v=4"></script>
 <script src="board.js?v=29"></script>
 <style>
   .tz-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:9px;vertical-align:1px;animation:tzPulse 1.8s infinite}
@@ -166,7 +179,7 @@
     setInterval(() => { if (!document.hidden) loadPlayers(); }, 12000);
     if (new URLSearchParams(location.search).get('new')) {
       msg('Your arena is ready. Copy the invite link to bring players in.', true);
-      history.replaceState(null, '', 'tournament.html?id=' + tid);
+      history.replaceState(null, '', 'tournament?id=' + tid);
     }
   }
   function missing() { $('loading').hidden = true; $('missing').hidden = false; }
@@ -193,7 +206,7 @@
     if (ids.length) { const { data: ps } = await sb.from('profiles').select(RATING_FIELDS).in('id', ids); (ps || []).forEach(p => people[p.id] = p); }
     const n = id => escapeHTML((people[id] || {}).username || 'Player');
     const res = m && m.status === 'done' ? ` · <b>${n(m.winner)} goes through</b>` : m && m.note ? ` · ${escapeHTML(m.note)}` : '';
-    $('eventBanner').href = 'event.html?id=' + e.id;
+    $('eventBanner').href = 'event?id=' + e.id;
     $('eventBanner').innerHTML = `<span class="ar-ico">⊢</span><span><b>Knockout match${m ? ' M' + m.num : ''} of ${escapeHTML(e.name)}</b>
       <span class="meta">${m ? `${n(m.p1)} vs ${n(m.p2)}. The higher score when the arena ends goes through.` : ''}${res}</span></span><span class="meta" style="margin-left:auto">View bracket →</span>`;
     $('eventBanner').hidden = false;
@@ -233,11 +246,11 @@
       <li><span>Draw offers</span><b>Not before move 30</b></li>
       <li><span>Chat</span><b>${{ everyone: 'Everyone', players: 'Players only', none: 'Off' }[t.chat]}</b></li>
       <li><span>Who can join</span><b>${conds.length ? conds.join('<br>') : 'Any member'}</b></li></ul>`);
-    $('about').innerHTML = items.join('') + '<p class="meta" style="margin:10px 0 0"><a href="tournaments.html" style="color:var(--accent)">How arenas work</a></p>';
+    $('about').innerHTML = items.join('') + '<p class="meta" style="margin:10px 0 0"><a href="tournaments" style="color:var(--accent)">How arenas work</a></p>';
   }
 
   function renderInvite() {
-    const link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'tournament.html?id=' + tid;
+    const link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'tournament?id=' + tid;
     $('inviteLink').value = link;
     $('codeNote').textContent = hasCode ? 'This arena needs an entry code: send it along with the link.' : '';
     $('copyLink').onclick = async () => {
@@ -307,7 +320,7 @@
     $('livePanel').hidden = false;
     $('liveCount').textContent = games.length ? `${games.length} game${games.length === 1 ? '' : 's'}` : '';
     const nm = id => { const p = people[id]; return p ? `<span>${escapeHTML(p.username)}</span><i>${ratingOf(p)}</i>` : '<span>Player</span>'; };
-    $('liveGames').innerHTML = games.length ? games.map(g => `<a class="ar-wg" href="game.html?id=${g.id}" title="Watch this game">
+    $('liveGames').innerHTML = games.length ? games.map(g => `<a class="ar-wg" href="game?id=${g.id}" title="Watch this game">
         <div class="ar-wg-p">${nm(g.black)}</div>${miniBoard(g.fen)}<div class="ar-wg-p">${nm(g.white)}</div><span class="ar-wg-w">Watch</span></a>`).join('')
       : '<div class="empty" style="grid-column:1/-1;padding:18px">No games right now. Players are being paired; check back in a moment.</div>';
     if (location.hash === '#watch' && !watchScrolled) { watchScrolled = true; $('livePanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -360,7 +373,7 @@
     const endBtn = creator && p !== 'done' ? `<button class="btn small danger" id="endBtn" type="button">${p === 'soon' ? 'Cancel arena' : 'End arena now'}</button>` : '';
     if (!me) {
       box.innerHTML = p === 'done' ? '<p class="meta" style="margin:0">This arena is over.</p>'
-        : `<div class="ar-cta"><div><b>Want to play?</b><div class="meta">Log in to join this arena.</div></div><a class="btn" href="account.html">Log in</a></div>`;
+        : `<div class="ar-cta"><div><b>Want to play?</b><div class="meta">Log in to join this arena.</div></div><a class="btn" href="account">Log in</a></div>`;
       return;
     }
     if (p === 'done') {
@@ -370,7 +383,7 @@
       return;
     }
     if (myGame) {
-      box.innerHTML = `<div class="ar-cta"><div><b>Your game is on!</b><div class="meta">Taking you there…</div></div><a class="btn" href="game.html?id=${myGame}">Play now</a></div>`;
+      box.innerHTML = `<div class="ar-cta"><div><b>Your game is on!</b><div class="meta">Taking you there…</div></div><a class="btn" href="game?id=${myGame}">Play now</a></div>`;
       return;
     }
     if (!m) {
@@ -411,7 +424,7 @@
     if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = phase() === 'soon' ? 'Really cancel?' : 'Really end it?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; renderMine(); } }, 4000); return; }
     const { data, error } = await sb.rpc('end_arena', { p_t: tid });
     if (error) return msg(error.message);
-    if (data === 'cancelled') return location.href = 'tournaments.html';
+    if (data === 'cancelled') return location.href = 'tournaments';
     location.reload();
   }
 
@@ -422,7 +435,7 @@
     const { data: gid } = await sb.rpc('arena_tick', { p_t: tid });
     if (gid && gid !== myGame) {
       myGame = gid; renderMine();
-      location.href = 'game.html?id=' + gid;
+      location.href = 'game?id=' + gid;
     } else if (!gid && myGame) { myGame = null; renderMine(); }
   }
 

@@ -7,7 +7,20 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Game — Chess Is A Vibe</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Game — Chess Is A Vibe">
+<meta property="og:description" content="A friendly online chess club for players of every level.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="stylesheet" href="pages.css?v=69">
@@ -16,14 +29,14 @@
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -31,7 +44,7 @@
 
 <main class="wrap page">
   <p class="sub" id="loading">Loading game…</p>
-  <div class="panel empty" id="missing" hidden>We couldn't find that game.<br><a class="btn small" href="play.html">Back to Play</a></div>
+  <div class="panel empty" id="missing" hidden>We couldn't find that game.<br><a class="btn small" href="play">Back to Play</a></div>
 
   <div class="game" id="gameView" hidden>
     <div class="board-col">
@@ -52,10 +65,10 @@
   </div>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
+<script src="auth.js?v=41"></script>
 <script src="board.js?v=29"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -127,7 +140,7 @@
     $('moves').innerHTML = moveListHTML(chess.history());
     $('moves').scrollTop = $('moves').scrollHeight;
     const tc = `${row.base_seconds / 60 >= 1 ? row.base_seconds / 60 : (row.base_seconds / 60).toFixed(1)}+${row.increment_seconds}`;
-    $('gameTitle').innerHTML = arena ? `${tc} · <a href="tournament.html?id=${arena.id}" style="color:inherit">⚔ ${escapeHTML(arena.name)}</a>` : `${tc} · ${row.rated ? 'Rated' : 'Casual'} ${row.time_class}`;
+    $('gameTitle').innerHTML = arena ? `${tc} · <a href="tournament?id=${arena.id}" style="color:inherit">⚔ ${escapeHTML(arena.name)}</a>` : `${tc} · ${row.rated ? 'Rated' : 'Casual'} ${row.time_class}`;
     document.title = `${name(row.white)} vs ${name(row.black)} — Chess Is A Vibe`;
     renderBars(); renderBanner(); renderButtons(); tick();
     if (prevStatus === 'active' && row.status === 'finished') { refreshBadges(); setTimeout(() => playSound('end'), 250); }
@@ -234,19 +247,19 @@
       } else if (me === g.challenger) {
         b.innerHTML = `<h3>Waiting for ${escapeHTML(name(invited))}</h3><p>The game starts as soon as they accept. This page updates by itself.</p>
           <div class="row"><button class="btn small ghost" id="cancelCh">Cancel challenge</button></div>`;
-        $('cancelCh').onclick = async () => { await sb.rpc('cancel_challenge', { p_game: gameId }); location.href = 'play.html'; };
+        $('cancelCh').onclick = async () => { await sb.rpc('cancel_challenge', { p_game: gameId }); location.href = 'play'; };
       } else b.innerHTML = '<h3>This game hasn\'t started yet</h3>';
       return;
     }
     if (['declined', 'cancelled'].includes(g.status)) {
       b.hidden = false;
-      b.innerHTML = `<h3>Challenge ${g.status}</h3><div class="row"><a class="btn small" href="play.html">Back to Play</a></div>`;
+      b.innerHTML = `<h3>Challenge ${g.status}</h3><div class="row"><a class="btn small" href="play">Back to Play</a></div>`;
       return;
     }
     if (arena && ['finished', 'aborted'].includes(g.status)) return arenaBanner(b);
     if (g.status === 'aborted') {
       b.hidden = false;
-      b.innerHTML = `<h3>Game aborted</h3><p>No result: the game ended before both players moved.</p><div class="row"><a class="btn small" href="play.html">Back to Play</a></div>`;
+      b.innerHTML = `<h3>Game aborted</h3><p>No result: the game ended before both players moved.</p><div class="row"><a class="btn small" href="play">Back to Play</a></div>`;
       return;
     }
     if (g.status === 'finished') {
@@ -261,7 +274,7 @@
       else if (d != null && myBefore != null && myBefore + 1 === RATED_AFTER) rtxt = ` · You now have a ${g.time_class} rating`;
       b.hidden = false;
       b.innerHTML = `<h3>${title}</h3><p>${g.result.replace('1/2', '½').replace('1/2', '½')} · ${winner || !why ? '' : 'Draw '}${why}${rtxt}</p>
-        <div class="row"><a class="btn small" href="review.html?id=${gameId}">★ Game review</a>${myColor ? '<span class="rm-ask" id="rmBox"></span>' : ''}<a class="btn small ghost" href="play.html">Back to Play</a>${myColor ? '<button class="btn small ghost" id="reportBtn" title="Tell the club admins you think your opponent cheated">⚑ Report</button>' : ''}</div>
+        <div class="row"><a class="btn small" href="review?id=${gameId}">★ Game review</a>${myColor ? '<span class="rm-ask" id="rmBox"></span>' : ''}<a class="btn small ghost" href="play">Back to Play</a>${myColor ? '<button class="btn small ghost" id="reportBtn" title="Tell the club admins you think your opponent cheated">⚑ Report</button>' : ''}</div>
         <div id="reportBox"></div>`;
       if (myColor) { renderRematch(); watchRematch(); }
       if ($('reportBtn')) $('reportBtn').onclick = showReport;
@@ -290,8 +303,8 @@
     b.hidden = false;
     b.innerHTML = `<h3>${title}</h3><p>${sub}</p>
       ${myColor && running ? '<p class="meta" id="backCount">Back to the arena in 3…</p>' : ''}
-      <div class="row"><a class="btn small" href="tournament.html?id=${arena.id}">⚔ Back to the arena</a>
-      ${g.status === 'finished' ? `<a class="btn small ghost" href="review.html?id=${gameId}">★ Game review</a>` : ''}
+      <div class="row"><a class="btn small" href="tournament?id=${arena.id}">⚔ Back to the arena</a>
+      ${g.status === 'finished' ? `<a class="btn small ghost" href="review?id=${gameId}">★ Game review</a>` : ''}
       ${myColor && running ? '<button class="btn small ghost" id="stayHere">Stay here</button>' : ''}
       ${myColor && g.status === 'finished' ? '<button class="btn small ghost" id="reportBtn" title="Tell the club admins you think your opponent cheated">⚑ Report</button>' : ''}</div>
       <div id="reportBox"></div>`;
@@ -302,7 +315,7 @@
       backTimer = setInterval(() => {
         n--;
         if ($('backCount')) $('backCount').textContent = `Back to the arena in ${n}…`;
-        if (n <= 0) { clearInterval(backTimer); location.href = 'tournament.html?id=' + arena.id; }
+        if (n <= 0) { clearInterval(backTimer); location.href = 'tournament?id=' + arena.id; }
       }, 1000);
     }
   }
@@ -317,8 +330,8 @@
   function renderButtons() {
     const box = $('buttons');
     if (!myColor || g.status !== 'active') {
-      box.innerHTML = (g.status === 'finished' ? `<a class="btn small" href="review.html?id=${gameId}">★ Game review</a>` : '') +
-        '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><a class="btn small ghost" href="sounds.html" title="Choose sounds">♪ Sounds</a><button class="btn small ghost" id="flipBtn">⇅ Flip board</button>';
+      box.innerHTML = (g.status === 'finished' ? `<a class="btn small" href="review?id=${gameId}">★ Game review</a>` : '') +
+        '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><a class="btn small ghost" href="sounds" title="Choose sounds">♪ Sounds</a><button class="btn small ghost" id="flipBtn">⇅ Flip board</button>';
       $('flipBtn').onclick = () => board.flip(); wireSound();
       return;
     }
@@ -331,7 +344,7 @@
       (canBerserk ? '<button class="btn small ghost berserk" id="berserkBtn" title="Halve your clock and give up the increment. Win for an extra point.">⚡ Berserk</button>' : '') +
       `<button class="btn small ghost" id="drawBtn" ${offered || earlyDraw ? 'disabled' : ''} ${earlyDraw ? 'title="In arenas, draws can\'t be offered before move 30"' : ''}>${offered ? 'Draw offered' : '½ Offer draw'}</button>` +
       (canAbort ? '<button class="btn small ghost" id="abortBtn" title="End the game with no result (before both players have moved)">✕ Abort</button>' : '') +
-      '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><a class="btn small ghost" href="sounds.html" title="Choose sounds">♪ Sounds</a><button class="btn small ghost" id="flipBtn">⇅ Flip</button>';
+      '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><a class="btn small ghost" href="sounds" title="Choose sounds">♪ Sounds</a><button class="btn small ghost" id="flipBtn">⇅ Flip</button>';
     $('flipBtn').onclick = () => board.flip(); wireSound();
     if ($('berserkBtn')) $('berserkBtn').onclick = async () => {
       const { error } = await sb.rpc('arena_berserk', { p_game: gameId });
@@ -387,7 +400,7 @@
   async function respond(accept) {
     const { error } = await sb.rpc('respond_challenge', { p_game: gameId, p_accept: accept });
     if (error) return msg(error.message);
-    if (!accept) location.href = 'play.html'; else reload();
+    if (!accept) location.href = 'play'; else reload();
   }
 
   // ---------- Rematch: offer the same game again, colours swapped, without leaving this page ----------
@@ -431,7 +444,7 @@
     if (error) { msg(error.message); rm.in = null; return syncRematch(); }
     if (yes) {
       if (rm.out) await sb.rpc('cancel_challenge', { p_game: rm.out });   // both asked: drop my copy
-      location.href = 'game.html?id=' + id;
+      location.href = 'game?id=' + id;
       return;
     }
     rm.in = null; rm.note = ''; renderRematch();
@@ -454,7 +467,7 @@
       rm.out ? sb.from('games').select('id, status').eq('id', rm.out).maybeSingle() : Promise.resolve({ data: null })
     ]);
     const out = mine.data;
-    if (out && out.status === 'active') { location.href = 'game.html?id=' + out.id; return; }
+    if (out && out.status === 'active') { location.href = 'game?id=' + out.id; return; }
     if (rm.out && out && out.status !== 'pending') { rm.out = null; rm.note = out.status === 'declined' ? `${escapeHTML(name(opp))} declined the rematch` : ''; }
     rm.in = incoming || null;
     if (rm.in) rm.note = '';

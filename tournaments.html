@@ -7,7 +7,22 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Tournaments — Chess Is A Vibe</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta name="description" content="Arena tournaments at Chess Is A Vibe: join one or create your own.">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tournaments — Chess Is A Vibe">
+<meta property="og:description" content="Arena tournaments at Chess Is A Vibe: join one or create your own.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta property="og:url" content="https://chessisavibe.com/tournaments">
+<link rel="canonical" href="https://chessisavibe.com/tournaments">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=69">
 <style>
   .tz-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
@@ -102,14 +117,14 @@
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -121,7 +136,7 @@
     <div class="tz-title"><h1>Tournaments</h1><span class="tz-clock" id="clock"></span></div>
     <div class="tz-make">
       <button class="btn" id="newBtn" type="button">＋ Create arena</button>
-      <a class="btn ghost" href="events.html#new">Create knockout</a>
+      <a class="btn ghost" href="events#new">Create knockout</a>
     </div>
   </div>
 
@@ -140,7 +155,7 @@
   <section class="panel" id="createPanel" hidden style="margin-bottom:24px">
     <div class="panel-head"><h2>New arena</h2><button class="linkbtn" id="closeCreate" type="button">Close</button></div>
     <div class="panel-body">
-      <p class="meta" id="createLogin" hidden>Log in to create an arena. <a href="account.html" style="color:var(--accent)">Log in</a></p>
+      <p class="meta" id="createLogin" hidden>Log in to create an arena. <a href="account" style="color:var(--accent)">Log in</a></p>
       <form id="createForm" novalidate>
         <div class="ar-cta" id="clubNote" hidden></div>
         <div class="ar-grid">
@@ -205,11 +220,11 @@
   </details>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
-<script src="arena.js?v=3"></script>
+<script src="auth.js?v=41"></script>
+<script src="arena.js?v=4"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -263,7 +278,7 @@
     });
     btn.disabled = false;
     if (error) return msg(error.message);
-    location.href = 'tournament.html?id=' + data + '&new=1';
+    location.href = 'tournament?id=' + data + '&new=1';
   });
 
   // ---------- Schedule: arenas and knockouts in one timeline ----------
@@ -337,12 +352,12 @@
     items = [
       ...arenas.map(t => {
         const st = new Date(t.starts_at), en = new Date(t.ends_at);
-        return { kind: 'arena', key: 'a' + t.id, url: 'tournament.html?id=' + t.id, name: t.name, tc: t.time_class, base: t.base_seconds, inc: t.increment_seconds,
+        return { kind: 'arena', key: 'a' + t.id, url: 'tournament?id=' + t.id, name: t.name, tc: t.time_class, base: t.base_seconds, inc: t.increment_seconds,
           start: st, end: en, minutes: t.minutes, state: st > now ? 'soon' : en > now ? 'live' : 'done', players: counts[t.id] || 0, joined: joined.has('a' + t.id), games: liveGames[t.id] || 0,
           mine: t.created_by === me, winner: en <= now ? names[leaders[t.id]] : null, club: clubs[t.club_id],
           tags: [t.rated ? 'Rated' : 'Casual', t.berserkable && 'Berserk', t.allowed_usernames && 'Invite only'].filter(Boolean) };
       }),
-      ...kos.map(e => ({ kind: 'ko', key: 'k' + e.id, url: 'event.html?id=' + e.id, name: e.name, tc: e.time_class, base: e.base_seconds, inc: e.increment_seconds,
+      ...kos.map(e => ({ kind: 'ko', key: 'k' + e.id, url: 'event?id=' + e.id, name: e.name, tc: e.time_class, base: e.base_seconds, inc: e.increment_seconds,
         start: e.starts_at ? new Date(e.starts_at) : (e.started_at ? new Date(e.started_at) : null), end: e.finished_at ? new Date(e.finished_at) : null,
         state: e.status === 'running' ? 'live' : e.status === 'finished' ? 'done' : 'soon', players: ecounts[e.id] || 0, max: e.max_players, joined: joined.has('k' + e.id),
         mine: e.created_by === me, winner: e.champion ? names[e.champion] : null, club: clubs[e.club_id], format: e.format,

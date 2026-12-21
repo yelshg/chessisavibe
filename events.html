@@ -8,21 +8,35 @@
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Club events — Chess Is A Vibe</title>
 <meta name="description" content="Knockout tournaments from Chess Is A Vibe, an online chess club: single and double elimination brackets.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Club events — Chess Is A Vibe">
+<meta property="og:description" content="Knockout tournaments from Chess Is A Vibe, an online chess club: single and double elimination brackets.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta property="og:url" content="https://chessisavibe.com/events">
+<link rel="canonical" href="https://chessisavibe.com/events">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=69">
 </head>
 <body>
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html" aria-current="page">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs" aria-current="page">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -33,7 +47,7 @@
     <h1 style="margin:0">Club events</h1>
     <button class="btn" id="newBtn">＋ Create an event</button>
   </div>
-  <p class="meta" style="margin:0 0 24px;max-width:70ch">Knockout tournaments from every club: single and double elimination brackets where each match is a short arena between the two players. <a href="clubs.html" style="color:var(--accent)">Browse clubs</a></p>
+  <p class="meta" style="margin:0 0 24px;max-width:70ch">Knockout tournaments from every club: single and double elimination brackets where each match is a short arena between the two players. <a href="clubs" style="color:var(--accent)">Browse clubs</a></p>
 
   <!-- Events are created inside a club -->
   <section class="panel" id="createPanel" hidden style="margin-bottom:24px">
@@ -61,11 +75,11 @@
   </section>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
-<script src="arena.js?v=3"></script>
+<script src="auth.js?v=41"></script>
+<script src="arena.js?v=4"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -75,14 +89,14 @@
   let session = null;
   $('newBtn').onclick = async () => {
     $('createPanel').hidden = false; $('createPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (!session) { $('myClubs').innerHTML = `<p class="meta">Log in first. <a href="account.html" style="color:var(--accent)">Log in</a></p>`; return; }
+    if (!session) { $('myClubs').innerHTML = `<p class="meta">Log in first. <a href="account" style="color:var(--accent)">Log in</a></p>`; return; }
     const { data: mem } = await sb.from('club_members').select('club_id, role').eq('player', session.user.id).in('role', ['owner', 'admin']);
     const ids = (mem || []).map(r => r.club_id);
     const { data: cs } = ids.length ? await sb.from('clubs').select(CLUB_FIELDS).in('id', ids).order('name') : { data: [] };
     $('myClubs').innerHTML = (cs || []).length
       ? (cs || []).map(c => `<a class="ar-row club-row" href="${clubURL(c)}&tab=tournaments">${clubBadge(c, 40)}<span class="ar-main"><b>${escapeHTML(c.name)}</b><span class="sub2">${c.member_count} members</span></span><span class="ar-when"><span>Create event →</span></span></a>`).join('') +
-        `<p class="meta" style="margin:12px 0 0">Or <a href="clubs.html#new" style="color:var(--accent)">create another club</a>.</p>`
-      : `<p class="meta" style="margin:0">You're not an admin of any club yet. <a class="btn small" href="clubs.html#new" style="margin-left:8px">Create a club</a></p>`;
+        `<p class="meta" style="margin:12px 0 0">Or <a href="clubs#new" style="color:var(--accent)">create another club</a>.</p>`
+      : `<p class="meta" style="margin:0">You're not an admin of any club yet. <a class="btn small" href="clubs#new" style="margin-left:8px">Create a club</a></p>`;
   };
   $('closeCreate').onclick = () => { $('createPanel').hidden = true; };
 
@@ -107,7 +121,7 @@
         ? `<span>${e.starts_at ? 'Starts ' + whenText(new Date(e.starts_at)) : 'Registration open'}</span><span class="sub2">${n} / ${e.max_players} players</span>`
         : e.status === 'running' ? `<span class="ar-live">● In progress</span><span class="sub2">${n} players</span>`
         : `<span>🏆 ${escapeHTML(names[e.champion] || '—')}</span><span class="sub2">Finished ${timeAgo(e.finished_at)}</span>`;
-      return `<a class="ar-row" href="event.html?id=${e.id}">
+      return `<a class="ar-row" href="event?id=${e.id}">
         ${clubs[e.club_id] ? clubBadge(clubs[e.club_id], 34) : `<span class="ar-ico">${e.format === 'double' ? '⧉' : '⊢'}</span>`}
         <span class="ar-main"><b>${escapeHTML(e.name)}</b><span class="sub2">${e.format === 'double' ? 'Double' : 'Single'} elimination · ${clockLabel(e.base_seconds)}+${e.increment_seconds} ${e.time_class} · ${clubs[e.club_id] ? escapeHTML(clubs[e.club_id].name) : 'by ' + escapeHTML(names[e.created_by] || 'a member')}</span></span>
         <span class="ar-when">${right}</span></a>`;

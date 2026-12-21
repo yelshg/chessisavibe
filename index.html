@@ -10,8 +10,26 @@
 try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getItem(k))document.documentElement.classList.add('member')}catch(e){}</script>
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <title>Chess Is A Vibe — Online Chess Club</title>
-<meta name="description" content="Chess Is A Vibe is a friendly online chess club for players of every level.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta name="description" content="Chess Is A Vibe is a friendly online chess club. Play live games against members and bots, solve puzzles, review your games with a coach and learn openings. Free to join.">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Chess Is A Vibe — Online Chess Club">
+<meta property="og:description" content="Chess Is A Vibe is a friendly online chess club. Play live games against members and bots, solve puzzles, review your games with a coach and learn openings. Free to join.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta property="og:url" content="https://chessisavibe.com/">
+<link rel="canonical" href="https://chessisavibe.com/">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- Tells Google the site's name and logo (used in search results) -->
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+{"@type":"WebSite","@id":"https://chessisavibe.com/#website","name":"Chess Is A Vibe","alternateName":["ChessIsAVibe","chessisavibe.com"],"url":"https://chessisavibe.com/"},
+{"@type":"Organization","@id":"https://chessisavibe.com/#org","name":"Chess Is A Vibe","url":"https://chessisavibe.com/","logo":"https://chessisavibe.com/icon-512.png","description":"A friendly online chess club for players of every level."}]}</script>
 <link rel="stylesheet" href="pages.css?v=69">
 <style>
   html{scroll-behavior:smooth}
@@ -113,14 +131,14 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
       <a href="#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -132,7 +150,7 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
   <!-- ---------- Signed-in members: dashboard ---------- -->
   <div id="dash">
     <div class="d-top">
-      <a class="d-me" id="dMe" href="profile.html"></a>
+      <a class="d-me" id="dMe" href="profile"></a>
       <div class="d-ratings" id="dRatings"></div>
     </div>
 
@@ -144,23 +162,23 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
           <button type="button" data-base="180" data-inc="2">3 + 2</button>
           <button type="button" data-base="600" data-inc="0">10 min</button>
         </div>
-        <a class="btn d-start" id="dStart" href="play.html?go=1">Start game</a>
+        <a class="btn d-start" id="dStart" href="play?go=1">Start game</a>
         <div class="d-links">
-          <a class="d-link" href="play.html"><i><svg viewBox="0 0 24 24"><path d="M9 20h8M10 20l.8-5.5h4.4L16 20M9.5 14.5h7"/><path d="M11 14.5 9.6 10a3.4 3.4 0 1 1 6.8 0L15 14.5"/></svg></i>More time controls</a>
-          <a class="d-link" href="tournaments.html"><i><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v3.5M8 20.5h8"/></svg></i>Tournaments</a>
-          <a class="d-link" href="computer.html"><i><svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9.5 12h.01M14.5 12h.01M9.5 15h5"/></svg></i>Play the computer</a>
-          <a class="d-link" href="play.html?view=friend"><i><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M18 8v6M15 11h6"/></svg></i>Play a friend</a>
+          <a class="d-link" href="play"><i><svg viewBox="0 0 24 24"><path d="M9 20h8M10 20l.8-5.5h4.4L16 20M9.5 14.5h7"/><path d="M11 14.5 9.6 10a3.4 3.4 0 1 1 6.8 0L15 14.5"/></svg></i>More time controls</a>
+          <a class="d-link" href="tournaments"><i><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v3.5M8 20.5h8"/></svg></i>Tournaments</a>
+          <a class="d-link" href="computer"><i><svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9.5 12h.01M14.5 12h.01M9.5 15h5"/></svg></i>Play the computer</a>
+          <a class="d-link" href="play?view=friend"><i><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M18 8v6M15 11h6"/></svg></i>Play a friend</a>
         </div>
       </div>
-      <a class="d-card" href="puzzles.html">
+      <a class="d-card" href="puzzles">
         <div class="mini" id="mPuzzle"></div>
         <div class="d-card-body"><div class="d-info" id="iPuzzle"></div><span class="btn ghost">Solve puzzles</span></div>
       </a>
-      <a class="d-card" id="cGame" href="play.html">
+      <a class="d-card" id="cGame" href="play">
         <div class="mini" id="mGame"></div>
         <div class="d-card-body"><div class="d-info" id="iGame"></div><span class="btn ghost" id="bGame">Play a game</span></div>
       </a>
-      <a class="d-card" id="cBot" href="computer.html">
+      <a class="d-card" id="cBot" href="computer">
         <div class="mini" id="mBot"></div>
         <div class="d-card-body"><div class="d-info" id="iBot"></div><span class="btn ghost" id="bBot">Play a bot</span></div>
       </a>
@@ -169,16 +187,16 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
     <div class="d-lower">
       <div class="d-col">
         <div class="panel">
-          <div class="panel-head"><h2>Friends online <span class="count" id="dFriendsN"></span></h2><a class="d-more" href="friends.html">All friends</a></div>
+          <div class="panel-head"><h2>Friends online <span class="count" id="dFriendsN"></span></h2><a class="d-more" href="friends">All friends</a></div>
           <div id="dFriends"><div class="d-empty">Loading…</div></div>
         </div>
         <div class="panel">
-          <div class="panel-head"><h2>Game history</h2><a class="d-more" href="play.html">See all</a></div>
+          <div class="panel-head"><h2>Game history</h2><a class="d-more" href="play">See all</a></div>
           <div id="dHistory"><div class="d-empty">Loading…</div></div>
         </div>
       </div>
       <div class="panel d-puzzle">
-        <div class="panel-head"><h2>Daily puzzle</h2><a class="d-more" href="puzzles.html">More</a></div>
+        <div class="panel-head"><h2>Daily puzzle</h2><a class="d-more" href="puzzles">More</a></div>
         <div id="dPuzzleSlot" style="padding:16px"></div>
       </div>
     </div>
@@ -191,8 +209,8 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
       <h1>Chess is a <span>vibe.</span></h1>
       <p>A friendly online chess club for people who love the game, at every level.</p>
       <div class="cta">
-        <a class="btn" href="play.html">Play now</a>
-        <a class="btn ghost" href="account.html" data-guest-only>Create a free account</a>
+        <a class="btn" href="play">Play now</a>
+        <a class="btn ghost" href="account" data-guest-only>Create a free account</a>
       </div>
     </div>
     <div class="hero-board mini" id="heroBoard" aria-hidden="true"></div>
@@ -223,7 +241,7 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
         <div class="pmsg" id="msg">White to move and mate in one. Click a white piece, then click where it should go.</div>
         <div class="row" id="puzzleBtns">
           <button class="btn ghost small" id="reset">Reset</button>
-          <button class="btn ghost small" id="hint">Hint</button><a class="btn small" href="puzzles.html">More puzzles →</a>
+          <button class="btn ghost small" id="hint">Hint</button><a class="btn small" href="puzzles">More puzzles →</a>
         </div>
       </div>
       <div>
@@ -239,7 +257,7 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
     <h2>We're just getting started.</h2>
     <p class="lead">Create an account to play members here, or join our club on Chess.com to be there from day one.</p>
     <div class="row">
-      <a class="btn" href="account.html">Create an account</a>
+      <a class="btn" href="account">Create an account</a>
       <a class="btn ghost" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Chess.com club</a>
     </div>
   </div></section>
@@ -247,19 +265,19 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
 
 <footer>
   <div class="wrap">
-    <span>© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></span>
-    <span>Chess pieces by <a href="https://en.wikipedia.org/wiki/User:Cburnett" target="_blank" rel="noopener">Colin M.L. Burnett</a>, <a href="https://www.gnu.org/licenses/gpl-2.0.txt" target="_blank" rel="noopener">GPLv2+</a>, via <a href="https://github.com/lichess-org/lila" target="_blank" rel="noopener">Lichess</a>. Board sounds made by Chess Is A Vibe; optional <a href="sounds.html">extra sounds</a> by Enigmahack (<a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPLv3+</a>) and EdinburghCollective (CC BY-NC-SA 4.0), via Lichess.</span>
+    <span>© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></span>
+    <span>Chess pieces by <a href="https://en.wikipedia.org/wiki/User:Cburnett" target="_blank" rel="noopener">Colin M.L. Burnett</a>, <a href="https://www.gnu.org/licenses/gpl-2.0.txt" target="_blank" rel="noopener">GPLv2+</a>, via <a href="https://github.com/lichess-org/lila" target="_blank" rel="noopener">Lichess</a>. Board sounds made by Chess Is A Vibe; optional <a href="sounds">extra sounds</a> by Enigmahack (<a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPLv3+</a>) and EdinburghCollective (CC BY-NC-SA 4.0), via Lichess.</span>
   </div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
+<script src="auth.js?v=41"></script>
 <script src="board.js?v=29"></script>
 <script src="coach.js?v=15"></script>
 <script>
   const $ = id => document.getElementById(id);
   $('yr').textContent = new Date().getFullYear();
-  if (new URLSearchParams(location.search).has('deleted')) { $('deletedMsg').classList.add('show'); history.replaceState(null, '', 'index.html'); }
+  if (new URLSearchParams(location.search).has('deleted')) { $('deletedMsg').classList.add('show'); history.replaceState(null, '', '/'); }
   const files = 'abcdefgh';
 
   // A small picture of a position (FEN), in the player's own board colours and pieces
@@ -354,7 +372,7 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
   function pickTc(base, inc) {
     localStorage.setItem(TC_KEY, JSON.stringify({ base, inc }));
     document.querySelectorAll('#dTcs button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.base === base && +b.dataset.inc === inc));
-    $('dStart').href = `play.html?base=${base}&inc=${inc}&go=1`;
+    $('dStart').href = `play?base=${base}&inc=${inc}&go=1`;
   }
   document.querySelectorAll('#dTcs button').forEach(b => b.onclick = () => pickTc(+b.dataset.base, +b.dataset.inc));
   (() => { let t = { base: 180, inc: 0 }; try { const v = JSON.parse(localStorage.getItem(TC_KEY)); if (v && v.base) t = v; } catch {} pickTc(t.base, t.inc); })();
@@ -400,11 +418,11 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
     if (ids.length) { const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, country').in('id', ids); (data || []).forEach(p => people[p.id] = p); }
     const name = p => p ? escapeHTML(p.username) : 'Player';
     const games = [
-      ...(online.data || []).map(g => { const w = g.white === me; return { kind: g.time_class, url: 'review.html?id=' + g.id, date: g.ended_at || g.created_at, color: w ? 'w' : 'b', result: g.result,
+      ...(online.data || []).map(g => { const w = g.white === me; return { kind: g.time_class, url: 'review?id=' + g.id, date: g.ended_at || g.created_at, color: w ? 'w' : 'b', result: g.result,
         meName: name(people[me]) + (g[w ? 'white_rating' : 'black_rating'] ? ` <span class="muted">(${g[w ? 'white_rating' : 'black_rating']})</span>` : ''),
         oppName: name(people[w ? g.black : g.white]) + (g[w ? 'black_rating' : 'white_rating'] ? ` <span class="muted">(${g[w ? 'black_rating' : 'white_rating']})</span>` : ''),
         meAcc: g[w ? 'white_accuracy' : 'black_accuracy'], oppAcc: g[w ? 'black_accuracy' : 'white_accuracy'], moves: g.moves.length, fen: g.fen, opp: people[w ? g.black : g.white] }; }),
-      ...(bots.data || []).map(g => ({ kind: 'bot', url: 'review.html?bot=' + g.id, date: g.created_at, color: g.my_color, result: g.result,
+      ...(bots.data || []).map(g => ({ kind: 'bot', url: 'review?bot=' + g.id, date: g.created_at, color: g.my_color, result: g.result,
         meName: name(profile), oppName: `${charByLevel(g.level).name} <span class="muted">(bot)</span>`, meAcc: g.my_accuracy, oppAcc: g.bot_accuracy, moves: g.moves.length, sans: g.moves, level: g.level }))
     ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
     const outcome = g => g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (g.color === 'w') ? 'win' : 'loss';
@@ -443,8 +461,8 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
     $('dFriendsN').textContent = on.length || '';
     $('dFriends').innerHTML = on.length ? '<div class="people">' + on.slice(0, 6).map(f => `<div class="person">${avatarHTML(f, 36)}
         <div class="who"><a href="${playerURL(f.username)}">${escapeHTML(f.username)}</a> ${flagHTML(f.country, 13)}<div class="sub2">Blitz ${(f.games_blitz || 0) >= RATED_AFTER ? f.rating_blitz : 'unrated'}</div></div>
-        <div class="acts"><a class="btn small" href="play.html?opponent=${encodeURIComponent(f.username)}">Challenge</a></div></div>`).join('') + '</div>'
-      : `<div class="d-empty">${friends.length ? 'None of your friends are online right now.' : 'No friends yet. <a href="friends.html" style="color:var(--accent)">Find players</a> to add some.'}</div>`;
+        <div class="acts"><a class="btn small" href="play?opponent=${encodeURIComponent(f.username)}">Challenge</a></div></div>`).join('') + '</div>'
+      : `<div class="d-empty">${friends.length ? 'None of your friends are online right now.' : 'No friends yet. <a href="friends" style="color:var(--accent)">Find players</a> to add some.'}</div>`;
   }
 
   (async () => {

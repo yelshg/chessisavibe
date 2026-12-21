@@ -8,29 +8,42 @@
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Club — Chess Is A Vibe</title>
 <meta name="description" content="A chess club on Chess Is A Vibe.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Club — Chess Is A Vibe">
+<meta property="og:description" content="A chess club on Chess Is A Vibe.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=69">
 </head>
 <body>
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html" aria-current="page">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs" aria-current="page">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
 </header>
 
 <main class="wrap page">
-  <p class="meta" style="margin:0 0 14px"><a href="clubs.html" style="color:var(--muted)">← All clubs</a></p>
-  <div id="notFound" hidden class="panel"><div class="empty">This club doesn't exist, or it was deleted. <a href="clubs.html" style="color:var(--accent)">See all clubs</a></div></div>
+  <p class="meta" style="margin:0 0 14px"><a href="clubs" style="color:var(--muted)">← All clubs</a></p>
+  <div id="notFound" hidden class="panel"><div class="empty">This club doesn't exist, or it was deleted. <a href="clubs" style="color:var(--accent)">See all clubs</a></div></div>
 
   <div id="club" hidden>
     <section class="club-hero" id="hero"></section>
@@ -245,11 +258,11 @@
   </div>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
-<script src="arena.js?v=3"></script>
+<script src="auth.js?v=41"></script>
+<script src="arena.js?v=4"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -308,7 +321,7 @@
     if (club.min_rated_games) reqs.push(`${club.min_rated_games} rated ${club.time_class} games`);
     if (club.min_account_days) reqs.push(`account ${club.min_account_days}+ days old`);
     let action = '';
-    if (!session) action = `<a class="btn" href="account.html">Log in to join</a>`;
+    if (!session) action = `<a class="btn" href="account">Log in to join</a>`;
     else if (myRole) action = `<span class="club-role">${roleText[myRole]}</span>` + (myRole !== 'owner' ? `<button class="btn ghost small" id="leaveBtn">Leave club</button>` : '');
     else if (requested) action = `<span class="club-role">Request sent</span><button class="btn ghost small" id="cancelReq">Cancel request</button>`;
     else if (club.join_policy === 'invite' && !invited) action = `<span class="club-role">Invite only</span>`;
@@ -400,7 +413,7 @@
       ? `<span>${e.starts_at ? 'Starts ' + whenText(new Date(e.starts_at)) : 'Registration open'}</span><span class="sub2">${n} / ${e.max_players} players</span>`
       : e.status === 'running' ? `<span class="ar-live">● In progress</span><span class="sub2">${n} players</span>`
       : `<span>🏆 ${escapeHTML((people[e.champion] || {}).username || '—')}</span><span class="sub2">Finished ${timeAgo(e.finished_at)}</span>`;
-    return `<a class="ar-row" href="event.html?id=${e.id}"><span class="ar-ico">${e.format === 'double' ? '⧉' : '⊢'}</span>
+    return `<a class="ar-row" href="event?id=${e.id}"><span class="ar-ico">${e.format === 'double' ? '⧉' : '⊢'}</span>
       <span class="ar-main"><b>${escapeHTML(e.name)}</b><span class="sub2">Knockout · ${e.format === 'double' ? 'Double' : 'Single'} elimination · ${clockLabel(e.base_seconds)}+${e.increment_seconds} ${e.time_class}</span></span>
       <span class="ar-when">${right}</span></a>`;
   };
@@ -408,7 +421,7 @@
     const now = Date.now(), s = new Date(t.starts_at), en = new Date(t.ends_at), n = arenaCounts[t.id] || 0;
     const right = now < s ? `<span>Starts ${whenText(s)}</span><span class="sub2">${n} joined</span>`
       : now < en ? `<span class="ar-live">● Live</span><span class="sub2">${n} playing</span>` : `<span>Finished</span><span class="sub2">${timeAgo(t.ends_at)}</span>`;
-    return `<a class="ar-row" href="tournament.html?id=${t.id}"><span class="ar-ico">⚡</span>
+    return `<a class="ar-row" href="tournament?id=${t.id}"><span class="ar-ico">⚡</span>
       <span class="ar-main"><b>${escapeHTML(t.name)}</b><span class="sub2">Arena · ${clockLabel(t.base_seconds)}+${t.increment_seconds} ${t.time_class} · ${t.minutes} min</span></span>
       <span class="ar-when">${right}</span></a>`;
   };
@@ -457,7 +470,7 @@
     });
     btn.disabled = false;
     if (error) return show('eventMsg', error.message);
-    location.href = 'event.html?id=' + data + '&new=1';
+    location.href = 'event?id=' + data + '&new=1';
   });
 
   // ---------- Members ----------
@@ -683,7 +696,7 @@
   $('deleteGo').onclick = () => confirmClick($('deleteGo'), 'Delete club', async () => {
     const { error } = await sb.rpc('club_delete', { p_club: club.id });
     if (error) return show('ownerMsg', error.message);
-    location.href = 'clubs.html';
+    location.href = 'clubs';
   });
 
   // ---------- Loading ----------
@@ -704,7 +717,7 @@
     $('chatTab').hidden = !club.chat;
     $('newPostBtn').hidden = !isAdmin();
     $('adminTourney').hidden = !isAdmin();
-    $('newArenaBtn').href = 'tournaments.html?club=' + club.id + '#new';
+    $('newArenaBtn').href = 'tournaments?club=' + club.id + '#new';
     $('invitePanel').hidden = !(myRole && (club.join_policy === 'open' || isAdmin()));
     $('ownerPanel').hidden = myRole !== 'owner';
     await loadMembers();

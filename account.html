@@ -7,21 +7,36 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Log in — Chess Is A Vibe</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta name="description" content="Log in to Chess Is A Vibe or create your free account.">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Log in — Chess Is A Vibe">
+<meta property="og:description" content="Log in to Chess Is A Vibe or create your free account.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta property="og:url" content="https://chessisavibe.com/account">
+<link rel="canonical" href="https://chessisavibe.com/account">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=69">
 </head>
 <body>
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -53,7 +68,7 @@
         <button class="btn" type="submit">Send reset link</button>
         <button class="linkbtn" type="button" id="backToLogin">Back to log in</button>
       </form>
-      <p class="help" style="margin-top:16px">You must be 13 or older to join. By joining you agree to our <a href="terms.html">Terms of Service</a>, including the <a href="terms.html#fair-play">fair play rule</a> (no chess engines, apps or help from anyone during games against other members), and our <a href="privacy.html">privacy policy</a>.</p>
+      <p class="help" style="margin-top:16px">You must be 13 or older to join. By joining you agree to our <a href="terms">Terms of Service</a>, including the <a href="terms#fair-play">fair play rule</a> (no chess engines, apps or help from anyone during games against other members), and our <a href="privacy">privacy policy</a>.</p>
     </div>
 
     <!-- Set a new password (after clicking the reset link in an email) -->
@@ -71,10 +86,10 @@
   </div>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
+<script src="auth.js?v=41"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -115,12 +130,12 @@
     msg(/exchange external code/i.test(authError)
       ? 'Google sign-in didn\'t go through on our side. Please try again in a few minutes, or use your email for now.'
       : 'Sign-in didn\'t work: ' + authError + '. Please try again.');
-    if (location.search || location.hash) history.replaceState(null, '', 'account.html');
+    if (location.search || location.hash) history.replaceState(null, '', 'account');
   }
 
   // Already logged in? Go to the profile page (unless resetting a password)
   sb.auth.getSession().then(({ data: { session } }) => {
-    if (session && !isRecovery) location.replace('profile.html');
+    if (session && !isRecovery) location.replace('profile');
   });
 
   // Reset link from email: show the new-password form
@@ -144,7 +159,7 @@
     busy(e.target, true);
     // 1. Existing player? Log in.
     const login = await sb.auth.signInWithPassword({ email, password });
-    if (!login.error) return location.replace('profile.html');
+    if (!login.error) return location.replace('profile');
     if (!/invalid login/i.test(login.error.message)) { busy(e.target, false); return msg(friendly(login.error)); }
     // 2. Not a match: either a new player or a wrong password. Try creating the account.
     if (!strongPw(password)) { busy(e.target, false); return msg("That email and password don't match an account. New here? Choose a password with at least 8 characters, with at least one letter and one number."); }
@@ -154,7 +169,7 @@
     // Supabase returns a user with no identities when the email is already registered
     if (data.user && data.user.identities && data.user.identities.length === 0)
       return msg('There\'s already an account with that email, but the password didn\'t match. Try again, or use "Forgot your password?" below.');
-    if (data.session) return location.replace('profile.html');
+    if (data.session) return location.replace('profile');
     e.target.reset();
     msg('Welcome to the club! We sent a confirmation link to ' + email + '. Click it to activate your account, and then you\'ll choose your username.', true);
   });
@@ -179,7 +194,7 @@
     busy(e.target, false);
     if (error) return msg(friendly(error));
     msg('Password updated! Taking you to your profile…', true);
-    setTimeout(() => location.replace('profile.html'), 1200);
+    setTimeout(() => location.replace('profile'), 1200);
   });
 </script>
 </body>

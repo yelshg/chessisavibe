@@ -7,21 +7,34 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Notifications — Chess Is A Vibe</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Notifications — Chess Is A Vibe">
+<meta property="og:description" content="A friendly online chess club for players of every level.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=69">
 </head>
 <body>
 
 <header>
   <nav class="wrap">
-    <a class="logo" href="index.html" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
     <div class="links">
-      <a href="index.html#about">About</a>
-      <a href="play.html">Play</a>
-      <a href="puzzles.html">Puzzles</a>
-      <a href="analysis.html">Analysis</a>
-      <a href="clubs.html">Clubs</a>
-      <a data-auth-link href="account.html">Log in</a>
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
       <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
     </div>
   </nav>
@@ -36,10 +49,10 @@
   </section>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=40"></script>
+<script src="auth.js?v=41"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -47,7 +60,7 @@
 
   async function load() {
     const { session } = await getMyProfile();
-    if (!session) return location.replace('account.html');
+    if (!session) return location.replace('account');
     me = session.user.id;
     $('loading').hidden = true;
     $('box').hidden = false;
@@ -111,7 +124,7 @@
         if (pendingBy[n.actor]) acts = `<button class="btn small" data-accept="${pendingBy[n.actor]}">Accept</button><button class="btn small ghost" data-decline="${pendingBy[n.actor]}">Decline</button>`;
       } else if (n.type === 'friend_accepted') {
         text = `${name} accepted your friend request`;
-        acts = p.id ? `<a class="btn small ghost" href="messages.html?u=${encodeURIComponent(p.username)}">Message</a>` : '';
+        acts = p.id ? `<a class="btn small ghost" href="messages?u=${encodeURIComponent(p.username)}">Message</a>` : '';
       } else if (n.type === 'new_member') {
         text = `${name} just signed up for Chess Is A Vibe`;
         acts = p.id ? `<a class="btn small ghost" href="${playerURL(p.username)}">See profile</a>` : '';
@@ -124,21 +137,21 @@
             : '';
         } else if (n.type === 'challenge_accepted') {
           text = `${name} accepted your ${tcText(x)} challenge`;
-          acts = `<a class="btn small ${x.status === 'active' ? '' : 'ghost'}" href="game.html?id=${x.id}">${x.status === 'active' ? 'Play now' : 'View game'}</a>`;
+          acts = `<a class="btn small ${x.status === 'active' ? '' : 'ghost'}" href="game?id=${x.id}">${x.status === 'active' ? 'Play now' : 'View game'}</a>`;
         } else text = `${name} declined your ${tcText(x)} challenge`;
       } else if (n.type === 'arena_invite') {
         const t = arenas[n.tournament_id];
-        text = t ? `${name} invited you to the arena <a href="tournament.html?id=${t.id}">${escapeHTML(t.name)}</a>` : `${name} invited you to an arena that was cancelled`;
-        if (t) acts = `<a class="btn small ${new Date(t.ends_at) > new Date() ? '' : 'ghost'}" href="tournament.html?id=${t.id}">${new Date(t.ends_at) > new Date() ? 'Open arena' : 'See results'}</a>`;
+        text = t ? `${name} invited you to the arena <a href="tournament?id=${t.id}">${escapeHTML(t.name)}</a>` : `${name} invited you to an arena that was cancelled`;
+        if (t) acts = `<a class="btn small ${new Date(t.ends_at) > new Date() ? '' : 'ghost'}" href="tournament?id=${t.id}">${new Date(t.ends_at) > new Date() ? 'Open arena' : 'See results'}</a>`;
       } else if (n.type === 'event_invite' || n.type === 'event_started') {
         const x = events[n.event_id];
-        const link = x ? `<a href="event.html?id=${x.id}">${escapeHTML(x.name)}</a>` : 'an event that was deleted';
+        const link = x ? `<a href="event?id=${x.id}">${escapeHTML(x.name)}</a>` : 'an event that was deleted';
         text = n.type === 'event_invite' ? `${name} invited you to the knockout event ${link}` : `The knockout event ${link} has started. The bracket is ready!`;
-        if (x) acts = `<a class="btn small ${x.status === 'finished' ? 'ghost' : ''}" href="event.html?id=${x.id}">${x.status === 'registration' ? 'Join' : x.status === 'running' ? 'See bracket' : 'See results'}</a>`;
+        if (x) acts = `<a class="btn small ${x.status === 'finished' ? 'ghost' : ''}" href="event?id=${x.id}">${x.status === 'registration' ? 'Join' : x.status === 'running' ? 'See bracket' : 'See results'}</a>`;
       } else if (n.type.startsWith('club_')) {
         const c = clubs[n.club_id];
-        const link = c ? `<a href="club.html?c=${encodeURIComponent(c.slug)}">${escapeHTML(c.name)}</a>` : 'a club that was deleted';
-        const url = c ? `club.html?c=${encodeURIComponent(c.slug)}` : '';
+        const link = c ? `<a href="club?c=${encodeURIComponent(c.slug)}">${escapeHTML(c.name)}</a>` : 'a club that was deleted';
+        const url = c ? `club?c=${encodeURIComponent(c.slug)}` : '';
         if (n.type === 'club_invite') { text = `${name} invited you to join the club ${link}`; if (c) acts = c.member ? `<a class="btn small ghost" href="${url}">Open club</a>` : `<a class="btn small" href="${url}">Join</a>`; }
         else if (n.type === 'club_request') { text = `${name} asked to join ${link}`; if (c) acts = `<a class="btn small" href="${url}&tab=settings">Review</a>`; }
         else if (n.type === 'club_accepted') { text = `Your request was accepted: you're now a member of ${link}`; if (c) acts = `<a class="btn small ghost" href="${url}">Open club</a>`; }
@@ -158,7 +171,7 @@
     $('list').querySelectorAll('[data-ch-accept]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       const { error } = await sb.rpc('respond_challenge', { p_game: +b.dataset.chAccept, p_accept: true });
-      if (!error) location.href = 'game.html?id=' + b.dataset.chAccept; else render();
+      if (!error) location.href = 'game?id=' + b.dataset.chAccept; else render();
     });
     $('list').querySelectorAll('[data-ch-decline]').forEach(b => b.onclick = async () => {
       b.disabled = true;
