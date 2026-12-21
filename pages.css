@@ -1083,11 +1083,7 @@ html[data-theme="light"] .pl-tcmenu,html[data-theme="light"] .pl-row{border-colo
 #movesPanel.coached .rv-eng,#movesPanel.coached #lines,#movesPanel.coached #comment{display:none}
 #movesPanel.coached #coachBox{padding-top:14px}
 .coach-say .rv-best{display:inline-flex;margin:6px 0 0;vertical-align:middle}
-.coach-voice{flex:none;display:grid;place-items:center;width:28px;height:26px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--soft);color:var(--text);font-size:.9rem;cursor:pointer;line-height:1}
-.coach-voice:hover{border-color:var(--line-strong)}
-.coach-voice[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--soft))}
-.coach.off .coach-voice{display:none}
-#coachIntro{margin-bottom:14px}
+.coach.off #coachIntro{margin-bottom:14px}
 /* Sits in the player bar (to the right of the name) so the board never moves when it shows or hides */
 .pbar{position:relative}
 .bot-chat{position:absolute;right:0;top:50%;transform:translateY(-50%);max-width:min(62%,380px);z-index:3;pointer-events:none}

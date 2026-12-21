@@ -281,77 +281,6 @@
     return out;
   }
 
-  // ---------- Voices: the browser's own speech (free, runs on the device, nothing is sent anywhere) ----------
-  // Each character gets a voice type, pitch and speed. The voices themselves come with the device, so they
-  // sound a bit different on Windows, Mac, iPhone and Android.
-  // Small pitch changes only: big ones make any voice sound synthetic. Speed carries most of the personality.
-  // prefer: voice names that suit the character when the device has them (Edge's natural voices, Apple's voices)
-  const VOICE = {
-    pip:    { type: 'f', pitch: 1.2,  rate: 1.1,  prefer: ['ana', 'maisie', 'ivy', 'samantha'] },
-    bea:    { type: 'f', pitch: 1.08, rate: 1.04, prefer: ['emma', 'libby', 'karen'] },
-    rosa:   { type: 'f', pitch: 1,    rate: .96,  prefer: ['jenny', 'samantha', 'sonia', 'google us english'] },
-    dex:    { type: 'm', pitch: 1.05, rate: 1.12, prefer: ['andrew', 'guy', 'aaron'] },
-    mei:    { type: 'f', pitch: .97,  rate: .93,  prefer: ['michelle', 'moira', 'natasha', 'tessa'] },
-    tariq:  { type: 'm', pitch: 1,    rate: 1.04, prefer: ['christopher', 'ryan', 'rishi', 'daniel'] },
-    viktor: { type: 'm', pitch: .88,  rate: .9,   prefer: ['roger', 'thomas', 'arthur', 'fred', 'george'] },
-    nova:   { type: 'f', pitch: 1.02, rate: 1,    prefer: ['ava', 'aria', 'serena', 'emily'] }
-  };
-  const FEMALE = /female|zira|aria|jenny|samantha|victoria|karen|moira|tessa|susan|hazel|libby|sonia|serena|fiona|\bava\b|allison|emma|michelle|natasha|clara|catherine|joanna|salli|kendra|kimberly|ivy|\bana\b|maisie|emily|molly|leah|neerja|google us english/i;
-  const MALE = /\bmale|david|guy|mark|daniel|alex\b|fred|tom\b|thomas|george|ryan|christopher|eric|rishi|prabhat|aaron|arthur|oliver|james|william|brian|matthew|justin|joey|liam|andrew|roger|steffan|connor|mitchell/i;
-  // Voices that sound like people: Edge "Online (Natural)", Chrome's Google voices, Apple "Enhanced"/"Premium"
-  const NATURAL = /natural|neural|online|enhanced|premium|siri/i;
-  const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-  let voices = [];
-  const loadVoices = () => { voices = canSpeak ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : []; };
-  if (canSpeak) { loadVoices(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', loadVoices); }
-  function voiceFor(id) {
-    if (!voices.length) loadVoices();
-    if (!voices.length) return null;
-    const V = VOICE[id] || VOICE.rosa, want = V.type;
-    // Position in the character's list of favourite voices (-1: not a favourite)
-    const pref = v => V.prefer.findIndex(w => new RegExp('\\b' + w + '\\b', 'i').test(v.name));
-    const gender = v => /female/i.test(v.name) ? 'f' : FEMALE.test(v.name) ? 'f' : MALE.test(v.name) ? 'm' : null;
-    // Quality first (a natural voice of the wrong kind is never picked over one of the right kind, though),
-    // then the character's favourite voices, then American/British English
-    const score = v => {
-      const g = gender(v);
-      return (g === want ? 40 : g ? -60 : 0)
-        + (NATURAL.test(v.name) ? 30 : /google/i.test(v.name) ? 22 : 0)
-        + (pref(v) >= 0 ? 14 - pref(v) : 0)
-        + (/^en[-_](US|GB)/i.test(v.lang) ? 2 : 0);
-    };
-    const sorted = voices.slice().sort((a, b) => score(b) - score(a));
-    // Characters of the same kind shouldn't all share one voice: spread them over the best matches
-    // (a character's favourite voice still wins when the device has it)
-    if (pref(sorted[0]) >= 0) return sorted[0];
-    const good = sorted.filter(v => score(v) >= score(sorted[0]) - 3);
-    const n = Object.keys(VOICE).filter(k => VOICE[k].type === want).indexOf(id);
-    return good[Math.max(0, n) % good.length] || sorted[0];
-  }
-  const voiceOn = () => canSpeak && localStorage.getItem('coachVoice') === 'on';
-  const setVoiceOn = on => { localStorage.setItem('coachVoice', on ? 'on' : 'off'); if (!on) stopSpeaking(); };
-  const stopSpeaking = () => { if (canSpeak) speechSynthesis.cancel(); };
-  // Say a line out loud as the character (cuts off whatever was being said). force: speak even when voice is off.
-  function speak(id, text, force) {
-    if (!canSpeak || (!voiceOn() && !force) || !text) return;
-    const plain = String(text).replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&[a-z#0-9]+;/gi, ' ')
-      // Read chess moves the way people say them: "Nf6" → "knight f6", "exd5" → "e takes d5"
-      .replace(/\bO-O-O\b/g, 'castles long').replace(/\bO-O\b/g, 'castles')
-      .replace(/\b([KQRBN])([a-h]?[1-8]?)(x?)([a-h][1-8])(=([QRBN]))?([+#]?)/g, (m, p, from, x, to, _, promo, chk) =>
-        `${PIECE[p.toLowerCase()]} ${from ? from + ' ' : ''}${x ? 'takes ' : ''}${to}${promo ? ' promotes to ' + PIECE[promo.toLowerCase()] : ''}${chk === '#' ? ', checkmate' : chk ? ', check' : ''}`)
-      .replace(/\b([a-h])x([a-h][1-8])(=([QRBN]))?([+#]?)/g, (m, f, to, _, promo, chk) =>
-        `${f} takes ${to}${promo ? ' promotes to ' + PIECE[promo.toLowerCase()] : ''}${chk === '#' ? ', checkmate' : chk ? ', check' : ''}`)
-      .replace(/\b([a-h][1-8])(=([QRBN]))?([+#])/g, (m, to, _, promo, chk) => `${to}${promo ? ' promotes to ' + PIECE[promo.toLowerCase()] : ''}${chk === '#' ? ', checkmate' : ', check'}`)
-      .replace(/\?\?|\?!|!\?/g, '').replace(/—/g, ', ').replace(/\s+/g, ' ').replace(/\s*,(\s*,)+/g, ',').replace(/\s+([,.!?])/g, '$1').replace(/\b(checkmate|check)\b[,.]?\s+\1\b/gi, '$1').trim();
-    stopSpeaking();
-    const u = new SpeechSynthesisUtterance(plain), V = VOICE[id] || VOICE.rosa, v = voiceFor(id);
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-    // Natural voices sound worse when their pitch is pushed, so they get only a hint of it
-    const natural = v && (NATURAL.test(v.name) || /google/i.test(v.name));
-    u.pitch = natural ? 1 + (V.pitch - 1) * .35 : V.pitch; u.rate = V.rate;
-    speechSynthesis.speak(u);
-  }
-
   const coachHello = id => pick((L[id] || L.rosa).startSelf, 0) + ' Step through the moves with the arrows below, and I\'ll tell you what I think of each one.';
 
   // ---------- Bots talking during a game ----------
@@ -370,5 +299,5 @@
     return list ? pick(list, seed == null ? Math.floor(Math.random() * 97) : seed) : '';
   }
 
-  Object.assign(window, { CHARACTERS, COACH_IDS, charByLevel, charAvatar, getCoach, setCoach, coachSay, coachIntro, coachHello, botSay, speak, stopSpeaking, voiceOn, setVoiceOn, canSpeak, PIECE_VALUE: VALUE });
+  Object.assign(window, { CHARACTERS, COACH_IDS, charByLevel, charAvatar, getCoach, setCoach, coachSay, coachIntro, coachHello, botSay, PIECE_VALUE: VALUE });
 })();
