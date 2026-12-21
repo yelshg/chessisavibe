@@ -361,6 +361,19 @@ a.person:hover{background:var(--soft)}
 .game-ctrl .btn:hover{border-color:var(--accent)}
 .game-ctrl .btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
 .game-ctrl a.btn:not(.ghost){background:var(--accent);color:#000;border-color:var(--accent)}
+/* Game toolbar: icon buttons under the moves list */
+.icon-bar{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+.icon-bar:empty{display:none}
+.panel:has(.icon-bar) .moves{min-height:220px;max-height:min(440px,52vh)}
+@media (max-width:900px){.panel:has(.icon-bar) .moves{min-height:0;max-height:180px}}
+.icon-bar .ib{flex:1 1 0;min-width:0;height:42px;display:grid;place-items:center;border-radius:10px;background:var(--soft);border:1px solid var(--line);color:var(--text);cursor:pointer;padding:0;text-decoration:none;transition:border-color .15s,color .15s,background .15s}
+.icon-bar .ib svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon-bar .ib:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.icon-bar .ib:disabled{opacity:.4;cursor:default}
+.icon-bar .ib.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.icon-bar .ib.berserk{border-color:var(--accent);color:var(--accent)}
+/* Play the computer: pick an opponent first, then the panel is just the moves */
+.game.is-setup .in-game,.game:not(.is-setup) .setup-only{display:none}
 .banner{padding:16px 18px;border-radius:var(--radius);border:1px solid var(--line);background:var(--soft)}
 .banner h3{margin:0 0 4px;font-size:1.05rem}
 .banner p{margin:0 0 12px;color:var(--muted);font-size:.88rem}

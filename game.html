@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=70">
+<link rel="stylesheet" href="pages.css?v=71">
 </head>
 <body>
 
@@ -51,7 +51,6 @@
       <div class="pbar" id="topBar"></div>
       <div id="board"></div>
       <div class="pbar" id="bottomBar"></div>
-      <div class="game-ctrl" id="buttons"></div>
       <div class="msg" id="msg" role="status"></div>
     </div>
 
@@ -60,6 +59,7 @@
       <section class="panel">
         <div class="panel-head"><h2 id="gameTitle">Game</h2><span class="meta" id="status"></span></div>
         <ol class="moves" id="moves"></ol>
+        <div class="icon-bar" id="buttons"></div>
       </section>
     </div>
   </div>
@@ -69,7 +69,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=41"></script>
-<script src="board.js?v=29"></script>
+<script src="board.js?v=30"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -323,15 +323,18 @@
 
   function wireSound() {
     const b = $('soundBtn'); if (!b) return;
-    const show = () => { b.textContent = soundOn() ? '🔊' : '🔇'; b.setAttribute('aria-label', soundOn() ? 'Turn sound off' : 'Turn sound on'); };
+    const show = () => { const t = soundOn() ? 'Turn sound off' : 'Turn sound on'; b.innerHTML = soundOn() ? GAME_ICONS.soundOn : GAME_ICONS.soundOff; b.setAttribute('aria-label', t); b.title = t; };
     b.onclick = () => { setSound(!soundOn()); show(); };
     show();
   }
   function renderButtons() {
     const box = $('buttons');
+    // Icon buttons: the words are in each one's tooltip and label
+    const ib = (id, icon, tip, extra = '') => `<button class="ib" type="button" id="${id}" title="${tip}" aria-label="${tip}" ${extra}>${icon}</button>`;
+    const common = ib('flipBtn', GAME_ICONS.flip, 'Flip the board') + ib('soundBtn', GAME_ICONS.soundOn, 'Sound') +
+      `<a class="ib" href="sounds" title="Choose sounds" aria-label="Choose sounds">${GAME_ICONS.sounds}</a>`;
     if (!myColor || g.status !== 'active') {
-      box.innerHTML = (g.status === 'finished' ? `<a class="btn small" href="review?id=${gameId}">★ Game review</a>` : '') +
-        '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><a class="btn small ghost" href="sounds" title="Choose sounds">♪ Sounds</a><button class="btn small ghost" id="flipBtn">⇅ Flip board</button>';
+      box.innerHTML = common;
       $('flipBtn').onclick = () => board.flip(); wireSound();
       return;
     }
@@ -340,11 +343,11 @@
     const canBerserk = arena && arena.berserkable && !g[myColor + '_berserk'] && (myColor === 'white' ? g.moves.length === 0 : g.moves.length <= 1);
     const earlyDraw = arena && g.moves.length < 60;
     box.innerHTML =
-      `<button class="btn small ${confirmResign ? 'danger' : 'ghost'}" id="resignBtn">${confirmResign ? 'Really resign?' : '⚑ Resign'}</button>` +
-      (canBerserk ? '<button class="btn small ghost berserk" id="berserkBtn" title="Halve your clock and give up the increment. Win for an extra point.">⚡ Berserk</button>' : '') +
-      `<button class="btn small ghost" id="drawBtn" ${offered || earlyDraw ? 'disabled' : ''} ${earlyDraw ? 'title="In arenas, draws can\'t be offered before move 30"' : ''}>${offered ? 'Draw offered' : '½ Offer draw'}</button>` +
-      (canAbort ? '<button class="btn small ghost" id="abortBtn" title="End the game with no result (before both players have moved)">✕ Abort</button>' : '') +
-      '<button class="btn small ghost" id="soundBtn" aria-label="Sound">🔊</button><a class="btn small ghost" href="sounds" title="Choose sounds">♪ Sounds</a><button class="btn small ghost" id="flipBtn">⇅ Flip</button>';
+      (confirmResign ? ib('resignBtn', GAME_ICONS.check, 'Click again to resign').replace('class="ib"', 'class="ib danger"') : ib('resignBtn', GAME_ICONS.resign, 'Resign')) +
+      (canBerserk ? ib('berserkBtn', GAME_ICONS.berserk, 'Berserk: halve your clock and give up the increment. Win for an extra point.').replace('class="ib"', 'class="ib berserk"') : '') +
+      ib('drawBtn', GAME_ICONS.draw, offered ? 'Draw offered' : earlyDraw ? 'In arenas, draws can\'t be offered before move 30' : 'Offer a draw', offered || earlyDraw ? 'disabled' : '') +
+      (canAbort ? ib('abortBtn', GAME_ICONS.abort, 'Abort: end the game with no result (before both players have moved)') : '') +
+      common;
     $('flipBtn').onclick = () => board.flip(); wireSound();
     if ($('berserkBtn')) $('berserkBtn').onclick = async () => {
       const { error } = await sb.rpc('arena_berserk', { p_game: gameId });
@@ -354,7 +357,7 @@
     if ($('abortBtn')) $('abortBtn').onclick = () => sb.rpc('abort_game', { p_game: gameId }).then(reload);
     if ($('drawBtn')) $('drawBtn').onclick = () => sb.rpc('offer_draw', { p_game: gameId }).then(reload);
     if ($('resignBtn')) $('resignBtn').onclick = () => {
-      if (!confirmResign && getBoardPrefs().confirmResign !== false) { confirmResign = true; renderButtons(); setTimeout(() => { confirmResign = false; if (g.status === 'active') renderButtons(); }, 4000); return; }
+      if (!confirmResign && getBoardPrefs().confirmResign !== false) { confirmResign = true; renderButtons(); msg('Click the red button again to resign.'); setTimeout(() => { confirmResign = false; if (g.status === 'active') renderButtons(); }, 4000); return; }
       confirmResign = false;
       sb.rpc('resign_game', { p_game: gameId }).then(reload);
     };

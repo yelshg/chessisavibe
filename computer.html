@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=70">
+<link rel="stylesheet" href="pages.css?v=71">
 </head>
 <body>
 
@@ -45,7 +45,7 @@
 </header>
 
 <main class="wrap page">
-  <div class="game">
+  <div class="game" id="gameView">
     <div class="board-col">
       <div class="pbar">
         <span id="botAv"></span>
@@ -57,20 +57,12 @@
         <span id="meAvatar"><span class="avatar bot" style="width:40px;height:40px">♟</span></span>
         <div class="who"><b id="meName">You</b><div class="sub2" id="meColor"></div><div class="caps" id="meCaps"></div></div>
       </div>
-      <div class="game-ctrl">
-        <button class="btn small ghost" id="resign">⚑ Resign</button>
-        <button class="btn small ghost" id="draw">½ Offer draw</button>
-        <button class="btn small ghost" id="undo">↶ Take back</button>
-        <button class="btn small ghost" id="flip">⇅ Flip</button>
-        <button class="btn small ghost" id="soundBtn" aria-label="Turn sound off">🔊</button>
-        <a class="btn small ghost" href="sounds" title="Choose sounds">♪ Sounds</a>
-      </div>
       <div class="msg" id="msg" role="status"></div>
     </div>
 
     <div class="side">
       <div class="banner" id="over" hidden></div>
-      <section class="panel">
+      <section class="panel setup-only">
         <div class="panel-head"><h2>Play the computer</h2></div>
         <div class="panel-body">
           <div class="field-label" style="margin-top:0">Opponent</div>
@@ -82,12 +74,20 @@
             <button class="choice" type="button" data-color="random" aria-pressed="true">Random</button>
             <button class="choice" type="button" data-color="black">Black</button>
           </div>
-          <button class="btn" id="newGame" style="width:100%;margin-top:16px">New game</button>
+          <button class="btn" id="newGame" style="width:100%;margin-top:16px">Play</button>
         </div>
       </section>
-      <section class="panel">
+      <section class="panel in-game">
         <div class="panel-head"><h2>Moves</h2><span class="meta" id="status"></span></div>
         <ol class="moves" id="moves"></ol>
+        <div class="icon-bar" id="tools">
+          <button class="ib" type="button" id="resign" title="Resign" aria-label="Resign"></button>
+          <button class="ib" type="button" id="draw" title="Offer a draw" aria-label="Offer a draw"></button>
+          <button class="ib" type="button" id="undo" title="Take back" aria-label="Take back"></button>
+          <button class="ib" type="button" id="flip" title="Flip the board" aria-label="Flip the board"></button>
+          <button class="ib" type="button" id="soundBtn" title="Sound" aria-label="Turn sound off"></button>
+          <a class="ib" href="sounds" id="soundsLink" title="Choose sounds" aria-label="Choose sounds"></a>
+        </div>
       </section>
       <p class="source">The club's bots think with <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser, each at its own strength and style.</p>
     </div>
@@ -98,7 +98,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=41"></script>
-<script src="board.js?v=29"></script>
+<script src="board.js?v=30"></script>
 <script src="coach.js?v=16"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -120,6 +120,9 @@
   ];
   const SAVE_KEY = 'computerGame';
   let chess = new Chess(), level = 3, myColor = 'w', pickColor = 'random', over = false, thinking = false, searchId = 0;
+  // Two views: picking an opponent (setup), then the game, where the side panel is just the moves and tools
+  let setup = false;
+  const setMode = s => { setup = s; $('gameView').classList.toggle('is-setup', s); };
   // The opponent: one of the club's characters (coach.js). Each plays at its own level and in its own style.
   let botId = 'rosa';
   const CH = () => CHARACTERS[botId];
@@ -156,7 +159,7 @@
   engine.postMessage('isready');
 
   function engineMove() {
-    if (over || chess.turn() === myColor) return;
+    if (setup || over || chess.turn() === myColor) return;
     cancelSearch();
     const id = ++searchId, L = LEVELS[level - 1], started = Date.now(), C = CH();
     thinking = true; $('thinking').textContent = `${C.name} is thinking…`;
@@ -241,7 +244,7 @@
 
   // ---------- Board ----------
   const board = new Board($('board'), {
-    canMove: color => !over && !thinking && color === myColor && chess.turn() === myColor,
+    canMove: color => !setup && !over && !thinking && color === myColor && chess.turn() === myColor,
     legal: sq => chess.moves({ square: sq, verbose: true }),
     onMove: m => { play(m); engineMove(); }
   });
@@ -314,15 +317,30 @@
     $('over').hidden = false;
     const back = practiceFen ? `<a class="btn small ghost" href="analysis?fen=${encodeURIComponent(practiceFen)}">Back to analysis</a><a class="btn small ghost" href="computer?bot=${botId}">Normal game</a>` : '';
     $('over').innerHTML = `<h3>${title}</h3><p>${REASON_TEXT[reason] ? (outcome === 'draw' ? 'Draw ' : 'Game over ') + REASON_TEXT[reason] : ''}</p>
-      <div class="row">${canReview ? '<a class="btn small" id="reviewLink" href="review?local=1">★ Review with a coach</a>' : ''}<button class="btn small ${canReview ? 'ghost' : ''}" id="again">${practiceFen ? 'Try the position again' : 'Rematch'}</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Play ' + charByLevel(level + 1).name + ' (' + charByLevel(level + 1).elo + ')</button>' : ''}${back}</div>`;
+      <div class="row">${canReview ? '<a class="btn small" id="reviewLink" href="review?local=1">★ Review with a coach</a>' : ''}<button class="btn small ${canReview ? 'ghost' : ''}" id="again">${practiceFen ? 'Try the position again' : 'Rematch'}</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Play ' + charByLevel(level + 1).name + ' (' + charByLevel(level + 1).elo + ')</button>' : ''}<button class="btn small ghost" id="otherBot">New opponent</button>${back}</div>`;
     $('again').onclick = newGame;
+    $('otherBot').onclick = showSetup;
     if ($('harder')) $('harder').onclick = () => { pickBot(charByLevel(level + 1).id); newGame(); };
     $('status').textContent = 'Game over';
     localStorage.removeItem(SAVE_KEY);
   }
 
+  // Choose an opponent and colour: the board waits at the start, the side panel shows the characters
+  function showSetup() {
+    cancelSearch(); over = false; setMode(true);
+    chess = new Chess();
+    board.setOrientation(pickColor === 'black' ? 'black' : 'white');
+    myColor = pickColor === 'black' ? 'b' : 'w';
+    $('over').hidden = true;
+    localStorage.removeItem(SAVE_KEY);
+    refresh();
+    $('meColor').innerHTML = '&nbsp;';
+    say('hello');
+    scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function newGame() {
-    cancelSearch(); over = false;
+    cancelSearch(); over = false; setMode(false);
     chess = practiceFen ? new Chess(practiceFen) : new Chess();
     myColor = practiceFen ? chess.turn() : pickColor === 'random' ? (Math.random() < .5 ? 'w' : 'b') : pickColor[0];
     if (practiceFen) note('Practising from your analysis position. You play ' + (myColor === 'w' ? 'White' : 'Black') + '.');
@@ -337,7 +355,7 @@
   }
 
   function save() {
-    if (over) return;
+    if (over || setup) return;
     localStorage.setItem(SAVE_KEY, JSON.stringify({ pgn: chess.pgn(), level, botId, myColor, practiceFen }));
   }
 
@@ -367,7 +385,13 @@
   });
   $('newGame').onclick = newGame;
   $('flip').onclick = () => board.flip();
-  const showSound = () => { $('soundBtn').textContent = soundOn() ? '🔊' : '🔇'; $('soundBtn').setAttribute('aria-label', soundOn() ? 'Turn sound off' : 'Turn sound on'); };
+  const RESIGN_TIP = 'Resign';
+  $('resign').innerHTML = GAME_ICONS.resign; $('draw').innerHTML = GAME_ICONS.draw; $('undo').innerHTML = GAME_ICONS.undo;
+  $('flip').innerHTML = GAME_ICONS.flip; $('soundsLink').innerHTML = GAME_ICONS.sounds;
+  const showSound = () => {
+    const on = soundOn(), b = $('soundBtn'), t = on ? 'Turn sound off' : 'Turn sound on';
+    b.innerHTML = on ? GAME_ICONS.soundOn : GAME_ICONS.soundOff; b.setAttribute('aria-label', t); b.title = t;
+  };
   $('soundBtn').onclick = () => { setSound(!soundOn()); showSound(); };
   showSound();
   $('undo').onclick = () => {
@@ -383,12 +407,17 @@
   let confirmResign = false;
   $('resign').onclick = () => {
     if (over) return;
+    const b = $('resign');
+    const reset = () => { confirmResign = false; b.innerHTML = GAME_ICONS.resign; b.classList.remove('danger'); b.title = RESIGN_TIP; b.setAttribute('aria-label', RESIGN_TIP); };
     if (!confirmResign) {
-      confirmResign = true; $('resign').textContent = 'Really resign?'; $('resign').classList.replace('ghost', 'danger');
-      setTimeout(() => { confirmResign = false; $('resign').textContent = '⚑ Resign'; $('resign').classList.replace('danger', 'ghost'); }, 4000);
+      // First click asks: the button turns red with a tick, a second click resigns
+      confirmResign = true; b.innerHTML = GAME_ICONS.check; b.classList.add('danger');
+      b.title = 'Click again to resign'; b.setAttribute('aria-label', 'Confirm: resign');
+      note('Click the red button again to resign.');
+      setTimeout(() => { if (confirmResign) reset(); }, 4000);
       return;
     }
-    confirmResign = false; $('resign').textContent = '⚑ Resign'; $('resign').classList.replace('danger', 'ghost');
+    reset(); $('msg').className = 'msg';
     finish('loss', 'resignation');
   };
 
@@ -445,7 +474,8 @@
     board.setOrientation(myColor === 'w' ? 'white' : 'black');
     refresh();
     engineMove();
-  } else newGame();
+  } else if (params.get('level') || params.get('bot') || params.get('fen')) newGame();   // chosen already (e.g. on Play)
+  else showSetup();
   if (params.get('level') || params.get('bot') || params.get('fen')) history.replaceState(null, '', 'computer');
 </script>
 </body>

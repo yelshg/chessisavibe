@@ -542,6 +542,21 @@
     else playSound('move');
   }
   function setSound(on) { localStorage.setItem('sound', on ? 'on' : 'off'); }
-  Object.assign(window, { Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT, playSound, playMoveSound, soundOn, setSound, SOUND_SETS, SOUND_EVENTS, previewSound, getSoundPick, setSoundPick,
+
+  // Icons for the game toolbar (simple line drawings, our own)
+  const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const GAME_ICONS = {
+    resign: ic('<path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5"/>'),
+    draw: ic('<text x="12" y="17.5" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor" stroke="none">&#189;</text>'),
+    undo: ic('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+    flip: ic('<path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/>'),
+    soundOn: ic('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
+    soundOff: ic('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>'),
+    sounds: ic('<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>'),
+    abort: ic('<path d="M6 6l12 12M18 6 6 18"/>'),
+    berserk: ic('<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>'),
+    check: ic('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
+  };
+  Object.assign(window, { GAME_ICONS, Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT, playSound, playMoveSound, soundOn, setSound, SOUND_SETS, SOUND_EVENTS, previewSound, getSoundPick, setSoundPick,
     updateCaptures, BOARD_THEMES, PIECE_SETS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars });
 })();
