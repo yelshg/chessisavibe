@@ -347,6 +347,42 @@
             c4 O-O
             Nc3 {Every piece is developed and our bishop on b3 keeps Black's king under watch.}` }
       ]
+    },
+    {
+      name: 'Traps and quick wins',
+      intro: 'Short lines where Black slips up early, and one trap to avoid yourself. Learn the pattern once and you\'ll spot it in your games.',
+      lines: [
+        { id: 'tr-bf5', name: '...Bf5?? in the ...Qb6 line: free bishop',
+          moves: `d4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3 c4
+            Qc2 {Our queen steps back, still watching the b1–h7 diagonal.} Bf5 {A natural-looking developing move... but look at f5.}
+            Qxf5 {Free bishop! Our queen was already aiming at f5. Before you play a natural-looking move like ...Bf5, check what the enemy queen can see.}` },
+        { id: 'tr-englund', name: 'Englund Gambit (1...e5): don\'t block with the queen',
+          moves: `d4 e5 {A cheeky gambit: Black gives a pawn straight away.}
+            dxe5 Nc6
+            Nf3 Qe7
+            Bf4 {We protect the extra pawn. Black is hoping for one famous mistake.} Qb4+
+            Bd2 {Block with the bishop! Blocking with the queen (Qd2??) loses to ...Qxb2 and our rook on a1 falls.} Qxb2
+            Nc3 {Now Black's queen is the one in danger. Our pieces come out with tempo.} Bb4
+            Rb1 {The rook chases the queen.} Qa3
+            Nd5 {Our knight jumps in, hitting b4 and c7. White is clearly better.}` },
+        { id: 'tr-e5', name: '2...e5?: take the pawn, then h3',
+          moves: `d4 d5 Bf4 e5 {Black tries to kick our bishop with a pawn, but it isn't protected.}
+            Bxe5 {Free pawn.} Nc6
+            Bg3 {The bishop steps back to safety.} h5 {Black threatens ...h4 to trap our bishop.}
+            h3 {Our favourite trick: now the bishop can always hide on h2. We're a clean pawn up.}` },
+        { id: 'tr-nb4', name: '...Nb4 chasing c2: kick it with a3',
+          moves: `d4 d5 Bf4 Nc6 e3 Nb4 {Black's knight eyes c2 and a2, hoping we'll get careless.}
+            a3 {One pawn move sends the knight back.} Nc6
+            c4 {Black has spent two moves going nowhere, and we use the time to hit the centre.} e6
+            Nc3 Nf6
+            Nf3 {We're ahead in development. Stockfish rates White more than a pawn better.}` },
+        { id: 'tr-qxb7', name: 'A trap to avoid: don\'t grab b7',
+          moves: `d4 d5 Bf4 Nf6 e3 Bf5 c4 e6 Qb3 Nc6 {Black leaves b7 hanging on purpose. If Qxb7?, then ...Nb4 threatens ...Nc2+ and ...Rb8, and our queen is in trouble.}
+            a3 {Don't take the bait! a3 stops ...Nb4 first.} dxc4
+            Bxc4 Bd6
+            Bxd6 cxd6
+            Ne2 {A normal, safe position. Not every free pawn is free.}` }
+      ]
     }
   ]
 };

@@ -98,7 +98,7 @@
 <script src="auth.js?v=40"></script>
 <script src="board.js?v=29"></script>
 <script src="coach.js?v=15"></script>
-<script src="courses/london.js?v=7"></script>
+<script src="courses/london.js?v=8"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -292,7 +292,7 @@
       msg = misses === 0 ? `Perfect! You played ${b(L.name)} without a single mistake.` : `Done, with ${misses} mistake${misses > 1 ? 's' : ''}. Try once more for a clean run.`;
       acts = (misses ? `<button class="btn crs-go" data-act="again">Try again</button>` : '') + (nextI != null ? `<button class="btn${misses ? ' ghost' : ' crs-go'}" data-act="next">${misses ? 'Next line →' : 'Continue'}</button>` : '');
     }
-    if (nextI == null) msg += ' That\'s the last line in this course for now. More lines are on the way!';
+    if (nextI == null) msg += ' That\'s the last line in this course! Keep it fresh with 🔁 Drill, which brings lines back just before you\'d forget them.';
     saveProg(); drawList(); drawMoves();
     say(msg, 'good');
     $('acts').innerHTML = acts;
