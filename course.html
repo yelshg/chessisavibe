@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=68">
+<link rel="stylesheet" href="pages.css?v=69">
 </head>
 <body>
 
@@ -38,9 +38,26 @@
 
     <div class="side">
       <section class="panel crs-panel">
-        <!-- Top bar: back, the line (opens the list of lines), sound -->
+        <!-- Course overview: every line, pick one, then start -->
+        <div class="crs-home" id="home" hidden>
+          <div class="crs-top">
+            <a href="openings.html" class="crs-ib" aria-label="All openings"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+            <div class="crs-htitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><b>Openings</b></div>
+            <button class="crs-ib" type="button" id="soundBtn2" aria-label="Turn sound off"></button>
+          </div>
+          <div class="coach crs-coach" id="hCoach" aria-live="polite"></div>
+          <div class="crs-htabs" id="hTabs" role="tablist" aria-label="Mode">
+            <button type="button" role="tab" data-tab="learn" aria-selected="true">Learn</button>
+            <button type="button" role="tab" data-tab="practice" aria-selected="false">Practice <span class="crs-hcount" id="hPracCount"></span></button>
+            <button type="button" role="tab" data-tab="drill" aria-selected="false">Drill <span class="crs-badge" id="hDue" hidden></span></button>
+          </div>
+          <div class="crs-hlist" id="hList"></div>
+          <div class="crs-hfoot"><button type="button" class="btn crs-go crs-big" id="hGo">Start learning</button></div>
+        </div>
+        <div class="crs-play" id="play">
+        <!-- Top bar: back to the overview, the line (opens the list of lines), sound -->
         <div class="crs-top">
-          <a href="openings.html" class="crs-ib" aria-label="All openings"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+          <button type="button" class="crs-ib" id="homeBtn" aria-label="All lines" title="All lines"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
           <details class="crs-pick" id="pick">
             <summary class="crs-title" id="lineHead"></summary>
             <div class="crs-drop">
@@ -73,6 +90,7 @@
           <button type="button" class="crs-ib" id="prevBtn" aria-label="Back a move" title="Back (←)"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
           <button type="button" class="crs-ib" id="nextBtn" aria-label="Play the move" title="Play the move (→)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
+        </div>
       </section>
     </div>
 
@@ -98,7 +116,7 @@
 <script src="auth.js?v=40"></script>
 <script src="board.js?v=29"></script>
 <script src="coach.js?v=15"></script>
-<script src="courses/london.js?v=8"></script>
+<script src="courses/london.js?v=9"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -133,6 +151,7 @@
     for (const k of Object.keys(prog)) delete prog[k];
     Object.assign(prog, fresh);
     drawList(); drawModes();
+    if (mode === 'home') drawHome();
   });
 
   // ---------- State ----------
@@ -160,6 +179,7 @@
   // ---------- Playing through a line ----------
   function startLine(i, m) {
     clearTimeout(timer);
+    showPlay();
     idx = i; if (m) mode = m;
     const L = lines[idx];
     moves = parseLine(L.moves); ply = 0; misses = 0; wrongHere = 0; done = false; busy = false; oppNote = '';
@@ -306,8 +326,96 @@
     const n = courseDue(course, prog).length;
     $('dueBadge').hidden = !n; $('dueBadge').textContent = n;
   }
+  // ---------- Course overview: the list of lines; pick one, then start ----------
+  let hTab = 'learn', sel = idx;
+  const plies = l => parseLine(l.moves).length;
+  const fullMoves = l => Math.ceil(plies(l) / 2);
+  function showPlay() { $('home').hidden = true; $('play').hidden = false; }
+  function showHome(tab) {
+    clearTimeout(timer); busy = false; done = true;
+    if (tab) hTab = tab;
+    else hTab = mode === 'home' ? hTab : (mode === 'practice' ? 'practice' : mode === 'drill' ? 'drill' : 'learn');
+    mode = 'home'; sel = idx;
+    $('play').hidden = true; $('home').hidden = false;
+    $('pick').open = false;
+    history.replaceState(null, '', `course.html?c=${course.id}`);
+    drawHome(true);
+  }
+  const hSay = html => { $('hCoach').className = 'coach crs-coach'; $('hCoach').innerHTML = `${charAvatar(C.id, 44)}<div class="coach-body"><div class="coach-head"><b>${C.name}</b><span class="meta">Coach</span></div><div class="coach-say">${html}</div></div>`; };
+  const ICON_DONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>';
+  function lineSeq(l) {                            // "1. d4 d5 2. ♗f4 ♘f6 …" with figurines
+    const ms = parseLine(l.moves).map(m => m.san);
+    let out = '';
+    for (let i = 0; i < ms.length; i++) out += (i % 2 === 0 ? `<i class="mn">${i / 2 + 1}.</i>` : '') + `<span>${figSan(ms[i])}</span> `;
+    return out;
+  }
+  function drawHome(scroll) {
+    const learned = lines.filter(l => prog[l.id] && prog[l.id].l).length;
+    const practised = lines.filter(l => prog[l.id] && prog[l.id].p).length;
+    const due = courseDue(course, prog);
+    const pct = Math.round(learned / lines.length * 100);
+    document.querySelectorAll('#hTabs [data-tab]').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === hTab));
+    $('hPracCount').textContent = practised || '';
+    $('hDue').hidden = !due.length; $('hDue').textContent = due.length;
+    const done1 = l => hTab === 'practice' ? !!(prog[l.id] && prog[l.id].p) : !!(prog[l.id] && prog[l.id].l);
+    let html = `<div class="crs-hcard"><span class="crs-hic" aria-hidden="true">${mine === 'w' ? '♔' : '♚'}</span><div class="crs-hinfo">
+        <b>${escapeHTML(course.name)}${learned === lines.length ? ' <span class="crs-hok">' + ICON_DONE + '</span>' : ''}</b>
+        <span class="muted">${escapeHTML(course.blurb)}</span></div></div>
+      <div class="crs-hprog"><span class="crs-bar"><span style="width:${pct}%"></span></span><b>${pct}%</b><span class="crs-side">${mine === 'w' ? 'White' : 'Black'}</span></div>`;
+    course.chapters.forEach((ch, ci) => {
+      html += `<div class="crs-hch">${escapeHTML(ch.name)}</div>`;
+      lines.forEach((l, i) => {
+        if (l.chapter !== ci) return;
+        const isDue = reviewDue(prog[l.id]);
+        const sub = hTab === 'drill'
+          ? (isDue ? '<span class="crs-due">due today</span>' : prog[l.id] && prog[l.id].due != null ? `next review in ${prog[l.id].due - reviewToday()} day${prog[l.id].due - reviewToday() === 1 ? '' : 's'}` : 'not learned yet')
+          : `${fullMoves(l)} moves`;
+        html += `<button type="button" class="crs-hrow${i === sel ? ' on' : ''}${done1(l) ? ' ok' : ''}" data-line="${i}" aria-expanded="${i === sel}">
+          <span class="crs-hst">${done1(l) ? ICON_DONE : '<i></i>'}</span>
+          <span class="crs-hmain"><b>${escapeHTML(l.name)}</b>${i === sel ? `<span class="crs-hseq">${lineSeq(l)}</span>` : `<span class="crs-hsub">${sub}</span>`}</span></button>`;
+      });
+    });
+    $('hList').innerHTML = html;
+    // Coach line and the big button depend on the tab and the chosen line
+    const L = lines[sel], p = prog[L.id] || {};
+    let label, say;
+    if (hTab === 'learn') {
+      label = p.l ? '↻ Repeat' : 'Start learning';
+      say = learned === 0 ? `Welcome to the ${escapeHTML(course.name)}! Pick a line below to start learning.` : learned === lines.length ? 'You\'ve learned every line. Repeat any of them, or switch to Practice or Drill.' : 'Let\'s continue. Pick a line below to keep learning.';
+    } else if (hTab === 'practice') {
+      label = p.p ? '↻ Practice again' : 'Practice this line';
+      say = 'Practice: play a line from memory. I\'ll only help if you get stuck.';
+    } else {
+      label = due.length ? `Start drill · ${due.length} due` : 'Extra review';
+      say = due.length ? `${due.length} line${due.length === 1 ? ' is' : 's are'} due for review today. Drill brings lines back just before you'd forget them.` : learned ? 'Nothing due today. You can still run an extra review: it won\'t change your schedule.' : 'Drill reviews the lines you\'ve learned. Learn a line first, and it will be ready for review tomorrow.';
+    }
+    $('hGo').textContent = label;
+    $('hGo').disabled = hTab === 'drill' && !learned;
+    hSay(say);
+    // Preview the chosen line's final position on the board
+    const c = new Chess(); let last = null;
+    for (const m of parseLine(L.moves)) { try { last = c.move(m.san); } catch { break; } }
+    chess = c; board.clearShapes(); board.set(c, last);
+    if (scroll) { const r = $('hList').querySelector('.crs-hrow.on'); if (r) r.scrollIntoView({ block: 'nearest' }); }
+  }
+  $('hTabs').addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) { hTab = t.dataset.tab; drawHome(); } });
+  $('hList').addEventListener('click', e => { const r = e.target.closest('[data-line]'); if (!r) return; if (+r.dataset.line === sel) return startFromHome(); sel = +r.dataset.line; drawHome(); });
+  function startFromHome() {
+    if (hTab === 'drill') {
+      if (courseDue(course, prog).length) return startDrill();
+      const p = prog[lines[sel].id];
+      const pickI = p && p.l ? sel : lines.findIndex(l => prog[l.id] && prog[l.id].l);
+      if (pickI >= 0) startLine(pickI, 'drill');
+      return;
+    }
+    startLine(sel, hTab);
+  }
+  $('hGo').onclick = startFromHome;
+  $('homeBtn').onclick = () => showHome();
+
   // Drill: the first line that's due today (the current one if it's due), or a "nothing due" note
   function startDrill() {
+    showPlay();
     const due = courseDue(course, prog);
     if (due.length) {
       const here = due.some(l => l.id === lines[idx].id) ? idx : lines.findIndex(l => l.id === due[0].id);
@@ -384,6 +492,12 @@
   document.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || $('setDlg').open) return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (mode === 'home') {                          // overview: ↑/↓ choose a line
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); sel = Math.max(0, Math.min(lines.length - 1, sel + (e.key === 'ArrowDown' ? 1 : -1))); drawHome(true);
+      }
+      return;
+    }
     if (e.key === 'ArrowRight' && goForward()) e.preventDefault();
     else if (e.key === 'ArrowLeft' && goBack()) e.preventDefault();
   });
@@ -414,10 +528,13 @@
   };
   const ICON_ON = '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
   const ICON_OFF = '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg>';
-  const drawSound = () => { $('soundBtn').innerHTML = soundOn() ? ICON_ON : ICON_OFF; $('soundBtn').setAttribute('aria-label', soundOn() ? 'Turn sound off' : 'Turn sound on'); };
-  $('soundBtn').onclick = () => { setSound(!soundOn()); drawSound(); };
+  const drawSound = () => ['soundBtn', 'soundBtn2'].forEach(id => { $(id).innerHTML = soundOn() ? ICON_ON : ICON_OFF; $(id).setAttribute('aria-label', soundOn() ? 'Turn sound off' : 'Turn sound on'); });
+  $('soundBtn').onclick = $('soundBtn2').onclick = () => { setSound(!soundOn()); drawSound(); };
   drawSound();
-  if (mode === 'drill' && !params.get('line')) startDrill(); else startLine(idx);
+  // Opening the course shows the overview; a link to a line (or to Drill) goes straight to it
+  if (mode === 'drill' && !params.get('line')) startDrill();
+  else if (params.get('line')) startLine(idx);
+  else showHome('learn');
 </script>
 </body>
 </html>
