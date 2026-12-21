@@ -211,6 +211,46 @@
             Bxd6 {We trade first. Now Black's knight is offside on h5 with nothing to take.} Qxd6
             O-O {Our king is safe and everything is developed. Black has to spend a move bringing the knight back.}` }
       ]
+    },
+    {
+      name: 'King\'s Indian setup: ...g6, ...Bg7, ...d6',
+      intro: 'Black puts the bishop on g7, keeps the pawn on d6 and waits to strike with ...e5 or ...c5. Our setup changes a little: h3 gives the bishop a safe home on h2, and Be2 keeps things solid.',
+      lines: [
+        { id: 'kid-setup', name: 'The calm setup: h3, Be2 and a4',
+          moves: `d4 Nf6 Bf4 g6 e3 Bg7 Nf3 d6
+            h3 {Against the King's Indian, h3 comes early. If a black knight jumps to h5 or g4, our bishop can step back to h2.} O-O
+            Be2 {On e2 the bishop is solid and stops ...Ng4. Black's long bishop on g7 bites on granite: our pawn on d4.} Nbd7
+            O-O b6
+            a4 {We grab space on the queenside. If Black ever pushes ...e5, we're ready.}` },
+        { id: 'kid-e5', name: '...e5 too early: win a pawn',
+          moves: `d4 Nf6 Bf4 g6 e3 Bg7 Nf3 d6 h3 O-O Be2 Nbd7 O-O
+            e5 {Black strikes in the centre, but a little too soon.}
+            dxe5 {We take first.} dxe5
+            Nxe5 {And again! The e5 pawn was attacked by our bishop and knight, and defended only once.} Nh5 {Black hits our bishop to win the pawn back...}
+            Bxh5 {...but we take the knight first.} Nxe5
+            Be2 {The bishop goes home. We've come out a clean pawn up.}` },
+        { id: 'kid-c5', name: '...c5 and ...Qb6: take on c5',
+          moves: `d4 Nf6 Bf4 g6 e3 Bg7 Nf3 d6 h3 O-O Be2 c5
+            O-O Qb6 {The familiar queen attack on b2.}
+            Nbd2 {The knight develops. If Black grabs on b2, our pieces come out with tempo.} Be6
+            dxc5 {We take on c5, so Black's queen has to spend another move taking back.} Qxc5
+            c3 {Now b2 is safe and our centre is solid.}` },
+        { id: 'kid-qc1', name: 'Early ...Qb6: guard b2 with the queen',
+          moves: `d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 c5 O-O Qb6
+            Qc1 {The simplest answer: our queen protects b2, and from c1 it also supports the bishop on f4.} Nc6
+            c3 d5
+            h3 {The usual safety move. Now our bishop has h2 if Black ever chases it.}` },
+        { id: 'kid-nc6', name: '...Nc6 and ...Ne4: tuck the bishop on h2',
+          moves: `d4 Nf6 Bf4 g6 e3 Bg7 Nf3 d6 h3 O-O Be2 Nc6
+            c3 {This blunts Black's bishop on g7 and keeps the knight out of b4 and d4.} Ne4
+            Bh2 {Here's why h3 helps: the bishop sits safely on h2, still aiming at Black's queenside.} e5
+            a4 {Calm. We take queenside space and let Black decide what to do in the centre.}` },
+        { id: 'kid-nh5', name: '...Nh5 before castling: Bg5 and h3',
+          moves: `d4 Nf6 Bf4 g6 e3 Bg7 Nf3 d6 c3 Nh5 {The knight comes after our bishop, as in the last chapter.}
+            Bg5 {The bishop dodges forward and attacks the e7 pawn.} O-O
+            h3 {A useful waiting move: it keeps Black's pieces off g4, and later g4 can kick the knight on h5, which is still offside.} Qe8 {Black's queen guards e7.}
+            Nbd2 {We finish developing. Black's pieces look clumsy.}` }
+      ]
     }
   ]
 };
