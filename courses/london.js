@@ -251,6 +251,56 @@
             h3 {A useful waiting move: it keeps Black's pieces off g4, and later g4 can kick the knight on h5, which is still offside.} Qe8 {Black's queen guards e7.}
             Nbd2 {We finish developing. Black's pieces look clumsy.}` }
       ]
+    },
+    {
+      name: 'Grünfeld style: ...g6 with ...d5',
+      intro: 'Black fianchettoes the bishop but also puts a pawn on d5. Now the fight is about the long diagonal and the d5 pawn. Often the best answer is an early c4, hitting d5 before Black is ready.',
+      lines: [
+        { id: 'gr-c4', name: 'Hit d5 with c4, then Rc1',
+          moves: `d4 d5 Bf4 Nf6 e3 g6
+            c4 {Black's bishop isn't on g7 yet, so we hit d5 straight away.} Bg7
+            Nc3 {More pressure on d5.} O-O
+            Rc1 {The rook goes to the c-file early, behind our c-pawn. It will be useful when the file opens.} dxc4
+            Bxc4 c5
+            dxc5 {We take, and our rook on c1 now supports the c5 pawn.} Qa5 {Black pins our knight and plans to win the pawn back.}
+            Nf3 {We just develop. Black has to work to regain the pawn, and we're ahead in development.}` },
+        { id: 'gr-dxc4', name: '...dxc4: take back and swap queens',
+          moves: `d4 d5 Bf4 Nf6 e3 g6 c4 dxc4 {Black gives up the centre to grab the pawn.}
+            Bxc4 {We take back with a developing move.} Bg7
+            Nc3 O-O
+            Nf3 c5
+            dxc5 {We grab the pawn.} Nc6
+            Qxd8 {Queens come off.} Nxd8 {We keep the extra pawn on c5 for now, and Black has to spend time winning it back.}` },
+        { id: 'gr-slav', name: '...c6: Ng5 and Qb3',
+          moves: `d4 d5 Bf4 Nf6 e3 g6 c4 c6 {Black holds d5 with the c-pawn.}
+            Nc3 Bg7
+            Nf3 O-O
+            Rc1 Be6 {Black adds a defender to d5.}
+            Ng5 {Our knight attacks the bishop on e6.} Bg4
+            Qb3 {Now our queen hits b7 and adds pressure on d5. Black has to be careful.}` },
+        { id: 'gr-calm', name: 'Calm setup: h3, then Bh2',
+          moves: `d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d5
+            O-O c5
+            c3 {Our usual pawn triangle: c3, d4 and e3 keep the long diagonal blocked.} Nc6
+            h3 Bf5
+            Nbd2 Ne4
+            Rc1 h6 {Black wants ...g5 to trap our bishop.}
+            Bh2 {Here's why h3 helps: the bishop has a safe home on h2.}` },
+        { id: 'gr-e5', name: '...Nd7 and ...e5: trade the knights',
+          moves: `d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d5 O-O c5 c3 Nc6 h3
+            Nd7 {Black opens the long diagonal and gets ready for ...e5.}
+            Nbd2 e5
+            dxe5 Ndxe5
+            Nxe5 Nxe5
+            Nf3 {We challenge the knight in the centre. After a trade on e5, Black's d5 pawn will be on its own.}` },
+        { id: 'gr-h3', name: '1...d5 move order: the solid setup',
+          moves: `d4 d5 Bf4 Nf6 e3 g6
+            h3 {We don't have to play c4. h3 is the calm choice: the bishop gets its safe square on h2.} Bg7
+            Nf3 O-O
+            Be2 c5
+            c3 b6
+            O-O {A solid position with no weaknesses. Next we can play Nbd2 and Ne5, or a4 for queenside space.} Bb7` }
+      ]
     }
   ]
 };
