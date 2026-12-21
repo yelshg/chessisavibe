@@ -679,6 +679,32 @@ function makeStockfishOld() {
 }
 window.makeStockfish = makeStockfish;
 
+// ---------- Opening review schedule (spaced repetition, this device) ----------
+// Each learned line keeps { due: day number, iv: days until the next review }.
+// A clean review waits longer each time (1 → 3 → 7 → 16 → 35 → 75 days…); a miss brings it back tomorrow.
+const REVIEW_STEPS = [1, 3, 7, 16, 35, 75, 150];
+const reviewToday = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+function reviewDue(p) {                       // is this line's progress due for review today?
+  if (!p || !p.l) return false;
+  return p.due == null || p.due <= reviewToday();   // learned before reviews existed: due now
+}
+function reviewGrade(p, clean) {               // record a review; returns the days until the next one
+  const today = reviewToday();
+  if (p.last === today && p.due > today) return p.due - today;   // a second try the same day doesn't count
+  const k = Math.max(0, REVIEW_STEPS.indexOf(Math.max(1, p.iv || 0)));   // the first review counts as the 1-day step
+  p.iv = clean ? REVIEW_STEPS[Math.min(k + 1, REVIEW_STEPS.length - 1)] : 1;
+  p.due = today + p.iv; p.last = today; p.n = (p.n || 0) + 1;
+  return p.iv;
+}
+function reviewSchedule(p) {                   // a newly learned line: first review tomorrow
+  if (p.due == null) { p.iv = 0; p.due = reviewToday() + 1; }
+}
+function courseDue(course, prog) {             // the lines of a course that are due today, soonest first
+  const lines = course.chapters.flatMap(ch => ch.lines);
+  return lines.filter(l => reviewDue(prog[l.id])).sort((a, b) => (prog[a.id].due ?? 0) - (prog[b.id].due ?? 0));
+}
+Object.assign(window, { reviewToday, reviewDue, reviewGrade, reviewSchedule, courseDue });
+
 // ---------- Pop-up notices for challenges ----------
 function showToast(html, wire) {
   let box = document.querySelector('.toasts');

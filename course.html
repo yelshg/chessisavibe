@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=67">
+<link rel="stylesheet" href="pages.css?v=68">
 </head>
 <body>
 
@@ -54,6 +54,7 @@
         <div class="crs-modes" id="modes" role="group" aria-label="Mode">
           <button type="button" data-mode="learn" aria-pressed="true">📖 Learn</button>
           <button type="button" data-mode="practice" aria-pressed="false">🎯 Practice</button>
+          <button type="button" data-mode="drill" aria-pressed="false" title="Review the lines that are due today">🔁 Drill <span class="crs-badge" id="dueBadge" hidden></span></button>
         </div>
         <div class="coach crs-coach" id="coach" aria-live="polite"></div>
         <ol class="crs-moves" id="mlist" aria-label="Moves"></ol>
@@ -94,7 +95,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=38"></script>
+<script src="auth.js?v=39"></script>
 <script src="board.js?v=29"></script>
 <script src="coach.js?v=15"></script>
 <script src="courses/london.js?v=3"></script>
@@ -129,8 +130,8 @@
   // ---------- State ----------
   let idx = Math.max(0, lines.findIndex(l => l.id === params.get('line')));
   if (!params.get('line')) { const n = lines.findIndex(l => !(prog[l.id] && prog[l.id].l)); if (n >= 0) idx = n; }
-  let mode = params.get('mode') === 'practice' ? 'practice' : 'learn';
-  let moves = [], ply = 0, chess = new Chess(), busy = false, misses = 0, wrongHere = 0, done = false, timer = null;
+  let mode = ['practice', 'drill'].includes(params.get('mode')) ? params.get('mode') : 'learn';
+  let moves = [], ply = 0, chess = new Chess(), busy = false, misses = 0, wrongHere = 0, done = false, timer = null, wasDue = false;
 
   const board = new Board($('board'), {
     orientation: mine === 'w' ? 'white' : 'black',
@@ -156,14 +157,18 @@
     moves = parseLine(L.moves); ply = 0; misses = 0; wrongHere = 0; done = false; busy = false; oppNote = '';
     chess = new Chess();
     board.set(chess, null); board.clearShapes();
-    history.replaceState(null, '', `course.html?c=${course.id}&line=${L.id}${mode === 'practice' ? '&mode=practice' : ''}`);
+    history.replaceState(null, '', `course.html?c=${course.id}&line=${L.id}${mode !== 'learn' ? '&mode=' + mode : ''}`);
+    wasDue = reviewDue(prog[L.id]);
     drawModes(); drawList(); $('acts').innerHTML = '';
     const ch = course.chapters[L.chapter];
     $('lineHead').innerHTML = `<b>${escapeHTML(L.name)}</b><span class="meta">${escapeHTML(ch.name)} · ${idx + 1} of ${lines.length}</span>`;
     drawMoves();
+    const left = courseDue(course, prog).length;
     const intro = mode === 'learn'
       ? (L.first ? escapeHTML(ch.intro) + ' ' : '') + 'Play the moves for ' + (mine === 'w' ? 'White' : 'Black') + '. I\'ll show you each one with an arrow and tell you why. (Tip: the → key plays the move, ← goes back.)'
-      : 'Practice time! Play this line from memory. I\'ll only help if you get stuck.';
+      : mode === 'drill'
+        ? (wasDue ? `Review time! ${left} line${left === 1 ? '' : 's'} due today. ` : 'Extra review (this line isn\'t due, so it won\'t change your schedule). ') + 'Play it from memory. No explanations this time.'
+        : 'Practice time! Play this line from memory. I\'ll only help if you get stuck.';
     say(intro);
     timer = setTimeout(step, 700);
   }
@@ -179,6 +184,7 @@
         const note = moves[ply].note; ply++; busy = false; drawMoves();
         // The opponent's explanation stays in the bubble (in Learn it sits above the next instruction)
         oppNote = note ? `${b(moveNo(ply - 1) + m.san)} ${escapeHTML(note)}` : '';
+        if (mode === 'drill') oppNote = '';
         if (oppNote && (mode === 'practice' || ply >= moves.length)) say(oppNote);
         step();
       }, 450);
@@ -202,7 +208,7 @@
       board.set(chess, lastMove());               // put the piece back
       wrongHere++; misses++;
       if (mode === 'learn') { showHint(); say(`Not that one. Follow the green arrow: ${b(moveNo(ply) + want.san)}. ${escapeHTML(want.note || '')}`, 'warn'); return; }
-      if (wrongHere >= HINT_AFTER[settings.diff]) { showHint(); say(`Here's a hint: the arrow shows the move. ${b(want.san)}.`, 'warn'); }
+      if (wrongHere >= (mode === 'drill' ? 3 : HINT_AFTER[settings.diff])) { showHint(); say(`Here's a hint: the arrow shows the move. ${b(want.san)}.`, 'warn'); }
       else say(`Not quite, ${b(got.san)} isn't the line here. Try again.`, 'warn');
       return;
     }
@@ -210,6 +216,7 @@
     board.set(chess, m); playMoveSound(m);
     const note = want.note; ply++; wrongHere = 0; drawMoves();
     if (mode === 'practice') say(`✓ ${b(moveNo(ply - 1) + m.san)}${note ? ' ' + escapeHTML(note) : ' Correct.'}`, 'good');
+    else if (mode === 'drill') say(`✓ ${b(moveNo(ply - 1) + m.san)}`, 'good');
     step();
   }
   const lastMove = () => { const h = chess.history({ verbose: true }); return h.length ? h[h.length - 1] : null; };
@@ -252,12 +259,27 @@
     const L = lines[idx], p = prog[L.id] = prog[L.id] || {};
     const nextI = idx + 1 < lines.length ? idx + 1 : null;
     let msg, acts;
+    if (mode === 'drill') {
+      const wasClean = misses === 0;
+      let when = '';
+      if (wasDue) { const days = reviewGrade(p, wasClean); when = days === 1 ? 'tomorrow' : `in ${days} days`; }
+      if (wasClean) p.p = (p.p || 0) + 1;
+      saveProg();
+      const left = courseDue(course, prog);
+      msg = wasClean ? `Perfect! ${b(L.name)} from memory.` : `Done, with ${misses} mistake${misses > 1 ? 's' : ''}.`;
+      if (when) msg += wasClean ? ` You'll see it again ${when}.` : ` It comes back ${when} so it sticks.`;
+      msg += left.length ? ` ${left.length} more line${left.length === 1 ? '' : 's'} due today.` : ' That\'s everything due today. Nice work!';
+      acts = left.length ? `<button class="btn crs-go" data-act="drill">Next review →</button>` : `<button class="btn crs-go" data-act="learnnext">Learn a new line</button>`;
+      if (!wasClean) acts = `<button class="btn ghost" data-act="again">Try again</button>` + acts;
+      drawList(); drawModes(); drawMoves(); say(msg, wasClean ? 'good' : 'warn'); $('acts').innerHTML = acts;
+      return;
+    }
     if (mode === 'learn') {
-      p.l = 1;
+      p.l = 1; reviewSchedule(p);
       msg = `Line complete! You've seen every move of ${b(L.name)}. Now try it from memory in Practice.`;
       acts = `<button class="btn crs-go" data-act="practice">Practice this line</button>` + (nextI != null ? `<button class="btn ghost" data-act="next">Skip to the next line →</button>` : '');
     } else {
-      if (misses === 0) { p.l = 1; p.p = (p.p || 0) + 1; }
+      if (misses === 0) { p.l = 1; p.p = (p.p || 0) + 1; reviewSchedule(p); }
       msg = misses === 0 ? `Perfect! You played ${b(L.name)} without a single mistake.` : `Done, with ${misses} mistake${misses > 1 ? 's' : ''}. Try once more for a clean run.`;
       acts = (misses ? `<button class="btn crs-go" data-act="again">Try again</button>` : '') + (nextI != null ? `<button class="btn${misses ? ' ghost' : ' crs-go'}" data-act="next">${misses ? 'Next line →' : 'Continue'}</button>` : '');
     }
@@ -270,8 +292,32 @@
   // ---------- Panels ----------
   function drawModes() {
     document.querySelectorAll('#modes [data-mode]').forEach(x => x.setAttribute('aria-pressed', x.dataset.mode === mode));
-    $('hint').hidden = mode !== 'practice';
+    $('hint').hidden = mode === 'learn';
     $('nextBtn').hidden = mode !== 'learn';
+    const n = courseDue(course, prog).length;
+    $('dueBadge').hidden = !n; $('dueBadge').textContent = n;
+  }
+  // Drill: the first line that's due today (the current one if it's due), or a "nothing due" note
+  function startDrill() {
+    const due = courseDue(course, prog);
+    if (due.length) {
+      const here = due.some(l => l.id === lines[idx].id) ? idx : lines.findIndex(l => l.id === due[0].id);
+      return startLine(here, 'drill');
+    }
+    clearTimeout(timer); mode = 'drill'; done = true; busy = false; moves = []; ply = 0;
+    chess = new Chess(); board.set(chess, null); board.clearShapes();
+    history.replaceState(null, '', `course.html?c=${course.id}&mode=drill`);
+    $('lineHead').innerHTML = `<b>Drill</b><span class="meta">Spaced review</span>`;
+    drawModes(); drawList(); drawMoves();
+    const learned = lines.filter(l => prog[l.id] && prog[l.id].l);
+    if (!learned.length) {
+      say('Drill brings back the lines you\'ve learned, just before you\'d forget them. Learn your first line, and it will be ready for review tomorrow.');
+      $('acts').innerHTML = `<button class="btn crs-go" data-act="learnnext">Learn a line</button>`;
+      return;
+    }
+    const next = Math.min(...learned.map(l => prog[l.id].due ?? 0)) - reviewToday();
+    say(`Nothing due today. Your next review is ${next <= 1 ? 'tomorrow' : 'in ' + next + ' days'}. You can still run a line for extra review: it won't change your schedule.`, 'good');
+    $('acts').innerHTML = `<button class="btn crs-go" data-act="extra">Extra review</button><button class="btn ghost" data-act="learnnext">Learn a new line</button>`;
   }
   function drawList() {
     const learned = lines.filter(l => prog[l.id] && prog[l.id].l).length;
@@ -279,10 +325,13 @@
     $('lines').innerHTML = course.chapters.map((ch, ci) => `<div class="crs-ch">${escapeHTML(ch.name)}</div>` +
       lines.map((l, i) => l.chapter !== ci ? '' : `<button type="button" class="crs-row" data-line="${i}"${i === idx ? ' aria-current="true"' : ''}>
         <span class="crs-n">${i + 1}</span><span class="crs-nm">${escapeHTML(l.name)}</span>
-        <span class="crs-dots"><i class="dot${prog[l.id] && prog[l.id].l ? ' l' : ''}"></i><i class="dot${prog[l.id] && prog[l.id].p ? ' p' : ''}"></i></span></button>`).join('')).join('');
+        ${reviewDue(prog[l.id]) ? '<span class="crs-due">due</span>' : ''}<span class="crs-dots"><i class="dot${prog[l.id] && prog[l.id].l ? ' l' : ''}"></i><i class="dot${prog[l.id] && prog[l.id].p ? ' p' : ''}"></i></span></button>`).join('')).join('');
   }
 
-  $('modes').addEventListener('click', e => { const x = e.target.closest('[data-mode]'); if (x && x.dataset.mode !== mode) startLine(idx, x.dataset.mode); });
+  $('modes').addEventListener('click', e => {
+    const x = e.target.closest('[data-mode]'); if (!x || x.dataset.mode === mode) return;
+    if (x.dataset.mode === 'drill') startDrill(); else startLine(idx, x.dataset.mode);
+  });
   $('lines').addEventListener('click', e => { const x = e.target.closest('[data-line]'); if (x) { $('pick').open = false; startLine(+x.dataset.line); } });
   // The line menu closes on a tap outside it or on Escape
   document.addEventListener('click', e => { if ($('pick').open && !$('pick').contains(e.target)) $('pick').open = false; });
@@ -292,6 +341,12 @@
     if (a.dataset.act === 'practice') startLine(idx, 'practice');
     else if (a.dataset.act === 'again') startLine(idx);
     else if (a.dataset.act === 'next') startLine(idx + 1, 'learn');
+    else if (a.dataset.act === 'drill') startDrill();
+    else if (a.dataset.act === 'extra') {           // a learned line, the one reviewed longest ago
+      const learned = lines.filter(l => prog[l.id] && prog[l.id].l).sort((x, y) => (prog[x.id].last ?? 0) - (prog[y.id].last ?? 0));
+      startLine(lines.indexOf(learned[0]), 'drill');
+    }
+    else if (a.dataset.act === 'learnnext') { const n = lines.findIndex(l => !(prog[l.id] && prog[l.id].l)); startLine(n >= 0 ? n : idx, 'learn'); }
   });
   $('restart').onclick = () => startLine(idx);
   $('hint').onclick = () => { if (!done && !busy && myTurn(ply)) { showHint(); misses++; } };
@@ -352,7 +407,7 @@
   const drawSound = () => { $('soundBtn').innerHTML = soundOn() ? ICON_ON : ICON_OFF; $('soundBtn').setAttribute('aria-label', soundOn() ? 'Turn sound off' : 'Turn sound on'); };
   $('soundBtn').onclick = () => { setSound(!soundOn()); drawSound(); };
   drawSound();
-  startLine(idx);
+  if (mode === 'drill' && !params.get('line')) startDrill(); else startLine(idx);
 </script>
 </body>
 </html>
