@@ -301,6 +301,52 @@
             c3 b6
             O-O {A solid position with no weaknesses. Next we can play Nbd2 and Ne5, or a4 for queenside space.} Bb7` }
       ]
+    },
+    {
+      name: 'The Dutch: ...f5',
+      intro: 'Black answers with ...f5 to control e4 and plan a kingside attack. The price is a weaker e6 square and a slightly airy king. We aim our pieces at those weaknesses, and often grab space with c4.',
+      lines: [
+        { id: 'du-classic', name: 'Classical Dutch: c4 and a3',
+          moves: `d4 f5 Bf4 Nf6 e3 e6 Nf3 b6 {Black plans ...Bb7 to aim at e4.}
+            c4 {We take space and make it harder for Black to play ...d5.} Be7
+            Nc3 O-O
+            a3 {A useful little move: it stops ...Bb4 pinning our knight, and gives us the option of b4 later.}` },
+        { id: 'du-oo', name: '...Bb4+ and ...Nh5: castle and let it go',
+          moves: `d4 f5 Bf4 Nf6 e3 e6
+            Be2 Bb4+
+            c3 {A pawn blocks the check and asks the bishop what it's doing.} Be7
+            Nf3 Nh5 {The knight hunts our bishop.}
+            O-O {We castle instead of running. Our king safety matters more than the bishop.} Nxf4
+            exf4 {The pawn takes back. Now our f4 pawn controls e5, and the e-file is open for our rook.} O-O
+            Re1 {The rook lands on the open file, aiming down at Black's weak e6 pawn.}` },
+        { id: 'du-stone', name: 'Stonewall: c4, Bd3 and Rc1',
+          moves: `d4 f5 Bf4 Nf6 e3 e6 Nf3 d5 {The Stonewall: Black's pawns on d5, e6 and f5 make a wall, but leave a big hole on e5.}
+            c4 {We hit the wall from the side.} Bd6
+            Nc3 O-O
+            Bd3 {The bishop aims at f5 and the kingside.} c6
+            O-O Ne4 {Black's knight lands on its dream square...}
+            Rc1 {...and we calmly bring the rook to the c-file. Black's light-squared bishop on c8 is stuck behind its own pawns. Stockfish likes White here.}` },
+        { id: 'du-d5f5', name: '1...d5 then ...f5: the same plan',
+          moves: `d4 d5 Bf4 f5 {Black goes for a Stonewall by a different move order.}
+            e3 e6
+            c4 {Same idea: hit d5 from the side.} Bd6
+            Nc3 Nf6
+            Nf3 O-O
+            Rc1 {The rook goes to the c-file early. If Black ever trades on c4, our rook is ready.}` },
+        { id: 'du-lenin', name: 'Leningrad: h4 and Qg3',
+          moves: `d4 f5 Bf4 Nf6 e3 g6 {The Leningrad: ...f5 and ...g6 together. Black's kingside is full of holes.}
+            h4 {We go straight for it. The h-pawn wants to reach h5 and break open g6.} h6
+            Nc3 d6
+            Qf3 {The queen joins in, eyeing the long diagonal and g4.} Nbd7
+            Qg3 {Now our queen hits g6. Black's king has to step up and defend it.} Kf7
+            O-O-O {We castle the other way and get ready for h5. Black's king is stuck in the middle of the action.}` },
+        { id: 'du-bc4', name: '...d6 and ...g6: aim the bishop at e6',
+          moves: `d4 f5 Bf4 Nf6 e3 d6 Nf3 g6
+            Bc4 {After ...f5, the a2–g8 diagonal is weak. Our bishop aims at e6 and Black's king.} e6 {Black blocks the diagonal...}
+            Bb3 {...so the bishop steps back, still aiming that way.} Bg7
+            c4 O-O
+            Nc3 {Every piece is developed and our bishop on b3 keeps Black's king under watch.}` }
+      ]
     }
   ]
 };
