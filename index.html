@@ -335,30 +335,6 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
   reset();
 </script>
 <script>
-  // ---------- Visitors: games against Stockfish kept in this browser ----------
-  function loadLocalBotGames() {
-    const games = JSON.parse(localStorage.getItem('botGames') || '[]').map(g => {
-      const meWhite = g.myColor === 'w';
-      return { url: 'review.html?local=' + encodeURIComponent(g.date), level: g.level || +(String(meWhite ? g.black : g.white).match(/\d+/) || [0])[0],
-        name: (meWhite ? g.white : g.black) || 'You', color: g.myColor, result: g.result, moves: g.moves.length,
-        me: g.acc ? (meWhite ? g.acc.white : g.acc.black) : null, bot: g.acc ? (meWhite ? g.acc.black : g.acc.white) : null, date: g.date };
-    });
-    if (!games.length) return;
-    $('gamesNote').innerHTML = 'Saved in this browser only. <a href="account.html">Log in</a> to keep your games in your account. Click a game to open its review.';
-    $('games').hidden = false;
-    const acc = v => v == null ? '<span class="muted">—</span>' : Number(v).toFixed(1);
-    $('botGames').innerHTML = `<div class="table-wrap"><table class="games"><thead><tr><th></th><th>Players</th><th>Accuracy</th><th class="hide-sm">Moves</th><th>Date</th></tr></thead><tbody>${games.map(g => {
-      const r = g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (g.color === 'w') ? 'win' : 'loss';
-      return `<tr class="click" data-url="${g.url}">
-        <td><span class="res ${r}" title="${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span></td>
-        <td class="players"><a href="${g.url}"><div class="me">${escapeHTML(g.name)} <span class="muted">(${g.color === 'w' ? 'White' : 'Black'})</span></div><div>${g.level ? charByLevel(g.level).name : 'Bot'} <span class="muted">(bot)</span></div></a></td>
-        <td class="num acc"><div>${acc(g.me)}</div><div>${acc(g.bot)}</div></td>
-        <td class="hide-sm num">${Math.ceil(g.moves / 2)}</td>
-        <td class="muted">${new Date(g.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</td></tr>`;
-    }).join('')}</tbody></table></div>`;
-    document.querySelectorAll('#botGames tr.click').forEach(tr => tr.onclick = e => { if (!e.target.closest('a')) location.href = tr.dataset.url; });
-  }
-
   // ---------- Members: dashboard ----------
   const IC = {
     bullet: '<svg viewBox="0 0 24 24"><path d="M5 19 15 9M13 5l6 6-6 6-6-6z"/></svg>',
@@ -475,7 +451,8 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
     const { session, profile } = await getMyProfile();
     document.documentElement.classList.toggle('member', !!session);
     if (session) loadDashboard(session, profile);
-    else loadLocalBotGames();
+    // Visitors' games aren't kept: clear the list older versions saved in this browser
+    else localStorage.removeItem('botGames');
   })();
 </script>
 </body>

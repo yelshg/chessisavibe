@@ -260,21 +260,20 @@
     else $('status').textContent = chess.turn() === myColor ? 'Your move' : '';
   }
 
+  // Members' games are saved in their account. Visitors' games aren't kept: they can still review
+  // the game they just finished (review.html?local=1 reads it), and they're invited to sign up.
   async function saveBotGame(rec) {
+    let session = null;
     try {
-      const { data: { session } } = await sb.auth.getSession();
+      ({ data: { session } } = await sb.auth.getSession());
       if (session) {
         const { data, error } = await sb.from('bot_games').insert({
           level: rec.level, my_color: rec.myColor, result: rec.result, reason: rec.reason || null, moves: rec.moves
         }).select('id').single();
-        if (!error && data) return 'review.html?bot=' + data.id;
+        if (!error && data) return { url: 'review.html?bot=' + data.id, guest: false };
       }
     } catch {}
-    // Not logged in (or saving failed): keep the last 50 games in this browser
-    const list = JSON.parse(localStorage.getItem('botGames') || '[]');
-    list.unshift(rec);
-    localStorage.setItem('botGames', JSON.stringify(list.slice(0, 50)));
-    return 'review.html?local=' + encodeURIComponent(rec.date);
+    return { url: 'review.html?local=1', guest: !session };
   }
 
   function finish(outcome, reason) {
@@ -292,8 +291,12 @@
         result: winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2', reason, myColor, level, botId, date: new Date().toISOString()
       };
       localStorage.setItem('reviewGame', JSON.stringify(rec));
-      // Keep it in the game list: in the account when logged in, otherwise in this browser
-      saveBotGame(rec).then(url => { const a = document.getElementById('reviewLink'); if (a && url) a.href = url; });
+      // Members: saved in their account. Visitors: not kept, so suggest an account
+      saveBotGame(rec).then(({ url, guest }) => {
+        const a = document.getElementById('reviewLink'); if (a && url) a.href = url;
+        if (guest && !$('over').hidden && !$('over').querySelector('.over-guest'))
+          $('over').insertAdjacentHTML('beforeend', '<p class="over-guest muted">This game isn\'t saved. <a href="account.html">Create a free account</a> to keep your games and see your progress.</p>');
+      });
     }
     $('over').hidden = false;
     const back = practiceFen ? `<a class="btn small ghost" href="analysis.html?fen=${encodeURIComponent(practiceFen)}">Back to analysis</a><a class="btn small ghost" href="computer.html?bot=${botId}">Normal game</a>` : '';
