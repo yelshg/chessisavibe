@@ -85,7 +85,7 @@
           <select id="diffSel"><option value="easy">Easy</option><option value="standard">Standard</option><option value="hard">Hard</option></select></label>
         <label class="crs-set"><span><b>Moving arrows</b><small>Hint arrows glide toward their square</small></span>
           <select id="glideSel"><option value="on">On</option><option value="off">Off</option></select></label>
-        <div class="crs-set crs-del"><span><b>Delete my progress</b><small id="delNote">Clears learned and practised marks for this course on this device</small></span>
+        <div class="crs-set crs-del"><span><b>Delete my progress</b><small id="delNote">Clears learned and practised marks and your review schedule for this course</small></span>
           <button type="button" class="btn small ghost crs-danger" id="delBtn">Delete</button></div>
       </div>
     </dialog>
@@ -95,7 +95,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=39"></script>
+<script src="auth.js?v=40"></script>
 <script src="board.js?v=29"></script>
 <script src="coach.js?v=15"></script>
 <script src="courses/london.js?v=3"></script>
@@ -125,7 +125,15 @@
   // ---------- Progress (this device): learned once, and clean practice runs ----------
   const PKEY = 'learn:' + course.id;
   const prog = (() => { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch { return {}; } })();
-  const saveProg = () => { try { localStorage.setItem(PKEY, JSON.stringify(prog)); } catch {} };
+  const saveProg = () => { try { localStorage.setItem(PKEY, JSON.stringify(prog)); } catch {} saveCourseProgress(course.id); };
+  // Progress from your account arrived (signed in on another device): show it
+  window.addEventListener('courseprogress', e => {
+    if (!e.detail.includes(course.id)) return;
+    const fresh = (() => { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch { return {}; } })();
+    for (const k of Object.keys(prog)) delete prog[k];
+    Object.assign(prog, fresh);
+    drawList(); drawModes();
+  });
 
   // ---------- State ----------
   let idx = Math.max(0, lines.findIndex(l => l.id === params.get('line')));
@@ -252,11 +260,12 @@
   const DIFF_NOTE = { easy: 'A hint arrow appears after one wrong move', standard: 'A hint arrow appears after two wrong moves', hard: 'No automatic hints. The 💡 button still works' };
   const settings = (() => { try { return { diff: 'standard', glide: true, ...JSON.parse(localStorage.getItem('learnSettings')) }; } catch { return { diff: 'standard', glide: true }; } })();
   if (!HINT_AFTER[settings.diff]) settings.diff = 'standard';
-  const saveSettings = () => { try { localStorage.setItem('learnSettings', JSON.stringify(settings)); } catch {} };
+  const saveSettings = () => { try { localStorage.setItem('learnSettings', JSON.stringify(settings)); } catch {} if (window.saveSettingsToAccount) saveSettingsToAccount().catch(() => {}); };
 
   function finish() {
     done = true; busy = false;
     const L = lines[idx], p = prog[L.id] = prog[L.id] || {};
+    p.t = Date.now();                               // when this line last changed (newest wins when devices merge)
     const nextI = idx + 1 < lines.length ? idx + 1 : null;
     let msg, acts;
     if (mode === 'drill') {
@@ -385,7 +394,7 @@
     $('diffSel').value = settings.diff; $('diffNote').textContent = DIFF_NOTE[settings.diff];
     $('glideSel').value = settings.glide ? 'on' : 'off';
     $('delBtn').textContent = 'Delete'; $('delBtn').dataset.sure = '';
-    $('delNote').textContent = 'Clears learned and practised marks for this course on this device';
+    $('delNote').textContent = 'Clears learned and practised marks and your review schedule for this course';
   }
   $('setBtn').onclick = () => { drawSettings(); $('setDlg').showModal(); };
   $('setClose').onclick = () => $('setDlg').close();
@@ -399,7 +408,8 @@
       return;
     }
     for (const k of Object.keys(prog)) delete prog[k];
-    saveProg(); drawList(); drawSettings();
+    deleteCourseProgress(course.id).catch(() => {});   // from this browser and your account
+    drawList(); drawModes(); drawSettings();
     $('delNote').textContent = 'Your progress for this course was deleted.';
   };
   const ICON_ON = '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';

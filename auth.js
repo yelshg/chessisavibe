@@ -525,7 +525,7 @@ async function updateAuthLink() {
       document.documentElement.classList.remove('nav-mini');
     }
   });
-  if (session) { refreshBadges(); listenForNotifications(); addAdminLink(); syncSettings(profile); }
+  if (session) { refreshBadges(); listenForNotifications(); addAdminLink(); syncSettings(profile); syncCourseProgress(); }
 }
 window.updateAuthLink = updateAuthLink;
 
@@ -552,6 +552,9 @@ function syncSettings(profile) {
   put('boardPrefs', s.board);
   put('soundPick', s.sounds);
   put('puzzleStats', s.puzzles);
+  put('learnSettings', s.learn);                 // course: practice difficulty, moving arrows
+  put('practiceAssist', s.practice);             // practice page: eval bar, feedback, threats…
+  if (['fig', 'letter'].includes(s.notation)) localStorage.setItem('notation', s.notation);
   if (typeof s.sound === 'string' && localStorage.getItem('sound') !== s.sound) { localStorage.setItem('sound', s.sound); changed = true; }
   if (['dark', 'light', 'system'].includes(s.theme) && localStorage.getItem('theme') !== s.theme) { localStorage.setItem('theme', s.theme); applyTheme(); }
   if (changed && window.applyBoardPrefs) window.applyBoardPrefs();
@@ -562,6 +565,9 @@ async function saveSettingsToAccount() {
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
   const settings = { board: read('boardPrefs'), sounds: read('soundPick'), sound: localStorage.getItem('sound') || 'on', theme: themeChoice() };
   const puzzles = read('puzzleStats'); if (puzzles && puzzles.n) settings.puzzles = puzzles;
+  const learn = read('learnSettings'); if (Object.keys(learn).length) settings.learn = learn;
+  const practice = read('practiceAssist'); if (Object.keys(practice).length) settings.practice = practice;
+  if (['fig', 'letter'].includes(localStorage.getItem('notation'))) settings.notation = localStorage.getItem('notation');
   const { error } = await sb.from('profiles').update({ settings }).eq('id', session.user.id);
   return { error };
 }
@@ -704,6 +710,70 @@ function courseDue(course, prog) {             // the lines of a course that are
   return lines.filter(l => reviewDue(prog[l.id])).sort((a, b) => (prog[a.id].due ?? 0) - (prog[b.id].due ?? 0));
 }
 Object.assign(window, { reviewToday, reviewDue, reviewGrade, reviewSchedule, courseDue });
+
+// ---------- Course progress saved to the member's account (supabase/022_course_progress.sql) ----------
+// Progress lives in the browser ('learn:<course>') and, for members, in course_progress too.
+// The two are merged line by line, keeping the newer record (t = when it last changed).
+const COURSE_ID = /^[a-z0-9-]{1,40}$/;
+const readJSON = k => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+function mergeLineProgress(a, b) {
+  const out = { ...a };
+  const rank = x => [x.t || 0, x.last || 0, x.n || 0, (x.p || 0) + (x.l || 0)];
+  for (const [id, r] of Object.entries(b || {})) {
+    if (!r || typeof r !== 'object') continue;
+    if (!out[id]) { out[id] = r; continue; }
+    const ra = rank(out[id]), rb = rank(r);
+    const i = ra.findIndex((v, k) => v !== rb[k]);
+    if (i >= 0 && rb[i] > ra[i]) out[id] = r;
+  }
+  return out;
+}
+const sameLines = (a, b) => Object.keys({ ...a, ...b }).every(id => JSON.stringify(a[id]) === JSON.stringify(b[id]));
+const progressChanged = courses => { if (courses.length) window.dispatchEvent(new CustomEvent('courseprogress', { detail: courses })); };
+const signedIn = async () => { const { data: { session } } = await sb.auth.getSession(); return !!session; };
+
+// On sign-in: bring the account's progress into this browser, and save anything only this browser had
+let courseSync = null;
+function syncCourseProgress() {
+  return courseSync || (courseSync = (async () => {
+    if (!await signedIn()) { courseSync = null; return; }
+    const { data, error } = await sb.from('course_progress').select('course, progress');
+    if (error) return;                                   // not set up yet, or offline: progress stays on this device
+    const server = Object.fromEntries((data || []).map(r => [r.course, r.progress || {}]));
+    const local = Object.keys(localStorage).filter(k => k.startsWith('learn:')).map(k => k.slice(6));
+    const changed = [];
+    for (const c of new Set([...Object.keys(server), ...local])) {
+      if (!COURSE_ID.test(c)) continue;
+      const mine = readJSON('learn:' + c), theirs = server[c] || {};
+      const merged = mergeLineProgress(mine, theirs);
+      if (!sameLines(merged, mine)) { try { localStorage.setItem('learn:' + c, JSON.stringify(merged)); } catch {} changed.push(c); }
+      if (!sameLines(merged, theirs) && Object.keys(merged).length) await sb.rpc('save_course_progress', { p_course: c, p_progress: merged });
+    }
+    progressChanged(changed);
+  })());
+}
+// After a change: merge with the account's latest copy (another device may have saved since), then save
+const courseSaveTimers = {};
+function saveCourseProgress(c) {
+  if (!COURSE_ID.test(c)) return;
+  clearTimeout(courseSaveTimers[c]);
+  courseSaveTimers[c] = setTimeout(async () => {
+    if (!await signedIn()) return;
+    const { data, error } = await sb.from('course_progress').select('progress').eq('course', c).maybeSingle();
+    if (error) return;
+    const mine = readJSON('learn:' + c);
+    const merged = mergeLineProgress(mine, data ? data.progress : {});
+    if (!sameLines(merged, mine)) { try { localStorage.setItem('learn:' + c, JSON.stringify(merged)); } catch {} progressChanged([c]); }
+    await sb.rpc('save_course_progress', { p_course: c, p_progress: merged });
+  }, 1000);
+}
+// "Delete my progress": from this browser and from the account
+async function deleteCourseProgress(c) {
+  clearTimeout(courseSaveTimers[c]);
+  try { localStorage.removeItem('learn:' + c); } catch {}
+  if (await signedIn()) await sb.from('course_progress').delete().eq('course', c);
+}
+Object.assign(window, { syncCourseProgress, saveCourseProgress, deleteCourseProgress });
 
 // ---------- Pop-up notices for challenges ----------
 function showToast(html, wire) {
