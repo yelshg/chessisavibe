@@ -165,6 +165,52 @@
             Nbd2 c5
             c3 {The familiar London setup. With the light-squared bishops gone, Black has fewer ways to cause trouble.}` }
       ]
+    },
+    {
+      name: 'When Black plays ...Nh5',
+      intro: 'Our bishop on f4 is the soul of the London, so Black sometimes sends a knight to h5 to hunt it. Here you\'ll learn when to grab a free knight, when to keep the bishop, and when to let it go for a good reason.',
+      lines: [
+        { id: 'nh5-free', name: 'A free knight on h5',
+          moves: `d4 d5 Bf4 Nf6 e3 Nh5 {Black goes after our bishop straight away. But look at the line from our queen on d1 to h5: nothing is in the way.}
+            Qxh5 {Free knight! Before you play Nf3, always check whether a knight landing on h5 can simply be taken.} c5
+            Nc3 e6
+            Qd1 {The queen goes home safely. We're a whole piece up.}` },
+        { id: 'nh5-free-c5', name: 'The same trick after ...c5',
+          moves: `d4 d5 Bf4 Nf6 e3 c5 c3 Nc6
+            Nd2 {This time we develop the queen's knight first, so the d1–h5 line stays open.} Nh5
+            Qxh5 {The same idea: the knight on h5 isn't protected, and our queen takes it.}` },
+        { id: 'nh5-early', name: '...Nh5 on move two: step back to h4',
+          moves: `d4 Nf6 Bf4 Nh5 {Very early! Our queen can't reach h5 yet, because the e-pawn is still on e2.}
+            Bg5 {The bishop steps away and attacks Black's e7 pawn.} h6
+            Bh4 {We keep the bishop on the same diagonal, out of the knight's reach.} g6
+            e3 Bg7
+            Be2 {Now the bishop on e2 eyes the knight on h5, so it has to move again.} Nf6
+            c4 {Black's knight has spent three moves going to h5 and back. We use the time to grab space.}` },
+        { id: 'nh5-be5', name: 'Be5, then let it take on g3',
+          moves: `d4 d5 Bf4 Nf6 e3 e6 Nf3 Nh5 {Our knight on f3 now blocks the queen, so there's no free piece this time.}
+            Be5 {The bishop dodges with tempo, eyeing g7. Black can kick it with ...f6, but that weakens e6.} f6
+            Bg3 g6
+            c4 {Black can take our bishop when it likes. We get on with grabbing space.} Nxg3
+            hxg3 {Our h-pawn takes back, and the h-file opens for our rook. Black's pawn on f6 has also left e6 weak.} Bg7
+            Nc3 O-O
+            ` },
+        { id: 'nh5-g4', name: 'Trade on d6, then chase the knight',
+          moves: `d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 Nh5 {Black hits our bishop on g3.}
+            c4 {First some space in the centre.} c6
+            Bxd6 {We swap bishops on our terms, so the knight on h5 doesn't get to take ours.} Qxd6
+            g4 {Now the knight on h5 has few good squares. The g-pawn chases it away.} Nf6
+            g5 {And chases it again!} Ne4 {The knight finds a square in the centre, but our pawns have gained a lot of space.}` },
+        { id: 'nh5-h3', name: 'h3 first: a safe square on h2',
+          moves: `d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nf3 e6
+            h3 {A useful little move: our bishop now has a safe square on h2.} Nh5
+            Bh2 {The bishop steps back, and the knight on h5 finds nothing to hit.} Bd6
+            dxc5 {Black offers a bishop trade on h2. We take on c5 instead, and Black's bishop spends another move taking back.} Bxc5
+            c4 {We take space in the centre. The knight on h5 is still far from the action.}` },
+        { id: 'nh5-castled', name: 'Full setup: swap on d6 and castle',
+          moves: `d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 O-O Bd3 c5 c3 Nc6 Nbd2 Nh5 {The knight hunts our bishop once everything else is developed.}
+            Bxd6 {We trade first. Now Black's knight is offside on h5 with nothing to take.} Qxd6
+            O-O {Our king is safe and everything is developed. Black has to spend a move bringing the knight back.}` }
+      ]
     }
   ]
 };
