@@ -157,11 +157,13 @@
 .xp-load[hidden]{display:none}
 .xp-load textarea{height:74px;resize:vertical;font-size:.86rem}
 .xp-load p{margin:0;color:var(--danger);font-size:.83rem}.xp-load p:empty{display:none}
-.xp-under{margin:0;color:var(--muted);font-size:.8rem}
+.xp-foot{flex:none;display:grid;gap:6px;padding:9px 12px 8px;border-top:1px solid var(--line)}
+.xp-under{margin:0;color:var(--muted);font-size:.76rem;text-align:center;line-height:1.35}
 @media (max-width:900px){
   .game:has(.xp-panel){grid-template-columns:minmax(0,var(--bs));gap:12px}
   .xp-panel{height:auto;min-height:0;overflow:visible}
   .xp-scroll{overflow:visible}
+  .xp-foot{order:-1;border-top:0;border-bottom:1px solid var(--line)}   /* phones: the buttons sit right under the board */
 }
 /* In the course panel */
 .crs-play .xp-course{flex:1;min-height:0;overflow-y:auto}

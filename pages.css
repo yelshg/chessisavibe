@@ -58,6 +58,7 @@ main{flex:1}
 .ns-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav-sub a[aria-current] .ns-ic{background:var(--grad);color:#1a0e02}
 @media (max-width:860px){.nav-sub{display:none}}
+@media (min-width:861px) and (max-width:1060px){.nav-drop:has(> a[href="analysis"]) .nav-sub{left:auto;right:-8px}}   /* last in the bar: open towards the left, or it leaves the screen */
 
 /* Wide screens: the menu becomes a sidebar on the left. Main links at the top;
    search, your profile and your icons (friends, messages, alerts…) at the bottom. */
@@ -1745,3 +1746,26 @@ button.rs-id:hover .rs-more{color:var(--accent)}
 .crs-guide ul{margin:0;padding-left:20px}
 .crs-guide li{margin:3px 0}
 @media (prefers-reduced-motion:reduce){.crs-fam>svg{transition:none}}
+
+/* ---------- Board pages with the side menu: the board takes all the height and width there is ----------
+   One rule for the Explorer, Analysis, Play, Puzzles, Practice, Review and the courses (live games, .gx, have their own).
+   --res: height kept free (margins, and the two player bars where there are any)   --bar: the evaluation bar
+   --smin/--smax: the narrowest and widest the panel beside the board may be */
+@media (min-width:1061px){
+  .page:has(> .game:not(.gx)){--nav:212px;--res:28px;--bar:0px;--smin:340px;--smax:420px;
+    --bs:max(300px,min(var(--bsize,9999px),calc(100vh - var(--res)),calc(100vw - var(--nav) - 48px - 24px - 16px - var(--bar) - var(--smin))));
+    padding-top:14px;padding-bottom:14px}
+  html.nav-mini .page:has(> .game:not(.gx)){--nav:72px}
+  .page:has(> .game:not(.gx) .pbar){--res:108px}
+  .page:has(> .game .evalbar){--bar:24px}
+  .page:has(> .game .crs-panel),.page:has(> .game .xp-panel),.page:has(> .game .an-panel),.page:has(> .game #movesPanel){--smin:360px;--smax:500px}
+  .wrap.page:has(> .game:not(.gx):not(#_)){max-width:none;padding-left:24px;padding-right:24px}
+  .page > .game:not(.gx):not(#_){--bs:inherit;grid-template-columns:calc(var(--bs) + var(--bar)) minmax(var(--smin),var(--smax));gap:24px;justify-content:center}
+  .page > .game:not(.gx):not(#_) > .board-col{max-width:none}
+  /* Panels as tall as the board (with its player bars) */
+  .page > .game .an-panel,.page > .game #movesPanel{height:calc(var(--bs) + 80px);min-height:440px}
+  .page > .game .xp-panel,.page > .game #pzPanel.pz{height:var(--bs);min-height:440px}
+}
+@supports (height:100dvh){@media (min-width:1061px){
+  .page:has(> .game:not(.gx)){--bs:max(300px,min(var(--bsize,9999px),calc(100dvh - var(--res)),calc(100vw - var(--nav) - 48px - 24px - 16px - var(--bar) - var(--smin))))}
+}}

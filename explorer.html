@@ -25,8 +25,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=84">
-<link rel="stylesheet" href="explorer.css?v=1">
+<link rel="stylesheet" href="pages.css?v=85">
+<link rel="stylesheet" href="explorer.css?v=2">
 </head>
 <body>
 
@@ -49,14 +49,6 @@
   <div class="game">
     <div class="board-col">
       <div id="board"></div>
-      <div class="xp-ctl">
-        <button class="rv-ib" type="button" id="first" title="Start (↑)" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-8 7 8 7"/></svg></button>
-        <button class="rv-ib" type="button" id="prev" title="Back (←)" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-        <button class="rv-ib" type="button" id="next" title="Forward (→)" aria-label="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-        <button class="rv-ib" type="button" id="last" title="End (↓)" aria-label="End"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l8 7-8 7"/></svg></button>
-        <button class="rv-ib" type="button" id="flip" title="Flip the board (F)" aria-label="Flip the board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button>
-      </div>
-      <p class="xp-under">For study only. Don't use it during a live game: that breaks our <a href="terms#fair-play">fair play rule</a>.</p>
     </div>
 
     <div class="side">
@@ -70,6 +62,16 @@
         <form class="xp-load" id="loadBox" hidden><textarea id="text" placeholder="Paste a PGN or FEN…" aria-label="Paste a PGN or FEN" spellcheck="false"></textarea><p id="loadErr" role="alert"></p><button class="btn small" type="submit">Load</button></form>
         <div class="xp-moves" id="moves" aria-label="Moves"></div>
         <div class="xp-scroll" id="scroll"><div id="xp"></div></div>
+        <div class="xp-foot">
+          <div class="xp-ctl">
+            <button class="rv-ib" type="button" id="first" title="Start (↑)" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-8 7 8 7"/></svg></button>
+            <button class="rv-ib" type="button" id="prev" title="Back (←)" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+            <button class="rv-ib" type="button" id="next" title="Forward (→)" aria-label="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+            <button class="rv-ib" type="button" id="last" title="End (↓)" aria-label="End"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l8 7-8 7"/></svg></button>
+            <button class="rv-ib" type="button" id="flip" title="Flip the board (F)" aria-label="Flip the board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button>
+          </div>
+          <p class="xp-under">For study only, never during a live game (<a href="terms#fair-play">fair play</a>).</p>
+        </div>
       </section>
     </div>
   </div>
