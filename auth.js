@@ -205,7 +205,7 @@ const ANALYSIS_SUB = [
 ];
 // A main-menu link that opens a small menu on hover (Play, Learn, Analysis)
 function addDropMenu(href, items) {
-  const play = document.querySelector(`header .links > a[href^="${href}"]:not(.btn)`);
+  const play = document.querySelector(`header .links > a[href^="${href}"]:not(.btn):not([data-auth-link])`);
   if (!play || play.closest('.nav-drop')) return;
   const page = PAGE_NAME;
   const drop = document.createElement('div');

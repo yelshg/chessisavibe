@@ -3,8 +3,8 @@
    Load after board.js. */
 (function () {
   const FIG = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞' };
-  const sanHTML = s => localStorage.getItem('notation') === 'letter' ? s
-    : s.replace(/^[KQRBN]/, p => `<i class="gx-fig">${FIG[p]}\uFE0E</i>`);
+  const sanHTML = (s, black) => localStorage.getItem('notation') === 'letter' ? s
+    : s.replace(/^[KQRBN]/, p => `<i class="gx-fig ${black ? 'b' : 'w'}">${FIG[p]}\uFE0E</i>`);
   const secs = ms => {
     if (ms < 60000) return (ms / 1000).toFixed(1) + 's';
     const s = Math.round(ms / 1000);
@@ -47,7 +47,7 @@
     }
     list() {
       const max = Math.max(4000, ...this.times), h = this.hist;
-      const cell = i => h[i] ? `<button type="button" class="gx-mv" data-ply="${i + 1}">${sanHTML(h[i].san)}</button>` : '<span></span>';
+      const cell = i => h[i] ? `<button type="button" class="gx-mv" data-ply="${i + 1}">${sanHTML(h[i].san, i % 2)}</button>` : '<span></span>';
       const time = (i, c) => h[i] && this.times[i] != null
         ? `<span class="gx-t ${c}"><i style="width:${Math.max(2, Math.round(this.times[i] / max * 26))}px"></i>${secs(this.times[i])}</span>` : '';
       let html = '';

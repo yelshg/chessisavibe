@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=86">
+<link rel="stylesheet" href="pages.css?v=88">
 <link rel="stylesheet" href="explorer.css?v=2">
 <style>
   .wrap:has(> .game .an-panel){max-width:calc(var(--bs) + 520px)}
@@ -381,7 +381,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=45"></script>
+<script src="auth.js?v=46"></script>
 <script src="board.js?v=34"></script>
 <script src="gamecheck.js?v=1"></script>
 <script src="explorer.js?v=1"></script>
@@ -401,7 +401,7 @@
   const saveP = () => localStorage.setItem('analysisPrefs', JSON.stringify(P));
   const ANIM_MS = { none: 0, fast: 130, medium: 260, slow: 450 };
   const animate = (from, to) => { if (ANIM_MS[P.anim]) board.anim = { from, to, ms: ANIM_MS[P.anim] }; };
-  const fig = san => P.notation === 'fig' && 'NBRQK'.includes(san[0]) ? pieceImg('w' + san[0], 'rv-fig') + san.slice(1) : san;
+  const fig = (san, black) => P.notation === 'fig' && 'NBRQK'.includes(san[0]) ? pieceImg((black ? 'b' : 'w') + san[0], black ? 'rv-fig fig-b' : 'rv-fig') + san.slice(1) : san;
   const PERSON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.5 21a8.5 8.5 0 0 1 17 0z"/></svg>';
 
   let view = 'home', names = { white: 'White', black: 'Black' };
@@ -413,7 +413,7 @@
 
   function bars() {
     const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';
-    const bar = c => `<span class="an-av">${PERSON}</span>${escapeHTML(names[c])}`;
+    const bar = c => `<span class="an-av">${PERSON}</span><div class="who"><span>${escapeHTML(names[c])}</span><div class="caps" data-caps="${c}"></div></div>`;
     $('topBar').className = 'pbar an-pbar ' + top[0]; $('topBar').innerHTML = bar(top);
     $('bottomBar').className = 'pbar an-pbar ' + bottom[0]; $('bottomBar').innerHTML = bar(bottom);
     $('evalbar').classList.toggle('flipped', bottom === 'black');
@@ -650,7 +650,7 @@
   function render() {
     if (view !== 'analysis' || !root) return;
     board.set(new Chess(cur.fen), cur.uci ? { from: cur.uci.slice(0, 2), to: cur.uci.slice(2, 4) } : null);
-    bars();
+    bars(); updateCaptures(new Chess(cur.fen));
     $('posTitle').textContent = names.white !== 'White' || names.black !== 'Black' ? `${names.white} – ${names.black}` : root.fen === START ? 'Starting position' : 'Custom position';
     $('posResult').textContent = result;
     renderMoves();
@@ -674,7 +674,7 @@
     while (n) {
       const p = n.parent.ply, num = Math.floor(p / 2) + 1;
       if (p % 2 === 0) out += `<span class="mn">${num}.</span>`; else if (needNum) out += `<span class="mn">${num}…</span>`;
-      out += `<button type="button" class="rv-mv${n === cur ? ' cur' : ''}" data-id="${n.id}">${fig(n.san)}</button> `;
+      out += `<button type="button" class="rv-mv${n === cur ? ' cur' : ''}" data-id="${n.id}">${fig(n.san, p % 2)}</button> `;
       needNum = false;
       const sib = n.parent.kids;
       if (sib[0] === n && sib.length > 1) { out += sib.slice(1).map(v => `<span class="an-var">${lineHTML(v, true)}</span>`).join(''); needNum = true; }
@@ -1181,7 +1181,7 @@
   function pvWords(fen, pv) {
     const t = new Chess(fen), base = plyOfFen(fen), out = [];
     for (const u of pv) { try { out.push(t.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); } catch { break; } }
-    return out.map((s, i) => { const p = base + i, n = Math.floor(p / 2) + 1; return (p % 2 === 0 ? n + '. ' : i === 0 ? n + '... ' : '') + fig(s); }).join(' ');
+    return out.map((s, i) => { const p = base + i, n = Math.floor(p / 2) + 1; return (p % 2 === 0 ? n + '. ' : i === 0 ? n + '... ' : '') + fig(s, p % 2); }).join(' ');
   }
   let judged = null;   // { node, kind } for the badge on the board
   function drawJudge() {
@@ -1193,18 +1193,18 @@
     $('board').classList.toggle('brill', !!J && P.badge && J.kind === 'brilliant');   // its two squares turn teal
     let html;
     if (!show) html = '';
-    else if (!J) html = `<div class="an-jrow none">Checking ${fig(cur.san)}…</div>`;
+    else if (!J) html = `<div class="an-jrow none">Checking ${fig(cur.san, cur.parent.ply % 2)}…</div>`;
     else {
       const K = KINDS[J.kind], pf = cur.parent.fen;
       const row = (e, K2, text, words, act, title) => `<button type="button" class="an-jrow" data-j="${act}" title="${title}"><span class="rv-ev ${e.cp >= 0 ? 'w' : 'b'}">${fmtEval(e)}</span>${icon(K2, 19)}<b style="color:${K2.color}">${text}</b><span class="rv-lt">${words}</span></button>`;
       const said = J.forced ? 'the only move' : K.phrase;
-      html = row(J.A, K, `${fig(cur.san)}&nbsp;is ${said}`, J.A.pv && J.A.pv.length ? pvWords(cur.fen, J.A.pv) : '', 'played', 'Play the engine\'s reply');
+      html = row(J.A, K, `${fig(cur.san, cur.parent.ply % 2)}&nbsp;is ${said}`, J.A.pv && J.A.pv.length ? pvWords(cur.fen, J.A.pv) : '', 'played', 'Play the engine\'s reply');
       if (!J.isBest && J.B.best) {
         const c = new Chess(pf); let mv = null;
         try { mv = c.move({ from: J.B.best.slice(0, 2), to: J.B.best.slice(2, 4), promotion: J.B.best[4] }); } catch {}
         if (mv) {
           const note = J.why && J.why.mateIn ? ` (mate in ${J.why.mateIn})` : '';
-          html += row(J.B, KINDS.best, `${fig(mv.san)}&nbsp;is best${note}`, pvWords(c.fen(), J.B.pv.slice(1)), 'best', 'Try the best move');
+          html += row(J.B, KINDS.best, `${fig(mv.san, mv.color === 'b')}&nbsp;is best${note}`, pvWords(c.fen(), J.B.pv.slice(1)), 'best', 'Try the best move');
         }
       }
     }
