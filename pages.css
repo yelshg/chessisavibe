@@ -1714,6 +1714,8 @@ button.rs-id:hover .rs-more{color:var(--accent)}
   .crs-play .crs-tools{order:-2;border-top:0;border-bottom:1px solid var(--line)}
   .crs-play .crs-foot{order:-1;border-bottom:1px solid var(--line)}
   .crs-play #nextBtn{width:64px;height:44px;background:var(--grad);color:#1a0e02}
+  .crs-play .crs-tools .crs-ib{flex-shrink:1;min-width:26px}
+  .crs-play .crs-tools #nextBtn{flex-shrink:0;width:56px}
   .crs-play #prevBtn{width:46px;height:44px;background:var(--soft);margin-right:6px}
   #vSolve .pz-foot{order:-1;border-top:0;border-bottom:1px solid var(--line);padding:12px 12px 10px}
   .pr-panel .pr-big{order:-1;border-bottom:1px solid var(--line)}
@@ -1745,6 +1747,7 @@ button.rs-id:hover .rs-more{color:var(--accent)}
 .crs-guide p{margin:0 0 6px}
 .crs-guide ul{margin:0;padding-left:20px}
 .crs-guide li{margin:3px 0}
+.crs-pz{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
 @media (prefers-reduced-motion:reduce){.crs-fam>svg{transition:none}}
 
 /* ---------- Board pages with the side menu: the board takes all the height and width there is ----------
