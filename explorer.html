@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://explorer.lichess.org https://lichess.org; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
+<title>Opening Explorer — Chess Is A Vibe</title>
+<meta name="description" content="See what people play in any chess position: how often each move is chosen and how it scores, in online and master games.">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Opening Explorer — Chess Is A Vibe">
+<meta property="og:description" content="See what people play in any chess position: how often each move is chosen and how it scores, in online and master games.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta property="og:url" content="https://chessisavibe.com/explorer">
+<link rel="canonical" href="https://chessisavibe.com/explorer">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
+<link rel="stylesheet" href="pages.css?v=83">
+<link rel="stylesheet" href="explorer.css?v=1">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <div class="links">
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <div class="game">
+    <div class="board-col">
+      <div id="board"></div>
+      <div class="xp-ctl">
+        <button class="rv-ib" type="button" id="first" title="Start (↑)" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-8 7 8 7"/></svg></button>
+        <button class="rv-ib" type="button" id="prev" title="Back (←)" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+        <button class="rv-ib" type="button" id="next" title="Forward (→)" aria-label="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        <button class="rv-ib" type="button" id="last" title="End (↓)" aria-label="End"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l8 7-8 7"/></svg></button>
+        <button class="rv-ib" type="button" id="flip" title="Flip the board (F)" aria-label="Flip the board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button>
+      </div>
+      <p class="xp-under">For study only. Don't use it during a live game: that breaks our <a href="terms#fair-play">fair play rule</a>.</p>
+    </div>
+
+    <div class="side">
+      <section class="panel xp-panel">
+        <div class="xp-phead">
+          <h1>Opening Explorer</h1>
+          <button type="button" class="crs-ib" id="newBtn" title="Back to the starting position" aria-label="Back to the starting position"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
+          <button type="button" class="crs-ib" id="loadBtn" title="Load a PGN or FEN" aria-label="Load a PGN or FEN" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></button>
+          <a class="crs-ib" id="anaBtn" href="analysis" title="Open in the analysis board" aria-label="Open in the analysis board"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8.5 11h5M11 8.5v5"/></svg></a>
+        </div>
+        <form class="xp-load" id="loadBox" hidden><textarea id="text" placeholder="Paste a PGN or FEN…" aria-label="Paste a PGN or FEN" spellcheck="false"></textarea><p id="loadErr" role="alert"></p><button class="btn small" type="submit">Load</button></form>
+        <div class="xp-moves" id="moves" aria-label="Moves"></div>
+        <div class="xp-scroll" id="scroll"><div id="xp"></div></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="auth.js?v=44"></script>
+<script src="board.js?v=34"></script>
+<script src="explorer.js?v=1"></script>
+<script type="module">
+  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+  // ---------- The moves: a small tree, so another move from an earlier position becomes a variation ----------
+  let root, cur, title = '';
+  const plyOf = fen => { const p = fen.split(' '); return (Math.max(1, +p[5] || 1) - 1) * 2 + (p[1] === 'b' ? 1 : 0); };
+  function reset(fen) { root = cur = { fen, ply: plyOf(fen), kids: [], pick: 0, parent: null }; title = ''; }
+  function addMove(m) {
+    const c = new Chess(cur.fen); let mv;
+    try { mv = c.move(m); } catch { return null; }
+    const uci = mv.from + mv.to + (mv.promotion || '');
+    let i = cur.kids.findIndex(k => k.uci === uci);
+    if (i < 0) i = cur.kids.push({ san: mv.san, uci, fen: c.fen(), ply: cur.ply + 1, kids: [], pick: 0, parent: cur, mv }) - 1;
+    cur.pick = i;
+    return cur = cur.kids[i];
+  }
+  const pathTo = n => { const p = []; for (; n.parent; n = n.parent) p.unshift(n); return p; };
+  const next = n => n.kids[n.pick];
+
+  const board = new Board($('board'), {
+    canMove: color => new Chess(cur.fen).turn() === color,
+    legal: sq => new Chess(cur.fen).moves({ square: sq, verbose: true }),
+    onMove: m => { const n = addMove(m); if (n) playMoveSound(n.mv); render(); }
+  });
+  function play(m) { const n = addMove(m); if (!n) return; board.anim = { from: n.mv.from, to: n.mv.to }; playMoveSound(n.mv); render(); }
+  function go(n, dir) {
+    if (!n) return;
+    if (dir === 'fwd') { board.anim = { from: n.mv.from, to: n.mv.to }; playMoveSound(n.mv); }
+    else if (dir === 'back') board.anim = { from: cur.mv.to, to: cur.mv.from };
+    cur = n; for (let k = n; k.parent; k = k.parent) k.parent.pick = k.parent.kids.indexOf(k);
+    render();
+  }
+
+  const xp = new OpeningExplorer($('xp'), {
+    Chess, engine: true, onMove: play,
+    onHover: uci => { board.shapes = uci ? [{ from: uci.slice(0, 2), to: uci.slice(2, 4), color: '#3b7dd8' }] : []; board.drawShapes(); },
+    onGame: (pgn, ply) => {
+      if (!load(pgn)) return;
+      for (let i = 0; i < ply && next(cur); i++) cur = next(cur);
+      render(); scrollUp();
+    },
+    onOpen: ({ start, moves }) => { reset(start); for (const s of moves) if (!addMove(s)) break; render(); scrollUp(); }
+  });
+  const scrollUp = () => { $('scroll').scrollTop = 0; if (matchMedia('(max-width:900px)').matches) $('board').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+
+  function render() {
+    board.set(new Chess(cur.fen), cur.mv || null);
+    const path = pathTo(cur), sans = path.map(n => n.san), at = sans.length;
+    xp.update({ start: root.fen, path });
+    // The line on the board; other moves tried from the same position follow in brackets
+    let html = title ? `<div><b>${escapeHTML(title)}</b></div>` : '', first = true;
+    const list = [];
+    for (let n = root; next(n); n = next(n)) {
+      const k = next(n), white = n.ply % 2 === 0;
+      if (white || first) html += `<span class="mn">${Math.floor(n.ply / 2) + 1}${white ? '.' : '…'}</span>`;
+      first = false;
+      html += `<button type="button" data-n="${list.push(k) - 1}"${k === cur ? ' class="cur" aria-current="true"' : ''}>${xp.fig(k.san)}</button>`;
+      const alts = n.kids.filter(x => x !== k);
+      if (alts.length) { html += `<span class="alt">(${alts.map(x => `<button type="button" class="alt" data-n="${list.push(x) - 1}" title="Go to this variation">${xp.fig(x.san)}</button>`).join('')})</span>`; }
+    }
+    $('moves').innerHTML = html + (root.kids.length ? '' : '<div class="none">Play a move on the board, or choose one from the list below.</div>');
+    $('moves').onclick = e => { const b = e.target.closest('[data-n]'); if (b) go(list[+b.dataset.n]); };
+    const c = $('moves').querySelector('.cur'); if (c) { const t = c.offsetTop - $('moves').offsetTop; if (t < $('moves').scrollTop || t > $('moves').scrollTop + $('moves').clientHeight - 26) $('moves').scrollTop = t - 30; }
+    $('first').disabled = $('prev').disabled = !cur.parent; $('next').disabled = $('last').disabled = !next(cur);
+    // Links that keep the line: this page's address, and the analysis board
+    const all = [...sans]; for (let n = next(cur); n; n = next(n)) all.push(n.san);
+    const from = root.fen === START ? '' : 'from=' + encodeURIComponent(root.fen), enc = l => l.length ? 'moves=' + l.map(encodeURIComponent).join('.') : '';
+    history.replaceState(null, '', ['explorer', [from, enc(sans)].filter(Boolean).join('&')].filter(Boolean).join('?'));
+    $('anaBtn').href = ['analysis', [from, enc(all), all.length ? 'ply=' + at : ''].filter(Boolean).join('&')].filter(Boolean).join('?');
+  }
+  $('first').onclick = () => go(root);
+  $('prev').onclick = () => cur.parent && go(cur.parent, 'back');
+  $('next').onclick = () => go(next(cur), 'fwd');
+  $('last').onclick = () => { let n = cur; while (next(n)) n = next(n); go(n); };
+  $('flip').onclick = () => { board.flip(); };
+  $('newBtn').onclick = () => { reset(START); render(); };
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input,textarea,select')) return;
+    const id = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last', f: 'flip', F: 'flip' }[e.key];
+    if (id) { e.preventDefault(); if (!$(id).disabled) $(id).click(); }
+  });
+
+  // ---------- Loading a PGN or a FEN ----------
+  function load(text) {
+    text = text.trim();
+    if (/^[1-8pnbrqk]+(\/[1-8pnbrqk]+){7}(\s|$)/i.test(text)) {
+      const p = text.split(/\s+/);
+      try { const c = new Chess([p[0], p[1] || 'w', p[2] || '-', p[3] || '-', p[4] || '0', p[5] || '1'].join(' ')); reset(c.fen()); return true; } catch { return false; }
+    }
+    try {
+      const c = new Chess(); c.loadPgn(text);
+      const h = c.getHeaders(), moves = c.history(); if (!moves.length) return false;
+      reset(h.FEN || START); for (const s of moves) if (!addMove(s)) break;
+      const nm = x => x && x !== '?' ? x : ''; if (nm(h.White) || nm(h.Black)) title = `${nm(h.White) || 'White'} – ${nm(h.Black) || 'Black'}${h.Result && h.Result !== '*' ? ', ' + h.Result : ''}`;
+      cur = root; return true;
+    } catch { return false; }
+  }
+  $('loadBtn').onclick = () => { const on = $('loadBox').hidden; $('loadBox').hidden = !on; $('loadBtn').setAttribute('aria-expanded', on); if (on) $('text').focus(); };
+  $('loadBox').onsubmit = e => {
+    e.preventDefault();
+    if (!load($('text').value)) return $('loadErr').textContent = "That doesn't look like a valid PGN or FEN.";
+    $('loadErr').textContent = ''; $('text').value = ''; $('loadBox').hidden = true; $('loadBtn').setAttribute('aria-expanded', 'false');
+    render();
+  };
+
+  // ---------- Start: ?moves=e4.e5… (&from=FEN), or ?fen= ----------
+  const params = new URLSearchParams(location.search);
+  let start = START;
+  try { if (params.get('from') || params.get('fen')) start = new Chess(params.get('from') || params.get('fen')).fen(); } catch {}
+  reset(start);
+  for (const s of (params.get('moves') || '').split('.').filter(Boolean).slice(0, 600)) if (!addMove(s)) break;
+  if (params.get('o') === 'b') board.setOrientation('black');
+  render();
+</script>
+</body>
+</html>

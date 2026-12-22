@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://explorer.lichess.org https://lichess.org; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Analysis — Chess Is A Vibe</title>
@@ -26,6 +26,7 @@
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="stylesheet" href="pages.css?v=83">
+<link rel="stylesheet" href="explorer.css?v=1">
 <style>
   .wrap:has(> .game .an-panel){max-width:calc(var(--bs) + 520px)}
   .game:has(.an-panel){grid-template-columns:minmax(0,calc(var(--bs) + 24px)) minmax(300px,440px)}
@@ -95,6 +96,7 @@
   .rv-lt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
   .an-pos{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:.88rem;flex:none}
   .an-pos b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .an-moves[hidden]{display:none}
   .an-moves{flex:1;overflow-y:auto;padding:10px 12px;line-height:2;font-size:.92rem;min-height:80px;align-content:start}
   .an-moves .mn{color:var(--faint);margin:0 2px 0 4px;font-variant-numeric:tabular-nums}
   .an-moves .rv-mv{display:inline;padding:2px 5px}
@@ -273,11 +275,16 @@
           <label class="pl-switch"><input type="checkbox" id="engOn" role="switch"><i aria-hidden="true"></i><span>Engine</span></label>
           <span class="an-depth" id="engDepth">Stockfish 19</span>
         </div>
+        <div class="an-swap" role="tablist" aria-label="Moves or opening explorer">
+          <button type="button" role="tab" id="tabMoves" aria-controls="moves" aria-selected="true">Moves</button>
+          <button type="button" role="tab" id="tabXp" aria-controls="xp" aria-selected="false">Opening explorer</button>
+        </div>
         <div class="an-judge" id="judge" hidden></div>
         <div class="rv-lines an-lines" id="lines"></div>
         <div class="an-open" id="opening" hidden><span id="openName"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11M9 8h5"/></svg></div>
         <div class="an-pos"><b id="posTitle">Starting position</b><span class="meta" id="posResult"></span></div>
         <div class="an-moves" id="moves"></div>
+        <div class="an-xp" id="xp" hidden></div>
         <div class="an-ctrl">
           <div class="an-bar">
             <button class="rv-ib" type="button" id="first" title="Start (↑)" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-8 7 8 7"/></svg></button>
@@ -374,9 +381,10 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=43"></script>
+<script src="auth.js?v=44"></script>
 <script src="board.js?v=34"></script>
 <script src="gamecheck.js?v=1"></script>
+<script src="explorer.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -417,6 +425,7 @@
     closeMenu(); closeColl();
     if (v !== 'analysis' && lineEng && lineBusy) { lineNext = null; lineEng.postMessage('stop'); }
     if (v !== 'analysis') { $('arrows').innerHTML = ''; updateThreat(); needJudge(); } else loadOpenings();
+    if (xp) xp.setActive(v === 'analysis' && !$('xp').hidden);
     if (v === 'home') {
       board.set(new Chess(START)); setEval(null); names = { white: 'White', black: 'Black' }; bars(); savedId = null; collMade = {};
       $('loadPrev').hidden = !localStorage.getItem('analysisLast'); $('openSaved').hidden = !readSaved().length;
@@ -657,6 +666,7 @@
     updateLines();
     needJudge(); drawJudge();   // the move comment; also redraws the arrows (after a flip, or to hide the old ones)
     drawOpening();
+    updateExplorer();
   }
   // The move list: main line, with side lines indented underneath the move they replace
   function lineHTML(n, needNum) {
@@ -975,6 +985,7 @@
   function drawLines(note) {
     $('engDepth').textContent = lineDepth ? `depth ${lineDepth} · Stockfish 19` : 'Stockfish 19';
     drawJudge();   // also redraws the arrows
+    tellExplorer();
     if (note) return $('lines').innerHTML = `<div class="rv-ln none">${note}</div>`;
     if (!lineData.length) return $('lines').innerHTML = '<div class="rv-ln none">Stockfish is thinking…</div>';
     if (lineData[0] && lineFen === cur.fen) setEval(lineData[0]);
@@ -1233,6 +1244,34 @@
     $('opening').hidden = !name; $('openName').textContent = name;
   }
 
+  // ---------- Opening explorer (explorer.js), made the first time its tab is opened ----------
+  let xp = null;
+  function updateExplorer() {
+    if (!xp || $('xp').hidden) return;
+    const path = []; for (let n = cur; n && n.parent; n = n.parent) path.unshift(n);
+    xp.update({ start: root.fen, path });
+    tellExplorer();
+  }
+  // The engine's best move appears in the explorer too, in its own box
+  function tellExplorer() {
+    if (!xp || $('xp').hidden) return;
+    const L = $('engOn').checked && lineFen === cur.fen && !lineStale && lineData[0], u = L && L.pv[0];
+    let san = ''; if (u) try { san = new Chess(cur.fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san; } catch {}
+    xp.setEngine(san ? { fen: cur.fen, uci: u, san, text: `${fmtEval(L)} · depth ${L.depth}` } : $('engOn').checked ? { fen: cur.fen, uci: null, text: new Chess(cur.fen).isGameOver() ? 'Game over' : 'Thinking…' } : null);
+  }
+  function showTab(explorer) {
+    $('tabMoves').setAttribute('aria-selected', !explorer); $('tabXp').setAttribute('aria-selected', explorer);
+    $('moves').hidden = explorer; $('xp').hidden = !explorer; $('anaP').classList.toggle('xp-on', explorer);
+    if (explorer && !xp) xp = new OpeningExplorer($('xp'), {
+      Chess, active: false, newTab: true, fig: s => fig(s),   // links open a new tab: this analysis stays as it is
+      onMove: m => { animate(m.from, m.to); const n = addMove(m); if (n) { playMoveSound(n.mv); changed(); } render(); }
+    });
+    if (xp) xp.setActive(explorer);
+    updateExplorer();
+  }
+  $('tabMoves').onclick = () => showTab(false);
+  $('tabXp').onclick = () => showTab(true);
+
   // ---------- Settings window ----------
   const opts = (obj, label) => Object.entries(obj).map(([k, v]) => `<option value="${k}">${escapeHTML(label(v))}</option>`).join('');
   $('sPieces').innerHTML = opts(PIECE_SETS, v => v.label);
@@ -1326,7 +1365,16 @@
     }
     show('analysis');
   }
-  if (params.get('saved') && /^\d+$/.test(params.get('saved'))) { show('home'); loadFromCollection(+params.get('saved')); }
+  // A game from the opening explorer: ?game=masters:<id> or ?game=lichess:<id> (&ply= where to stand)
+  async function loadExample(ref) {
+    try {
+      if (!loadText(await OpeningExplorer.loadGame(ref))) throw new Error();
+      for (let i = 0; i < (+params.get('ply') || 0) && cur.kids[0]; i++) cur = cur.kids[0];
+      show('analysis');
+    } catch { show('home'); $('pasteErr').textContent = "Couldn't load that game from Lichess. Check your connection and try again."; }
+  }
+  if (params.get('game')) { show('home'); loadExample(params.get('game')); }
+  else if (params.get('saved') && /^\d+$/.test(params.get('saved'))) { show('home'); loadFromCollection(+params.get('saved')); }
   else if ((params.has('moves') || params.has('from')) && loadShared()) show('analysis');
   else if (params.get('fen') && loadText(params.get('fen'))) show('analysis');
   else if (params.has('setup')) { posFromFen(START); show('setup'); }

@@ -109,11 +109,12 @@ function addNavIcons() {
   });
   addDropMenu('play', PLAY_SUB);
   addDropMenu('learn', LEARN_SUB);
+  addDropMenu('analysis', ANALYSIS_SUB);
   addPhoneMenu();
 }
 
 // Phones: the menu links don't fit in the header, so a ☰ button opens them all in a panel
-// (with Play's and Learn's own pages listed under them)
+// (with Play's, Learn's and Analysis's own pages listed under them)
 // This page's name without ".html" ("play", "index" for the home page). Works for /play, /play.html and /
 // (GitHub Pages serves play.html at /play, and the site's links leave .html out)
 const pageOf = href => (String(href).split(/[?#]/)[0].split('/').pop() || '').toLowerCase().replace(/\.html$/, '') || 'index';
@@ -122,7 +123,7 @@ function addPhoneMenu() {
   const links = document.querySelector('header .links');
   if (!links || links.querySelector('.nav-burger')) return;
   const page = PAGE_NAME;
-  const SUBS = { 'play': PLAY_SUB, 'learn': LEARN_SUB };
+  const SUBS = { 'play': PLAY_SUB, 'learn': LEARN_SUB, 'analysis': ANALYSIS_SUB };
   const main = [...links.querySelectorAll(':scope > a:not(.btn):not([data-auth-link]), :scope > .nav-drop > a')];
   const row = (href, label, ic, sub) => {
     const cur = pageOf(href) === page && !href.includes('#');
@@ -164,7 +165,12 @@ const LEARN_SUB = [
   ['puzzles', 'Puzzles', 'Sharpen your tactics', NAV_ICONS.puzzles, /^puzzles$/],
   ['saved', 'Review your games', 'Learn from your own mistakes', '<svg viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/></svg>', /^(saved|review)$/]
 ];
-// A main-menu link that opens a small menu on hover (Play, Learn)
+// "Analysis" opens: the analysis board, the opening explorer
+const ANALYSIS_SUB = [
+  ['analysis', 'Analysis board', 'Look into any game or position', NAV_ICONS.analysis, /^analysis$/],
+  ['explorer', 'Opening Explorer', 'What people play, and how it scores', '<svg viewBox="0 0 24 24"><path d="M4 19.5h16M6.5 16V9M12 16V4.5M17.5 16v-4.5"/></svg>', /^explorer$/]
+];
+// A main-menu link that opens a small menu on hover (Play, Learn, Analysis)
 function addDropMenu(href, items) {
   const play = document.querySelector(`header .links > a[href^="${href}"]:not(.btn)`);
   if (!play || play.closest('.nav-drop')) return;
@@ -563,7 +569,7 @@ Object.assign(window, { themeChoice, setTheme, applyTheme });
 // To make a new saved item follow the member, add its localStorage key to this list.
 const SYNC_KEYS = ['boardPrefs', 'boardSize', 'soundPick', 'sound', 'theme', 'notation', 'navMini', 'popUnread',
   'botOptions', 'computerBot', 'computerGame', 'botUse', 'coach', 'playTimeControl', 'practiceAssist', 'learnSettings',
-  'reviewLines', 'puzzleStats', 'puzzleSeen', 'puzzleSetup', 'analysisPrefs', 'analysisEngine', 'analysisLast', 'analysisSaved'];
+  'reviewLines', 'puzzleStats', 'puzzleSeen', 'puzzleSetup', 'analysisPrefs', 'analysisEngine', 'analysisLast', 'analysisSaved', 'explorerPrefs', 'repertoire'];
 // Items a page reads only once, when it opens: if one of them changes, the page starts again with the new value
 // (unless you're already using it). Everything else is applied straight away.
 const SYNC_RELOAD = {
@@ -606,10 +612,13 @@ const accountSync = (() => {
   const savedIds = v => Object.fromEntries((Array.isArray(parse(v, [])) ? parse(v, []) : []).map(x => [x.id, x.date || '']));
   function combine(k, mine, theirs, m) {
     if (theirs == null) return mine;
-    if (mine == null) return k === 'analysisSaved' || k === 'puzzleSeen' || k === 'puzzleStats' ? theirs : mine;
+    if (mine == null) return k === 'analysisSaved' || k === 'repertoire' || k === 'puzzleSeen' || k === 'puzzleStats' ? theirs : mine;
     if (k === 'puzzleSeen') { const a = parse(theirs, []), b = parse(mine, []); return JSON.stringify([...new Set([...a, ...b])].slice(-6000)); }
     if (k === 'puzzleStats') return (parse(mine, {}).n || 0) >= (parse(theirs, {}).n || 0) ? mine : theirs;
     if (k === 'botUse') { const a = parse(theirs, {}), b = parse(mine, {}); for (const id in b) a[id] = Math.max(a[id] || 0, b[id]); return JSON.stringify(a); }
+    if (k === 'repertoire') {   // entry by entry, the newest wins (a removed entry stays marked as removed, see explorer.js)
+      const a = parse(theirs, {}), b = parse(mine, {}); for (const id in b) if (!a[id] || (b[id].t || 0) >= (a[id].t || 0)) a[id] = b[id]; return JSON.stringify(a);
+    }
     if (k === 'analysisSaved') {
       const base = m.ids || {}, L = new Map(parse(mine, []).map(x => [x.id, x])), S = new Map(parse(theirs, []).map(x => [x.id, x])), out = [];
       for (const id of new Set([...L.keys(), ...S.keys()])) {
@@ -681,7 +690,7 @@ const accountSync = (() => {
       const it = m.k[k] || { r: 0 }, mine = get(k);
       let next = value;
       if (mine !== value) {
-        if (fresh && !it.d) { if (['puzzleSeen', 'puzzleStats', 'botUse', 'analysisSaved'].includes(k) || value == null) next = combine(k, mine, value, {}); }
+        if (fresh && !it.d) { if (['puzzleSeen', 'puzzleStats', 'botUse', 'analysisSaved', 'repertoire'].includes(k) || value == null) next = combine(k, mine, value, {}); }
         else if (it.d) next = combine(k, mine, value, it);
         else if (touched && pageKeys.includes(k)) continue;   // in use on this page right now: leave it for the next page
         if (next !== mine) { if (!put(k, next)) continue; changed.push(k); }

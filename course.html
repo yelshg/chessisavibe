@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://explorer.lichess.org https://lichess.org; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Opening course — Chess Is A Vibe</title>
@@ -26,6 +26,7 @@
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="stylesheet" href="pages.css?v=83">
+<link rel="stylesheet" href="explorer.css?v=1">
 </head>
 <body>
 
@@ -94,11 +95,17 @@
           <div class="crs-bar" role="progressbar" aria-label="Line progress"><span id="bar"></span></div>
           <div class="crs-acts" id="acts"></div>
         </div>
+        <!-- Opening explorer: takes the lesson's place while it's open; the lesson waits -->
+        <div class="xp-course" id="xpBox" hidden>
+          <div class="xp-ctop"><span>Try moves freely. Your lesson is paused.</span><button type="button" class="btn small" id="xpClose">Back to the lesson</button></div>
+          <div id="xp"></div>
+        </div>
         <!-- Bottom toolbar -->
         <div class="crs-tools">
           <button type="button" class="crs-ib" id="setBtn" aria-label="Course settings" title="Course settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
           <a class="crs-ib" id="anaBtn" href="analysis" target="_blank" rel="noopener" aria-label="Open in analysis board" title="Open in analysis board"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8.5 11h5M11 8.5v5"/></svg></a>
           <a class="crs-ib" id="botBtn" href="computer" aria-label="Practise against the computer" title="Practise against the computer"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6M2 13v2M22 13v2"/></svg></a>
+          <button type="button" class="crs-ib" id="xpBtn" aria-pressed="false" aria-label="Opening explorer" title="Opening explorer: what people play here"><svg viewBox="0 0 24 24"><path d="M4 19.5h16M6.5 16V9M12 16V4.5M17.5 16v-4.5"/></svg></button>
           <button type="button" class="crs-ib" id="hint" aria-label="Hint" title="Hint" hidden><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></button>
           <button type="button" class="crs-ib" id="guideBtn" aria-label="Plans and common mistakes" title="Plans and common mistakes" hidden><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v14c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-14C17 4.5 14 5 12 6.5zM12 6.5v14"/></svg></button>
           <button type="button" class="crs-ib" id="restart" aria-label="Restart line" title="Restart line"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
@@ -135,9 +142,10 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=43"></script>
+<script src="auth.js?v=44"></script>
 <script src="board.js?v=34"></script>
 <script src="coach.js?v=18"></script>
+<script src="explorer.js?v=1"></script>
 <script src="courses/london.js?v=9"></script>
 <script src="courses/queens-gambit.js?v=1"></script>
 <script src="courses/italian-game.js?v=1"></script>
@@ -193,13 +201,14 @@
   let idx = Math.max(0, lines.findIndex(l => l.id === params.get('line')));
   if (!params.get('line')) { const n = lines.findIndex(l => !(prog[l.id] && prog[l.id].l)); if (n >= 0) idx = n; }
   let mode = ['practice', 'drill'].includes(params.get('mode')) ? params.get('mode') : 'learn';
+  let free = null;                                // the opening explorer is open: { path, at }, a line of its own
   let moves = [], ply = 0, chess = new Chess(), busy = false, misses = 0, wrongHere = 0, done = false, timer = null, wasDue = false;
 
   const board = new Board($('board'), {
     orientation: mine === 'w' ? 'white' : 'black',
-    canMove: color => !busy && !done && color === mine && chess.turn() === mine,
-    legal: sq => chess.moves({ square: sq, verbose: true }),
-    onMove: tryMove
+    canMove: color => free ? new Chess(freeFen()).turn() === color : !busy && !done && color === mine && chess.turn() === mine,
+    legal: sq => (free ? new Chess(freeFen()) : chess).moves({ square: sq, verbose: true }),
+    onMove: mv => free ? freeMove(mv) : tryMove(mv)
   });
 
   // Sound alternatives for each position (big courses only): "position" → [[move, master games]]
@@ -246,7 +255,7 @@
 
   // ---------- Playing through a line ----------
   function startLine(i, m) {
-    clearTimeout(timer);
+    clearTimeout(timer); endFree();
     showPlay();
     idx = i; if (m) mode = m;
     const L = lines[idx];
@@ -351,6 +360,51 @@
     $('nextBtn').disabled = mode !== 'learn' || done;
   }
 
+  // ---------- Opening explorer (explorer.js): try other moves from here, then come back to the lesson ----------
+  const xpNew = () => new OpeningExplorer($('xp'), { Chess, active: false, newTab: true, onMove: mv => { board.anim = { from: mv.from, to: mv.to }; freeMove(mv); } });
+  let xp = null;
+  const freeFen = () => free.at ? free.path[free.at - 1].fen : new Chess().fen();
+  function drawFree() {
+    const n = free.path[free.at - 1];
+    board.set(new Chess(freeFen()), n ? { from: n.uci.slice(0, 2), to: n.uci.slice(2, 4) } : null);
+    $('prevBtn').disabled = !free.at; $('nextBtn').disabled = free.at >= free.path.length; $('nextBtn').hidden = false;
+    xp.update({ path: free.path.slice(0, free.at) });
+  }
+  function freeMove(mv) {
+    const c = new Chess(freeFen()); let m; try { m = c.move(mv); } catch { return drawFree(); }
+    const uci = m.from + m.to + (m.promotion || '');
+    if (!(free.path[free.at] && free.path[free.at].uci === uci)) free.path = [...free.path.slice(0, free.at), { san: m.san, uci, fen: c.fen(), mv: m }];
+    free.at++; playMoveSound(m); drawFree();
+  }
+  function freeStep(d) {
+    const n = free.path[d > 0 ? free.at : free.at - 1]; if (!n) return false;
+    board.anim = d > 0 ? { from: n.uci.slice(0, 2), to: n.uci.slice(2, 4) } : { from: n.uci.slice(2, 4), to: n.uci.slice(0, 2) };
+    free.at += d; if (d > 0) playMoveSound(n.mv); drawFree(); return true;
+  }
+  function openFree() {
+    if (mode === 'home' || free) return;
+    clearTimeout(timer); board.clearShapes();
+    if ((mode === 'practice' || mode === 'drill') && !done) misses++;   // it shows the moves, so it counts as help
+    const path = chess.history({ verbose: true }).map(m => ({ san: m.san, uci: m.from + m.to + (m.promotion || ''), fen: m.after, mv: m }));
+    free = { path, at: path.length };
+    $('play').classList.add('exploring'); $('xpBox').hidden = false; $('xpBtn').setAttribute('aria-pressed', 'true'); $('hint').hidden = true;
+    if (!xp) xp = xpNew();
+    drawFree(); xp.setActive(true);
+  }
+  function endFree() {                            // close it, without touching the lesson
+    if (!free) return false;
+    free = null; xp.setActive(false);
+    $('play').classList.remove('exploring'); $('xpBox').hidden = true; $('xpBtn').setAttribute('aria-pressed', 'false');
+    return true;
+  }
+  function closeFree() {                          // back to the lesson, exactly where it was
+    if (!endFree()) return;
+    busy = false; board.set(chess, lastMove()); drawModes(); drawMoves();
+    if (!done) step();
+  }
+  $('xpBtn').onclick = () => free ? closeFree() : openFree();
+  $('xpClose').onclick = closeFree;
+
   // ---------- Settings (this device) ----------
   const HINT_AFTER = { easy: 1, standard: 2, hard: Infinity };
   const DIFF_NOTE = { easy: 'A hint arrow appears after one wrong move', standard: 'A hint arrow appears after two wrong moves', hard: 'No automatic hints. The 💡 button still works' };
@@ -422,7 +476,7 @@
   const fullMoves = l => Math.ceil(plies(l) / 2);
   function showPlay() { $('home').hidden = true; $('play').hidden = false; }
   function showHome(tab) {
-    clearTimeout(timer); busy = false; done = true;
+    clearTimeout(timer); endFree(); busy = false; done = true;
     if (tab) hTab = tab;
     else hTab = mode === 'home' ? hTab : (mode === 'practice' ? 'practice' : mode === 'drill' ? 'drill' : 'learn');
     mode = 'home'; sel = idx;
@@ -574,7 +628,7 @@
 
   // Drill: the first line that's due today (the current one if it's due), or a "nothing due" note
   function startDrill() {
-    showPlay();
+    showPlay(); endFree();
     const due = courseDue(course, prog);
     if (due.length) {
       const here = due.some(l => l.id === lines[idx].id) ? idx : lines.findIndex(l => l.id === due[0].id);
@@ -631,6 +685,7 @@
 
   // → / the › button plays the move the arrow shows (Learn only); ← / ‹ takes back to your previous move
   function goForward() {
+    if (free) return freeStep(1);
     if (mode !== 'learn' || busy || done || !myTurn(ply) || ply >= moves.length) return false;
     const m = new Chess(chess.fen()).move(moves[ply].san);
     board.anim = { from: m.from, to: m.to };
@@ -638,6 +693,7 @@
     return true;
   }
   function goBack() {
+    if (free) return freeStep(-1);
     let t = ply - 1;
     while (t >= 0 && !myTurn(t)) t--;              // back to the last move that was yours
     if (t < 0) return false;
