@@ -100,6 +100,54 @@
   applyBoardPrefs();
   window.addEventListener('storage', e => { if (e.key === 'boardPrefs') applyBoardPrefs(); });
 
+  // ---------- Resize the board: drag its bottom-right corner (every full-size board; one size for all, kept on this device) ----------
+  const SIZE_KEY = 'boardSize', MIN = 420, root = document.documentElement;
+  const applySize = px => px ? root.style.setProperty('--bsize', px + 'px') : root.style.removeProperty('--bsize');
+  const saveSize = px => { try { px ? localStorage.setItem(SIZE_KEY, px) : localStorage.removeItem(SIZE_KEY); } catch {} };
+  const savedSize = () => Math.round(+localStorage.getItem(SIZE_KEY)) || 0;
+  applySize(savedSize());
+  function addResize(boardEl) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'cb-resize';
+    btn.title = 'Drag to resize the board. Double-click for full size.';
+    btn.setAttribute('aria-label', 'Resize the board: use the arrow keys, or Enter for full size');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11V5h6M19 13v6h-6M5 5l5 5M19 19l-5-5"/></svg>';
+    // The button hangs off a box that is exactly the size of the board
+    let box = boardEl.parentElement;
+    if (!box.matches('.gx-board, .rv-board')) { box = document.createElement('div'); boardEl.replaceWith(box); box.appendChild(boardEl); }
+    box.classList.add('cb-box'); box.appendChild(btn);
+    const width = () => boardEl.getBoundingClientRect().width;
+    // The biggest board that fits this window
+    const fit = () => { const v = root.style.getPropertyValue('--bsize'); applySize(0); const w = width(); if (v) root.style.setProperty('--bsize', v); return w; };
+    let from = null;
+    // At (or past) the biggest size, forget the number so the board keeps filling the window
+    const resize = (px, max) => { px = Math.max(MIN, Math.round(px)); let s = px >= max - 4 ? 0 : px; applySize(s);
+      // Next to an evaluation bar the board gets a little less than the size set: make up the difference
+      if (s) { const short = Math.round(px - width()); if (short > 0) applySize(s += short); }
+      return s; };
+    btn.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      e.preventDefault(); btn.setPointerCapture(e.pointerId);
+      from = { x: e.clientX, y: e.clientY, w: width(), max: fit(), size: savedSize() };
+      root.classList.add('cb-resizing');
+    });
+    btn.addEventListener('pointermove', e => {
+      if (!from) return;
+      const dx = e.clientX - from.x, dy = e.clientY - from.y;
+      from.size = resize(from.w + (Math.abs(dx) > Math.abs(dy) ? dx : dy), from.max);
+    });
+    const done = () => { if (!from) return; saveSize(from.size); from = null; root.classList.remove('cb-resizing'); };
+    btn.addEventListener('pointerup', done);
+    btn.addEventListener('pointercancel', done);
+    btn.addEventListener('dblclick', () => { applySize(0); saveSize(0); });
+    btn.addEventListener('keydown', e => {
+      const d = { ArrowRight: 20, ArrowDown: 20, ArrowLeft: -20, ArrowUp: -20 }[e.key];
+      if (d) saveSize(resize(width() + d, fit()));
+      else if (e.key === 'Enter') { applySize(0); saveSize(0); }
+      else return;
+      e.preventDefault(); e.stopPropagation();   // the arrow keys also step through the moves
+    });
+  }
   class Board {
     // opts: { orientation, canMove(color) -> bool, legal(square) -> verbose moves, onMove({from,to,promotion}), pieces (set, for previews) }
     constructor(el, opts) {
@@ -109,6 +157,7 @@
       this.shapes = []; this.draw = null;   // right-click arrows and circles
       el.classList.add('cb');
       ALL_BOARDS.add(this);
+      if (el.id === 'board' && el.closest('.game')) addResize(el);
       el.addEventListener('pointerdown', e => this.down(e));
       window.addEventListener('pointermove', e => this.move(e));
       window.addEventListener('pointerup', e => this.up(e));
@@ -372,7 +421,7 @@
       for (const t of ['p', 'n', 'b', 'r', 'q']) {
         // Pieces of theirs that are gone (a promoted pawn can make this negative: show none)
         const gone = Math.max(0, START[t] - count[them][t]);
-        if (gone) html += `<span class="cap-grp">${pieceImg(them + t.toUpperCase(), 'cap-pc').repeat(gone)}</span>`;
+        if (gone) html += `<span class="cap-grp">${pieceImg(them + t.toUpperCase(), 'cap-pc cap-' + them).repeat(gone)}</span>`;
       }
       const mine = me === 'w' ? lead : -lead;
       if (mine > 0) html += `<span class="cap-lead">+${mine}</span>`;

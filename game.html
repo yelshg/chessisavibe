@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=71">
+<link rel="stylesheet" href="pages.css?v=75">
 </head>
 <body>
 
@@ -46,19 +46,20 @@
   <p class="sub" id="loading">Loading game…</p>
   <div class="panel empty" id="missing" hidden>We couldn't find that game.<br><a class="btn small" href="play">Back to Play</a></div>
 
-  <div class="game" id="gameView" hidden>
-    <div class="board-col">
-      <div class="pbar" id="topBar"></div>
-      <div id="board"></div>
-      <div class="pbar" id="bottomBar"></div>
-      <div class="msg" id="msg" role="status"></div>
+  <div class="game gx" id="gameView" hidden>
+    <div class="gx-rail">
+      <div class="gx-p top" id="topBar"></div>
+      <div class="gx-p bot" id="bottomBar"></div>
     </div>
+    <div class="gx-board"><div id="board"></div></div>
 
     <div class="side">
       <div class="banner" id="banner" hidden></div>
-      <section class="panel">
+      <section class="panel gx-panel">
         <div class="panel-head"><h2 id="gameTitle">Game</h2><span class="meta" id="status"></span></div>
         <ol class="moves" id="moves"></ol>
+        <div class="msg" id="msg" role="status"></div>
+        <div class="icon-bar gx-nav" id="nav"></div>
         <div class="icon-bar" id="buttons"></div>
       </section>
     </div>
@@ -69,7 +70,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=41"></script>
-<script src="board.js?v=30"></script>
+<script src="board.js?v=32"></script>
+<script src="playview.js?v=3"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -79,10 +81,12 @@
   let me = null, g = null, players = {}, arena = null, backTimer = null, myColor = null, chess = new Chess(), offset = 0, sending = false, lastClaim = 0, confirmResign = false, soundPly = -1, lowWarned = false;
 
   const board = new Board($('board'), {
-    canMove: color => g && g.status === 'active' && !sending && myColor && color === myColor[0] && chess.turn() === myColor[0],
+    canMove: color => g && g.status === 'active' && pv.live && !sending && myColor && color === myColor[0] && chess.turn() === myColor[0],
     legal: sq => chess.moves({ square: sq, verbose: true }),
     onMove: sendMove
   });
+  const pv = new PlayView({ Chess, board, moves: $('moves'), nav: $('nav') });
+  let flipped = false;
 
   async function load() {
     if (!gameId) return showMissing();
@@ -135,10 +139,7 @@
     // Sound for a new move (not on first load, and not twice for my own move)
     if (soundPly >= 0 && hist.length > soundPly && last) playMoveSound(last);
     soundPly = hist.length;
-    board.set(chess, last ? { from: last.from, to: last.to } : null);
-    updateCaptures(chess);
-    $('moves').innerHTML = moveListHTML(chess.history());
-    $('moves').scrollTop = $('moves').scrollHeight;
+    pv.set(chess, row.move_ms);
     const tc = `${row.base_seconds / 60 >= 1 ? row.base_seconds / 60 : (row.base_seconds / 60).toFixed(1)}+${row.increment_seconds}`;
     $('gameTitle').innerHTML = arena ? `${tc} · <a href="tournament?id=${arena.id}" style="color:inherit">⚔ ${escapeHTML(arena.name)}</a>` : `${tc} · ${row.rated ? 'Rated' : 'Casual'} ${row.time_class}`;
     document.title = `${name(row.white)} vs ${name(row.black)} — Chess Is A Vibe`;
@@ -160,19 +161,22 @@
       const d = color === 'white' ? g.rating_change : (g.black_rating_change ?? -g.rating_change);
       change = ` <span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${d}</span>`;
     }
-    return `${avatarHTML(p, 40)}
-      <div class="who"><a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a> ${flagHTML(p.country, 13)}${g[color + '_berserk'] ? '<span class="berserk-tag" title="Went berserk: half the clock, no increment">⚡ Berserk</span>' : ''}
-        <div class="sub2">${rated ? (rating || liveRating || '') : 'Unrated'}${change} · ${color === 'white' ? 'White' : 'Black'}</div>
+    const res = g.status !== 'finished' ? '' : g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (color === 'white') ? 'won' : 'lost';
+    return `<div class="gx-id"><div class="gx-av">${avatarHTML(p, 92)}</div>
+        <div class="gx-who"><div class="gx-name"><span class="gx-dot ${color[0]}" title="${color === 'white' ? 'White' : 'Black'}"></span><a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a></div>
+          <div class="gx-sub">${flagHTML(p.country, 13)} ${rated ? (rating || liveRating || '') : 'Unrated'}${change}${g[color + '_berserk'] ? ' <span class="berserk-tag" title="Went berserk: half the clock, no increment">⚡ Berserk</span>' : ''}</div></div>
         <div class="caps" data-caps="${color}"></div></div>
-      <div class="clock" id="clock-${color}">--:--</div>`;
+      <div class="gx-clk"><div class="clock" id="clock-${color}">--:--</div>${resultTag(res)}</div>`;
   }
   function renderBars() {
-    const bottom = myColor || 'white', top = bottom === 'white' ? 'black' : 'white';
+    const mine = myColor || 'white', other = mine === 'white' ? 'black' : 'white';
+    const bottom = flipped ? other : mine, top = flipped ? mine : other;
     if (board.orientation !== bottom) board.setOrientation(bottom);
     $('topBar').innerHTML = playerBar(top);
     $('bottomBar').innerHTML = playerBar(bottom);
     updateCaptures(chess);
   }
+  function flip() { flipped = !flipped; renderBars(); tick(); }
 
   // Remaining time for each side, counting down for the side to move
   function clockMs(color) {
@@ -214,10 +218,8 @@
     playMoveSound(move);
     soundPly = chess.history().length;
     sending = true;
-    board.set(chess, { from: move.from, to: move.to });
+    pv.set(chess, g.move_ms);
     updateCaptures(chess);
-    $('moves').innerHTML = moveListHTML(chess.history());
-    $('moves').scrollTop = $('moves').scrollHeight;
     // The server checks the move is legal before saving it
     const { data, error } = await sb.functions.invoke('make-move', {
       body: { game: gameId, from: move.from, to: move.to, promotion: move.promotion, ply: chess.history().length - 1 }
@@ -335,7 +337,7 @@
       `<a class="ib" href="sounds" title="Choose sounds" aria-label="Choose sounds">${GAME_ICONS.sounds}</a>`;
     if (!myColor || g.status !== 'active') {
       box.innerHTML = common;
-      $('flipBtn').onclick = () => board.flip(); wireSound();
+      $('flipBtn').onclick = flip; wireSound();
       return;
     }
     const canAbort = g.moves.length < 2;
@@ -348,7 +350,7 @@
       ib('drawBtn', GAME_ICONS.draw, offered ? 'Draw offered' : earlyDraw ? 'In arenas, draws can\'t be offered before move 30' : 'Offer a draw', offered || earlyDraw ? 'disabled' : '') +
       (canAbort ? ib('abortBtn', GAME_ICONS.abort, 'Abort: end the game with no result (before both players have moved)') : '') +
       common;
-    $('flipBtn').onclick = () => board.flip(); wireSound();
+    $('flipBtn').onclick = flip; wireSound();
     if ($('berserkBtn')) $('berserkBtn').onclick = async () => {
       const { error } = await sb.rpc('arena_berserk', { p_game: gameId });
       if (error) return msg(error.message);

@@ -344,6 +344,8 @@ a.person:hover{background:var(--soft)}
 .caps .cap-grp{display:inline-flex;margin-right:4px}
 .caps .cap-pc{width:18px;height:18px;margin-right:-8px}
 .caps .cap-grp .cap-pc:last-child{margin-right:0}
+/* Black pieces would vanish on the dark page: show them there as grey silhouettes */
+html:not([data-theme="light"]) .caps .cap-b{filter:brightness(0) invert(.58) drop-shadow(-.6px 0 0 #111)}
 .caps .cap-lead{color:var(--muted);font-size:.76rem;font-family:var(--mono,monospace);margin-left:2px}
 .clock{font-variant-numeric:tabular-nums;font-weight:500;font-size:1.25rem;padding:5px 12px;border-radius:6px;background:var(--soft);color:var(--muted);min-width:92px;text-align:right;letter-spacing:-.01em}
 .clock.on{background:var(--accent);color:#000}
@@ -446,8 +448,8 @@ footer a:hover{color:var(--accent)}
 
 /* Board sized to the browser window: as tall as the screen allows, leaving room for the header and both player bars */
 /* Sized like Chess.com: the board takes nearly the whole height, with slim player bars above and below */
-:root{--bs:max(300px, calc(100vh - 158px))}
-@supports (height:100dvh){:root{--bs:max(300px, calc(100dvh - 158px))}}
+:root{--bs:max(300px, min(var(--bsize,9999px), calc(100vh - 158px)))}
+@supports (height:100dvh){:root{--bs:max(300px, min(var(--bsize,9999px), calc(100dvh - 158px)))}}
 .page:has(> .game){padding-top:8px;padding-bottom:20px}
 .game .board-col{gap:6px}
 .game .pbar{min-height:0;height:34px;gap:8px;overflow:hidden}
@@ -1369,7 +1371,7 @@ a.pr-opt:hover{background:var(--soft2,#34343b)}
 @media (min-width:901px){
   .wrap:has(> .game .crs-panel){max-width:none;padding-left:24px;padding-right:24px}
   .page:has(> .game .crs-panel){padding-top:14px;padding-bottom:14px}
-  .game:has(.crs-panel){--bs:min(calc(100dvh - 100px), calc(100vw - 48px - 380px - 20px));grid-template-columns:var(--bs) minmax(360px,500px);gap:20px;align-items:stretch;justify-content:center}
+  .game:has(.crs-panel){--bs:min(var(--bsize,9999px),calc(100dvh - 100px), calc(100vw - 48px - 380px - 20px));grid-template-columns:var(--bs) minmax(360px,500px);gap:20px;align-items:stretch;justify-content:center}
   .game:has(.crs-panel) .board-col{max-width:none}
   .game:has(.crs-panel) .side{position:relative;display:block}
   .game:has(.crs-panel) .crs-panel{position:absolute;inset:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
@@ -1377,7 +1379,7 @@ a.pr-opt:hover{background:var(--soft2,#34343b)}
   .crs-panel .crs-moves{max-height:none;min-height:60px}
 }
 @media (min-width:1061px){
-  .game:has(.crs-panel){--bs:min(calc(100dvh - 28px), calc(100vw - 212px - 48px - 400px - 20px))}
+  .game:has(.crs-panel){--bs:min(var(--bsize,9999px),calc(100dvh - 28px), calc(100vw - 212px - 48px - 400px - 20px))}
 }
 .crs-play[hidden],.crs-home[hidden]{display:none !important}
 .crs-play,.crs-home{display:flex;flex-direction:column}
@@ -1425,3 +1427,100 @@ a.pr-opt:hover{background:var(--soft2,#34343b)}
 @media (max-width:900px){
   .crs-hlist{max-height:min(520px,62vh)}
 }
+
+/* ---------- Play layout (game.html, computer.html) ----------
+   Wide windows: players and clocks in a column on the left, the board as tall as the window,
+   and the moves panel on the right. Smaller windows: the players sit above and below the board. */
+.game.gx{grid-template-columns:minmax(0,var(--bs)) minmax(280px,380px);grid-template-areas:"top side" "board side" "bot side";gap:8px 24px;align-items:stretch}
+.gx-rail{display:contents}
+.gx-p{display:flex;align-items:center;gap:10px;min-width:0;position:relative;min-height:46px}
+.gx-p.top{grid-area:top}.gx-p.bot{grid-area:bot}
+.gx-board{grid-area:board;min-width:0}
+.gx-id{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;min-width:0;flex:1}
+.gx-av{line-height:0;grid-row:1/3}
+.gx-av>*,.gx-av .avatar{width:44px !important;height:44px !important;border-radius:10px !important}
+.gx-who{min-width:0;line-height:1.3}
+.gx-name{display:flex;align-items:center;gap:6px;min-width:0;font-weight:600}
+.gx-name a,.gx-name b{color:var(--text);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.gx-name a:hover{color:var(--accent)}
+.gx-dot{flex:none;width:10px;height:10px;border-radius:3px;background:#f4f2ec;border:1px solid var(--line-strong)}
+.gx-dot.b{background:#26262b;border-color:#77777f}
+.gx-sub{color:var(--muted);font-size:.82rem;white-space:nowrap}
+.gx-id .caps{grid-column:2;min-height:16px;margin:0;line-height:0}
+.gx-clk{flex:none;display:flex;align-items:stretch;border-radius:8px;overflow:hidden}
+.gx-clk .clock{border-radius:0;text-align:center}
+.gx-res{display:grid;place-items:center;padding:3px 10px;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--soft2);color:var(--muted)}
+.gx-res.won{background:var(--good);color:#06251a}
+.gx-used{display:block;font-size:.66rem;font-weight:500;letter-spacing:0;color:var(--muted);line-height:1.2}
+.gx .side{grid-area:side;display:flex;flex-direction:column;gap:12px;height:0;min-height:100%;min-width:0}
+.gx .side>*{flex:none}
+.gx .side>.panel{flex:0 1 auto;min-height:0;overflow-y:auto}
+.gx .side>.gx-panel{flex:1 1 0;display:flex;flex-direction:column;overflow:hidden}
+.gx.is-setup .side>.in-game{display:none}
+.gx-panel>*{flex:none}
+.gx-panel .panel-head{padding:14px 18px}
+.gx .gx-panel .moves{position:relative;flex:1 1 0;min-height:60px;max-height:none;padding:6px 0;font-size:.95rem}
+.gx-panel .moves li{grid-template-columns:42px 1fr 1fr 70px;align-items:center;padding:2px 14px;min-height:32px}
+.gx-mv{justify-self:start;border:0;background:none;color:var(--text);font:inherit;font-weight:600;padding:3px 8px;margin-left:-8px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.gx-mv:hover{background:var(--soft2)}
+.gx-mv.on{background:var(--accent);color:#1a0e02}
+.gx-fig{font-style:normal;font-size:1.2em;line-height:1;margin-right:1px}
+.gx-times{display:grid;gap:1px;font-size:.68rem;line-height:1.25;color:var(--muted)}
+.gx-t{display:flex;align-items:center;gap:5px}
+.gx-t i{height:5px;border-radius:2px;background:#d9d6cf;flex:none}
+.gx-t.b i{background:#77777f}
+html[data-theme="light"] .gx-t.w i{background:#b9b5ab}html[data-theme="light"] .gx-t.b i{background:#4a4a50}
+.gx-panel .msg{margin:0 12px 10px}
+.gx-nav{padding-bottom:0}
+.gx-nav .ib{height:38px;background:none;border-color:transparent}
+.gx-nav + .icon-bar{border-top:0;padding-top:6px}
+.gx .bot-chat{z-index:3}
+
+@media (max-width:1339px){
+  /* Bot games aren't timed: the time-used boxes only show in the wide layout */
+  .gx.is-bot .gx-clk{display:none}
+}
+@media (max-width:900px){
+  .game.gx{grid-template-columns:minmax(0,var(--bs));grid-template-areas:"top" "board" "bot" "side"}
+  .gx .side{height:auto;min-height:0;margin-top:6px}
+  .gx .side>.panel,.gx .side>.gx-panel{flex:none;overflow:visible}
+  .gx .gx-panel .moves{flex:none;min-height:0;max-height:190px}
+}
+@media (min-width:1340px){
+  .wrap:has(> .game.gx){max-width:none;padding-left:24px;padding-right:24px}
+  .page:has(> .game.gx){padding-top:14px;padding-bottom:14px}
+  .game.gx{--nav:212px;--rail:176px;--bs:max(420px,min(var(--bsize,9999px),calc(100vh - 28px),calc(100vw - var(--nav) - 64px - var(--rail) - 340px - 40px)));
+    grid-template-columns:var(--rail) var(--bs) minmax(340px,500px);grid-template-areas:"rail board side";gap:20px;justify-content:center}
+  html.nav-mini .game.gx{--nav:72px}
+  .gx-rail{grid-area:rail;display:flex;flex-direction:column;gap:22px;min-width:0}
+  .gx-p{flex:1 1 0;flex-direction:column;align-items:stretch;gap:12px;min-height:0}
+  .gx-p.top{order:1}.gx-p.bot{order:2;flex-direction:column-reverse}
+  .gx-id{flex:none;grid-template-columns:minmax(0,1fr) 36px;column-gap:8px;justify-items:center;align-items:start}
+  .gx-av{grid-row:auto}
+  .gx-av>*,.gx-av .avatar{width:92px !important;height:92px !important;border-radius:12px !important}
+  .gx-who{grid-column:1;grid-row:2;max-width:100%;text-align:center;margin-top:8px}
+  .gx-name{justify-content:center;font-size:1.02rem}
+  .gx-sub{font-size:.88rem;white-space:normal}
+  .gx-id .caps{grid-column:2;grid-row:1/3;justify-self:start;flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:3px}
+  .gx .caps .cap-grp{flex-wrap:wrap;width:36px;margin:0;row-gap:2px}
+  .gx .caps .cap-pc{width:20px;height:20px;margin-right:-6px}
+  .gx .caps .cap-lead{margin:2px 0 0 3px;line-height:1.2;font-size:.82rem}
+  .gx-clk{flex-direction:column;width:128px;margin-left:calc((100% - 44px - 128px) / 2)}
+  .gx-p.top .gx-clk{margin-top:auto;flex-direction:column-reverse}
+  .gx-p.bot .gx-clk{margin-bottom:auto}
+  .gx-clk .clock{font-size:1.5rem;padding:7px 8px}
+  .gx .bot-chat{position:static;transform:none;max-width:none}
+  .gx .bot-chat .coach-say{border-radius:4px 12px 12px 12px}
+  .gx.is-setup .gx-clk{display:none}
+}
+@supports (height:100dvh){@media (min-width:1340px){.game.gx{--bs:max(420px,min(var(--bsize,9999px),calc(100dvh - 28px),calc(100vw - var(--nav) - 64px - var(--rail) - 340px - 40px)))}}}
+/* Drag the corner of the board to resize it (board.js); the size is kept on this device */
+.cb-box{position:relative;min-width:0}
+.cb-resize{position:absolute;left:100%;bottom:0;width:20px;height:26px;padding:0;border:0;background:none;color:var(--faint);cursor:nwse-resize;touch-action:none;display:grid;place-items:center;border-radius:5px}
+.cb-resize svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cb-resize:hover,.cb-resize:focus-visible,.cb-resizing .cb-resize{color:var(--accent)}
+.cb-resizing,.cb-resizing *{cursor:nwse-resize !important;user-select:none}
+/* One-column screens: the board fills the width, so a saved size doesn't apply */
+@media (max-width:900px){.cb-resize{display:none}:root{--bsize:initial !important}}
+@media (min-width:901px) and (max-width:1339px){.game.gx{--bs:max(300px,min(var(--bsize,9999px),calc(100vh - 158px)));justify-content:center}}
+.gx .setup-only #newGame{position:sticky;bottom:14px;z-index:2;box-shadow:0 0 0 18px var(--panel)}
