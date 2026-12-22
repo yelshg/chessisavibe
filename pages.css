@@ -1025,6 +1025,12 @@ html[data-theme="light"] .pl-tcmenu,html[data-theme="light"] .pl-row{border-colo
 .pz-th:hover{background:var(--soft)}
 .pz-th input{width:16px;height:16px;margin:0;accent-color:#fb8b1e;flex:none}
 .pz-th span{flex:1}
+.pz-i{width:19px;height:19px;flex:none;border-radius:50%;border:1px solid var(--line-strong);background:none;color:var(--faint);font:700 .68rem/1 Georgia,serif;font-style:italic;padding:0;cursor:help}
+.pz-i:hover,.pz-i:focus-visible{color:var(--text);border-color:var(--accent)}
+.pz-tip{position:fixed;z-index:60;max-width:min(280px,calc(100vw - 16px));padding:10px 13px;border-radius:10px;background:var(--panel);color:var(--text);border:1px solid var(--line-strong);box-shadow:var(--shadow);font-size:.84rem;line-height:1.45;pointer-events:none}
+.pz-tip b{display:block;margin-bottom:2px}
+.pz-tip[hidden]{display:none}
+.pz-other{margin:12px 0 0}
 .pz-th b{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .pz-th:has(input:checked){background:var(--accent-soft)}
 .cb-sq.pz-ok{background-image:linear-gradient(rgba(62,207,142,.55),rgba(62,207,142,.55))}

@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=81">
+<link rel="stylesheet" href="pages.css?v=82">
 </head>
 <body>
 
@@ -88,6 +88,7 @@
             <div class="pz-hist" id="hist" aria-label="Your last puzzles"></div>
             <div class="pz-rating"><span>Puzzle rating</span><b id="myRating">1000</b></div>
             <div class="pz-info" id="info"></div>
+            <p class="pz-other meta" id="other" hidden></p>
           </div>
           <div class="pz-foot">
             <button class="btn ghost pz-hint" id="hintBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Hint</button>
@@ -104,6 +105,7 @@
     </div>
   </div>
 </main>
+<div class="pz-tip" id="pzTip" role="tooltip" hidden></div>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a> · Puzzles from the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzle database</a> (CC0)</div></footer>
 
@@ -131,14 +133,15 @@
   }
 
   // ---------- Theme list ----------
-  const INDEX = await fetch('puzzles/index.json').then(r => r.json());
+  // puzzles/themes.json: the themes (name, group, one-line explanation, rating range) and the files holding the puzzles
+  const INDEX = await fetch('puzzles/themes.json').then(r => r.json());
   const LABEL = k => k === 'all' ? 'All themes' : (INDEX.themes[k] || {}).label || k;
   const score = k => {
     if (k === 'all') return stats.n ? Math.round(stats.s / stats.n * 100) + '%' : '–';
     const t = stats.th[k]; return t && t[1] ? Math.round(t[0] / t[1] * 100) + '%' : '–';
   };
   function renderThemes() {
-    const row = k => `<label class="pz-th"><input type="checkbox" value="${k}" ${setup.themes.includes(k) ? 'checked' : ''}><span>${escapeHTML(LABEL(k))}</span><b>${score(k)}</b></label>`;
+    const row = k => `<label class="pz-th"><input type="checkbox" value="${k}" ${setup.themes.includes(k) ? 'checked' : ''}><span>${escapeHTML(LABEL(k))}</span>${k === 'all' ? '' : `<button type="button" class="pz-i" data-tip="${k}" aria-label="What is ${escapeHTML(LABEL(k))}?">i</button>`}<b>${score(k)}</b></label>`;
     $('themes').innerHTML = row('all') + INDEX.groups.map(g =>
       `<div class="pz-group">${escapeHTML(g)}</div>` + Object.keys(INDEX.themes).filter(k => INDEX.themes[k].group === g).map(row).join('')).join('');
     $('themes').querySelectorAll('input').forEach(c => c.onchange = () => {
@@ -159,17 +162,48 @@
     localStorage.setItem('puzzleSetup', JSON.stringify(setup));
   }
 
+  // ---------- What each theme means: hover a theme (or tap its "i") ----------
+  const tip = $('pzTip');
+  let tipTimer = 0, tipFor = null;
+  function showTip(el, k) {
+    const T = INDEX.themes[k]; if (!T || !el.isConnected) return;
+    tipFor = el; tip.innerHTML = `<b>${escapeHTML(T.label)}</b>${escapeHTML(T.info)}`; tip.hidden = false;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    tip.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : r.bottom + 8) + 'px';
+  }
+  function hideTip() { clearTimeout(tipTimer); tip.hidden = true; tipFor = null; }
+  const tipKey = el => el.id === 'themeBar' ? el.dataset.tip : el.querySelector('[data-tip]') ? el.querySelector('[data-tip]').dataset.tip : null;
+  $('pzPanel').addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const row = e.target.closest('.pz-th, #themeBar'), i = e.target.closest('.pz-i');
+    if (!row) return hideTip();
+    const el = i || row; if (tipFor === el) return;
+    hideTip(); const k = tipKey(row); if (k) tipTimer = setTimeout(() => showTip(el, k), i ? 60 : 450);
+  });
+  $('pzPanel').addEventListener('pointerleave', hideTip);
+  $('pzPanel').addEventListener('click', e => {
+    const i = e.target.closest('.pz-i'); if (!i) return hideTip();
+    e.preventDefault(); if (tipFor === i && e.detail && matchMedia('(hover:none)').matches) hideTip(); else { clearTimeout(tipTimer); showTip(i, i.dataset.tip); }
+  });
+  $('themes').addEventListener('focusin', e => { if (e.target.matches('.pz-i:focus-visible')) showTip(e.target, e.target.dataset.tip); });
+  $('themes').addEventListener('focusout', hideTip);
+  $('themes').addEventListener('scroll', hideTip);
+  addEventListener('scroll', hideTip, { passive: true });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.pz-i')) hideTip(); });
+
   // ---------- Loading puzzles ----------
+  // Each puzzle is kept once, in the file for its rating, with the list of its themes:
+  // [id, position, moves, rating, themes, other good moves { step: [moves] } (only when there are any)]
   const files = {};
-  const loadFile = k => files[k] || (files[k] = fetch('puzzles/' + k + '.json').then(r => { if (!r.ok) throw new Error(); return r.json(); }));
+  const loadFile = k => files[k] || (files[k] = fetch('puzzles/db/' + k + '.json').then(r => { if (!r.ok) throw new Error(); return r.json(); }).catch(e => { delete files[k]; throw e; }));
   let pool = [], recent = [];
   async function buildPool() {
-    const keys = setup.themes.includes('all') ? ['all'] : setup.themes;
-    const lists = await Promise.all(keys.map(loadFile));
-    const byId = new Map();
-    lists.flat().forEach(p => byId.set(p[0], p));
+    const keys = setup.themes.includes('all') ? null : new Set(setup.themes);
+    const lists = await Promise.all(INDEX.files.filter(f => f.max >= setup.min && f.min <= setup.max).map(f => loadFile(f.name)));
     const failed = new Set(stats.failed);
-    pool = [...byId.values()].filter(p => p[3] >= setup.min && p[3] <= setup.max &&
+    pool = lists.flat().filter(p => (!keys || p[4].some(k => keys.has(k))) && p[3] >= setup.min && p[3] <= setup.max &&
       (setup.include === 'new' ? !seen.has(p[0]) : setup.include === 'failed' ? failed.has(p[0]) : true));
   }
   function pickPuzzle() {
@@ -186,13 +220,22 @@
     $('startBtn').disabled = true;
     try { await buildPool(); } catch { $('startBtn').disabled = false; return setupMsg('Couldn\'t load the puzzles. Check your connection and try again.'); }
     $('startBtn').disabled = false;
-    if (!pool.length) return setupMsg(setup.include === 'failed' ? 'No puzzles you got wrong match these choices yet.' : setup.include === 'new' ? 'You\'ve seen every puzzle that matches. Widen the rating range or pick more themes.' : 'No puzzles match. Widen the rating range or pick more themes.');
+    if (!pool.length) return setupMsg(setup.include === 'failed' ? 'No puzzles you got wrong match these choices yet.' : setup.include === 'new' ? 'You\'ve seen every puzzle that matches. Widen the rating range or pick more themes.' : noMatch());
     showView('solve'); nextPuzzle();
   };
 
+  // Rare themes don't have puzzles at every level: say where they are
+  function noMatch() {
+    const t = setup.themes.map(k => INDEX.themes[k]).filter(Boolean);
+    if (!t.length) return 'No puzzles match. Widen the rating range.';
+    return `No ${t.length === 1 ? t[0].label.toLowerCase() + ' ' : ''}puzzles in this rating range. ${t.length === 1 ? 'They are' : 'These themes are'} rated ${Math.min(...t.map(x => x.min))} to ${Math.max(...t.map(x => x.max))}.`;
+  }
+  // Puzzles where the goal is to save a draw, not to win
+  const isDrawPuzzle = p => !!p && p[4].some(k => (INDEX.themes[k] || {}).goal === 'draw');
+
   // ---------- Board ----------
   let chess = new Chess(), pz = null, sol = [], step = 0, mode = 'idle', counted = false, hinted = 0, failedOnce = false;
-  let last = null, marks = [], myColor = 'w', aHistory = [];
+  let last = null, marks = [], myColor = 'w', otherMove = '';
   const board = new Board($('board'), {
     orientation: 'white',
     canMove: c => (mode === 'play' && c === chess.turn() && c === myColor),
@@ -226,7 +269,7 @@
     loadPuzzle(p);
   }
   function loadPuzzle(p) {
-    pz = p; sol = p[2].split(' '); counted = false; hinted = 0; failedOnce = false; marks = []; last = null;
+    pz = p; sol = p[2].split(' '); counted = false; hinted = 0; failedOnce = false; marks = []; last = null; otherMove = '';
     chess = new Chess(p[1]);
     myColor = chess.turn() === 'w' ? 'b' : 'w';   // the first move is the opponent's
     board.setOrientation(myColor === 'w' ? 'white' : 'black');
@@ -237,7 +280,7 @@
   }
   function resetToStart() {
     chess = new Chess(pz[1]); last = null; marks = []; board.clearShapes();
-    playUci(sol[0], false); step = 1;
+    playUci(sol[0], false); step = 1; otherMove = '';
   }
   function userMove({ from, to, promotion }) {
     if (mode !== 'play') return;
@@ -246,10 +289,15 @@
     if (!m) return;
     last = { from, to }; board.clearShapes();
     playMoveSound(m);
-    const ok = u === sol[step] || chess.isCheckmate();   // any checkmate counts, even if it isn't the move in the database
+    // Any checkmate counts, even if it isn't the move in the database; in a drawing puzzle any draw on the spot does too
+    const done = chess.isCheckmate() || (isDrawPuzzle(pz) && chess.isDraw());
+    // Another move that is just as good (checked with Stockfish) also solves it
+    const other = u !== sol[step] && !done && pz[5] && (pz[5][step] || []).includes(u);
+    const ok = u === sol[step] || done || other;
     if (!ok) { marks = [{ sq: to, ok: false }]; draw(); return fail(); }
+    if (other) { chess.undo(); const s = sol[step]; otherMove = new Chess(chess.fen()).move({ from: s.slice(0, 2), to: s.slice(2, 4), promotion: s[4] || undefined }).san; chess.move({ from, to, promotion }); }
     step++;
-    if (step >= sol.length || chess.isCheckmate()) { marks = [{ sq: to, ok: true }]; draw(); return solved(); }
+    if (step >= sol.length || done || other) { marks = [{ sq: to, ok: true }]; draw(); return solved(); }
     draw(); mode = 'wait'; renderPanel('good');
     setTimeout(() => { if (mode !== 'wait') return; playUci(sol[step], true); step++; mode = 'play'; renderPanel('play'); }, 450);
   }
@@ -329,26 +377,27 @@
   function renderPanel(state) {
     const head = $('head');
     head.className = 'pz-head' + ({ done: ' good', solution: ' good', fail: ' bad' }[state] || '');
-    const toMove = myColor === 'w' ? 'White' : 'Black';
+    const toMove = myColor === 'w' ? 'White' : 'Black', draw = isDrawPuzzle(pz);
     $('turnBox').className = 'pz-turn ' + (myColor === 'w' ? 'w' : 'b');
     $('turnBox').hidden = ['done', 'fail', 'solution'].includes(state);
-    $('headText').textContent = { done: 'Correct', fail: 'Incorrect', solution: 'Solution', showing: 'Solution', good: 'Good move, keep going' }[state] || toMove + ' to move';
-    if (state === 'done') $('headText').textContent = failedOnce || hinted ? 'Solved' : 'Correct';
+    $('headText').textContent = { done: 'Correct', fail: 'Incorrect', solution: 'Solution', showing: 'Solution', good: 'Good move, keep going' }[state] || toMove + (draw ? ' to move and draw' : ' to move');
+    if (state === 'done') $('headText').textContent = failedOnce || hinted ? 'Solved' : draw ? 'Correct, a draw' : 'Correct';
     // The theme shown: the first of this puzzle's themes that you picked, otherwise its first theme
     const keys = (pz && pz[4]) || [];
     const pick = keys.find(k => setup.themes.includes(k)) || keys[0];
-    $('themeText').textContent = pick ? LABEL(pick) : 'Mixed';
+    $('themeText').textContent = pick ? LABEL(pick) : 'Mixed'; $('themeBar').dataset.tip = pick || '';
     $('streak').textContent = stats.streak;
     $('hist').innerHTML = stats.hist.map(w => `<i class="${w ? 'w' : 'l'}">${w ? '✓' : '✕'}</i>`).join('') || '<i class="none"></i>';
     const finished = ['done', 'fail', 'solution', 'showing'].includes(state);
     $('myRating').innerHTML = stats.r + (counted && lastDelta !== null && finished ? ` <span class="${lastDelta >= 0 ? 'up' : 'down'}">${lastDelta >= 0 ? '+' : '−'}${Math.abs(lastDelta)}</span>` : '');
     $('info').innerHTML = finished && pz ? `<span>This puzzle</span><b>${pz[3]}</b>` : '';
+    $('other').hidden = !(state === 'done' && otherMove); $('other').textContent = otherMove ? `Your move works too. The main line plays ${otherMove}.` : '';
     $('hintBtn').hidden = finished; $('hintBtn').disabled = state !== 'play';
     $('acts').hidden = !finished;
     $('retryBtn').classList.toggle('pz-hot', state === 'fail');
     $('nextBtn').classList.toggle('pz-hot', state !== 'fail');
     if (finished && pz) $('anaBtn').href = analysisURL();
-    $('credit').innerHTML = pz ? `Puzzle <a href="https://lichess.org/training/${encodeURIComponent(pz[0])}" target="_blank" rel="noopener">#${escapeHTML(pz[0])}</a> from Lichess (CC0)` : '';
+    $('credit').innerHTML = pz ? pz[0].startsWith('civ-') ? 'A classic textbook position' : `Puzzle <a href="https://lichess.org/training/${encodeURIComponent(pz[0])}" target="_blank" rel="noopener">#${escapeHTML(pz[0])}</a> from Lichess (CC0)` : '';
   }
 
   // ---------- Start ----------

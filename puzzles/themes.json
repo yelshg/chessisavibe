@@ -1,0 +1,607 @@
+{
+ "source": "Lichess puzzle database (CC0), database.lichess.org",
+ "groups": [
+  "Checkmates",
+  "Tactics",
+  "Drawing techniques",
+  "Game phase"
+ ],
+ "total": 15095,
+ "files": [
+  {
+   "name": "400",
+   "min": 399,
+   "max": 599,
+   "count": 444
+  },
+  {
+   "name": "600",
+   "min": 600,
+   "max": 799,
+   "count": 1008
+  },
+  {
+   "name": "800",
+   "min": 800,
+   "max": 999,
+   "count": 1670
+  },
+  {
+   "name": "1000",
+   "min": 1000,
+   "max": 1199,
+   "count": 1697
+  },
+  {
+   "name": "1200",
+   "min": 1200,
+   "max": 1399,
+   "count": 1641
+  },
+  {
+   "name": "1400",
+   "min": 1400,
+   "max": 1599,
+   "count": 1619
+  },
+  {
+   "name": "1600",
+   "min": 1600,
+   "max": 1799,
+   "count": 1493
+  },
+  {
+   "name": "1800",
+   "min": 1800,
+   "max": 1999,
+   "count": 1434
+  },
+  {
+   "name": "2000",
+   "min": 2000,
+   "max": 2199,
+   "count": 1341
+  },
+  {
+   "name": "2200",
+   "min": 2200,
+   "max": 2399,
+   "count": 1164
+  },
+  {
+   "name": "2400",
+   "min": 2400,
+   "max": 2599,
+   "count": 921
+  },
+  {
+   "name": "2600",
+   "min": 2600,
+   "max": 2799,
+   "count": 620
+  },
+  {
+   "name": "2800",
+   "min": 2803,
+   "max": 2942,
+   "count": 43
+  }
+ ],
+ "themes": {
+  "mateIn1": {
+   "label": "Mate in 1",
+   "group": "Checkmates",
+   "info": "Find the one move that ends the game at once.",
+   "count": 1742,
+   "min": 399,
+   "max": 2369
+  },
+  "mateIn2": {
+   "label": "Mate in 2",
+   "group": "Checkmates",
+   "info": "Force checkmate in two moves, whatever the reply.",
+   "count": 2278,
+   "min": 400,
+   "max": 2586
+  },
+  "mateIn3": {
+   "label": "Mate in 3+",
+   "group": "Checkmates",
+   "info": "Force checkmate in three moves or more.",
+   "count": 1519,
+   "min": 418,
+   "max": 2845
+  },
+  "matingNet": {
+   "label": "Mating net",
+   "group": "Checkmates",
+   "info": "Quiet moves that take away the king's last squares, so mate can't be stopped.",
+   "count": 87,
+   "min": 963,
+   "max": 2644
+  },
+  "backRankMate": {
+   "label": "Back rank mate",
+   "group": "Checkmates",
+   "info": "A rook or queen mates a king stuck behind its own pawns on the last row.",
+   "count": 624,
+   "min": 400,
+   "max": 2537
+  },
+  "smotheredMate": {
+   "label": "Smothered mate",
+   "group": "Checkmates",
+   "info": "A knight mates a king completely boxed in by its own pieces.",
+   "count": 407,
+   "min": 554,
+   "max": 2166
+  },
+  "suffocationMate": {
+   "label": "Suffocation mate",
+   "group": "Checkmates",
+   "info": "A knight gives mate while a bishop guards the king's way out.",
+   "count": 60,
+   "min": 727,
+   "max": 2477
+  },
+  "scholarsMate": {
+   "label": "Scholar's mate",
+   "group": "Checkmates",
+   "info": "An early queen mate on f7 or f2, backed up by the bishop.",
+   "count": 32,
+   "min": 543,
+   "max": 2364
+  },
+  "legalsMate": {
+   "label": "Légal's mate",
+   "group": "Checkmates",
+   "info": "An opening trap: the queen is left to be taken, and the knights and bishop give mate.",
+   "count": 25,
+   "min": 953,
+   "max": 2100
+  },
+  "arabianMate": {
+   "label": "Arabian mate",
+   "group": "Checkmates",
+   "info": "A rook mates next to a cornered king, protected by a knight that also covers the escape.",
+   "count": 345,
+   "min": 546,
+   "max": 2541
+  },
+  "anastasiaMate": {
+   "label": "Anastasia's mate",
+   "group": "Checkmates",
+   "info": "A knight and rook trap the king against the side of the board.",
+   "count": 347,
+   "min": 529,
+   "max": 2194
+  },
+  "hookMate": {
+   "label": "Hook mate",
+   "group": "Checkmates",
+   "info": "A rook mates, protected by a knight that is itself protected by a pawn.",
+   "count": 400,
+   "min": 578,
+   "max": 2499
+  },
+  "bodenMate": {
+   "label": "Boden's mate",
+   "group": "Checkmates",
+   "info": "Two bishops on crossing diagonals mate a king blocked by its own pieces.",
+   "count": 124,
+   "min": 515,
+   "max": 2006
+  },
+  "doubleBishopMate": {
+   "label": "Double bishop mate",
+   "group": "Checkmates",
+   "info": "Two bishops on neighbouring diagonals mate the king.",
+   "count": 91,
+   "min": 545,
+   "max": 1986
+  },
+  "dovetailMate": {
+   "label": "Dovetail mate",
+   "group": "Checkmates",
+   "info": "A queen mates from a square diagonally next to the king, whose own pieces block the squares she can't reach.",
+   "count": 233,
+   "min": 669,
+   "max": 2485
+  },
+  "swallowstailMate": {
+   "label": "Swallow's tail mate",
+   "group": "Checkmates",
+   "info": "A queen mates right in front of the king, whose own pieces fill the two squares diagonally behind it.",
+   "count": 48,
+   "min": 599,
+   "max": 2475
+  },
+  "epauletteMate": {
+   "label": "Epaulette mate",
+   "group": "Checkmates",
+   "info": "A queen mates a king with its own rook on each side, like shoulder pads.",
+   "count": 31,
+   "min": 931,
+   "max": 2234
+  },
+  "damianosMate": {
+   "label": "Damiano's mate",
+   "group": "Checkmates",
+   "info": "The queen mates right beside a castled king, protected by a pawn. Rooks are often given up first.",
+   "count": 40,
+   "min": 747,
+   "max": 2151
+  },
+  "morphysMate": {
+   "label": "Morphy's mate",
+   "group": "Checkmates",
+   "info": "A bishop checks a cornered king while a rook holds the file next to it.",
+   "count": 36,
+   "min": 665,
+   "max": 2359
+  },
+  "pillsburysMate": {
+   "label": "Pillsbury's mate",
+   "group": "Checkmates",
+   "info": "A rook checks along the g- or b-file while a bishop covers the corner.",
+   "count": 39,
+   "min": 807,
+   "max": 2370
+  },
+  "fork": {
+   "label": "Fork",
+   "group": "Tactics",
+   "info": "One piece attacks two or more pieces at once.",
+   "count": 1361,
+   "min": 499,
+   "max": 2821
+  },
+  "doubleAttack": {
+   "label": "Double attack",
+   "group": "Tactics",
+   "info": "One move makes two different threats, such as mate and winning a piece. (In a fork, one piece attacks two targets.)",
+   "count": 130,
+   "min": 831,
+   "max": 2823
+  },
+  "pin": {
+   "label": "Pin",
+   "group": "Tactics",
+   "info": "A piece can't move, or shouldn't, because something more valuable stands behind it.",
+   "count": 1017,
+   "min": 511,
+   "max": 2911
+  },
+  "skewer": {
+   "label": "Skewer",
+   "group": "Tactics",
+   "info": "A valuable piece is attacked and has to move, exposing the one behind it.",
+   "count": 576,
+   "min": 553,
+   "max": 2846
+  },
+  "xRayAttack": {
+   "label": "X-ray attack",
+   "group": "Tactics",
+   "info": "A piece attacks or defends a square through another piece.",
+   "count": 428,
+   "min": 596,
+   "max": 2732
+  },
+  "battery": {
+   "label": "Battery",
+   "group": "Tactics",
+   "info": "Two pieces lined up on one line; the front one strikes with the other behind it.",
+   "count": 647,
+   "min": 411,
+   "max": 2832
+  },
+  "discoveredAttack": {
+   "label": "Discovered attack",
+   "group": "Tactics",
+   "info": "Moving one piece opens an attack from the piece behind it.",
+   "count": 973,
+   "min": 524,
+   "max": 2911
+  },
+  "discoveredCheck": {
+   "label": "Discovered check",
+   "group": "Tactics",
+   "info": "Moving one piece opens a check from the piece behind it.",
+   "count": 743,
+   "min": 724,
+   "max": 2873
+  },
+  "doubleCheck": {
+   "label": "Double check",
+   "group": "Tactics",
+   "info": "Two pieces give check at once, so the king has to move.",
+   "count": 545,
+   "min": 592,
+   "max": 2698
+  },
+  "windmill": {
+   "label": "Windmill",
+   "group": "Tactics",
+   "info": "Check, discovered check, and back again: one piece keeps taking material each time round.",
+   "count": 21,
+   "min": 1336,
+   "max": 2617
+  },
+  "hangingPiece": {
+   "label": "Hanging piece",
+   "group": "Tactics",
+   "info": "A piece is undefended, or not defended enough, and can simply be taken.",
+   "count": 643,
+   "min": 399,
+   "max": 2853
+  },
+  "trappedPiece": {
+   "label": "Trapped piece",
+   "group": "Tactics",
+   "info": "A piece has no safe square left and will be lost.",
+   "count": 434,
+   "min": 670,
+   "max": 2855
+  },
+  "overloading": {
+   "label": "Overloading",
+   "group": "Tactics",
+   "info": "One piece has two jobs to do. Make it do one and it fails at the other.",
+   "count": 242,
+   "min": 686,
+   "max": 2704
+  },
+  "deflection": {
+   "label": "Deflection",
+   "group": "Tactics",
+   "info": "Lure or force a defender away from what it guards.",
+   "count": 932,
+   "min": 639,
+   "max": 2816
+  },
+  "attraction": {
+   "label": "Attraction",
+   "group": "Tactics",
+   "info": "Force a piece, often the king, onto a bad square.",
+   "count": 1098,
+   "min": 674,
+   "max": 2821
+  },
+  "capturingDefender": {
+   "label": "Remove the defender",
+   "group": "Tactics",
+   "info": "Take the piece that protects your real target.",
+   "count": 424,
+   "min": 653,
+   "max": 2684
+  },
+  "interference": {
+   "label": "Interference",
+   "group": "Tactics",
+   "info": "Put a piece between two enemy pieces so one stops protecting the other.",
+   "count": 419,
+   "min": 721,
+   "max": 2705
+  },
+  "clearance": {
+   "label": "Clearance",
+   "group": "Tactics",
+   "info": "Move a piece out of the way so another can use its square or line.",
+   "count": 551,
+   "min": 589,
+   "max": 2911
+  },
+  "sacrifice": {
+   "label": "Sacrifice",
+   "group": "Tactics",
+   "info": "Give up material now for something bigger later.",
+   "count": 2319,
+   "min": 443,
+   "max": 2895
+  },
+  "greekGift": {
+   "label": "Greek gift sacrifice",
+   "group": "Tactics",
+   "info": "Give up the bishop on h7 or h2 to drag the castled king out, then attack with queen and knight.",
+   "count": 44,
+   "min": 1103,
+   "max": 2656
+  },
+  "desperado": {
+   "label": "Desperado",
+   "group": "Tactics",
+   "info": "A piece that is lost anyway takes something with it first.",
+   "count": 33,
+   "min": 1048,
+   "max": 2291
+  },
+  "intermezzo": {
+   "label": "In-between move",
+   "group": "Tactics",
+   "info": "Before the expected move, play a stronger threat that must be answered first.",
+   "count": 476,
+   "min": 769,
+   "max": 2873
+  },
+  "simplification": {
+   "label": "Tactical simplification",
+   "group": "Tactics",
+   "info": "Trade pieces off to reach an ending that is easily won.",
+   "count": 63,
+   "min": 836,
+   "max": 2627
+  },
+  "quietMove": {
+   "label": "Quiet move",
+   "group": "Tactics",
+   "info": "A move with no check, capture or direct attack that still can't be met.",
+   "count": 1034,
+   "min": 517,
+   "max": 2911
+  },
+  "defensiveMove": {
+   "label": "Defensive move",
+   "group": "Tactics",
+   "info": "The precise move that keeps your position or your lead safe.",
+   "count": 1179,
+   "min": 566,
+   "max": 2873
+  },
+  "zugzwang": {
+   "label": "Zugzwang",
+   "group": "Tactics",
+   "info": "Every move the other side has makes their position worse.",
+   "count": 499,
+   "min": 566,
+   "max": 2804
+  },
+  "exposedKing": {
+   "label": "Exposed king",
+   "group": "Tactics",
+   "info": "Take advantage of a king with little protection.",
+   "count": 872,
+   "min": 660,
+   "max": 2924
+  },
+  "kingsideAttack": {
+   "label": "Kingside attack",
+   "group": "Tactics",
+   "info": "Attack a king that has castled kingside.",
+   "count": 1547,
+   "min": 417,
+   "max": 2895
+  },
+  "advancedPawn": {
+   "label": "Advanced pawn",
+   "group": "Tactics",
+   "info": "A pawn close to promotion decides the game.",
+   "count": 1598,
+   "min": 434,
+   "max": 2897
+  },
+  "promotion": {
+   "label": "Promotion",
+   "group": "Tactics",
+   "info": "Get a pawn to the last row and turn it into a new piece.",
+   "count": 816,
+   "min": 434,
+   "max": 2895
+  },
+  "underPromotion": {
+   "label": "Under-promotion",
+   "group": "Tactics",
+   "info": "Promote to a knight, bishop or rook because a queen would be worse.",
+   "count": 48,
+   "min": 892,
+   "max": 2662
+  },
+  "enPassant": {
+   "label": "En passant",
+   "group": "Tactics",
+   "info": "Capture a pawn that has just moved two squares, as if it had moved one.",
+   "count": 325,
+   "min": 1260,
+   "max": 2712
+  },
+  "perpetualCheck": {
+   "label": "Perpetual check",
+   "group": "Drawing techniques",
+   "info": "Save a worse position by giving check after check that the king can't escape.",
+   "goal": "draw",
+   "count": 45,
+   "min": 1043,
+   "max": 2489
+  },
+  "stalemate": {
+   "label": "Stalemate",
+   "group": "Drawing techniques",
+   "info": "Save a lost game by leaving yourself with no legal move while not in check.",
+   "goal": "draw",
+   "count": 20,
+   "min": 977,
+   "max": 2682
+  },
+  "fortress": {
+   "label": "Fortress",
+   "group": "Drawing techniques",
+   "info": "Set up a defence the stronger side can't break, even with extra material.",
+   "goal": "draw",
+   "count": 10,
+   "min": 950,
+   "max": 2421
+  },
+  "opening": {
+   "label": "Opening",
+   "group": "Game phase",
+   "info": "Tactics from the first moves of the game.",
+   "count": 1000,
+   "min": 406,
+   "max": 2701
+  },
+  "middlegame": {
+   "label": "Middlegame",
+   "group": "Game phase",
+   "info": "Positions with most of the pieces still on the board.",
+   "count": 6076,
+   "min": 411,
+   "max": 2924
+  },
+  "endgame": {
+   "label": "Endgame",
+   "group": "Game phase",
+   "info": "Positions with few pieces left.",
+   "count": 8019,
+   "min": 399,
+   "max": 2942
+  },
+  "pawnEndgame": {
+   "label": "Pawn endgame",
+   "group": "Game phase",
+   "info": "Only kings and pawns are left.",
+   "count": 936,
+   "min": 434,
+   "max": 2856
+  },
+  "rookEndgame": {
+   "label": "Rook endgame",
+   "group": "Game phase",
+   "info": "Only rooks, kings and pawns are left.",
+   "count": 879,
+   "min": 411,
+   "max": 2799
+  },
+  "knightEndgame": {
+   "label": "Knight endgame",
+   "group": "Game phase",
+   "info": "Only knights, kings and pawns are left.",
+   "count": 463,
+   "min": 450,
+   "max": 2851
+  },
+  "bishopEndgame": {
+   "label": "Bishop endgame",
+   "group": "Game phase",
+   "info": "Only bishops, kings and pawns are left.",
+   "count": 506,
+   "min": 478,
+   "max": 2885
+  },
+  "queenEndgame": {
+   "label": "Queen endgame",
+   "group": "Game phase",
+   "info": "Only queens, kings and pawns are left.",
+   "count": 468,
+   "min": 543,
+   "max": 2808
+  },
+  "mixedEndgame": {
+   "label": "Mixed-piece endgame",
+   "group": "Game phase",
+   "info": "Endgames with different kinds of pieces, such as rook and knight against rook and bishop.",
+   "count": 2808,
+   "min": 399,
+   "max": 2897
+  }
+ }
+}
