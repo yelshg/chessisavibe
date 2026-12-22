@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=79">
+<link rel="stylesheet" href="pages.css?v=81">
 <style>
   .wrap:has(> .game .an-panel){max-width:calc(var(--bs) + 520px)}
   .game:has(.an-panel){grid-template-columns:minmax(0,calc(var(--bs) + 24px)) minmax(300px,440px)}
@@ -374,8 +374,9 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=42"></script>
+<script src="auth.js?v=43"></script>
 <script src="board.js?v=33"></script>
+<script src="gamecheck.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -1034,6 +1035,7 @@
   // ---------- Move comments: how good was the move that led here, and what was best ----------
   // Same ratings, badges and limits as Game Review (review)
   const KINDS = {
+    brilliant:  { label: 'Brilliant',  color: '#1fa89b', phrase: 'brilliant' },
     best:       { label: 'Best',       color: '#3b9c5c', phrase: 'best' },
     excellent:  { label: 'Excellent',  color: '#55ad6c', phrase: 'excellent' },
     good:       { label: 'Good',       color: '#83b24f', phrase: 'good' },
@@ -1046,6 +1048,7 @@
   const star = (() => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 2.55 : 5.9; d += (k ? 'L' : 'M') + (10 + rr * Math.cos(a)).toFixed(2) + ' ' + (10.35 + rr * Math.sin(a)).toFixed(2); } return d + 'Z'; })();
   const mark = (t, size) => `<text x="10" y="10.9" fill="#fff" font-size="${size}" font-weight="800" font-family="system-ui,'Segoe UI',Arial,sans-serif" text-anchor="middle" dominant-baseline="middle" letter-spacing="-.4">${t}</text>`;
   const GLYPH = {
+    brilliant: mark('!!', 12.5),
     best: `<path d="${star}" fill="#fff" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/>`,
     excellent: `<rect x="4.7" y="9.1" width="2.5" height="6.3" rx=".7" fill="#fff"/><path d="M8.1 9.4 10.5 5.3c.4-.7 1.5-.5 1.6.3.1.7-.1 1.6-.5 2.6h3c1 0 1.6.9 1.4 1.8l-.9 4.1c-.2.9-.9 1.3-1.7 1.3H8.1Z" fill="#fff"/>`,
     good: `<path d="M5.9 10.5 8.7 13.2 14.2 7.5" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`,
@@ -1096,6 +1099,8 @@
       if (t) { putEval(f, t); continue; }
       need.push(f);
     }
+    // The move gave something up and was the engine's choice: how good was the best of the other moves? (see rate)
+    if (want && !need.length && sacAt(cur) && !(EV.get(otherKey(cur)) || {}).depth) need.push(otherKey(cur));
     if (jBusy && !need.includes(jFen)) { jQueue = need; jEng.postMessage('stop'); return; }
     jQueue = need.filter(f => !(jBusy && f === jFen));
     if (!jQueue.length) return;
@@ -1105,13 +1110,14 @@
   function startJudge() {
     const f = jQueue.shift(); if (!f) return;
     jFen = f; jLast = null; jBusy = true;
-    jEng.postMessage('position fen ' + f);
-    jEng.postMessage('go depth ' + JUDGE_DEPTH);
+    const [fen, not] = f.split('|');   // "position|move": the best move there other than this one
+    jEng.postMessage('position fen ' + fen);
+    jEng.postMessage('go depth ' + JUDGE_DEPTH + (not ? ' searchmoves ' + new Chess(fen).moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).filter(u => u !== not).join(' ') : ''));
   }
   function onJudge(line) {
     if (line.startsWith('bestmove')) {
       jBusy = false;
-      if (jLast && jLast.depth >= JUDGE_DEPTH) { putEval(jFen, jLast); drawJudge(); }
+      if (jLast && jLast.depth >= JUDGE_DEPTH) { putEval(jFen, jLast); drawJudge(); if (!jQueue.length) needJudge(); if (jBusy) return; }
       return startJudge();
     }
     if (!line.startsWith('info') || !/ pv /.test(line) || / (lower|upper)bound/.test(line)) return;
@@ -1126,6 +1132,14 @@
     if (!e || e.mate == null) return false;
     if (e.mate === 0) return white ? e.cp > 0 : e.cp < 0;
     return white ? e.mate > 0 : e.mate < 0;
+  }
+  // Did the move that led to `node` give up a piece (or push a pawn through) while being the engine's choice?
+  const otherKey = node => node.parent.fen + '|' + node.uci;
+  function sacAt(node) {
+    const B = EV.get(node.parent.fen);
+    if (!B || B.best !== node.uci || new Chess(node.parent.fen).moves().length === 1) return null;
+    if (node.sac === undefined) node.sac = GameCheck.sacrifice(Chess, node.parent.fen, node.uci);
+    return node.sac;
   }
   // Rate the move that led to `node` (null until both positions are checked)
   function rate(node) {
@@ -1148,6 +1162,8 @@
     const floor = !isBest && !missedMate && scoreFloor(white ? B.cp : -B.cp, white ? A.cp : -A.cp);
     if (floor && KIND_ORDER.indexOf(floor) > KIND_ORDER.indexOf(kind)) kind = floor;
     if (missedMate && kind !== 'blunder') kind = 'miss';
+    const S = isBest && EV.get(otherKey(node));   // the best of the other moves, checked only after a sacrifice
+    if (S && GameCheck.isBrilliant(sacAt(node), white ? wb : 100 - wb, white ? winPct(S.cp) : 100 - winPct(S.cp))) kind = 'brilliant';
     return { kind, B, A, isBest, why };
   }
   // A line of engine moves from a position, as "4... Nxe5 5. Qxd4"
@@ -1163,6 +1179,7 @@
     el.hidden = !show;
     const J = show ? rate(cur) : null;
     judged = J ? { node: cur, kind: J.kind } : null;
+    $('board').classList.toggle('brill', !!J && P.badge && J.kind === 'brilliant');   // its two squares turn teal
     let html;
     if (!show) html = '';
     else if (!J) html = `<div class="an-jrow none">Checking ${fig(cur.san)}…</div>`;
@@ -1286,11 +1303,12 @@
 
   // ---------- Start ----------
   const params = new URLSearchParams(location.search);
-  // A shared link: ?moves=e4.e5...  (&from=FEN for a custom start, &ply= where to stand, &w= &b= names, &r= result)
+  // A shared link: ?moves=e4.e5...  (&from=FEN for a custom start, &ply= where to stand, &w= &b= names, &r= result, &o=w or b the side at the bottom)
   function loadShared() {
     let start = START;
     if (params.get('from')) { try { start = new Chess(params.get('from')).fen(); } catch { return false; } }
     newTree(start);
+    if (['w', 'b'].includes(params.get('o'))) board.setOrientation(params.get('o') === 'b' ? 'black' : 'white');
     names = { white: (params.get('w') || 'White').slice(0, 60), black: (params.get('b') || 'Black').slice(0, 60) };
     result = ['1-0', '0-1', '1/2-1/2'].includes(params.get('r')) ? params.get('r') : '';
     for (const s of (params.get('moves') || '').split('.').filter(Boolean).slice(0, 600)) if (!addMove(s)) break;

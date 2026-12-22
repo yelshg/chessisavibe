@@ -209,8 +209,7 @@ const ratingStats = (() => {
 
   function draw() {
     const clubNote = `Club ratings come from rated games on Chess Is A Vibe. You get one in a time control after ${RATED_AFTER} rated games.`;
-    el('clubRatingsBox').innerHTML = `<h2 class="p-sec">Club ratings</h2><div class="ratings">${classes('club').map(c => card('club', c)).join('')}
-      <a class="rating rt-link rt-bot" href="computer"><div class="label">${icon('bot')}Practice</div><div class="rt-sub" style="margin-top:12px">Play Stockfish at any level</div><div class="rt-go">Play Stockfish →</div></a></div>
+    el('clubRatingsBox').innerHTML = `<h2 class="p-sec">Club ratings</h2><div class="ratings">${classes('club').map(c => card('club', c)).join('')}</div>
       <div class="source" style="margin-top:10px">${clubNote}</div>`;
     const cc = src.cc.user ? classes('cc') : [];
     if (src.cc.user) {

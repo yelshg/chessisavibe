@@ -83,6 +83,8 @@
       opening: ['This is the {opening}. {idea}', 'We\'re in the {opening} now. {idea}', 'That\'s the {opening}. {idea}'],
       book: ['{move} is a standard move in the {opening}. Good to know your theory!', 'Still following known {opening} theory. {move} is a main move here.'],
       great: ['{move}! The only good move here, and you found it.', 'Great find! {move} was the one move that holds everything together.'],
+      brilliant: ['Brilliant! {move} gives something up and gets much more back.', 'Oh, that is beautiful. {move} is a real sacrifice, and it works.'],
+      oppBrilliant: ['{name} played a brilliant move: {move}. Take a moment to see why it works.', '{move} is a brilliant idea by {name}. Worth learning from.'],
       oppGreat: ['{name} found the only good move, {move}. Impressive.', 'Careful, {name} is sharp: {move} was the only move, and they found it.'],
       leftBook: ['That takes us out of known opening theory. ', 'Now we\'re past the opening book. '],
       bookRisky: ['The engine isn\'t a big fan, though: {best} is more solid.', 'It\'s known, but risky: {best} is the safer choice.'],
@@ -136,6 +138,8 @@
       opening: ['{opening}! {idea}', 'Ooh, the {opening}. {idea}'],
       book: ['{move}, straight out of the {opening} playbook.', 'Textbook {opening} stuff. {move}, nice.'],
       great: ['{move}!! Only move and you NAILED it!', 'Clutch! {move} was the only way, and you saw it!'],
+      brilliant: ['{move}!! BRILLIANT! You gave it up and it totally works!', 'No way, {move}!! That sacrifice is gorgeous!'],
+      oppBrilliant: ['Okay wow, {name} just played a brilliant one: {move}!!', '{move}!! Brilliant by {name}. Ouch, but wow.'],
       oppGreat: ['{name} found {move}, the only move. Respect!', 'Ooh, {move} was the only move and {name} found it!'],
       leftBook: ['Out of book, freestyle time! ', 'No more theory, now it\'s real chess! '],
       bookRisky: ['Spicy! The engine likes {best} more, but hey.', 'Risky line! {best} is the engine\'s pick.'],
@@ -189,6 +193,8 @@
       opening: ['The {opening}. {idea}', '{opening}. {idea}'],
       book: ['{move}. Theory.', 'Book move. Still the {opening}.'],
       great: ['{move}! The only move. Well found.', 'Only move. {move}. Good.'],
+      brilliant: ['{move}. Brilliant. A correct sacrifice.', '{move}. You gave material and got the game. Excellent.'],
+      oppBrilliant: ['{move}. Brilliant by {name}. Study it.', '{name} sacrifices correctly with {move}.'],
       oppGreat: ['{move}. The only move, and {name} found it.', '{name} finds {move}. Accurate.'],
       leftBook: ['Out of book. ', 'Theory ends here. '],
       bookRisky: ['Dubious, though. {best} is better.', 'Known, but unsound. {best}.'],
@@ -225,7 +231,7 @@
     // First move after the known opening: say so, then the usual comment
     const lead = ctx.leftBook ? pick(T.leftBook, s) : '';
     // The opponent's moves: a short note, or a nudge to punish their mistake
-    if (!ctx.mine) return lead + cap(fill(pick(ctx.kind === 'great' ? T.oppGreat : ctx.kind === 'inaccuracy' ? T.oppMeh : !bad ? T.oppGood : ctx.reply ? T.oppBad : T.oppBadNoReply, s), v));
+    if (!ctx.mine) return lead + cap(fill(pick(ctx.kind === 'brilliant' ? T.oppBrilliant : ctx.kind === 'great' ? T.oppGreat : ctx.kind === 'inaccuracy' ? T.oppMeh : !bad ? T.oppGood : ctx.reply ? T.oppBad : T.oppBadNoReply, s), v));
     let out = fill(pick(T[ctx.kind] || T.good, s), v);
     if (ctx.mateIn === 1) out += fill(pick(T.mate1Miss, s), v);
     else if (ctx.mateIn) out += fill(pick(T.mateMiss, s), v);

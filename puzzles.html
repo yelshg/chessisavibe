@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=79">
+<link rel="stylesheet" href="pages.css?v=81">
 </head>
 <body>
 
@@ -88,18 +88,13 @@
             <div class="pz-hist" id="hist" aria-label="Your last puzzles"></div>
             <div class="pz-rating"><span>Puzzle rating</span><b id="myRating">1000</b></div>
             <div class="pz-info" id="info"></div>
-            <div class="pz-analysis" id="analysis" hidden>
-              <div class="pz-eval"><b id="evalNum">…</b><span id="evalLine">Stockfish is thinking…</span></div>
-              <div class="pz-anav"><button class="btn ghost small" type="button" id="aBack" aria-label="Back a move">‹ Back</button><button class="btn ghost small" type="button" id="aFwd" aria-label="Forward a move">Forward ›</button></div>
-              <p class="meta">Move pieces for either side to explore. The arrow shows Stockfish's best move.</p>
-            </div>
           </div>
           <div class="pz-foot">
             <button class="btn ghost pz-hint" id="hintBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Hint</button>
             <div class="pz-acts" id="acts" hidden>
               <button class="pz-act" type="button" id="retryBtn" title="Try again" aria-label="Try again"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>
               <button class="pz-act" type="button" id="solBtn" title="Show the solution" aria-label="Show the solution"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M8.5 11l2 2 3.5-3.5"/></svg></button>
-              <button class="pz-act" type="button" id="anaBtn" title="Analyse with Stockfish" aria-label="Analyse with Stockfish"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8v6M8 11h6"/></svg></button>
+              <a class="pz-act" id="anaBtn" href="analysis" target="_blank" rel="noopener" title="Open in the analysis board" aria-label="Open in the analysis board (new tab)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8v6M8 11h6"/></svg></a>
               <button class="pz-act pz-next" type="button" id="nextBtn" title="Next puzzle" aria-label="Next puzzle"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
             </div>
             <p class="pz-credit" id="credit"></p>
@@ -113,7 +108,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a> · Puzzles from the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzle database</a> (CC0)</div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=42"></script>
+<script src="auth.js?v=43"></script>
 <script src="board.js?v=33"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -200,9 +195,9 @@
   let last = null, marks = [], myColor = 'w', aHistory = [];
   const board = new Board($('board'), {
     orientation: 'white',
-    canMove: c => (mode === 'play' && c === chess.turn() && c === myColor) || (mode === 'analysis' && c === chess.turn()),
-    legal: sq => (mode === 'play' || mode === 'analysis') ? chess.moves({ square: sq, verbose: true }) : [],
-    onMove: m => mode === 'analysis' ? analysisMove(m) : userMove(m)
+    canMove: c => (mode === 'play' && c === chess.turn() && c === myColor),
+    legal: sq => mode === 'play' ? chess.moves({ square: sq, verbose: true }) : [],
+    onMove: userMove
   });
   board.set(chess);
   function draw(anim) {
@@ -231,8 +226,6 @@
     loadPuzzle(p);
   }
   function loadPuzzle(p) {
-    // Get Stockfish ready in the background while the first puzzle is being solved, so Analysis opens at once
-    if (!engine) setTimeout(() => (window.requestIdleCallback || (f => f()))(startStockfish), 2000);
     pz = p; sol = p[2].split(' '); counted = false; hinted = 0; failedOnce = false; marks = []; last = null;
     chess = new Chess(p[1]);
     myColor = chess.turn() === 'w' ? 'b' : 'w';   // the first move is the opponent's
@@ -292,11 +285,11 @@
     board.drawShapes();
     renderPanel('play');
   };
-  $('retryBtn').onclick = () => { stopShowing(); exitAnalysis(); resetToStart(); mode = 'play'; renderPanel('play'); };
+  $('retryBtn').onclick = () => { stopShowing(); resetToStart(); mode = 'play'; renderPanel('play'); };
   let showTimer = null;
   function stopShowing() { clearTimeout(showTimer); showTimer = null; }
   $('solBtn').onclick = () => {
-    stopShowing(); exitAnalysis();
+    stopShowing();
     if (!counted) record(false);
     if (mode === 'fail' || mode === 'done') { resetToStart(); }
     mode = 'showing'; renderPanel('showing');
@@ -307,84 +300,20 @@
     };
     showTimer = setTimeout(go, 300);
   };
-  $('anaBtn').onclick = () => mode === 'analysis' ? exitAnalysis(true) : enterAnalysis();
-  $('nextBtn').onclick = () => { stopShowing(); exitAnalysis(); nextPuzzle(); };
-  $('toSetup').onclick = $('themeBar').onclick = () => { stopShowing(); exitAnalysis(); mode = 'idle'; showView('setup'); };
+  $('nextBtn').onclick = () => { stopShowing(); nextPuzzle(); };
+  $('toSetup').onclick = $('themeBar').onclick = () => { stopShowing(); mode = 'idle'; showView('setup'); };
   document.addEventListener('keydown', e => {
-    if ($('vSolve').hidden || e.target.closest('input, select, textarea')) return;
+    if ($('vSolve').hidden || e.target.closest('input, select, textarea, a')) return;
     if ((e.key === 'Enter' || e.key === 'ArrowRight') && ['done', 'fail', 'solution'].includes(mode) && !e.defaultPrevented) { e.preventDefault(); $('nextBtn').click(); }
   });
 
-  // ---------- Analysis with Stockfish ----------
-  let engine = null, engBusy = false, engFen = null, engNext = null, prevMode = null, snap = [], snapMarks = [], redo = [];
-  function enterAnalysis() {
-    stopShowing();
-    if (mode === 'fail') { chess.undo(); marks = []; }
-    prevMode = mode; mode = 'analysis';
-    snap = chess.history({ verbose: true }).map(m => ({ from: m.from, to: m.to, promotion: m.promotion }));
-    snapMarks = marks; redo = [];
-    renderPanel('analysis'); draw(); analyse();
-  }
-  function lastOf() { const h = chess.history({ verbose: true }); const m = h[h.length - 1]; return m ? { from: m.from, to: m.to } : null; }
-  function exitAnalysis(back) {
-    if (mode !== 'analysis') return;
-    if (engine) engine.postMessage('stop');
-    board.clearShapes();
-    chess = new Chess(pz[1]); snap.forEach(m => chess.move(m)); last = lastOf(); marks = snapMarks;
-    mode = prevMode || 'done';
-    if (back) { draw(); renderPanel(mode); }
-  }
-  function analysisMove({ from, to, promotion }) {
-    const m = chess.move({ from, to, promotion });
-    if (!m) return;
-    redo = []; last = { from, to }; marks = [];
-    draw(); playMoveSound(m); analyse();
-  }
-  function aStep(dir) {
-    if (mode !== 'analysis') return;
-    if (dir < 0) { const m = chess.undo(); if (!m) return; redo.push({ from: m.from, to: m.to, promotion: m.promotion }); }
-    else { const m = redo.pop(); if (!m) return; chess.move(m); }
-    last = lastOf(); marks = []; draw(); analyse();
-  }
-  $('aBack').onclick = () => aStep(-1);
-  $('aFwd').onclick = () => aStep(1);
-  document.addEventListener('keydown', e => {
-    if (mode !== 'analysis' || e.target.closest('input, select, textarea')) return;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); aStep(-1); }
-    if (e.key === 'ArrowRight') { e.preventDefault(); aStep(1); }
-  });  function analyse() {
-    $('evalNum').textContent = '…'; $('evalLine').textContent = 'Stockfish is thinking…';
-    if (chess.isGameOver()) {
-      $('evalNum').textContent = chess.isCheckmate() ? (chess.turn() === 'w' ? '0-1' : '1-0') : '½-½';
-      $('evalLine').textContent = chess.isCheckmate() ? 'Checkmate' : 'Draw'; board.clearShapes(); return;
-    }
-    startStockfish();
-    engNext = chess.fen();
-    if (engBusy) engine.postMessage('stop'); else startEngine();
-  }
-  function startStockfish() {
-    if (engine) return;
-    engine = makeStockfish();
-    engine.onmessage = e => onEngine(String(e.data || ''));
-    engine.postMessage('uci');
-  }
-  function startEngine() {
-    if (!engNext) return;
-    engFen = engNext; engNext = null; engBusy = true;
-    engine.postMessage('position fen ' + engFen);
-    engine.postMessage('go depth 18 movetime 1500');
-  }
-  function onEngine(line) {
-    if (line.startsWith('bestmove')) { engBusy = false; if (engNext) startEngine(); return; }
-    if (!line.startsWith('info') || !/ pv /.test(line) || / (lower|upper)bound/.test(line) || engNext || mode !== 'analysis' || engFen !== chess.fen()) return;
-    const cp = line.match(/score cp (-?\d+)/), mate = line.match(/score mate (-?\d+)/);
-    const pv = line.split(' pv ')[1].trim().split(' ');
-    const white = chess.turn() === 'w' ? 1 : -1;
-    $('evalNum').textContent = mate ? (+mate[1] * white > 0 ? '+M' : '−M') + Math.abs(+mate[1]) : cp ? ((+cp[1] * white) / 100 > 0 ? '+' : '') + ((+cp[1] * white) / 100).toFixed(2) : '…';
-    const tmp = new Chess(engFen), sans = [];
-    for (const u of pv.slice(0, 6)) { try { sans.push(tmp.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }).san); } catch { break; } }
-    $('evalLine').textContent = sans.length ? 'Best: ' + sans.join(' ') : '';
-    if (pv[0]) { board.shapes = [{ from: pv[0].slice(0, 2), to: pv[0].slice(2, 4), color: '#3a8fe0' }]; board.drawShapes(); }
+  // The + button opens the puzzle in the analysis board (a new tab, so your puzzles stay where they are):
+  // the whole solution as the main line, standing where you are now, seen from the same side.
+  function analysisURL() {
+    const full = new Chess(pz[1]), line = sol.map(u => full.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }).san);
+    const mine = chess.history(); if (mode === 'fail') mine.pop();   // back to the position before the wrong move
+    const moves = mine.every((s, i) => s === line[i]) ? line : mine;   // another checkmate than the solution's: keep yours
+    return 'analysis?' + new URLSearchParams({ from: pz[1], moves: moves.join('.'), ply: mine.length, o: myColor });
   }
 
   // ---------- The panel ----------
@@ -399,11 +328,11 @@
   }
   function renderPanel(state) {
     const head = $('head');
-    head.className = 'pz-head' + ({ done: ' good', solution: ' good', fail: ' bad', analysis: ' ana' }[state] || '');
+    head.className = 'pz-head' + ({ done: ' good', solution: ' good', fail: ' bad' }[state] || '');
     const toMove = myColor === 'w' ? 'White' : 'Black';
     $('turnBox').className = 'pz-turn ' + (myColor === 'w' ? 'w' : 'b');
-    $('turnBox').hidden = ['done', 'fail', 'solution', 'analysis'].includes(state);
-    $('headText').textContent = { done: 'Correct', fail: 'Incorrect', solution: 'Solution', analysis: 'Analysis', showing: 'Solution', good: 'Good move, keep going' }[state] || toMove + ' to move';
+    $('turnBox').hidden = ['done', 'fail', 'solution'].includes(state);
+    $('headText').textContent = { done: 'Correct', fail: 'Incorrect', solution: 'Solution', showing: 'Solution', good: 'Good move, keep going' }[state] || toMove + ' to move';
     if (state === 'done') $('headText').textContent = failedOnce || hinted ? 'Solved' : 'Correct';
     // The theme shown: the first of this puzzle's themes that you picked, otherwise its first theme
     const keys = (pz && pz[4]) || [];
@@ -411,16 +340,14 @@
     $('themeText').textContent = pick ? LABEL(pick) : 'Mixed';
     $('streak').textContent = stats.streak;
     $('hist').innerHTML = stats.hist.map(w => `<i class="${w ? 'w' : 'l'}">${w ? '✓' : '✕'}</i>`).join('') || '<i class="none"></i>';
-    const finished = ['done', 'fail', 'solution', 'analysis', 'showing'].includes(state);
+    const finished = ['done', 'fail', 'solution', 'showing'].includes(state);
     $('myRating').innerHTML = stats.r + (counted && lastDelta !== null && finished ? ` <span class="${lastDelta >= 0 ? 'up' : 'down'}">${lastDelta >= 0 ? '+' : '−'}${Math.abs(lastDelta)}</span>` : '');
     $('info').innerHTML = finished && pz ? `<span>This puzzle</span><b>${pz[3]}</b>` : '';
-    $('analysis').hidden = state !== 'analysis';
     $('hintBtn').hidden = finished; $('hintBtn').disabled = state !== 'play';
     $('acts').hidden = !finished;
     $('retryBtn').classList.toggle('pz-hot', state === 'fail');
     $('nextBtn').classList.toggle('pz-hot', state !== 'fail');
-    $('anaBtn').classList.toggle('on', state === 'analysis');
-    $('anaBtn').title = state === 'analysis' ? 'Back to the puzzle' : 'Analyse with Stockfish';
+    if (finished && pz) $('anaBtn').href = analysisURL();
     $('credit').innerHTML = pz ? `Puzzle <a href="https://lichess.org/training/${encodeURIComponent(pz[0])}" target="_blank" rel="noopener">#${escapeHTML(pz[0])}</a> from Lichess (CC0)` : '';
   }
 

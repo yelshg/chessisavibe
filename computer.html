@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=79">
+<link rel="stylesheet" href="pages.css?v=81">
 </head>
 <body>
 
@@ -115,10 +115,11 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=42"></script>
+<script src="auth.js?v=43"></script>
 <script src="board.js?v=33"></script>
 <script src="playview.js?v=4"></script>
-<script src="coach.js?v=17"></script>
+<script src="coach.js?v=18"></script>
+<script src="gamecheck.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   // Practising a position has its own page now; old links (computer?fen=…) go there
@@ -325,6 +326,9 @@
     save();
   }
 
+  // Checks the moves with a second Stockfish while you play, so Game Review opens much quicker afterwards
+  const checker = new GameCheck.Background(Chess);
+
   function refresh() {
     $('gameView').classList.toggle('no-timer', !tc);
     pv.set(chess, tc ? times : []);
@@ -342,6 +346,7 @@
     else $('status').textContent = chess.turn() === myColor ? 'Your move' : '';
     tick();
     assist();
+    if (!setup && !over && !practiceFen && chess.history().length) checker.follow(chess.history());
   }
 
   // Members' games are saved in their account. Visitors' games aren't kept: they can still review
@@ -371,6 +376,7 @@
     // Keep the finished game so it can be reviewed
     const canReview = !practiceFen && chess.history().length >= 2;   // Game Review needs games from the normal start
     if (canReview) {
+      checker.finish(chess.history());
       const meName = $('meName').textContent, bot = CH().name;
       const winner = outcome === 'draw' ? null : (outcome === 'win') === (myColor === 'w') ? 'w' : 'b';
       const rec = {
@@ -427,6 +433,7 @@
     orient(myColor === 'w' ? 'white' : 'black');
     $('over').hidden = true;
     engine.postMessage('ucinewgame');
+    checker.reset();
     prevScore = null; slipped = false; lastTalk = -9;
     times = []; moveAt = Date.now();
     refresh();
@@ -609,8 +616,11 @@
     const latest = () => game === helpGame && !over && helpKeep.has(after);
     const b = await analyse(before, latest), a = await analyse(after, latest);
     if (!a || !b || !latest()) return;
-    const loss = b.best === last.from + last.to + (last.promotion || '') ? 0 : Math.max(0, scoreOf(b.lines[0]) + scoreOf(a.lines[0]));
-    const [, label, tone] = KINDS.find(k => loss <= k[0]);
+    const uci = last.from + last.to + (last.promotion || '');
+    // The best move, gave something up, and nothing else came close (see gamecheck.js)
+    const brilliant = b.best === uci && b.lines[1] && GameCheck.isBrilliant(GameCheck.sacrifice(Chess, before, uci), GameCheck.winPct(scoreOf(b.lines[0])), GameCheck.winPct(scoreOf(b.lines[1])));
+    const loss = b.best === uci ? 0 : Math.max(0, scoreOf(b.lines[0]) + scoreOf(a.lines[0]));
+    const [, label, tone] = brilliant ? [0, 'a brilliant move!!', 'good'] : KINDS.find(k => loss <= k[0]);
     let tip = ''; if (loss > 40) try { tip = ` Better was <b>${new Chess(before).move(mv(b.best)).san}</b>.`; } catch {}
     $('feedback').className = 'pr-feedback' + (tone ? ' ' + tone : '');
     $('feedback').innerHTML = `<b>${last.san}</b> is <b>${label}</b>.${tip}`; $('feedback').hidden = false;

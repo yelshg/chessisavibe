@@ -541,7 +541,16 @@ function applyTheme() {
   const c = themeChoice();
   document.documentElement.dataset.theme = c === 'system' ? (lightQuery && lightQuery.matches ? 'light' : 'dark') : c;
 }
-function setTheme(c) { localStorage.setItem('theme', c); applyTheme(); }
+function setTheme(c) {
+  try { localStorage.setItem('theme', c); } catch {}
+  applyTheme(); accountSync.sync();   // save it to the account now: people often change it and leave the page
+}
+// Going Back can bring up a page exactly as it was left, still in the old mode: catch up
+addEventListener('pageshow', e => {
+  if (!e.persisted) return;
+  applyTheme();
+  accountSync.sync();
+});
 if (lightQuery && lightQuery.addEventListener) lightQuery.addEventListener('change', applyTheme);
 window.addEventListener('storage', e => { if (e.key === 'theme') applyTheme(); });
 applyTheme();
@@ -625,7 +634,7 @@ const accountSync = (() => {
       put('syncStash:' + uid, null);
       if (back && back.vals && back.m) { for (const k in back.vals) put(k, back.vals[k]); m = back.m; } else m = { owner: uid, fresh: 1, k: {} };
       setMeta(m); applied(SYNC_KEYS);
-    } else { m.owner = uid; m.fresh = 1; setMeta(m); }   // used signed out until now: the account's items win, the rest is added to it
+    } else { m.owner = uid; m.fresh = 1; m.k = m.k.theme ? { theme: m.k.theme } : {}; setMeta(m); }   // used signed out until now: the account's items win (except light/dark mode chosen here), the rest is added to it
   }
 
   function applied(keys) {
@@ -655,7 +664,7 @@ const accountSync = (() => {
       const { data: p } = await sb.from('profiles').select('settings').eq('id', session.user.id).maybeSingle();
       const old = legacyItems(p && p.settings);
       m = meta(); const was = [];
-      for (const k in old) if (!server[k]) { if (get(k) !== old[k]) { put(k, old[k]); was.push(k); } m.k[k] = { r: 0, d: 1 }; }
+      for (const k in old) if (!server[k] && !(m.k[k] || {}).d && !(k === 'theme' && get(k))) { if (get(k) !== old[k]) { put(k, old[k]); was.push(k); } m.k[k] = { r: 0, d: 1 }; }
       setMeta(m); applied(was);
     }
     // Fetch what changed elsewhere
@@ -672,7 +681,7 @@ const accountSync = (() => {
       const it = m.k[k] || { r: 0 }, mine = get(k);
       let next = value;
       if (mine !== value) {
-        if (fresh) { if (['puzzleSeen', 'puzzleStats', 'botUse', 'analysisSaved'].includes(k) || value == null) next = combine(k, mine, value, {}); }
+        if (fresh && !it.d) { if (['puzzleSeen', 'puzzleStats', 'botUse', 'analysisSaved'].includes(k) || value == null) next = combine(k, mine, value, {}); }
         else if (it.d) next = combine(k, mine, value, it);
         else if (touched && pageKeys.includes(k)) continue;   // in use on this page right now: leave it for the next page
         if (next !== mine) { if (!put(k, next)) continue; changed.push(k); }

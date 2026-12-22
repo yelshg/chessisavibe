@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=79">
+<link rel="stylesheet" href="pages.css?v=81">
 </head>
 <body>
 
@@ -112,7 +112,7 @@
               <button class="choice" type="button" data-color="random" aria-pressed="true">Random</button>
               <button class="choice" type="button" data-color="black">Black</button>
             </div>
-            <button class="btn pl-start" type="submit">Send challenge</button>
+            <button class="btn pl-start" type="submit">Send <span id="sendTc"></span> challenge</button>
             <div class="msg" id="msg" role="status"></div>
           </form>
         </div>
@@ -166,7 +166,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=42"></script>
+<script src="auth.js?v=43"></script>
 <script src="board.js?v=33"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -205,6 +205,7 @@
     $('tcIco').innerHTML = IC[kind]; $('tcIco').className = 'pl-tc-ico k-' + kind;
     $('tcText').textContent = tcLabel(tc.base, tc.inc);
     $('tcKind').textContent = KIND_LABEL[kind];
+    $('sendTc').textContent = tcLabel(tc.base, tc.inc);
     $('clockTop').textContent = $('clockBottom').textContent = clockText(tc.base);
     $('tcGroups').innerHTML = GROUPS.map(([k, label, list]) => `
       <div class="pl-sec"><span class="pl-sec-ico k-${k}" aria-hidden="true">${IC[k]}</span>${label}</div>
@@ -212,7 +213,7 @@
         const base = m * 60, on = base === tc.base && inc === tc.inc, n = waiting[wKey(base, inc)] || 0;
         return `<button type="button" class="pl-tcb" data-base="${base}" data-inc="${inc}" aria-pressed="${on}">${tcLabel(base, inc)}${n ? `<span class="pl-wait" title="${n} waiting">${n}</span>` : ''}</button>`;
       }).join('')}</div>`).join('');
-    $('tcGroups').querySelectorAll('.pl-tcb').forEach(b => b.onclick = () => { setTc(+b.dataset.base, +b.dataset.inc); openMenu(false); });
+    $('tcGroups').querySelectorAll('.pl-tcb').forEach(b => b.onclick = () => { $('customMin').value = $('customInc').value = ''; setTc(+b.dataset.base, +b.dataset.inc); openMenu(false); });
     renderMe();
   }
   function setTc(base, inc) {
@@ -226,10 +227,24 @@
   $('tcToggle').onclick = () => openMenu($('tcMenu').hidden);
   $('customForm').addEventListener('submit', e => {
     e.preventDefault();
-    const base = Math.round(parseFloat($('customMin').value) * 60), inc = parseInt($('customInc').value || '0', 10);
-    if (!(base >= 30 && base <= 10800) || !(inc >= 0 && inc <= 180)) return alertTc('Custom games can be 0.5 to 180 minutes, with 0 to 180 seconds added per move.');
-    setTc(base, inc); openMenu(false);
+    e.stopPropagation();   // this form sits inside the challenge form: don't send the challenge yet
+    if (useCustom()) openMenu(false);
   });
+  // Typed minutes and seconds count straight away, without pressing the arrow
+  function customTime() {
+    const m = $('customMin').value.trim(), i = $('customInc').value.trim();
+    if (!m && !i && !$('customMin').validity.badInput && !$('customInc').validity.badInput) return null;   // nothing typed
+    const base = Math.round(parseFloat(m) * 60), inc = +(i || 0);
+    return base >= 30 && base <= 10800 && Number.isInteger(inc) && inc >= 0 && inc <= 180 && !$('customInc').validity.badInput ? { base, inc } : false;
+  }
+  // Before a game or challenge starts: true if the time control is good to use
+  function useCustom() {
+    const c = customTime();
+    if (c === false) { alertTc('Custom games can be 0.5 to 180 minutes, with 0 to 180 seconds added per move.'); return false; }
+    if (c && (c.base !== tc.base || c.inc !== tc.inc)) setTc(c.base, c.inc);
+    return true;
+  }
+  for (const id of ['customMin', 'customInc']) $(id).addEventListener('input', () => { const c = customTime(); if (c) setTc(c.base, c.inc); });
   function alertTc(text) { if (view === 'friend') msg(text); else quickMsg(text); }
   $('rated').onchange = () => { $('ratedHint').textContent = $('rated').checked ? 'changes club ratings' : 'casual, no rating change'; };
 
@@ -317,7 +332,7 @@
     if (data > 0) { seeking = false; location.href = 'game?id=' + data; }
     else if (data === 0) seek();          // dropped out of the queue (e.g. the tab was asleep): join again
   }
-  $('startBtn').onclick = () => { if (!me) return location.href = 'account'; openMenu(false); seek(); };
+  $('startBtn').onclick = () => { if (!me) return location.href = 'account'; if (!useCustom()) return; openMenu(false); seek(); };
   $('seekCancel').onclick = async () => { showSeeking(false); await sb.rpc('cancel_seek'); loadWaiting(); };
   window.addEventListener('pagehide', () => { if (seeking) sb.rpc('cancel_seek'); });
 
@@ -335,7 +350,8 @@
     e.preventDefault();
     const username = $('opponent').value.trim();
     if (!username) return msg('Type the username of the member you want to play.');
-    const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+    if (!useCustom()) return;
+    const btn = e.target.querySelector('.pl-start'); btn.disabled = true;
     const opp = await findProfile(username);
     if (!opp) { btn.disabled = false; return msg('No member called ' + username + '.'); }
     if (opp.id === me) { btn.disabled = false; return msg('You can\'t challenge yourself. Try the computer instead!'); }
