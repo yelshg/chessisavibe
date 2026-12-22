@@ -27,6 +27,7 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="stylesheet" href="pages.css?v=88">
 <link rel="stylesheet" href="explorer.css?v=2">
+<link rel="stylesheet" href="editor.css?v=1">
 <style>
   .wrap:has(> .game .an-panel){max-width:calc(var(--bs) + 520px)}
   .game:has(.an-panel){grid-template-columns:minmax(0,calc(var(--bs) + 24px)) minmax(300px,440px)}
@@ -35,8 +36,6 @@
   .an-pbar .an-av{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--soft2);color:var(--muted)}
   .an-pbar .an-av svg{width:20px;height:20px;fill:currentColor}
   .an-pbar.w .an-av{background:#e9e6df;color:#8b8678}
-  .an-edit{position:absolute;inset:0;z-index:6;touch-action:none;cursor:pointer}
-  .an-ghost{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
 
   .an-panel{display:flex;flex-direction:column;height:calc(var(--bs) + 32px);min-height:560px;overflow:hidden;min-width:0;padding:0}
   .an-head{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 52px;border-bottom:1px solid var(--line);flex:none}
@@ -66,23 +65,6 @@
   .an-prev svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
   /* Set up position */
-  .an-pal{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:10px;border-radius:12px;background:var(--soft2)}
-  .an-pal button{aspect-ratio:1;padding:3px;border:2px solid transparent;border-radius:9px;background:none;cursor:grab;touch-action:none}
-  .an-pal button:hover{background:rgba(255,255,255,.06)}
-  .an-pal button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-  .an-pal img{width:100%;height:100%;display:block;pointer-events:none}
-  .an-row{display:flex;align-items:center;gap:6px}
-  .an-row select{flex:1;padding:9px 11px}
-  .an-tool{display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid transparent;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
-  .an-tool:hover{background:var(--soft2);color:var(--text)}
-  .an-tool[aria-pressed="true"]{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
-  .an-tool svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .an-castle{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
-  .an-castle b{font-size:.8rem;color:var(--muted);font-weight:600}
-  .an-castle label{display:flex;align-items:center;gap:8px;margin:0;color:var(--text);font-size:.88rem;cursor:pointer}
-  .an-castle input{width:16px;height:16px;accent-color:var(--accent);margin:0}
-  .an-castle input:disabled + span{opacity:.4}
-  .an-fen{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.8rem !important;padding:10px 11px !important}
   .an-err{color:var(--danger);font-size:.85rem;min-height:1.2em;margin:0}
   .an-go{width:100%;padding:13px;font-size:1rem}
 
@@ -189,7 +171,7 @@
   .an-keys li span{display:flex;gap:4px;min-width:64px}
   .an-keys kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;border:1px solid var(--line-strong);border-bottom-width:2px;background:var(--panel);color:var(--text);font:600 .76rem/1 inherit}
   @media (max-width:480px){.an-set{grid-template-columns:1fr}.an-set label{font-size:.86rem;color:var(--muted)}.an-dbody{padding:12px 14px 18px}}
-  @media (max-width:480px){.an-row{flex-wrap:wrap;justify-content:space-between}.an-row select{flex:1 1 100%}.an-body{padding:12px}}
+  @media (max-width:480px){.an-body{padding:12px}}
 </style>
 </head>
 <body>
@@ -215,7 +197,7 @@
       <div class="pbar an-pbar" id="topBar"></div>
       <div class="rv-row">
         <div class="evalbar" id="evalbar" title="Evaluation"><div class="evalfill" id="evalfill" style="height:50%"></div><span id="evaltext">0.0</span></div>
-        <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="coll-pop" id="collPop" role="dialog" aria-label="Add to game collection" hidden></div><div class="an-edit" id="editLayer" hidden></div></div>
+        <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="coll-pop" id="collPop" role="dialog" aria-label="Add to game collection" hidden></div></div>
       </div>
       <div class="pbar an-pbar" id="bottomBar"></div>
     </div>
@@ -242,22 +224,7 @@
           <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Set up position</h2>
         </div>
         <div class="an-body">
-          <div class="an-pal" id="palette" aria-label="Pieces: click one, then click squares (or drag it onto the board)"></div>
-          <div class="an-row">
-            <select id="turn" aria-label="Side to move"><option value="w">White to move</option><option value="b">Black to move</option></select>
-            <button class="an-tool" type="button" id="toolMove" title="Move pieces (drag them; drag off the board to remove)" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg></button>
-            <button class="an-tool" type="button" id="toolErase" title="Eraser: click pieces to remove them" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m14.5 4.5 5 5-9 9h-5l-2-2z"/><path d="M9 10l5 5M10.5 18.5H20"/></svg></button>
-            <button class="an-tool" type="button" id="setupFlip" title="Flip the board"><svg viewBox="0 0 24 24"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button>
-            <button class="an-tool" type="button" id="setupStart" title="Starting position"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
-            <button class="an-tool" type="button" id="setupClear" title="Clear the board"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg></button>
-          </div>
-          <div class="an-castle">
-            <b>White</b><b>Black</b>
-            <label><input type="checkbox" id="cK"><span>O-O</span></label><label><input type="checkbox" id="ck"><span>O-O</span></label>
-            <label><input type="checkbox" id="cQ"><span>O-O-O</span></label><label><input type="checkbox" id="cq"><span>O-O-O</span></label>
-          </div>
-          <div><label for="fen">FEN</label><input id="fen" class="an-fen" spellcheck="false" autocomplete="off"></div>
-          <p class="an-err" id="setupErr" role="alert"></p>
+          <div id="setupEd"></div>
           <button class="btn an-go" id="setupGo" type="button">Analyze this position</button>
           <p class="meta" style="margin:0">Pick a piece, then click squares to place it (click again to remove). Drag pieces to move them, off the board to remove them. Right-click removes too.</p>
         </div>
@@ -381,16 +348,16 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=46"></script>
+<script src="auth.js?v=47"></script>
 <script src="board.js?v=34"></script>
 <script src="gamecheck.js?v=1"></script>
 <script src="explorer.js?v=2"></script>
+<script src="editor.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-  const FILES = 'abcdefgh';
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
   const fmtEval = e => !e ? '' : e.mate === 0 ? '#' : e.mate != null ? (e.mate > 0 ? '+M' : '−M') + Math.abs(e.mate) : (e.cp > 0 ? '+' : e.cp < 0 ? '−' : '') + (Math.abs(e.cp) / 100).toFixed(2);
   // Analysis settings, kept in this browser
@@ -421,7 +388,6 @@
   function show(v) {
     view = v;
     $('homeP').hidden = v !== 'home'; $('setupP').hidden = v !== 'setup'; $('anaP').hidden = v !== 'analysis'; $('savedP').hidden = v !== 'saved';
-    $('editLayer').hidden = v !== 'setup';
     closeMenu(); closeColl();
     if (v !== 'analysis' && lineEng && lineBusy) { lineNext = null; lineEng.postMessage('stop'); }
     if (v !== 'analysis') { $('arrows').innerHTML = ''; updateThreat(); needJudge(); } else loadOpenings();
@@ -431,7 +397,8 @@
       $('loadPrev').hidden = !localStorage.getItem('analysisLast'); $('openSaved').hidden = !readSaved().length;
     }
     if (v === 'saved') drawSaved();
-    if (v === 'setup') { setEval(null); renderSetup(); }
+    ed.setActive(v === 'setup');
+    if (v === 'setup') { setEval(null); bars(); }
     if (v === 'analysis') render();
   }
   function setEval(e) {
@@ -441,7 +408,7 @@
 
   // ---------- Home ----------
   $('goNew').onclick = () => { newTree(START); savedId = null; collMade = {}; show('analysis'); };
-  $('goSetup').onclick = () => { posFromFen(START); show('setup'); };
+  $('goSetup').onclick = () => { ed.load(START); show('setup'); };
   $('loadPaste').onclick = () => {
     const text = $('paste').value.trim();
     $('pasteErr').textContent = '';
@@ -472,144 +439,10 @@
   }
 
   // ---------- Set up position ----------
-  let pos = {}, setupTurn = 'w', tool = 'move';
-  const ORDER = ['P', 'B', 'N', 'R', 'Q', 'K'];
-  $('palette').innerHTML = ['b', 'w'].map(c => ORDER.map(t => `<button type="button" data-pc="${c}${t}" aria-pressed="false" title="${c === 'w' ? 'White' : 'Black'} ${{ P: 'pawn', B: 'bishop', N: 'knight', R: 'rook', Q: 'queen', K: 'king' }[t]}">${pieceImg(c + t)}</button>`).join('')).join('');
-  function setTool(t) {
-    tool = t;
-    document.querySelectorAll('#palette [data-pc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pc === t));
-    $('toolMove').setAttribute('aria-pressed', t === 'move'); $('toolErase').setAttribute('aria-pressed', t === 'erase');
-  }
-  $('toolMove').onclick = () => setTool('move');
-  $('toolErase').onclick = () => setTool('erase');
-  $('setupFlip').onclick = () => { board.flip(); bars(); renderSetup(); };
-  $('setupStart').onclick = () => { posFromFen(START); renderSetup(); };
-  $('setupClear').onclick = () => { pos = {}; renderSetup(); };
+  // The same editor as the Board Editor page (editor.js)
+  const ed = new PositionEditor($('setupEd'), { Chess, board, onFlip: () => bars(), onChange: s => { $('setupGo').disabled = !!s.problem; } });
   $('setupBack').onclick = () => show(root ? 'analysis' : 'home');
-  $('turn').onchange = () => { setupTurn = $('turn').value; renderSetup(); };
-  ['cK', 'cQ', 'ck', 'cq'].forEach(id => $(id).onchange = () => renderSetup(true));
-  $('fen').onchange = () => { if (!posFromFen($('fen').value.trim())) $('setupErr').textContent = "That FEN isn't valid."; else renderSetup(); };
-
-  function posFromFen(fen) {
-    const [b, t, c] = fen.split(/\s+/);
-    const rows = (b || '').split('/');
-    if (rows.length !== 8) return false;
-    const p = {};
-    for (let r = 0; r < 8; r++) {
-      let f = 0;
-      for (const ch of rows[r]) {
-        if (/[1-8]/.test(ch)) f += +ch;
-        else if (/[pnbrqk]/i.test(ch)) { if (f > 7) return false; p[FILES[f] + (8 - r)] = (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase(); f++; }
-        else return false;
-      }
-      if (f !== 8) return false;
-    }
-    pos = p; setupTurn = t === 'b' ? 'b' : 'w';
-    const cs = c || '-';
-    $('cK').checked = cs.includes('K'); $('cQ').checked = cs.includes('Q'); $('ck').checked = cs.includes('k'); $('cq').checked = cs.includes('q');
-    return true;
-  }
-  // Castling is only possible with the king and rook on their home squares
-  const canCastle = { K: () => pos.e1 === 'wK' && pos.h1 === 'wR', Q: () => pos.e1 === 'wK' && pos.a1 === 'wR', k: () => pos.e8 === 'bK' && pos.h8 === 'bR', q: () => pos.e8 === 'bK' && pos.a8 === 'bR' };
-  function setupFen() {
-    let b = '';
-    for (let r = 8; r >= 1; r--) {
-      let empty = 0;
-      for (const f of FILES) {
-        const p = pos[f + r];
-        if (!p) { empty++; continue; }
-        if (empty) { b += empty; empty = 0; }
-        b += p[0] === 'w' ? p[1] : p[1].toLowerCase();
-      }
-      if (empty) b += empty;
-      if (r > 1) b += '/';
-    }
-    const cs = ['K', 'Q', 'k', 'q'].filter(k => $('c' + k).checked && canCastle[k]()).join('') || '-';
-    return `${b} ${setupTurn} ${cs} - 0 1`;
-  }
-  function fakeChess() {
-    const grid = [];
-    for (let r = 0; r < 8; r++) { const row = []; for (let f = 0; f < 8; f++) { const sq = FILES[f] + (8 - r), p = pos[sq]; row.push(p ? { type: p[1].toLowerCase(), color: p[0], square: sq } : null); } grid.push(row); }
-    return { board: () => grid, inCheck: () => false, turn: () => setupTurn, fen: setupFen, get: sq => { const p = pos[sq]; return p ? { type: p[1].toLowerCase(), color: p[0] } : null; } };
-  }
-  function renderSetup() {
-    ['K', 'Q', 'k', 'q'].forEach(k => { const ok = canCastle[k](); $('c' + k).disabled = !ok; if (!ok) $('c' + k).checked = false; });
-    $('turn').value = setupTurn;
-    $('fen').value = setupFen();
-    $('setupErr').textContent = '';
-    board.set(fakeChess());
-    bars();
-  }
-  function setupProblem(fen) {
-    const count = c => Object.values(pos).filter(p => p === c).length;
-    if (count('wK') !== 1 || count('bK') !== 1) return 'Each side needs exactly one king.';
-    if (Object.entries(pos).some(([sq, p]) => p[1] === 'P' && (sq[1] === '1' || sq[1] === '8'))) return 'Pawns can\'t stand on the first or last rank.';
-    try {
-      const c = new Chess(fen);
-      const other = fen.replace(/ [wb] /, ' ' + (setupTurn === 'w' ? 'b' : 'w') + ' ');
-      if (new Chess(other).inCheck()) return `The side that isn't to move is in check. Change who is to move.`;
-      void c;
-    } catch (e) { return 'This position isn\'t legal.'; }
-    return null;
-  }
-  $('setupGo').onclick = () => {
-    const fen = setupFen(), bad = setupProblem(fen);
-    if (bad) return $('setupErr').textContent = bad;
-    names = { white: 'White', black: 'Black' };
-    newTree(fen); show('analysis');
-  };
-
-  // Editing the board: click to place / remove, drag to move, drag off to remove, right-click to remove
-  let drag = null;
-  function ghostFor(pc) {
-    const holder = document.createElement('div'); holder.innerHTML = pieceImg(pc);
-    const img = holder.firstElementChild; img.className = 'an-ghost'; img.removeAttribute('style');
-    const s = $('board').getBoundingClientRect().width / 8; img.style.width = img.style.height = s + 'px';
-    document.body.appendChild(img); return img;
-  }
-  $('editLayer').addEventListener('contextmenu', e => e.preventDefault());
-  $('editLayer').addEventListener('pointerdown', e => {
-    const sq = board.squareAt(e.clientX, e.clientY);
-    if (!sq) return;
-    e.preventDefault();
-    if (e.button === 2) { delete pos[sq]; return renderSetup(); }
-    if (e.button !== 0) return;
-    if (tool === 'erase') { delete pos[sq]; return renderSetup(); }
-    if (tool !== 'move' && pos[sq] !== tool) { pos[sq] = tool; drag = { paint: tool }; return renderSetup(); }
-    if (tool !== 'move') { delete pos[sq]; drag = { paint: null }; return renderSetup(); }
-    if (!pos[sq]) return;
-    const pc = pos[sq]; delete pos[sq]; renderSetup();
-    drag = { pc, from: sq, g: ghostFor(pc) };
-    moveGhost(e);
-  });
-  // From the palette: choose the piece, and it can also be dragged onto the board
-  $('palette').addEventListener('pointerdown', e => {
-    const b = e.target.closest('[data-pc]'); if (!b || e.button !== 0) return;
-    e.preventDefault();
-    setTool(b.dataset.pc);
-    drag = { pc: b.dataset.pc, from: null, g: ghostFor(b.dataset.pc), quiet: true };
-    drag.g.style.opacity = 0;
-    moveGhost(e);
-  });
-  function moveGhost(e) { if (drag && drag.g) { drag.g.style.left = e.clientX + 'px'; drag.g.style.top = e.clientY + 'px'; } }
-  addEventListener('pointermove', e => {
-    if (!drag) return;
-    if (drag.g) { if (drag.quiet) drag.g.style.opacity = 1; moveGhost(e); }
-    else if ('paint' in drag) {   // painting across squares with the chosen piece
-      const sq = board.squareAt(e.clientX, e.clientY);
-      if (sq && (pos[sq] || null) !== drag.paint) { if (drag.paint) pos[sq] = drag.paint; else delete pos[sq]; renderSetup(); }
-    }
-  });
-  addEventListener('pointerup', e => {
-    if (!drag) return;
-    const d = drag; drag = null;
-    if (d.g) {
-      d.g.remove();
-      const sq = board.squareAt(e.clientX, e.clientY);
-      if (sq) pos[sq] = d.pc;              // dropped on the board
-      if (sq || d.from) renderSetup();     // dropped off the board: removed
-    }
-  });
+  $('setupGo').onclick = () => { names = { white: 'White', black: 'Black' }; newTree(ed.fen); show('analysis'); };
 
   // ---------- Analysis: a tree of moves with side lines ----------
   let root = null, cur = null, nextId = 1, result = '';
@@ -716,7 +549,7 @@
   $('flipBtn').onclick = () => { board.flip(); render(); };
   $('newBtn').onclick = () => show('home');
   $('anaBack').onclick = () => show('home');
-  $('editPos').onclick = () => { posFromFen(cur.fen); show('setup'); };
+  $('editPos').onclick = () => { ed.load(cur.fen); show('setup'); };
   const toast = t => { $('toast').textContent = t; $('toast').classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('show'), 1600); };
   const copy = async (text, what) => {
     try { await navigator.clipboard.writeText(text); return toast(what + ' copied'); } catch {}
@@ -1334,8 +1167,8 @@
   const redrawLines = () => { if (lineData.length && lineFen === cur.fen) drawLines(); };
   // New piece pictures for the palette and the move list too
   function refreshPieces() {
-    document.querySelectorAll('#palette [data-pc]').forEach(b => b.innerHTML = pieceImg(b.dataset.pc));
-    if (view === 'analysis') { renderMoves(); redrawLines(); } else if (view === 'setup') renderSetup();
+    ed.refreshPieces();
+    if (view === 'analysis') { renderMoves(); redrawLines(); } else if (view === 'setup') ed.render();
   }
   function applyP() { document.querySelector('.game').classList.toggle('an-noeval', !P.evalbar); }
   applyP();
@@ -1377,7 +1210,7 @@
   else if (params.get('saved') && /^\d+$/.test(params.get('saved'))) { show('home'); loadFromCollection(+params.get('saved')); }
   else if ((params.has('moves') || params.has('from')) && loadShared()) show('analysis');
   else if (params.get('fen') && loadText(params.get('fen'))) show('analysis');
-  else if (params.has('setup')) { posFromFen(START); show('setup'); }
+  else if (params.has('setup')) { ed.load(START); show('setup'); }
   else show('home');
 </script>
 </body>

@@ -198,10 +198,11 @@ const LEARN_SUB = [
   ['puzzles', 'Puzzles', 'Sharpen your tactics', NAV_ICONS.puzzles, /^puzzles$/],
   ['saved', 'Review your games', 'Learn from your own mistakes', '<svg viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/></svg>', /^(saved|review)$/]
 ];
-// "Analysis" opens: the analysis board, the opening explorer
+// "Analysis" opens: the analysis board, the opening explorer, the board editor
 const ANALYSIS_SUB = [
   ['analysis', 'Analysis board', 'Look into any game or position', NAV_ICONS.analysis, /^analysis$/],
-  ['explorer', 'Opening Explorer', 'What people play, and how it scores', '<svg viewBox="0 0 24 24"><path d="M4 19.5h16M6.5 16V9M12 16V4.5M17.5 16v-4.5"/></svg>', /^explorer$/]
+  ['explorer', 'Opening Explorer', 'What people play, and how it scores', '<svg viewBox="0 0 24 24"><path d="M4 19.5h16M6.5 16V9M12 16V4.5M17.5 16v-4.5"/></svg>', /^explorer$/],
+  ['editor', 'Board Editor', 'Create and analyze custom positions', '<svg viewBox="0 0 24 24"><path d="M11 20H5.5A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V10M4 12h8M12 4v8"/><path d="m14 20 .6-2.8 5-5 2.2 2.2-5 5z"/></svg>', /^editor$/]
 ];
 // A main-menu link that opens a small menu on hover (Play, Learn, Analysis)
 function addDropMenu(href, items) {
