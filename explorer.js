@@ -25,15 +25,17 @@
   class XpError extends Error { constructor(code, retryAfter) { super(code); this.code = code; this.retryAfter = retryAfter || 0; } }
   const aborted = () => new DOMException('No longer needed', 'AbortError');
 
-  // Answers are kept for an hour, by position and filters, and survive moving to another page of the site
+  // Answers are kept for an hour at most, by position and filters, and survive moving to another page of the site.
+  // Our server says how long each one may be reused, so nothing here is ever older than its 24 hours
   const cache = (() => {
-    const KEEP = 60, TTL = 3600e3, NAME = 'xpCache';
+    const KEEP = 60, HOUR = 3600, NAME = 'xpCache';
     let m; try { m = new Map(JSON.parse(sessionStorage.getItem(NAME)) || []); } catch { m = new Map(); }
     let timer;
     return {
-      get(k) { const e = m.get(k); if (!e) return null; if (Date.now() - e.t > TTL) { m.delete(k); return null; } return e.v; },
-      set(k, v) {
-        m.delete(k); m.set(k, { t: Date.now(), v });
+      get(k) { const e = m.get(k); if (!e) return null; if (!(e.until > Date.now())) { m.delete(k); return null; } return e.v; },
+      left(k) { const e = m.get(k); return e ? Math.max(0, e.until - Date.now()) : 0; },
+      set(k, v, seconds = HOUR) {
+        m.delete(k); m.set(k, { until: Date.now() + Math.min(HOUR, seconds) * 1000, v });
         while (m.size > 300) m.delete(m.keys().next().value);
         clearTimeout(timer); timer = setTimeout(() => { try { sessionStorage.setItem(NAME, JSON.stringify([...m].slice(-KEEP))); } catch {} }, 500);
       }
@@ -55,8 +57,8 @@
     if (signal.aborted) throw aborted();
     signal.addEventListener('abort', stop, { once: true });
     try {
-      const r = await fetch(url, { signal: ctl.signal, referrerPolicy: 'strict-origin-when-cross-origin' });
-      return { status: r.status, ok: r.ok, wait: +(r.headers.get('Retry-After') || 0) || 0, text: await r.text() };
+      const r = await fetch(url, { signal: ctl.signal, cache: 'no-store', referrerPolicy: 'strict-origin-when-cross-origin' });
+      return { status: r.status, ok: r.ok, wait: +(r.headers.get('Retry-After') || 0) || 0, fresh: +(r.headers.get('X-Fresh-For') || 0) || undefined, text: await r.text() };
     } catch { if (signal.aborted) throw aborted(); throw new XpError('network'); }
     finally { clearTimeout(timer); signal.removeEventListener('abort', stop); }
   }
@@ -82,7 +84,7 @@
       try {
         const r = await get(SERVER + '?' + query, signal);
         let body = null; try { body = JSON.parse(r.text); } catch {}
-        if (r.ok && body) return body;
+        if (r.ok && body) return { body, fresh: r.fresh };
         if (!body || typeof body.error !== 'string') { if (r.status === 404 || r.status === 401) markMissing(); else problem = new XpError('upstream'); }
         else {
           problem = new XpError(body.error, body.retryAfter);
@@ -95,7 +97,7 @@
       }
     }
     if (!fallback) throw problem;
-    return fallback.read(await direct(fallback.url, signal));
+    return { body: fallback.read(await direct(fallback.url, signal)) };
   }
   // The same question asked twice at once goes out once. It is cancelled when nobody waits for it any more
   const flying = new Map();
@@ -122,7 +124,7 @@
     const p = new URLSearchParams(query);
     let fallback = null;
     if (p.get('db') === 'masters') { p.delete('db'); p.set('moves', '30'); p.set('topGames', '8'); fallback = { url: `${LICHESS}/masters?${p}`, read: json }; }
-    return shared(query, async s => { const v = await ask(query, fallback, s); if (!v.partial) cache.set(query, v); return v; }, signal);
+    return shared(query, async s => { const { body, fresh } = await ask(query, fallback, s); if (!body.partial) cache.set(query, body, fresh); return body; }, signal);
   }
   // A game's PGN. ref: "masters:<id>" or "lichess:<id>"
   async function loadGame(ref, signal = new AbortController().signal) {
@@ -130,7 +132,7 @@
     const key = 'pgn=' + ref, hit = cache.get(key); if (hit) return hit;
     const url = m[1] === 'masters' ? `${LICHESS}/masters/pgn/${m[2]}` : `https://lichess.org/game/export/${m[2]}?evals=false&clocks=false`;
     return shared(key, async s => {
-      const { pgn } = await ask('pgn=' + encodeURIComponent(ref), { url, read: t => ({ pgn: t }) }, s);
+      const { body: { pgn } } = await ask('pgn=' + encodeURIComponent(ref), { url, read: t => ({ pgn: t }) }, s);
       if (!/^\s*\[/.test(pgn || '')) throw new XpError('upstream');
       cache.set(key, pgn); return pgn;
     }, signal);
@@ -294,6 +296,7 @@
       });
       addEventListener('storage', e => { if (e.key === 'repertoire') { this.drawTable(); this.drawRep(); } });
       addEventListener('online', () => { if (this.error === 'network') this.refresh(); });
+      document.addEventListener('visibilitychange', () => this.renew());
       this.drawFilters(); this.drawHead(); this.drawRep(); this.drawEngine();
     }
     get fen() { const p = this.pos.path; return p.length ? p[p.length - 1].fen : this.pos.start; }
@@ -323,7 +326,7 @@
     setEngine(e) { this.eng = e; if (this.active) { this.drawEngine(); this.markEngine(); } }
 
     // ---------- Asking for statistics ----------
-    cancel() { clearTimeout(this.wait); clearTimeout(this.again); clearInterval(this.count); if (this.ctl) this.ctl.abort(); this.ctl = null; }
+    cancel() { clearTimeout(this.wait); clearTimeout(this.again); clearTimeout(this.old); clearInterval(this.count); if (this.ctl) this.ctl.abort(); this.ctl = null; }
     problemBefore() {
       const f = this.p[this.p.src];
       if (this.p.src === 'player' && !f.player) return 'need_player';
@@ -350,6 +353,8 @@
         } catch (e) { if (!ctl.signal.aborted && e.name !== 'AbortError') this.fail(e.code || 'upstream', e.retryAfter); }
       }, polls ? 0 : 240);
     }
+    // A page left open gets new numbers by itself when the ones on screen run out (a hidden page: when you come back)
+    renew() { if (!document.hidden && this.active && this.data && !this.data.partial && !this.error && !cache.left(this.dataKey)) this.refresh(1); }
     loading() {
       this.error = null; this.el.setAttribute('aria-busy', 'true');
       this.ui.total.textContent = 'Loading…';
@@ -360,6 +365,7 @@
     show(key, d) {
       this.error = null; this.el.removeAttribute('aria-busy'); this.ui.body.classList.remove('stale');
       this.data = d; this.dataKey = key;
+      clearTimeout(this.old); if (!d.partial) this.old = setTimeout(() => this.renew(), cache.left(key) + 1000);
       const k = keyOf(this.fen);
       if (d.opening) this.named.set(k, d.opening);
       for (const m of d.moves || []) if (m.opening) this.named.set(k + ' ' + m.uci, m.opening);

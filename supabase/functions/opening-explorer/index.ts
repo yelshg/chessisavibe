@@ -12,6 +12,9 @@
 // GET ?db=masters|lichess|player & fen=… & filters       → statistics
 // GET ?pgn=masters:<id> or ?pgn=lichess:<id>             → { pgn }
 //
+// Statistics are kept for 24 hours at most (a player's for 10 minutes), then asked for again from Lichess by the
+// next visitor. Nothing has to be updated by hand. X-Fresh-For tells the page how many seconds it may reuse them.
+//
 // Lichess asks for: one request at a time, and at least a minute's pause after a 429. Both are done here.
 
 const ALLOWED_ORIGINS = ['https://chessisavibe.com', 'https://www.chessisavibe.com', 'http://127.0.0.1:8791', 'http://localhost:8791'];
@@ -21,6 +24,9 @@ const SPEEDS = ['ultraBullet', 'bullet', 'blitz', 'rapid', 'classical', 'corresp
 const RATINGS = ['0', '1000', '1200', '1400', '1600', '1800', '2000', '2200', '2500'];
 const MODES = ['casual', 'rated'];
 const DAY = 86400;
+const STATS_KEEP = DAY;       // statistics are never served older than this; the next visitor after that gets new ones from Lichess
+const PLAYER_KEEP = 600;      // a single player's games change faster
+const BROWSER_KEEP = 3600;    // a browser may reuse an answer this long, but never past the times above
 const PAUSE = 60;             // seconds to leave Lichess alone after a 429, at the very least
 const PLAYER_BUDGET = 7000;   // ms to wait for a player's games to be indexed before answering with what's there
 const PER_MINUTE = 90;        // requests one visitor may make per minute
@@ -95,7 +101,7 @@ function table() {
 }
 async function readCache(key) {
   const hit = memory.get(key);
-  if (hit && hit.expires > Date.now()) return hit.body;
+  if (hit && hit.expires > Date.now()) return hit;
   const t = table(); if (!t) return null;
   try {
     const r = await fetch(`${t.url}?select=body,expires&key=eq.${encodeURIComponent(key)}&expires=gt.${encodeURIComponent(new Date().toISOString())}`,
@@ -103,10 +109,12 @@ async function readCache(key) {
     if (!r.ok) return null;
     const row = (await r.json())[0];
     if (!row) return null;
-    remember(key, row.body, Date.parse(row.expires));
-    return row.body;
+    const found = { body: row.body, expires: Date.parse(row.expires) };
+    remember(key, found.body, found.expires);
+    return found;
   } catch { return null; }
 }
+let cleaned = 0;   // expired rows are deleted, at most once an hour
 async function writeCache(key, body, seconds) {
   const expires = Date.now() + seconds * 1000;
   remember(key, body, expires);
@@ -114,7 +122,7 @@ async function writeCache(key, body, seconds) {
   try {
     await fetch(t.url, { method: 'POST', signal: AbortSignal.timeout(2500), headers: { ...t.headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({ key, body, expires: new Date(expires).toISOString() }) });
-    if (Math.random() < 0.02) await fetch(`${t.url}?expires=lt.${encodeURIComponent(new Date().toISOString())}`, { method: 'DELETE', headers: t.headers, signal: AbortSignal.timeout(2500) });
+    if (Date.now() - cleaned > 3600e3) { cleaned = Date.now(); await fetch(`${t.url}?expires=lt.${encodeURIComponent(new Date().toISOString())}`, { method: 'DELETE', headers: t.headers, signal: AbortSignal.timeout(2500) }); }
   } catch { /* the answer is still good without the shared cache */ }
 }
 
@@ -124,7 +132,7 @@ const oneAtATime = job => { const mine = line.then(job); line = mine.catch(() =>
 const waitLeft = until => Math.ceil((until - Date.now()) / 1000);
 
 async function lichess(url, token, accept, budget) {
-  const paused = await readCache('pause');   // shared, so one 429 quiets every copy of the function
+  const paused = (await readCache('pause'))?.body;   // shared, so one 429 quiets every copy of the function
   if (paused && waitLeft(paused.until) > 0) throw new Problem(429, 'rate_limited', 'Lichess asked us to slow down.', waitLeft(paused.until));
   const headers = { Accept: accept, 'User-Agent': USER_AGENT };
   if (token) headers.Authorization = 'Bearer ' + token;
@@ -179,34 +187,34 @@ const parse = text => { try { return JSON.parse(text); } catch { throw new Probl
 async function stats(q) {
   const { db, url } = buildQuery(q), token = Deno.env.get('LICHESS_TOKEN') || '';
   if (db !== 'masters' && !token) throw new Problem(503, 'not_configured', 'This database needs a Lichess token.');
-  const key = url.slice(EXPLORER.length);
+  const key = 'day:' + url.slice(EXPLORER.length);
   const hit = await readCache(key);
-  if (hit) return { body: hit, age: db === 'player' ? 60 : 3600, cache: 'hit' };
+  if (hit) return { body: hit.body, fresh: Math.max(1, Math.min(BROWSER_KEEP, waitLeft(hit.expires))), cache: 'hit' };
   return shared(key, () => oneAtATime(async () => {
     if (db === 'player') {
       const { text, finished } = await lichess(url, token, 'application/x-ndjson', PLAYER_BUDGET);
       const body = parse(text);
-      if (!finished) return { body: { ...body, partial: true }, age: 0, cache: 'partial' };
+      if (!finished) return { body: { ...body, partial: true }, cache: 'partial' };
       delete body.queuePosition;
-      await writeCache(key, body, 600);
-      return { body, age: 60, cache: 'miss' };
+      await writeCache(key, body, PLAYER_KEEP);
+      return { body, fresh: PLAYER_KEEP, cache: 'miss' };
     }
     const body = parse(await lichess(url, db === 'masters' ? '' : token, 'application/json'));   // master games are open to all
-    await writeCache(key, body, db === 'masters' ? 7 * DAY : DAY);
-    return { body, age: 3600, cache: 'miss' };
+    await writeCache(key, body, STATS_KEEP);
+    return { body, fresh: BROWSER_KEEP, cache: 'miss' };
   }));
 }
 async function game(ref) {
   const m = /^(masters|lichess):([A-Za-z0-9]{8})$/.exec(ref);
   if (!m) throw new Problem(400, 'bad_request', 'Unknown game.');
   const key = 'pgn:' + ref, hit = await readCache(key);
-  if (hit) return { body: hit, age: DAY, cache: 'hit' };
+  if (hit) return { body: hit.body, age: DAY, cache: 'hit' };
   const url = m[1] === 'masters' ? `${EXPLORER}/masters/pgn/${m[2]}` : `https://lichess.org/game/export/${m[2]}?evals=false&clocks=false`;
   return shared(key, () => oneAtATime(async () => {
     const pgn = await lichess(url, '', 'application/x-chess-pgn');
     if (!/^\s*\[/.test(pgn)) throw new Problem(502, 'upstream', 'That game could not be read.');
     const body = { pgn };
-    await writeCache(key, body, 30 * DAY);
+    await writeCache(key, body, 30 * DAY);   // a finished game's moves never change, unlike the statistics
     return { body, age: DAY, cache: 'miss' };
   }));
 }
@@ -227,7 +235,7 @@ Deno.serve(async (req) => {
     'Access-Control-Allow-Origin': ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Expose-Headers': 'Retry-After, X-Cache',
+    'Access-Control-Expose-Headers': 'Retry-After, X-Cache, X-Fresh-For',
     'Vary': 'Origin', 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff',
   };
   if (req.method === 'OPTIONS') return new Response('ok', { headers });
@@ -237,8 +245,8 @@ Deno.serve(async (req) => {
     const wait = tooMany((req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown');
     if (wait) throw new Problem(429, 'rate_limited', 'Too many searches in a short time.', wait);
     const q = new URL(req.url).searchParams;
-    const { body, age, cache } = q.has('pgn') ? await game(q.get('pgn')) : await stats(q);
-    return new Response(JSON.stringify(body), { headers: { ...headers, 'X-Cache': cache, 'Cache-Control': age ? `public, max-age=${age}` : 'no-store' } });
+    const { body, age, fresh, cache } = q.has('pgn') ? await game(q.get('pgn')) : await stats(q);
+    return new Response(JSON.stringify(body), { headers: { ...headers, 'X-Cache': cache, ...(fresh ? { 'X-Fresh-For': String(fresh) } : {}), 'Cache-Control': age ? `public, max-age=${age}` : 'no-store' } });
   } catch (e) {
     const p = e instanceof Problem ? e : new Problem(500, 'server', 'Something went wrong on the server.');
     return new Response(JSON.stringify({ error: p.code, message: p.message, retryAfter: p.retryAfter }),
