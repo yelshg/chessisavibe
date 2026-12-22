@@ -23,7 +23,7 @@
   class PlayView {
     // Chess: the chess.js class (pages load it as a module, so it's passed in)
     constructor({ Chess, board, moves, nav }) {
-      Object.assign(this, { Chess, board, moves, nav, chess: null, hist: [], times: [], ply: null, drawn: '', timer: 0 });
+      Object.assign(this, { Chess, board, moves, nav, chess: null, hist: [], times: [], ply: null, drawn: '', timer: 0, onDraw: null });
       nav.innerHTML = NAV.map(([k, tip, icon]) => `<button class="ib" type="button" data-nav="${k}" title="${tip}" aria-label="${tip}">${icon}</button>`).join('');
       nav.addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) this.go(b.dataset.nav); });
       moves.addEventListener('click', e => { const b = e.target.closest('[data-ply]'); if (b) { this.stop(); this.show(+b.dataset.ply); } });
@@ -78,6 +78,7 @@
       btn('first').disabled = btn('prev').disabled = at === 0;
       btn('next').disabled = btn('last').disabled = at === n;
       btn('play').disabled = n === 0;
+      if (this.onDraw) this.onDraw();
     }
     show(ply) {
       ply = Math.max(0, Math.min(this.hist.length, ply));

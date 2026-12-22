@@ -100,12 +100,13 @@
   applyBoardPrefs();
   window.addEventListener('storage', e => { if (e.key === 'boardPrefs') applyBoardPrefs(); });
 
-  // ---------- Resize the board: drag its bottom-right corner (every full-size board; one size for all, kept on this device) ----------
+  // ---------- Resize the board: drag its bottom-right corner (every full-size board; one size for all) ----------
   const SIZE_KEY = 'boardSize', MIN = 420, root = document.documentElement;
   const applySize = px => px ? root.style.setProperty('--bsize', px + 'px') : root.style.removeProperty('--bsize');
   const saveSize = px => { try { px ? localStorage.setItem(SIZE_KEY, px) : localStorage.removeItem(SIZE_KEY); } catch {} };
   const savedSize = () => Math.round(+localStorage.getItem(SIZE_KEY)) || 0;
   applySize(savedSize());
+  window.addEventListener('accountsync', e => { if (e.detail.includes('boardSize')) applySize(savedSize()); });
   function addResize(boardEl) {
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'cb-resize';

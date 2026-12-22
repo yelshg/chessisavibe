@@ -529,7 +529,7 @@ async function updateAuthLink() {
       document.documentElement.classList.remove('nav-mini');
     }
   });
-  if (session) { refreshBadges(); listenForNotifications(); addAdminLink(); syncSettings(profile); syncCourseProgress(); }
+  if (session) { refreshBadges(); listenForNotifications(); addAdminLink(); accountSync.useAccount(session.user.id); accountSync.start(); syncCourseProgress(); }
 }
 window.updateAuthLink = updateAuthLink;
 
@@ -547,25 +547,198 @@ window.addEventListener('storage', e => { if (e.key === 'theme') applyTheme(); }
 applyTheme();
 Object.assign(window, { themeChoice, setTheme, applyTheme });
 
-// A member's saved Settings (board, pieces, sounds, gameplay, theme) follow them to every device
-function syncSettings(profile) {
-  const s = profile && profile.settings;
-  if (!s || typeof s !== 'object') return;
-  let changed = false;
-  const put = (key, val) => { if (val && typeof val === 'object') { const j = JSON.stringify(val); if (localStorage.getItem(key) !== j) { localStorage.setItem(key, j); changed = true; } } };
-  put('boardPrefs', s.board);
-  put('soundPick', s.sounds);
-  put('puzzleStats', s.puzzles);
-  put('learnSettings', s.learn);                 // course: practice difficulty, moving arrows
-  put('practiceAssist', s.practice);             // practice page: eval bar, feedback, threats…
-  if (['fig', 'letter'].includes(s.notation)) localStorage.setItem('notation', s.notation);
-  if (typeof s.sound === 'string' && localStorage.getItem('sound') !== s.sound) { localStorage.setItem('sound', s.sound); changed = true; }
-  if (['dark', 'light', 'system'].includes(s.theme) && localStorage.getItem('theme') !== s.theme) { localStorage.setItem('theme', s.theme); applyTheme(); }
-  if (changed && window.applyBoardPrefs) window.applyBoardPrefs();
+// ---------- Everything saved follows the member to every device (supabase/023_member_data.sql) ----------
+// Pages keep preferences and progress in localStorage. For members, the items below are also kept in their
+// account: every change is noticed here (no page has to remember to upload it) and sent a moment later, and
+// changes made on other devices are fetched when a page opens or you come back to it.
+// To make a new saved item follow the member, add its localStorage key to this list.
+const SYNC_KEYS = ['boardPrefs', 'boardSize', 'soundPick', 'sound', 'theme', 'notation', 'navMini', 'popUnread',
+  'botOptions', 'computerBot', 'computerGame', 'botUse', 'coach', 'playTimeControl', 'practiceAssist', 'learnSettings',
+  'reviewLines', 'puzzleStats', 'puzzleSeen', 'puzzleSetup', 'analysisPrefs', 'analysisEngine', 'analysisLast', 'analysisSaved'];
+// Items a page reads only once, when it opens: if one of them changes, the page starts again with the new value
+// (unless you're already using it). Everything else is applied straight away.
+const SYNC_RELOAD = {
+  computer: ['botOptions', 'computerBot', 'computerGame'], practice: ['practiceAssist', 'botUse', 'computerBot', 'notation'],
+  analysis: ['analysisPrefs', 'analysisEngine'], review: ['reviewLines', 'coach'], course: ['learnSettings', 'notation'],
+  play: ['playTimeControl'], index: ['playTimeControl'], profile: ['boardPrefs', 'soundPick', 'sound'], sounds: ['soundPick']
+};
+const SYNC_LISTEN = { puzzles: ['puzzleStats', 'puzzleSeen', 'puzzleSetup'] };   // pages that update themselves ('accountsync')
+const accountSync = (() => {
+  const META = 'accountSync';   // { owner, fresh, k: { item: { r: version last seen, d: 1 if changed here since, ids } } }
+  const rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem, tracked = new Set(SYNC_KEYS);
+  const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const put = (k, v) => { try { v == null ? rawRemove.call(localStorage, k) : rawSet.call(localStorage, k, v); return true; } catch { return false; } };
+  const parse = (s, d) => { try { const v = JSON.parse(s); return v && typeof v === 'object' ? v : d; } catch { return d; } };
+  const meta = () => { const m = parse(get(META), {}); m.k = m.k || {}; return m; };
+  const setMeta = m => put(META, JSON.stringify(m));
+  const page = typeof PAGE_NAME === 'string' && PAGE_NAME ? PAGE_NAME : 'index';
+  const pageKeys = [...(SYNC_RELOAD[page] || []), ...(SYNC_LISTEN[page] || [])];
+  let touched = false, timer = 0, token = null, available = null;
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { touched = true; }, { capture: true, once: true });
+
+  // Notice every change to a tracked item
+  const isLocal = s => { try { return s === localStorage; } catch { return false; } };
+  Storage.prototype.setItem = function (k, v) {
+    const mine = tracked.has(k) && isLocal(this) && get(k) !== String(v);
+    rawSet.call(this, k, v);
+    if (mine) changedHere(k);
+  };
+  Storage.prototype.removeItem = function (k) {
+    const mine = tracked.has(k) && isLocal(this) && get(k) !== null;
+    rawRemove.call(this, k);
+    if (mine) changedHere(k);
+  };
+  function changedHere(k) {
+    const m = meta(); (m.k[k] = m.k[k] || { r: 0 }).d = 1; setMeta(m);
+    clearTimeout(timer); timer = setTimeout(() => sync(), 800);
+  }
+
+  // Changed on this device and on another since they last agreed: combine lists and counts, otherwise this device wins
+  const savedIds = v => Object.fromEntries((Array.isArray(parse(v, [])) ? parse(v, []) : []).map(x => [x.id, x.date || '']));
+  function combine(k, mine, theirs, m) {
+    if (theirs == null) return mine;
+    if (mine == null) return k === 'analysisSaved' || k === 'puzzleSeen' || k === 'puzzleStats' ? theirs : mine;
+    if (k === 'puzzleSeen') { const a = parse(theirs, []), b = parse(mine, []); return JSON.stringify([...new Set([...a, ...b])].slice(-6000)); }
+    if (k === 'puzzleStats') return (parse(mine, {}).n || 0) >= (parse(theirs, {}).n || 0) ? mine : theirs;
+    if (k === 'botUse') { const a = parse(theirs, {}), b = parse(mine, {}); for (const id in b) a[id] = Math.max(a[id] || 0, b[id]); return JSON.stringify(a); }
+    if (k === 'analysisSaved') {
+      const base = m.ids || {}, L = new Map(parse(mine, []).map(x => [x.id, x])), S = new Map(parse(theirs, []).map(x => [x.id, x])), out = [];
+      for (const id of new Set([...L.keys(), ...S.keys()])) {
+        const l = L.get(id), s = S.get(id);
+        if (l && s) out.push((l.date || '') >= (s.date || '') ? l : s);
+        else { const x = l || s; if (base[id] === undefined || base[id] !== (x.date || '')) out.push(x); }   // else: deleted on the other side
+      }
+      return JSON.stringify(out.sort((x, y) => (y.date || '').localeCompare(x.date || '')).slice(0, 100));
+    }
+    return mine;
+  }
+
+  // Someone else signed in on this device: put the previous member's items aside so the two never mix
+  function useAccount(uid) {
+    let m = meta();
+    if (m.owner === uid) return;
+    if (m.owner) {
+      const keys = [...SYNC_KEYS, ...Object.keys(localStorage).filter(k => k.startsWith('learn:'))], vals = {};
+      for (const k of keys) { const v = get(k); if (v != null) vals[k] = v; put(k, null); }
+      put('syncStash:' + m.owner, JSON.stringify({ m, vals }));
+      const back = parse(get('syncStash:' + uid), null);
+      put('syncStash:' + uid, null);
+      if (back && back.vals && back.m) { for (const k in back.vals) put(k, back.vals[k]); m = back.m; } else m = { owner: uid, fresh: 1, k: {} };
+      setMeta(m); applied(SYNC_KEYS);
+    } else { m.owner = uid; m.fresh = 1; setMeta(m); }   // used signed out until now: the account's items win, the rest is added to it
+  }
+
+  function applied(keys) {
+    if (!keys.length) return;
+    const has = k => keys.includes(k);
+    if (has('theme')) applyTheme();
+    if (has('navMini') && document.querySelector('.userbar')) document.documentElement.classList.toggle('nav-mini', get('navMini') === '1');
+    if ((has('boardPrefs') || has('soundPick')) && window.applyBoardPrefs) window.applyBoardPrefs();
+    dispatchEvent(new CustomEvent('accountsync', { detail: keys }));
+    if (!touched && (SYNC_RELOAD[page] || []).some(has)) {
+      const last = +sessionStorage.getItem('syncReload') || 0;
+      if (Date.now() - last > 8000) { sessionStorage.setItem('syncReload', Date.now()); location.reload(); }
+    }
+  }
+
+  async function run(tries) {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { token = null; return { error: null, local: true }; }
+    token = session.access_token; useAccount(session.user.id);
+    const { data: list, error } = await sb.from('member_data').select('key, rev');
+    if (error) { available = false; return { error }; }
+    available = true;
+    const server = Object.fromEntries(list.map(r => [r.key, r.rev]));
+    let m = meta();
+    // First time with this account: settings saved before member_data existed
+    if (m.fresh && SYNC_KEYS.some(k => !server[k])) {
+      const { data: p } = await sb.from('profiles').select('settings').eq('id', session.user.id).maybeSingle();
+      const old = legacyItems(p && p.settings);
+      m = meta(); const was = [];
+      for (const k in old) if (!server[k]) { if (get(k) !== old[k]) { put(k, old[k]); was.push(k); } m.k[k] = { r: 0, d: 1 }; }
+      setMeta(m); applied(was);
+    }
+    // Fetch what changed elsewhere
+    const need = SYNC_KEYS.filter(k => server[k] && server[k] !== (m.k[k] || {}).r);
+    let rows = [];
+    if (need.length) {
+      const got = await sb.from('member_data').select('key, value, rev').in('key', need);
+      if (got.error) return { error: got.error };
+      rows = got.data;
+    }
+    m = meta(); const changed = [], fresh = m.fresh;
+    if (m.owner !== session.user.id) return { error: null };
+    for (const { key: k, value, rev } of rows) {
+      const it = m.k[k] || { r: 0 }, mine = get(k);
+      let next = value;
+      if (mine !== value) {
+        if (fresh) { if (['puzzleSeen', 'puzzleStats', 'botUse', 'analysisSaved'].includes(k) || value == null) next = combine(k, mine, value, {}); }
+        else if (it.d) next = combine(k, mine, value, it);
+        else if (touched && pageKeys.includes(k)) continue;   // in use on this page right now: leave it for the next page
+        if (next !== mine) { if (!put(k, next)) continue; changed.push(k); }
+      }
+      m.k[k] = { r: rev, ...(next !== value ? { d: 1 } : {}), ...(k === 'analysisSaved' ? { ids: savedIds(value) } : {}) };
+    }
+    for (const k of SYNC_KEYS) {
+      const it = m.k[k];
+      if (!server[k] && get(k) != null && (fresh || (it && it.r))) m.k[k] = { r: 0, d: 1 };   // only this device has it
+    }
+    delete m.fresh; setMeta(m); applied(changed);
+    // Send what changed here
+    let again = false;
+    for (const k of SYNC_KEYS) {
+      const it = meta().k[k]; if (!it || !it.d) continue;
+      const v = get(k);
+      const { data: rev, error: err } = await sb.rpc('save_member_data', { p_key: k, p_value: v, p_rev: it.r || 0 });
+      if (err) return { error: err };
+      if (rev == null) { again = true; continue; }
+      const n = meta(); if (n.owner !== session.user.id) return { error: null };
+      n.k[k] = { r: rev, ...(get(k) !== v ? { d: 1 } : {}), ...(k === 'analysisSaved' ? { ids: savedIds(v) } : {}) }; setMeta(n);
+    }
+    return again && tries > 0 ? run(tries - 1) : { error: null };
+  }
+  let chain = Promise.resolve();
+  const sync = () => { clearTimeout(timer); return chain = chain.then(() => run(3)).catch(error => ({ error })); };
+
+  // Leaving the page: send what's still waiting (small items; the rest goes with the next page)
+  function flush() {
+    const m = meta(); if (!token || !available) return;
+    for (const k of SYNC_KEYS) {
+      const it = m.k[k], v = get(k);
+      if (!it || !it.d || (v && v.length > 15000)) continue;
+      fetch(SUPABASE_URL + '/rest/v1/rpc/save_member_data', { method: 'POST', keepalive: true, body: JSON.stringify({ p_key: k, p_value: v, p_rev: it.r || 0 }),
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } }).catch(() => {});
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else if (token) sync(); });
+  addEventListener('pagehide', flush);
+
+  let first = null;
+  return {
+    sync, useAccount,
+    start: () => first || (first = sync()),
+    // Wait for the account's latest items (but never long): pages that show them call this first
+    ready: (ms = 2500) => Promise.race([first || (first = sync()), new Promise(r => setTimeout(r, ms))]),
+    works: () => available
+  };
+})();
+window.accountSync = accountSync;
+
+// Settings used to be one small record on the profile; still read once per member, and used if member_data isn't there
+function legacyItems(s) {
+  const out = {}; if (!s || typeof s !== 'object') return out;
+  const obj = (k, v) => { if (v && typeof v === 'object' && Object.keys(v).length) out[k] = JSON.stringify(v); };
+  obj('boardPrefs', s.board); obj('soundPick', s.sounds); obj('puzzleStats', s.puzzles); obj('learnSettings', s.learn); obj('practiceAssist', s.practice);
+  if (['fig', 'letter'].includes(s.notation)) out.notation = s.notation;
+  if (['on', 'off'].includes(s.sound)) out.sound = s.sound;
+  if (['dark', 'light', 'system'].includes(s.theme)) out.theme = s.theme;
+  return out;
 }
 async function saveSettingsToAccount() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return { error: null, local: true };
+  const r = await accountSync.sync();
+  if (accountSync.works() !== false) return r;
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
   const settings = { board: read('boardPrefs'), sounds: read('soundPick'), sound: localStorage.getItem('sound') || 'on', theme: themeChoice() };
   const puzzles = read('puzzleStats'); if (puzzles && puzzles.n) settings.puzzles = puzzles;
@@ -689,7 +862,7 @@ function makeStockfishOld() {
 }
 window.makeStockfish = makeStockfish;
 
-// ---------- Opening review schedule (spaced repetition, this device) ----------
+// ---------- Opening review schedule (spaced repetition) ----------
 // Each learned line keeps { due: day number, iv: days until the next review }.
 // A clean review waits longer each time (1 → 3 → 7 → 16 → 35 → 75 days…); a miss brings it back tomorrow.
 const REVIEW_STEPS = [1, 3, 7, 16, 35, 75, 150];

@@ -1078,10 +1078,11 @@ html[data-theme="light"] .pl-tcmenu,html[data-theme="light"] .pl-row{border-colo
 .rv-acc.loss{border-color:var(--danger)}
 
 /* The club's characters (coach.js): portraits, the coach in Game Review, bots chatting in a game */
-.char-av{display:inline-grid;place-items:center;flex:none;border-radius:50%;color:#fff;font-weight:800;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);position:relative;overflow:hidden}
+.char-av{display:inline-grid;place-items:center;flex:none;border-radius:16%;color:#fff;font-weight:800;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);position:relative;overflow:hidden}
 /* The portrait sits on top of the coloured initial, which shows if the picture can't load */
-.char-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
-.char-av.has-img{box-shadow:0 0 0 2px rgba(255,255,255,.14)}
+.char-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.bp-bot .char-av,.bp-thead .char-av{background:var(--soft2)}
+.char-av.has-img{box-shadow:none;color:var(--muted);text-shadow:none}
 .coach-wrap[hidden]{display:none}
 .coach{display:flex;gap:10px;align-items:flex-start}
 .coach.off{align-items:center;justify-content:space-between;padding:2px 0}
@@ -1105,15 +1106,6 @@ html[data-theme="light"] .pl-tcmenu,html[data-theme="light"] .pl-row{border-colo
 .bot-chat .coach-say{padding:6px 10px;font-size:.84rem;line-height:1.35;border-radius:12px 12px 12px 4px;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:anFade .18s ease-out}
 .bot-chat[hidden]{display:none}
 @keyframes anFade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
-.char-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.char-card{display:grid;justify-items:center;gap:4px;padding:10px 4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--text);font:inherit;cursor:pointer;text-align:center}
-.char-card:hover{border-color:var(--line-strong)}
-.char-card[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.char-card b{font-size:.84rem}
-.char-card small{font-size:.7rem;color:var(--muted)}
-.char-info{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:.84rem;color:var(--muted)}
-.char-info b{color:var(--text)}
-@media (max-width:480px){.char-grid{grid-template-columns:repeat(4,1fr);gap:6px}.char-card{padding:8px 2px 6px}.char-card small{display:none}}
 .rv-res{font-weight:800;color:var(--muted)}
 #movesPanel .rv-graph{flex:none;height:64px;border-top:0}
 #movesPanel .moves{flex:1;min-height:120px;max-height:none;border-top:1px solid var(--line)}
@@ -1477,8 +1469,8 @@ html[data-theme="light"] .gx-t.w i{background:#b9b5ab}html[data-theme="light"] .
 .gx .bot-chat{z-index:3}
 
 @media (max-width:1339px){
-  /* Bot games aren't timed: the time-used boxes only show in the wide layout */
-  .gx.is-bot .gx-clk{display:none}
+  /* The bot's chat bubble leaves its clock free */
+  .gx.is-bot:not(.no-timer) .bot-chat{right:112px;max-width:min(52%,380px)}
 }
 @media (max-width:900px){
   .game.gx{grid-template-columns:minmax(0,var(--bs));grid-template-areas:"top" "board" "bot" "side"}
@@ -1510,8 +1502,6 @@ html[data-theme="light"] .gx-t.w i{background:#b9b5ab}html[data-theme="light"] .
   .gx-p.bot .gx-clk{margin-bottom:auto}
   .gx-clk .clock{font-size:1.5rem;padding:7px 8px}
   .gx .bot-chat{position:static;transform:none;max-width:none}
-  .gx .bot-chat .coach-say{border-radius:4px 12px 12px 12px}
-  .gx.is-setup .gx-clk{display:none}
 }
 @supports (height:100dvh){@media (min-width:1340px){.game.gx{--bs:max(420px,min(var(--bsize,9999px),calc(100dvh - 28px),calc(100vw - var(--nav) - 64px - var(--rail) - 340px - 40px)))}}}
 /* Drag the corner of the board to resize it (board.js); the size is kept on this device */
@@ -1523,4 +1513,80 @@ html[data-theme="light"] .gx-t.w i{background:#b9b5ab}html[data-theme="light"] .
 /* One-column screens: the board fills the width, so a saved size doesn't apply */
 @media (max-width:900px){.cb-resize{display:none}:root{--bsize:initial !important}}
 @media (min-width:901px) and (max-width:1339px){.game.gx{--bs:max(300px,min(var(--bsize,9999px),calc(100vh - 158px)));justify-content:center}}
-.gx .setup-only #newGame{position:sticky;bottom:14px;z-index:2;box-shadow:0 0 0 18px var(--panel)}
+/* ---------- Play the computer: the opponent picker and its options ---------- */
+.gx.is-setup .gx-clk,.gx.no-timer .gx-clk .clock{display:none}
+/* What a bot says: a white bubble with a tail pointing at its portrait */
+.gx .bot-chat .coach-say,.bp-say{position:relative;background:#fff;color:#1b1b1f;border:0;border-radius:10px}
+.gx .bot-chat .coach-say::before,.bp-say::before{content:"";position:absolute;left:-7px;top:50%;margin-top:-8px;border:8px solid transparent;border-left:0;border-right-color:#fff}
+html[data-theme="light"] .bp-say{box-shadow:0 0 0 1px var(--line)}
+.gx.is-setup .side>.bp{display:flex;flex-direction:column;overflow:hidden}
+.bp>*{flex:none}
+.bp-talk{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;padding:16px 16px 12px}
+#talkAv{line-height:0}
+.bp-say{padding:12px 14px;font-size:.95rem;line-height:1.4}
+.bp-who{margin-top:8px;font-size:.85rem;color:var(--muted)}
+.bp-who b{color:var(--text)}
+.bp #resumeBox{padding:0 16px 12px}
+.bp>.bp-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 16px}
+.bp-tier{background:var(--soft);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.bp-thead{display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:0 14px 0 0;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.bp-tier.open .bp-thead{padding-left:14px}
+.bp-thead .char-av{border-radius:0}
+.bp-thead b{flex:1;font-size:1.02rem;color:var(--muted)}
+.bp-tier.open .bp-thead b,.bp-thead:hover b{color:var(--text)}
+.bp-thead .meta{font-size:.82rem}
+.bp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:2px 14px 14px}
+.bp-bot{display:grid;justify-items:center;gap:1px;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer;min-width:0}
+.bp-bot .char-av{width:100% !important;height:auto !important;aspect-ratio:1;border-radius:8px;transition:transform .12s}
+.bp-bot:hover .char-av{transform:translateY(-2px)}
+.bp-bot[aria-pressed="true"] .char-av{box-shadow:0 0 0 2px var(--panel),0 0 0 5px var(--accent)}
+.bp-bot b{margin-top:7px;font-size:.84rem;font-weight:600}
+.bp-bot small{font-size:.74rem;color:var(--muted)}
+.bp-row{display:flex;align-items:center;gap:12px;padding:12px 16px}
+.bp-optbtn,.bp-var{display:flex;align-items:center;gap:10px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--text);font:inherit;cursor:pointer}
+.bp-optbtn{flex:1;height:44px;padding:0 12px}
+.bp-optbtn:hover,.bp-var:hover{background:var(--soft2)}
+.bp-optbtn .meta{flex:1;font-size:.82rem;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bp-chev{transition:transform .15s;color:var(--muted)}
+[aria-expanded="true"]>.bp-chev{transform:rotate(180deg)}
+.bp-colors{display:flex;gap:8px}
+.bp-colors button{width:32px;height:32px;padding:2px;border:0;border-radius:6px;cursor:pointer;display:grid;place-items:center;font-family:inherit;font-size:1.3rem;font-weight:800;line-height:1;box-shadow:0 0 0 1px var(--line-strong)}
+.bp-colors img{width:26px;height:26px;filter:brightness(0) invert(.5)}
+.bp-colors .w{background:#f4f2ec}.bp-colors .b{background:#17171a}
+.bp-colors .r{background:linear-gradient(90deg,#f4f2ec 50%,#17171a 50%);color:var(--accent)}
+.bp-colors button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+.bp-tc{width:100%;height:42px;border:1px solid var(--line);border-radius:7px;background:var(--soft);color:var(--text);font:inherit;font-weight:700;font-size:.92rem;cursor:pointer}
+.bp-tc:hover{background:var(--soft2)}
+.bp-tc[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.bp-tch{display:flex;align-items:center;gap:7px;margin:14px 0 8px;font-weight:700;font-size:.92rem}
+.bp-tch svg{color:var(--accent)}
+.bp-tcg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bp-var{width:100%;height:52px;margin-top:16px;padding:0 14px;justify-content:center;position:relative}
+.bp-var b{font-size:1.08rem}
+.bp-var .bp-chev{position:absolute;right:14px}
+.bp-vars{display:grid;gap:4px;margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:8px}
+.bp-vars button{display:grid;gap:1px;padding:8px 10px;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.bp-vars button:hover{background:var(--soft)}
+.bp-vars button[aria-pressed="true"]{background:var(--accent-soft)}
+.bp-vars small,.bp-fen small{color:var(--muted);font-size:.8rem}
+.bp-fen{display:grid;gap:5px;margin-top:8px}
+.bp-fen input{width:100%;box-sizing:border-box}
+.bp-fen small.pr-err{color:#e5534b}
+#togs{padding:10px 0 6px}
+.bp-tog{display:flex;align-items:center;justify-content:space-between;min-height:40px;font-size:.92rem;cursor:pointer}
+.bp-foot{padding:12px 16px 16px;border-top:1px solid var(--line)}
+.bp-foot .btn{width:100%;min-height:52px;font-size:1.2rem;font-weight:800;justify-content:center}
+/* Engine help while playing a bot */
+.gx-eval{position:absolute;right:100%;top:0;bottom:0;width:15px;margin-right:2px;border-radius:3px;overflow:hidden;background:#3b3b39;display:flex;flex-direction:column;justify-content:flex-end}
+.gx-eval.flipped{justify-content:flex-start}
+.gx-eval i{display:block;background:#fafaf8;transition:height .3s}
+.gx-eval span{position:absolute;left:-3px;right:-3px;text-align:center;font-size:.52rem;font-weight:700;font-variant-numeric:tabular-nums;bottom:3px;color:#3b3b39}
+.gx-eval span.b,.gx-eval.flipped span{bottom:auto;top:3px}
+.gx-eval.flipped span.b{top:auto;bottom:3px}
+.gx-eval span.b{color:#f1f1ee}
+@media (max-width:900px){
+  .gx-eval{width:11px}.gx-eval span{display:none}
+  .gx.is-setup .side>.bp,.bp>.bp-scroll{overflow:visible}
+}
+@media (min-width:1340px){.gx .bot-chat .coach-say::before{left:50%;top:-7px;margin:0 0 0 -8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}}

@@ -22,18 +22,12 @@
   // Each strength level (1–8) belongs to one character, so saved games that only kept the level still show who it was
   const charByLevel = lv => Object.values(CHARACTERS).find(c => c.level === +lv) || CHARACTERS.rosa;
 
-  // A round portrait (avatars/<id>.jpg) over the character's colour and initial, which show if the picture can't load
+  // A portrait: the character cut out (avatars/<id>.webp, no background) on a plain tile.
+  // The initial shows instead if the picture can't load.
   function charAvatar(id, px) {
     const c = CHARACTERS[id] || CHARACTERS.rosa; px = px || 40;
-    const dark = c.color === '#2b2f3a';
-    return `<span class="char-av has-img" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .46)}px;background:radial-gradient(circle at 30% 25%, ${shade(c.color, 28)}, ${c.color} 62%, ${shade(c.color, -22)});${dark ? 'box-shadow:inset 0 0 0 2px #8f7bff;' : ''}" aria-hidden="true">${c.name[0]}<img src="avatars/${c.id}.jpg?v=1" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span>`;
+    return `<span class="char-av has-img" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .46)}px" aria-hidden="true"><img src="avatars/${c.id}.webp?v=1" alt="" loading="lazy" decoding="async" onerror="this.replaceWith('${c.name[0]}')"></span>`;
   }
-  function shade(hex, pct) {
-    const n = parseInt(hex.slice(1), 16), f = pct / 100;
-    const ch = s => { const v = (n >> s) & 255; return Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)); };
-    return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
-  }
-
   const getCoach = () => { const c = localStorage.getItem('coach'); return c === 'off' ? 'off' : COACH_IDS.includes(c) ? c : 'rosa'; };
   const setCoach = c => localStorage.setItem('coach', c);
 
