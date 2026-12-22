@@ -7,11 +7,11 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Openings — Chess Is A Vibe</title>
-<meta name="description" content="Opening courses: learn the London System line by line with a coach, then lock it in with spaced-repetition drills.">
+<meta name="description" content="Opening courses: learn the London System and the Queen's Gambit line by line with a coach, then lock it in with spaced-repetition drills.">
 <meta property="og:site_name" content="Chess Is A Vibe">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Openings — Chess Is A Vibe">
-<meta property="og:description" content="Opening courses: learn the London System line by line with a coach, then lock it in with spaced-repetition drills.">
+<meta property="og:description" content="Opening courses: learn the London System and the Queen's Gambit line by line with a coach, then lock it in with spaced-repetition drills.">
 <meta property="og:image" content="https://chessisavibe.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=78">
+<link rel="stylesheet" href="pages.css?v=79">
 </head>
 <body>
 
@@ -58,12 +58,13 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=42"></script>
 <script src="courses/london.js?v=9"></script>
+<script src="courses/queens-gambit.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   // Courses that are ready, plus the ones still being written (shown as "Coming soon")
   const SOON = {
-    w: [['Queen\'s Gambit', 'Take on the centre with c4 and play for a lasting edge.'], ['Italian Game', 'Quick development and an early fight for f7.']],
-    b: [['Caro-Kann', 'A rock-solid answer to 1.e4.'], ['Queen\'s Gambit Declined', 'The classical, reliable reply to 1.d4.'], ['Sicilian Defence', 'Fight for the win from move one.']]
+    w: [['Italian Game', 'Quick development and an early fight for f7.']],
+    b: [['Caro-Kann', 'A rock-solid answer to 1.e4.'], ['Sicilian Defence', 'Fight for the win from move one.']]
   };
   const progress = id => { try { return JSON.parse(localStorage.getItem('learn:' + id)) || {}; } catch { return {}; } };
   function draw(side) {
