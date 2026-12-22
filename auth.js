@@ -111,6 +111,7 @@ function addNavIcons() {
   addDropMenu('learn', LEARN_SUB);
   addDropMenu('analysis', ANALYSIS_SUB);
   addPhoneMenu();
+  addMiniButton();
 }
 
 // Phones: the menu links don't fit in the header, so a ☰ button opens them all in a panel
@@ -152,6 +153,38 @@ function addPhoneMenu() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { set(false); btn.focus(); } });
   addEventListener('resize', () => { if (!sheet.hidden && matchMedia('(min-width:861px)').matches) set(false); });
 }
+
+// Wide screens: a button at the bottom of the side menu shrinks it to icons only, and brings it back.
+// The choice is remembered (key 'navMini'), and follows members to their other devices
+const MINI_IC = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15${on ? 'M13 9.5l2.5 2.5-2.5 2.5' : 'M15.5 9.5 13 12l2.5 2.5'}"/></svg>`;
+const isMini = () => document.documentElement.classList.contains('nav-mini');
+function showMini(on) {
+  const was = isMini();
+  document.documentElement.classList.toggle('nav-mini', on);
+  const b = document.querySelector('.nav-fold');
+  if (b) {
+    const label = on ? 'Expand menu' : 'Collapse menu';
+    b.innerHTML = `${MINI_IC(on)}<span>Collapse</span>`;
+    b.title = on ? label : ''; b.setAttribute('aria-label', label); b.setAttribute('aria-expanded', String(!on));
+  }
+  // The links have no visible text when collapsed, so name them on hover
+  document.querySelectorAll('header .links > a:not(.btn):not([data-auth-link])').forEach(a => { if (on) a.title = a.textContent.trim(); else a.removeAttribute('title'); });
+  if (was !== on) dispatchEvent(new Event('resize'));   // boards and panels fit themselves to the new width
+}
+function setMini(on) {
+  try { localStorage.setItem('navMini', on ? '1' : ''); } catch {}
+  showMini(on);
+}
+function addMiniButton() {
+  const links = document.querySelector('header .links');
+  if (!links || links.querySelector('.nav-fold')) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'nav-fold';
+  b.addEventListener('click', () => setMini(!isMini()));
+  links.appendChild(b);
+  showMini(isMini());
+}
+addEventListener('storage', e => { if (e.key === 'navMini') showMini(e.newValue === '1'); });   // changed in another tab
 
 // "Play" opens a small menu on hover: play online, play the computer, tournaments
 const PLAY_SUB = [
@@ -225,7 +258,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   .ub-badge{position:absolute;top:2px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:linear-gradient(135deg,#ffa23a,#ff6a3d);color:#1a0e02;font-size:.64rem;font-weight:800;line-height:17px;text-align:center;box-shadow:0 0 0 2px var(--hdr,#16161a)}
   @media (max-width:1180px){.links:has(.userbar) .btn[data-member-only]{display:none}}
   @media (max-width:860px){.ub-name{display:none}.links a[data-auth-link]{padding:3px;margin-left:2px}.links .userbar a.ub-icon{width:34px}.links a[href="play"]{display:inline-flex !important}}
-  @media (max-width:420px){.links .userbar a.ub-icon{width:30px}.userbar{padding-left:2px;margin-left:2px}}
+  @media (max-width:420px){.links .userbar a.ub-icon{width:28px}.userbar{padding-left:2px;margin-left:2px}header nav.wrap:has(.userbar){gap:6px;padding:0 12px}}
   .toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:grid;gap:10px;width:min(360px,calc(100vw - 32px))}
   .toast{background:#1d1d22;border:1px solid #2e2e35;color:#f4f3f0;border-radius:14px;padding:14px 16px;box-shadow:0 18px 40px rgba(0,0,0,.55);display:flex;gap:12px;align-items:flex-start;font-size:.9rem}
   .toast p{margin:0 0 10px}
@@ -356,7 +389,7 @@ async function renderPop() {
   const full = { friends: ['friends', 'All friends'], messages: ['messages', 'All messages'], notifications: ['notifications', 'All notifications'] }[key];
   const unreadToggle = key === 'messages' || key === 'notifications';
   if (key === 'settings') {
-    const light = document.documentElement.dataset.theme === 'light', mini = document.documentElement.classList.contains('nav-mini');
+    const light = document.documentElement.dataset.theme === 'light', mini = isMini();
     el.innerHTML = `<div class="pop-menu">
       <a href="profile">${POP_IC.gear}All settings</a>
       <a href="saved">${POP_IC.saved}Saved games</a>
@@ -366,7 +399,7 @@ async function renderPop() {
       <a href="fairplay">${POP_IC.shield}Fair play</a>
       <button type="button" data-act="logout">${POP_IC.logout}Log out</button></div>`;
     el.querySelector('[data-act=theme]').onclick = () => { setTheme(light ? 'dark' : 'light'); renderPop(); };
-    el.querySelector('[data-act=mini]').onclick = () => { const on = !mini; localStorage.setItem('navMini', on ? '1' : ''); document.documentElement.classList.toggle('nav-mini', on); closePop(); };
+    el.querySelector('[data-act=mini]').onclick = () => { setMini(!mini); closePop(); };
     el.querySelector('[data-act=logout]').onclick = async () => { await sb.auth.signOut(); location.replace('/'); };
     placePop(); return;
   }
@@ -532,7 +565,6 @@ async function updateAuthLink() {
       el.removeAttribute('title');
       const bar = el.nextElementSibling;
       if (bar && bar.classList.contains('userbar')) bar.remove();
-      document.documentElement.classList.remove('nav-mini');
     }
   });
   if (session) { refreshBadges(); listenForNotifications(); addAdminLink(); accountSync.useAccount(session.user.id); accountSync.start(); syncCourseProgress(); }
@@ -650,7 +682,7 @@ const accountSync = (() => {
     if (!keys.length) return;
     const has = k => keys.includes(k);
     if (has('theme')) applyTheme();
-    if (has('navMini') && document.querySelector('.userbar')) document.documentElement.classList.toggle('nav-mini', get('navMini') === '1');
+    if (has('navMini')) showMini(get('navMini') === '1');
     if ((has('boardPrefs') || has('soundPick')) && window.applyBoardPrefs) window.applyBoardPrefs();
     dispatchEvent(new CustomEvent('accountsync', { detail: keys }));
     if (!touched && (SYNC_RELOAD[page] || []).some(has)) {

@@ -43,7 +43,7 @@ nav{display:flex;align-items:center;justify-content:space-between;height:62px;ga
 @media (max-width:860px){.links a:not(.btn):not([data-auth-link]){display:none}.hide-sm{display:none}}
 @media (max-width:420px){.wrap{padding:0 16px}.links{gap:2px}.logo{font-size:0;gap:0}}
 main{flex:1}
-.nav-ic{display:none}
+.nav-ic,.nav-fold{display:none}
 /* Play menu: opens on hover */
 .nav-drop{position:relative;display:flex}
 .nav-sub{position:absolute;top:calc(100% + 8px);left:-8px;z-index:30;width:270px;padding:7px;display:grid;gap:2px;border-radius:14px;background:#1d1d22;border:1px solid var(--line-strong);
@@ -88,7 +88,13 @@ main{flex:1}
   header .links .userbar a.ub-icon{width:34px;height:34px;padding:0}
   header .links:has(.userbar) .btn[data-member-only]{display:inline-flex}
 
-  /* Collapsed sidebar (Settings → Collapse menu): icons only */
+  .nav-fold{order:6;display:flex;align-items:center;gap:12px;width:100%;margin-top:6px;padding:8px 12px;border:0;border-radius:9px;background:none;color:var(--hdr-muted);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;flex:none}
+  .nav-fold:hover{color:var(--hdr-text);background:var(--hdr-soft)}
+  .nav-fold svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+  /* Collapsed sidebar (the button at its bottom, or Settings → Collapse menu): icons only */
+  html.nav-mini .nav-fold{justify-content:center;padding:9px 0}
+  html.nav-mini .nav-fold span{display:none}
   html.nav-mini body:has(header .links){padding-left:72px}
   html.nav-mini header:has(.links){width:72px}
   html.nav-mini header nav.wrap{padding:16px 8px 14px}
@@ -100,6 +106,15 @@ main{flex:1}
   html.nav-mini header .links a[data-auth-link]{justify-content:center;padding:4px;margin:auto 0 6px}
   html.nav-mini header .ub-name{display:none}
   html.nav-mini header .userbar{flex-direction:column;align-items:center;gap:4px}
+  html.nav-mini header .links a[data-auth-link]{flex:none}
+  @media (max-height:660px){   /* short windows: everything a little closer, so all icons fit */
+    html.nav-mini header nav.wrap{padding:8px 8px 6px;min-height:0}
+    html.nav-mini header .logo{padding-bottom:6px}
+    html.nav-mini header .links > a:not(.btn):not([data-auth-link]),html.nav-mini header .nav-drop > a{padding:7px 0}
+    html.nav-mini header .links .userbar a.ub-icon{height:30px}
+    html.nav-mini header .userbar{gap:0;padding-top:4px}
+    html.nav-mini .nav-fold{margin-top:2px;padding:6px 0}
+  }
 }
 
 /* Type */
@@ -1382,7 +1397,8 @@ a.pr-opt:hover{background:var(--soft2,#34343b)}
   .crs-panel .crs-moves{max-height:none;min-height:60px}
 }
 @media (min-width:1061px){
-  .game:has(.crs-panel){--bs:min(var(--bsize,9999px),calc(100dvh - 28px), calc(100vw - 212px - 48px - 400px - 20px))}
+  .game:has(.crs-panel){--nav:212px;--bs:min(var(--bsize,9999px),calc(100dvh - 28px), calc(100vw - var(--nav) - 48px - 400px - 20px))}
+  html.nav-mini .game:has(.crs-panel){--nav:72px}
 }
 .crs-play[hidden],.crs-home[hidden]{display:none !important}
 .crs-play,.crs-home{display:flex;flex-direction:column}
