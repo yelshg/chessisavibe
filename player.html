@@ -21,7 +21,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=77">
+<link rel="stylesheet" href="pages.css?v=78">
 </head>
 <body>
 
@@ -73,12 +73,15 @@
     <div class="p-grid">
       <div class="p-main">
         <!-- Overview -->
-        <div data-show="overview stats" id="clubRatingsBox"></div>
+        <div data-show="overview" id="clubRatingsBox"></div>
+        <div data-show="stats" id="statsRatings"></div>
+        <!-- One time control in detail -->
+        <div data-show="detail" id="detailBox" hidden></div>
         <section class="panel" data-show="overview games">
           <div class="panel-head"><h2>Club games <span class="count" id="clubGameCount"></span></h2></div>
           <div id="clubGamesBox"></div>
         </section>
-        <div data-show="overview stats" id="ratingsBox"></div>
+        <div data-show="overview" id="ratingsBox"></div>
         <section class="panel" data-show="overview games" id="chesscomGames">
           <div class="panel-head"><h2>Chess.com games <span class="count" id="gameCount"></span></h2><span class="source" id="gameSource"></span></div>
           <div id="gamesBox"></div>
@@ -124,6 +127,8 @@
 <script src="auth.js?v=42"></script>
 <script src="arena.js?v=4"></script>
 <script src="board.js?v=33"></script>
+<script src="openings.js?v=2"></script>
+<script src="ratings.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -150,9 +155,18 @@
     document.querySelectorAll('.p-tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
     document.querySelectorAll('[data-show]').forEach(el => { el.hidden = !el.dataset.show.split(' ').includes(name); });
     document.querySelector('.p-side').hidden = name !== 'overview';
-    history.replaceState(null, '', location.pathname + location.search + (name === 'overview' ? '' : '#' + name));
+    if (name !== 'detail') history.replaceState(null, '', location.pathname + location.search + (name === 'overview' ? '' : '#' + name));
   }
-  document.querySelectorAll('.p-tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  let lastTab = 'overview';
+  // The address picks the view: #games, #stats…, or one time control in detail (#rapid-club, #blitz-cc)
+  function route() {
+    const key = location.hash.slice(1);
+    if (ratingStats.open(key)) { showTab('detail'); $('detailBox').scrollIntoView({ block: 'nearest' }); return; }
+    showTab(lastTab = ['games', 'stats', 'friends', 'clubs'].includes(key) ? key : 'overview');
+  }
+  document.querySelectorAll('.p-tabs button').forEach(b => b.onclick = () => { ratingStats.open(''); showTab(lastTab = b.dataset.tab); });
+  window.addEventListener('hashchange', route);
+  $('detailBox').addEventListener('click', e => { if (e.target.closest('[data-back]')) { ratingStats.open(''); showTab(lastTab); } });
 
   // ---------- Load ----------
   async function load() {
@@ -186,10 +200,9 @@
     }
 
     renderHead();
-    const tab = location.hash.slice(1);
-    showTab(['games', 'stats', 'friends', 'clubs'].includes(tab) ? tab : 'overview');
-    renderClubRatings();
-    await Promise.all([loadFriends(), loadRelation(), loadChesscom(), loadClubGames(), loadLive(), loadTheme(), renderClubs()]);
+    const ratingsReady = ratingStats.start(player, IC, player.id === me);
+    route();
+    await Promise.all([ratingsReady, loadFriends(), loadRelation(), loadChesscom(), loadClubGames(), loadLive(), loadTheme(), renderClubs()]);
     setInterval(() => { if (!document.hidden) loadLive(); }, 30000);   // Watch appears and goes as games start and end
   }
 
@@ -349,10 +362,11 @@
     const ids = (rows || []).map(r => r.requester === player.id ? r.addressee : r.requester);
     let friends = [];
     if (ids.length) {
-      const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, last_seen_at').in('id', ids);
+      const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, last_seen_at, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid').in('id', ids);
       friends = (data || []).sort((a, b) => isOnline(b) - isOnline(a) || a.username.localeCompare(b.username));   // online friends first
     }
     renderStats(friends.length);
+    ratingStats.setFriends(friends);
     $('friendsCount').textContent = friends.length;
     $('friendsCountBig').textContent = friends.length;
     const none = me === player.id
@@ -389,13 +403,6 @@
 
   // ---------- Ratings and games (from Chess.com's public data) ----------
   const CLASSES = [['rapid', 'Rapid'], ['blitz', 'Blitz'], ['bullet', 'Bullet'], ['daily', 'Daily']];
-  function sparkline(points) {
-    if (points.length < 2) return '';
-    const min = Math.min(...points), max = Math.max(...points), span = max - min || 1;
-    const xy = points.map((v, i) => `${(i / (points.length - 1) * 100).toFixed(1)},${(30 - (v - min) / span * 26 - 2).toFixed(1)}`);
-    return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none"><polygon points="0,30 ${xy.join(' ')} 100,30" fill="currentColor" opacity=".12"/><polyline points="${xy.join(' ')}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
-  }
-
   function noChesscom() {
     // Without a linked Chess.com account, only club ratings and games show
     $('chesscomGames').remove();
@@ -405,21 +412,7 @@
       : '';
   }
 
-  // ---------- Club ratings and games ----------
-  function renderClubRatings() {
-    const cls = [['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid']];
-    $('clubRatingsBox').innerHTML = '<h2 class="p-sec">Club ratings</h2><div class="ratings">' + cls.map(([k, label]) =>
-      {
-        const n = player['games_' + k] || 0, rated = n >= RATED_AFTER;
-        return `<div class="rating rt-${k}"><div class="label"><span class="rt-ico">${IC[k]}</span>${label}</div>
-          <div class="value${rated ? '' : ' unrated'}" id="club-${k}">${rated ? player['rating_' + k] : 'Unrated'}</div>
-          ${rated ? `<div class="rt-sub" id="club-${k}-n">${n} rated games</div>`
-            : `<div class="rt-bar" title="${n} of ${RATED_AFTER} rated games"><i style="width:${Math.min(100, n / RATED_AFTER * 100)}%"></i></div><div class="rt-sub" id="club-${k}-n">${n} of ${RATED_AFTER} games to a rating</div>`}</div>`;
-      }).join('') +
-      `<a class="rating rt-link rt-bot" href="computer"><div class="label"><span class="rt-ico">${IC.bot}</span>Practice</div><div class="rt-sub" style="margin-top:12px">Play Stockfish at any level</div><div class="rt-go">Play Stockfish →</div></a></div>
-      <div class="source" style="margin-top:10px">Club ratings come from rated games on Chess Is A Vibe. You get one in a time control after ${RATED_AFTER} rated games.</div>`;
-  }
-
+  // ---------- Club games (ratings are in ratings.js) ----------
   async function loadClubGames() {
     const { data } = await sb.from('games').select('*')
       .or(`white.eq.${player.id},black.eq.${player.id}`).in('status', ['active', 'finished'])
@@ -480,12 +473,12 @@
       // Most recent months first, until we have 50 games
       let games = [];
       for (const url of (archives.archives || []).slice(-3).reverse()) {
-        const month = await fetch(url).then(r => r.ok ? r.json() : { games: [] });
-        games = games.concat((month.games || []).reverse());
+        const month = await ratingStats.month(url, true).catch(() => []);
+        games = games.concat([...month].reverse());
         if (games.length >= 50) break;
       }
       games = games.slice(0, 50);
-      renderRatings(stats, games);
+      ratingStats.setChesscom(user, stats, archives.archives || []);
       renderGames(games, user);
       renderRecords(stats);
     } catch (e) {
@@ -493,31 +486,6 @@
       $('gamesBox').innerHTML = '<div class="empty">Couldn\'t load games from Chess.com right now.</div>';
       $('statsBox').innerHTML = '<div class="empty">Couldn\'t load records right now.</div>';
     }
-  }
-
-  function myRating(g, user) {
-    const side = g.white.username.toLowerCase() === user.toLowerCase() ? g.white : g.black;
-    return side.rating;
-  }
-
-  function renderRatings(stats, games) {
-    const user = player.chesscom_username;
-    const cards = [];
-    for (const [key, label] of CLASSES) {
-      const s = stats['chess_' + key];
-      if (!s || !s.last) continue;
-      const history = games.filter(g => g.time_class === key && g.rated).map(g => myRating(g, user)).reverse();
-      const change = history.length > 1 ? history[history.length - 1] - history[0] : 0;
-      cards.push(`<div class="rating rt-${key}"><div class="label"><span class="rt-ico">${IC[key]}</span>${label}</div>
-        <div class="value">${s.last.rating}${change ? `<span class="change ${change > 0 ? 'up' : 'down'}">${change > 0 ? '▲' : '▼'} ${Math.abs(change)}</span>` : ''}</div>
-        <span class="rt-spark">${sparkline(history)}</span></div>`);
-    }
-    if (stats.tactics && stats.tactics.highest) {
-      cards.push(`<div class="rating rt-puzzle"><div class="label"><span class="rt-ico">${IC.puzzle}</span>Puzzles (best)</div><div class="value">${stats.tactics.highest.rating}</div></div>`);
-    }
-    $('ratingsBox').innerHTML = cards.length
-      ? `<h2 class="p-sec">On Chess.com</h2><div class="ratings">${cards.join('')}</div><div class="source" style="margin-top:8px">Ratings ${$('gameSource').innerHTML}</div>`
-      : '<div class="panel empty">No Chess.com ratings yet.</div>';
   }
 
   function moveCount(pgn) {
