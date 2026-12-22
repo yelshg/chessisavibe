@@ -7,11 +7,11 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Openings — Chess Is A Vibe</title>
-<meta name="description" content="Opening courses: learn the London System and the Queen's Gambit line by line with a coach, then lock it in with spaced-repetition drills.">
+<meta name="description" content="Opening courses: learn the London System, the Queen's Gambit and the Italian Game line by line with a coach, then lock it in with spaced-repetition drills.">
 <meta property="og:site_name" content="Chess Is A Vibe">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Openings — Chess Is A Vibe">
-<meta property="og:description" content="Opening courses: learn the London System and the Queen's Gambit line by line with a coach, then lock it in with spaced-repetition drills.">
+<meta property="og:description" content="Opening courses: learn the London System, the Queen's Gambit and the Italian Game line by line with a coach, then lock it in with spaced-repetition drills.">
 <meta property="og:image" content="https://chessisavibe.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -59,11 +59,12 @@
 <script src="auth.js?v=43"></script>
 <script src="courses/london.js?v=9"></script>
 <script src="courses/queens-gambit.js?v=1"></script>
+<script src="courses/italian-game.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   // Courses that are ready, plus the ones still being written (shown as "Coming soon")
   const SOON = {
-    w: [['Italian Game', 'Quick development and an early fight for f7.']],
+    w: [],
     b: [['Caro-Kann', 'A rock-solid answer to 1.e4.'], ['Sicilian Defence', 'Fight for the win from move one.']]
   };
   const progress = id => { try { return JSON.parse(localStorage.getItem('learn:' + id)) || {}; } catch { return {}; } };

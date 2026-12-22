@@ -23,6 +23,3 @@ Every puzzle added for those themes was also checked with Stockfish.
 
 Puzzles whose id starts with `civ-` are not from Lichess. They are classic textbook fortresses, set up by hand and
 checked with endgame tablebases and Stockfish. Their ratings are estimates.
-
-The `*.json` files next to this one (`fork.json`, `all.json`, `index.json` and so on) are the previous layout,
-one copy per theme. The site no longer reads them.
