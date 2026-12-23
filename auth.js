@@ -1119,6 +1119,9 @@ async function touchLastSeen() {
 }
 setTimeout(touchLastSeen, 1500);
 
+// Phones: pinching the page doesn't zoom it (double-tap is switched off in pages.css). Safari needs this as well.
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+
 // Run Supabase calls outside the auth callback to avoid blocking it
 sb.auth.onAuthStateChange(() => setTimeout(updateAuthLink, 0));
 updateAuthLink();

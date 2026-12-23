@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=89">
+<link rel="stylesheet" href="pages.css?v=90">
 </head>
 <body>
 
@@ -48,14 +48,41 @@
   <p class="sub" id="loading">Loading game…</p>
   <div class="panel empty" id="missing" hidden>There's no finished game to review here.<br><a class="btn small" href="play">Back to Play</a></div>
 
-  <div class="game rv-pre" id="view" hidden>
+  <!-- On phones (see "Phone layout" below) the review is four full screens: game, check, summary and move by move -->
+  <div class="game rv-pre" id="view" data-stage="game" hidden>
+    <div class="ph ph-top">
+      <button class="ph-ib" type="button" id="phBack" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <b id="phTitle">Game</b>
+      <a class="ph-ib" id="phAnalyse" href="analysis" aria-label="Open in the analysis board"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8M10.5 8v5M8 10.5h5"/></svg></a>
+    </div>
     <div class="board-col">
+      <div class="ph ph-eval" id="phEval" role="img"><i></i><span></span></div>
+      <div class="ph ph-slot" id="phSlot"></div>
       <div class="pbar" id="topBar"></div>
       <div class="rv-row">
         <div class="evalbar" id="evalbar" title="Evaluation"><div class="evalfill" id="evalfill"></div><span id="evaltext">0.0</span></div>
         <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="coll-pop" id="collPop" role="dialog" aria-label="Add to saved games" hidden></div></div>
       </div>
       <div class="pbar" id="bottomBar"></div>
+      <div class="ph ph-check"><div class="ph-prog" id="phProg" role="progressbar" aria-label="Checking the game" aria-valuemin="0" aria-valuemax="100"><i></i><b>0%</b></div></div>
+      <div class="ph ph-strip">
+        <button class="ph-ib" type="button" id="phPrev" aria-label="Previous move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+        <div class="ph-moves" id="phMoves"></div>
+        <button class="ph-ib" type="button" id="phNext" aria-label="Next move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+      <div class="ph ph-acts ph-a-game">
+        <button type="button" data-ph="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Options</button>
+        <a id="phNew" href="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New game</a>
+        <button type="button" class="ph-main" data-ph="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 3.5 14.6 9l6 .7-4.4 4.1 1.2 5.9L12 16.8l-5.4 2.9 1.2-5.9L3.4 9.7l6-.7z"/></svg>Review</button>
+        <button type="button" data-ph="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Back</button>
+        <button type="button" data-ph="forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>Forward</button>
+      </div>
+      <div class="ph ph-acts ph-a-review">
+        <button type="button" data-ph="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Options</button>
+        <button type="button" data-ph="moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Moves</button>
+        <button type="button" data-ph="best" id="phBest"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 3.5 14.6 9l6 .7-4.4 4.1 1.2 5.9L12 16.8l-5.4 2.9 1.2-5.9L3.4 9.7l6-.7z"/></svg>Best</button>
+        <button type="button" class="ph-main" data-ph="next" id="phGo">Next</button>
+      </div>
     </div>
 
     <div class="side">
@@ -64,6 +91,7 @@
         <div class="panel-head"><h2>Game summary</h2><span class="meta" id="resultText"></span></div>
         <div class="panel-body">
           <div class="coach-wrap" id="coachIntro" hidden></div>
+          <svg class="rv-graph ph" id="sumGraph" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
           <div id="summary"></div>
           <div id="progressBox">
             <p class="meta" style="margin:0 0 8px" id="progressText">Stockfish is checking every move…</p>
@@ -74,6 +102,7 @@
       </section>
       <!-- Shown once the review starts -->
       <section class="panel rv-panel" id="movesPanel" hidden>
+        <div class="ph ph-shead"><b>Moves</b><button class="ph-ib" type="button" data-ph="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
         <div class="rv-tabs" role="tablist" aria-label="Review">
           <button type="button" role="tab" aria-selected="true">Moves</button>
           <button type="button" role="tab" aria-selected="false" id="backSummary">Summary</button>
@@ -104,17 +133,19 @@
           </div>
         </div>
       </section>
-      <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser.</p>
+      <p class="source" id="rvSource">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser.</p>
     </div>
+    <div class="ph ph-scrim" id="phScrim" hidden></div>
+    <div class="ph ph-opts" id="phOpts" role="dialog" aria-label="Options" hidden></div>
   </div>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=49"></script>
+<script src="auth.js?v=50"></script>
 <script src="board.js?v=34"></script>
-<script src="coach.js?v=18"></script>
+<script src="coach.js?v=19"></script>
 <script src="openings.js?v=2"></script>
 <script src="gamecheck.js?v=1"></script>
 <script type="module">
@@ -197,7 +228,7 @@
   const vars = [];   // side lines tried on the board: { base: half-moves before it, moves: [san] }
   const shown = () => ex ? ex.chess : new Chess(fens[ply]);
   const board = new Board($('board'), {
-    canMove: color => started && fens.length > 0 && shown().turn() === color,
+    canMove: color => started && (!phone() || stage === 'review') && fens.length > 0 && shown().turn() === color,
     legal: sq => { try { return shown().moves({ square: sq, verbose: true }); } catch { return []; } },
     onMove: m => exploreMove(m)
   });
@@ -214,6 +245,147 @@
       return left[s];
     });
   }
+
+  // ---------- Phone layout ----------
+  // On a phone the page is one full screen at a time, so nothing needs scrolling to reach:
+  // game (the final position) → check (Stockfish at work) → sum (accuracy and counts) → review (move by move).
+  // Wider screens ignore the stage and show the board and the panel side by side.
+  const phoneMQ = matchMedia('(max-width:700px)'), phone = () => phoneMQ.matches;
+  let stage = 'game', checkPct = 0, replay = null, replayAt = 0, checkShown = false;
+  // The coach and the move comment sit above the board on a phone, in the panel otherwise
+  function placeCoach() {
+    if (phone()) $('phSlot').append($('coachBox'), $('comment'));
+    else { $('lines').after($('comment'), $('coachBox')); closeSheets(); }
+  }
+  function setStage(s) {
+    stage = s;
+    $('view').dataset.stage = s;
+    $('phTitle').textContent = s === 'game' ? 'Game' : 'Game review';
+    $('phBack').setAttribute('aria-label', s === 'review' ? 'Back to the summary' : s === 'game' ? 'Back' : 'Back to the game');
+    if (s !== 'check') { clearInterval(replay); replay = null; }
+    closeSheets();
+    if (phone()) scrollTo(0, 0);
+  }
+  function closeSheets() {
+    $('phOpts').hidden = $('phScrim').hidden = true;
+    if ($('view').classList.contains('ph-list')) { $('view').classList.remove('ph-list'); updateLines(); }
+  }
+  // While Stockfish checks the game, the board runs from the first move to the last
+  const TIPS = ['Before every move, ask what your opponent wants to do next.', 'Look at checks, captures and threats first. They are the moves that change a game.',
+    'After the review, pick one mistake to remember. One is easier to fix than ten.', 'A piece that does nothing is often the best one to improve.', 'When you are ahead, trading pieces usually makes the win easier.'];
+  function startCheck() {
+    if (ex) resume();
+    if (done && checkShown) { setStage('sum'); return render(); }
+    checkShown = true;
+    setStage('check');
+    replayAt = 0; preDone = done;   // already checked while the game was on screen: just run through the moves
+    const tip0 = Math.floor(Math.random() * TIPS.length), t0 = Date.now(), last = fens.length - 1;
+    const step = () => {
+      const target = done ? last : Math.floor(checkPct / 100 * last);
+      if (replayAt < target) replayAt = Math.min(target, replayAt + (done ? Math.max(1, Math.ceil(last / 14)) : Math.max(1, Math.ceil((target - replayAt) / 6))));
+      drawCheck(TIPS[(tip0 + Math.floor((Date.now() - t0) / 5000)) % TIPS.length]);
+      if (done && replayAt >= last) { ply = last; setStage('sum'); render(); }
+    };
+    step();
+    replay = setInterval(step, 110);
+  }
+  let drawnTip = '', preDone = false;
+  function drawCheck(tip) {
+    const k = replayAt, u = k ? ucis[k - 1] : null;
+    board.set(new Chess(fens[k]), u ? { from: u.slice(0, 2), to: u.slice(2, 4) } : null);
+    $('arrows').innerHTML = '';
+    const pct = done ? Math.max(checkPct && !preDone ? checkPct : 0, Math.round(replayAt / (fens.length - 1) * 100)) : checkPct;
+    $('phProg').querySelector('i').style.width = pct + '%';
+    $('phProg').querySelector('b').textContent = pct + '%';
+    $('phProg').setAttribute('aria-valuenow', pct);
+    if (tip && tip + coachId !== drawnTip) { drawnTip = tip + coachId; $('coachBox').hidden = false; $('coachBox').innerHTML = `<div class="coach">${coachId === 'off' ? '' : charAvatar(coachId, 52)}<div class="coach-body"><div class="coach-say">${tip}</div></div></div>`; }
+  }
+  // The final position: a crown on the winner's king, and how the loser lost
+  function resultBadges() {
+    if (ply !== fens.length - 1 || !['1-0', '0-1', '1/2-1/2'].includes(game.result)) return '';
+    const draw = game.result === '1/2-1/2', winner = game.result === '1-0' ? 'w' : 'b';
+    const crown = '<path d="M5 13.6 4.4 7.4l3.1 2.5L10 5.8l2.5 4.1 3.1-2.5-.6 6.2z" fill="#fff"/>';
+    const flag = '<path d="M7 5v10.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><path d="M7.6 5.4h6.8l-1.9 2.5 1.9 2.5H7.6z" fill="#fff"/>';
+    const clock = '<circle cx="10" cy="10" r="5" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M10 7.2V10l2 1.3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>';
+    const lost = game.reason === 'timeout' ? clock : game.reason === 'checkmate' ? mark('#', 12) : flag;
+    return new Chess(fens[ply]).board().flat().filter(p => p && p.type === 'k').map(p =>
+      badgeAt(p.square, draw ? disc('#77767f', mark('½', 12)) : p.color === winner ? disc('#3b9c5c', crown) : disc('#d83b31', lost))).join('');
+  }
+  // The row of moves under the board
+  let stripSig = '';
+  function drawStrip() {
+    if (!phone()) return;
+    const box = $('phMoves'), rated = stage === 'review';
+    const sig = rated + results.map(r => r ? r.kind[0] + r.kind[2] : '-').join('') + sans.length;
+    if (sig !== stripSig) {
+      stripSig = sig;
+      box.innerHTML = sans.map((s, i) => {
+        const r = rated && results[i], loud = r && ['brilliant', 'great', 'inaccuracy', 'miss', 'mistake', 'blunder'].includes(r.kind);
+        return `${i % 2 ? '' : `<span class="ph-n">${i / 2 + 1}.</span>`}<button type="button" data-p="${i + 1}">${fig(s, i % 2)}${loud ? icon(KINDS[r.kind], 14, 'rv-ico rv-mark') : ''}</button>`;
+      }).join('');
+    }
+    const old = box.querySelector('.cur'); if (old) old.classList.remove('cur');
+    const cur = !ex && ply ? box.querySelector(`[data-p="${ply}"]`) : null;
+    if (cur) { cur.classList.add('cur'); box.scrollLeft = cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2; }
+    else if (!ex) box.scrollLeft = 0;
+  }
+  function drawPhone(e) {
+    if (!phone()) return;
+    const w = e ? winPct(e.cp) : 50;
+    $('phEval').querySelector('i').style.width = w + '%';
+    $('phEval').querySelector('span').textContent = e ? fmtEval(e) : '…';
+    $('phEval').className = 'ph ph-eval' + (w < 50 ? ' b' : '');
+    $('phEval').setAttribute('aria-label', 'Evaluation ' + (e ? fmtEval(e) : ''));
+    drawStrip();
+    const L = ex && ex.line;
+    $('phPrev').disabled = !ex && !ply;
+    $('phNext').disabled = ex ? !(L ? L.idx < L.pv.length : ex.v && ex.moves.length < ex.v.moves.length) : ply >= fens.length - 1;
+    $('phBest').disabled = !!ex || !document.querySelector('#comment .rv-best');
+    $('phGo').textContent = ex ? 'Resume' : ply >= fens.length - 1 ? 'Finish' : 'Next';
+    const res = game.result !== '*' ? '&r=' + encodeURIComponent(game.result) : '';
+    const q = `moves=${sans.map(encodeURIComponent).join('.')}&o=${board.orientation[0]}`;
+    $('phAnalyse').href = `analysis?${q}&w=${encodeURIComponent(game.white.username)}&b=${encodeURIComponent(game.black.username)}${res}&ply=${ex ? ex.base : ply}`;
+  }
+  function openOptions() {
+    const upto = sans.slice(0, ex ? ex.base : ply).map(encodeURIComponent).join('.');
+    $('phOpts').innerHTML = `
+      ${stage === 'review' ? `<div class="ph-coach"><span>Coach</span>${coachPicker()}</div><button type="button" data-tap="play">Play through the game</button>` : ''}
+      <button type="button" data-tap="flip">Flip the board</button>
+      <a href="explorer?moves=${upto}&o=${board.orientation[0]}">Opening explorer</a>
+      <button type="button" data-tap="saveGame">Add to saved games</button>
+      <button type="button" data-tap="shareGame">Share game</button>
+      <button type="button" class="ph-cancel" data-ph="close">Close</button>`;
+    $('phOpts').hidden = $('phScrim').hidden = false;
+  }
+  $('view').addEventListener('click', e => {
+    const tap = e.target.closest('[data-tap]'), b = e.target.closest('[data-ph]'), mv = e.target.closest('#phMoves [data-p]');
+    if (tap) { e.stopPropagation(); closeSheets(); $(tap.dataset.tap).click(); return; }
+    if (mv) return go(+mv.dataset.p);
+    if (e.target.id === 'phScrim') return closeSheets();
+    if (!b) return;
+    const act = b.dataset.ph;
+    if (act !== 'options' && act !== 'moves' && playing) setPlay(false);
+    if (act === 'options') openOptions();
+    else if (act === 'close') closeSheets();
+    else if (act === 'review') startCheck();
+    else if (act === 'back') go(ply - 1);
+    else if (act === 'forward') go(ply + 1);
+    else if (act === 'best') showBestLine();
+    else if (act === 'moves') { $('view').classList.add('ph-list'); $('phScrim').hidden = false; render(); }
+    else if (act === 'next') { if (ex) resume(); else if (ply >= fens.length - 1) $('backSummary').click(); else go(ply + 1); }
+  });
+  $('phPrev').onclick = () => $('prev').click();
+  $('phNext').onclick = () => $('next').click();
+  $('phBack').onclick = () => {
+    if (playing) setPlay(false);
+    if (stage === 'review') return $('backSummary').click();
+    if (stage !== 'game') { if (ex) resume(); setStage('game'); ply = fens.length - 1; return render(); }
+    if (document.referrer.startsWith(location.origin) && history.length > 1) history.back(); else location.href = game.back;
+  };
+  // Choosing a move (or a point on the graph) in the list closes it
+  ['moves', 'graph', 'lines'].forEach(id => $(id).addEventListener('click', e => { if (phone() && (id === 'graph' || e.target.closest('button'))) setTimeout(closeSheets, 0); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
+  phoneMQ.addEventListener('change', () => { placeCoach(); if (game && fens.length) { drawIntro(); if (stage === 'check') setStage(done ? 'sum' : 'game'); render(); } });
 
   // ---------- Load the game ----------
   async function load() {
@@ -307,6 +479,9 @@
     }
     board.setOrientation(game.orientation);
     $('loading').hidden = true; $('view').hidden = false;
+    document.body.classList.add('ph-rv');
+    $('phNew').href = game.white.bot || game.black.bot ? 'computer' : 'play';
+    placeCoach();
     $('summary').innerHTML = summaryHTML(null, null);
     renderAcc();
     $('resultText').textContent = `${game.result.replace(/1\/2/g, '½')}${REASON_TEXT[game.reason] ? ' · ' + REASON_TEXT[game.reason] : ''}`;
@@ -314,6 +489,7 @@
     ply = fens.length - 1;
     render();
     analyseAll();
+    if (phone() && params.has('start')) startCheck();   // came from a "Game review" button: no need to press it twice
   }
   function missing() { $('loading').hidden = true; $('missing').hidden = false; }
 
@@ -386,8 +562,9 @@
       checked++;
       const pct = shownPct = Math.max(shownPct, Math.min(99, Math.round(checked / total * 100)));   // never goes backwards
       $('progressBar').style.width = pct + '%';
+      if (quick) checkPct = pct;
       $('progressText').textContent = quick ? `Stockfish is checking every move… ${pct}%` : `${done ? 'Ready to review. ' : ''}Looking deeper in the background… ${pct}%`;
-      if (quick && (checked % 8 === 0 || i === ply)) render();
+      if (quick && stage !== 'check' && (checked % 8 === 0 || i === ply)) render();
     };
     // Each engine works through a run of consecutive positions: what it learned about one position
     // (kept in its memory) makes the next one much quicker. An engine that finishes early takes
@@ -630,7 +807,7 @@
     const c = meColor(), S = sideStats[c], res = game.result;
     const outcome = res === '1/2-1/2' ? 'draw' : res === '*' ? null : (res === '1-0') === (c === 'w') ? 'win' : 'loss';
     $('coachIntro').hidden = false;
-    const text = coachId === 'off' ? '' : coachIntro(coachId, { acc: S.acc, blunders: S.counts.blunder, misses: S.counts.miss, outcome });
+    const text = coachId === 'off' ? '' : coachIntro(coachId, { acc: S.acc, blunders: S.counts.blunder, misses: S.counts.miss, outcome, short: phone() });
     $('coachIntro').innerHTML = coachHTML(text);
   }
   function openingCtx(i) {
@@ -764,16 +941,19 @@
     const box = $('coachBox');
     if (ex) { box.hidden = true; return; }
     box.hidden = false;
-    $('movesPanel').classList.toggle('coached', coached());
+    $('movesPanel').classList.toggle('coached', coached()); $('view').classList.toggle('coached', coached());
     const r = results[ply - 1];
     const text = coachId === 'off' ? '' : !ply ? coachHello(coachId) : r ? coachSay(coachId, moveCtx(ply - 1)) : '';
     // The comment box is hidden with a coach on, so its "Best" button moves into the coach's bubble
     const best = coachId !== 'off' && document.querySelector('#comment .rv-best') ? ' <button type="button" class="btn small rv-best" data-coach-best>★ Show best</button>' : '';
-    box.innerHTML = coachHTML((text || '<span class="meta">Hmm, let me look at this one…</span>') + best);
+    // On a phone the bubble also says which move this is and its score
+    const e = evals[ply], K = r && KINDS[r.kind];
+    const head = r ? `<div class="ph ph-head">${icon(K, 22)}<b>${sans[ply - 1]} is ${r.forced ? 'the only legal move' : K.phrase}</b>${e ? `<span>${fmtEval(e)}</span>` : ''}</div>` : '';
+    box.innerHTML = coachHTML(head + (text || '<span class="meta">Hmm, let me look at this one…</span>') + best);
   }
   document.addEventListener('change', e => {
     if (e.target.id !== 'coachPick') return;
-    coachId = e.target.value; setCoach(coachId);
+    coachId = e.target.value; setCoach(coachId); closeSheets();
     drawIntro(); render(); updateLines();
   });
   document.addEventListener('click', e => {
@@ -809,6 +989,7 @@
     $('view').classList.remove('rv-pre');
     $('sumPanel').hidden = true;
     $('movesPanel').hidden = false;
+    setStage('review');
   }
   $('startReview').onclick = () => {
     const first = !started;
@@ -829,7 +1010,7 @@
     showReview();
     go(target);
   });
-  $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; if (lineEng) lineEng.postMessage('stop'); lineFen = null; };
+  $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; if (lineEng) lineEng.postMessage('stop'); lineFen = null; setStage('sum'); render(); };
 
   // ---------- Drawing ----------
   const bestOf = i => evals[i] ? (evals[i].deep && evals[i].deep.best) || evals[i].best : null;
@@ -845,6 +1026,7 @@
   }
 
   function render() {
+    if (phone() && stage === 'check') return;   // the replay is on the board
     if (!done) rateMoves();
     $('reloadBoard').classList.toggle('on', !!ex);   // lit while there are tried moves to undo
     if (ex) return renderExplore();
@@ -871,6 +1053,7 @@
     if (r && prevBest && !['best', 'excellent', 'great', 'brilliant'].includes(r.kind)) arrows = arrow(prevBest, '#3f8f5f');
     $('board').classList.toggle('brill', !!r && r.kind === 'brilliant');   // its two squares turn teal too
     if (r) arrows += badge(ucis[ply - 1].slice(2, 4), KINDS[r.kind]);   // the move's symbol on the piece that moved
+    if (phone() && stage === 'game') { arrows = resultBadges(); $('board').classList.remove('brill'); }
     $('arrows').innerHTML = arrows;
 
     // Comment about the current move
@@ -899,6 +1082,7 @@
     drawCoach();
     renderList();
     updateLines();
+    drawPhone(e);
   }
 
   function renderList() {
@@ -959,12 +1143,14 @@
     try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san; } catch { return uci; }
   }
   // The rating's badge in the top-right corner of the square, poking just past its edge
-  function badge(sq, K) {
+  const badge = (sq, K) => badgeAt(sq, iconBody(K));
+  const disc = (color, glyph) => `<circle cx="10" cy="10.8" r="9" fill="#000" opacity=".22"/><circle cx="10" cy="10" r="9" fill="${color}"/>${glyph}`;
+  function badgeAt(sq, body) {
     const flip = board.orientation === 'black';
     let f = 'abcdefgh'.indexOf(sq[0]), r = 8 - +sq[1];
     if (flip) { f = 7 - f; r = 7 - r; }
     const s = .42, x = Math.min(f + .83, 7.79) - s / 2, y = Math.max(r + .17, .21) - s / 2;
-    return `<svg x="${x}" y="${y}" width="${s}" height="${s * 1.06}" viewBox="0 -.2 20 21.2" overflow="visible">${iconBody(K)}</svg>`;
+    return `<svg x="${x}" y="${y}" width="${s}" height="${s * 1.06}" viewBox="0 -.2 20 21.2" overflow="visible">${body}</svg>`;
   }
   // Same arrows as the ones drawn with right-click (a knight's jump bends into an L)
   const arrow = (uci, color) => board.shapeSVG({ from: uci.slice(0, 2), to: uci.slice(2, 4), color });
@@ -982,6 +1168,7 @@
     $('graph').innerHTML = `<rect width="100" height="${H}" fill="#1c1c1c"/>${d}
       <line x1="0" y1="50" x2="100" y2="50" stroke="#4a4a45" stroke-width=".3"/>
       <line x1="${(ply / n * 100).toFixed(2)}" y1="0" x2="${(ply / n * 100).toFixed(2)}" y2="${H}" stroke="#fb8b1e" stroke-width=".7"/>${dots}`;
+    $('sumGraph').setAttribute('viewBox', `0 0 100 ${H}`); $('sumGraph').innerHTML = $('graph').innerHTML;
   }
   $('graph').addEventListener('click', e => {
     const r = $('graph').getBoundingClientRect();
@@ -1000,9 +1187,9 @@
   // With a coach on, the coach does the talking: no engine lines (except while trying your own moves)
   const coached = () => coachId !== 'off' && !ex;
   function updateLines() {
-    const on = $('engOn').checked && started && !coached();
+    const on = $('engOn').checked && started && !coached() && (!phone() || $('view').classList.contains('ph-list'));
     $('lines').hidden = !on;
-    if (!on) { if (coached() && lineEng) lineEng.postMessage('stop'); return; }
+    if (!on) { if ((coached() || phone()) && lineEng) lineEng.postMessage('stop'); return; }
     const fen = shown().fen();
     if (fen === lineFen && !lineNext) return;
     lineStale = true; $('lines').classList.add('stale');
@@ -1170,7 +1357,7 @@
   function renderExplore() {
     $('board').classList.remove('brill');
     $('coachBox').hidden = true;   // the coach waits while you try moves (or look at the best line)…
-    $('movesPanel').classList.remove('coached');   // …and the usual comment and engine lines come back
+    $('movesPanel').classList.remove('coached'); $('view').classList.remove('coached');   // …and the usual comment and engine lines come back
     const c = ex.chess, h = c.history({ verbose: true }), lastMv = h[h.length - 1];
     board.set(c, lastMv ? { from: lastMv.from, to: lastMv.to } : null);
     const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';
@@ -1203,6 +1390,7 @@
     $('arrows').innerHTML = arrows;
     renderList();
     updateLines();
+    drawPhone(e);
   }
   const xyOf = sq => { let f = 'abcdefgh'.indexOf(sq[0]), r = 8 - +sq[1]; if (board.orientation === 'black') { f = 7 - f; r = 7 - r; } return [f + .5, r + .5]; };
   $('arrows').addEventListener('pointerdown', e => {

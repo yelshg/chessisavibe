@@ -274,9 +274,9 @@
   //   acc (the viewer's, or null), blunders, misses, outcome ('win' | 'loss' | 'draw' | null)
   function coachIntro(coachId, o) {
     const T = L[coachId] || L.rosa, s = Math.round((o.acc || 0) * 10);
-    let out = pick(T.startSelf, s) + ' ';
+    let out = o.short ? '' : pick(T.startSelf, s) + ' ';   // short: for phones, only how the game went
     if (o.acc != null) out += fill(pick(o.acc >= 85 ? T.sumGood : o.acc >= 65 ? T.sumOk : T.sumBad, s), { acc: o.acc.toFixed(1) }) + ' ';
-    out += pick(o.blunders >= 2 ? T.tipBlunders : o.misses >= 2 ? T.tipMisses : o.blunders === 0 ? T.tipClean : T.tipBlunders, s);
+    if (!o.short) out += pick(o.blunders >= 2 ? T.tipBlunders : o.misses >= 2 ? T.tipMisses : o.blunders === 0 ? T.tipClean : T.tipBlunders, s);
     if (o.outcome) out += ' ' + pick(o.outcome === 'win' ? T.endWin : o.outcome === 'loss' ? T.endLoss : T.endDraw, s);
     return out;
   }

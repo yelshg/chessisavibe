@@ -1795,3 +1795,126 @@ button.rs-id:hover .rs-more{color:var(--accent)}
 @supports (height:100dvh){@media (min-width:1061px){
   .page:has(> .game:not(.gx)){--bs:max(300px,min(var(--bsize,9999px),calc(100dvh - var(--res)),calc(100vw - var(--nav) - 48px - 24px - 16px - var(--bar) - var(--smin))))}
 }}
+
+/* ---------- Phones: no accidental zooming ----------
+   Scrolling still works everywhere; pinching or double-tapping doesn't zoom the page. Fields are 16px because
+   iPhones zoom in on anything smaller when it's tapped. */
+html,body{touch-action:pan-x pan-y}
+@media (max-width:900px) and (pointer:coarse){input,select,textarea,.coach-pick{font-size:16px !important}}
+
+/* ---------- Phones: a tighter page ---------- */
+@media (max-width:700px){
+  header nav{height:52px}
+  .wrap{padding-left:14px;padding-right:14px}
+  .page{padding-top:16px;padding-bottom:32px}
+  .page:has(> .game){padding:6px 8px 14px}
+  h1{font-size:1.5rem}
+  .page > h1,.page h1{margin-bottom:12px}
+  .sub{margin-bottom:14px;font-size:.94rem}
+  .panel-head{padding:11px 14px}
+  .panel-body{padding:14px}
+  .person{padding:10px 14px}
+  .empty{padding:24px 14px}
+  .bubbles{padding:14px}
+  .chat{min-height:0}
+  .chat.has-thread .bubbles{height:calc(100dvh - 250px);max-height:none}
+  .thread-head,.composer{padding:10px 12px}
+  .card{margin:20px auto;padding:22px 18px}
+  footer .wrap{padding-top:16px;padding-bottom:16px}
+}
+
+/* ---------- Game review on a phone (review.html) ----------
+   One full screen at a time, set by data-stage: game, check, sum, review */
+.ph{display:none !important}
+@media (max-width:700px){
+  body.ph-rv > header,body.ph-rv > footer,body.ph-rv #rvSource,body.ph-rv .rv-row .evalbar{display:none}
+  body.ph-rv > main.wrap.page{padding:0;max-width:none}
+  body.ph-rv #view{display:flex;flex-direction:column;gap:0;align-items:stretch;height:100vh;height:100dvh;overflow:hidden;--pw:min(100vw,calc(100dvh - 246px))}
+  body.ph-rv #view[data-stage="review"]{--pw:min(100vw,calc(100dvh - 262px))}
+  body.ph-rv #view[data-stage="check"]{--pw:min(100vw,calc(100dvh - 236px))}
+  body.ph-rv #view .board-col{flex:1;min-height:0;display:flex;flex-direction:column;gap:0}
+  body.ph-rv #view .side{display:none}
+  body.ph-rv #view[data-stage="sum"] .board-col{display:none}
+  body.ph-rv #view[data-stage="sum"] .side{display:block;flex:1;min-height:0;overflow-y:auto}
+  body.ph-rv .rv-row{width:var(--pw);margin:0 auto;flex:none}
+  body.ph-rv .rv-row .cb{border-radius:0}
+  body.ph-rv #view .pbar{flex:none;height:44px;padding:5px 12px}
+  body.ph-rv #topBar{margin-top:auto}
+  body.ph-rv #view:not([data-stage="game"]) .pbar{display:none}
+
+  .ph-ib{display:grid;place-items:center;flex:none;width:44px;height:42px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
+  .ph-ib:disabled{opacity:.3}
+  .ph-ib svg,.ph-acts svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .ph-acts svg .fill{fill:currentColor;stroke:none}
+  .ph-top{display:flex !important;align-items:center;flex:none;height:44px;padding:0 4px}
+  .ph-top b{flex:1;text-align:center;font-family:var(--display);font-size:1.08rem;letter-spacing:-.01em}
+
+  .ph-eval{position:relative;flex:none;height:20px;margin:0 12px;border-radius:6px;overflow:hidden;background:#3b3b3f}
+  .ph-eval i{display:block;height:100%;background:#fafaf8;transition:width .25s}
+  .ph-eval span{position:absolute;left:8px;top:0;font-size:.74rem;line-height:20px;font-weight:800;color:#1b1b1f;font-variant-numeric:tabular-nums}
+  .ph-eval.b span{left:auto;right:8px;color:#f4f3f0}
+  [data-stage="review"] .ph-eval{display:block !important}
+
+  /* The coach (or the move comment) fills whatever height is left above the board, so the board never moves */
+  .ph-slot{flex:1;min-height:0;overflow-y:auto;padding:8px 12px;flex-direction:column}
+  [data-stage="review"] .ph-slot,[data-stage="check"] .ph-slot{display:flex !important}
+  .ph-slot > *{margin-top:auto}
+  .ph-slot #coachBox{min-height:0}
+  .ph-slot .rv-comment{border:1px solid var(--line);background:var(--soft);padding:9px 12px;min-height:0;font-size:.88rem;line-height:1.4}
+  #view.coached .ph-slot #comment,#view:not(.coached):not([data-stage="check"]) .ph-slot #coachBox,[data-stage="check"] .ph-slot #comment{display:none}
+  .ph-slot .coach-head,.ph-slot .rv-best{display:none}
+  .ph-slot .coach{align-items:flex-end}
+  .ph-slot .coach-say{padding:8px 11px;line-height:1.38;border-radius:12px 12px 12px 4px}
+  .ph-head{display:flex !important;align-items:center;gap:7px;margin-bottom:3px}
+  .ph-head b{flex:1;min-width:0;font-size:.95rem}
+  .ph-head span{flex:none;padding:1px 7px;border-radius:6px;background:var(--soft2);font-size:.78rem;font-weight:800;font-variant-numeric:tabular-nums}
+
+  .ph-check{flex:none;padding:18px 14px 26px;margin-top:auto}
+  [data-stage="check"] .ph-check{display:block !important}
+  .ph-prog{position:relative;height:54px;border-radius:12px;overflow:hidden;background:var(--soft2);display:grid;place-items:center}
+  .ph-prog i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--grad);transition:width .2s}
+  .ph-prog b{position:relative;font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums}
+
+  .ph-strip{flex:none;align-items:center;height:42px;margin-top:auto}
+  [data-stage="game"] .ph-strip,[data-stage="review"] .ph-strip{display:flex !important}
+  [data-stage="review"] .ph-strip{margin-top:0}
+  .ph-moves{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+  .ph-moves::-webkit-scrollbar{display:none}
+  .ph-n{flex:none;padding-left:8px;color:var(--faint);font-size:.86rem}
+  .ph-moves button{display:inline-flex;align-items:center;flex:none;padding:5px 7px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-weight:650;cursor:pointer}
+  .ph-moves button.cur{background:var(--soft2);box-shadow:inset 0 -2px 0 var(--accent)}
+
+  .ph-acts{flex:none;align-items:stretch;gap:4px;padding:4px 8px 10px}
+  [data-stage="game"] .ph-a-game,[data-stage="review"] .ph-a-review{display:flex !important}
+  .ph-acts > *{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:52px;padding:0;border:0;border-radius:11px;background:none;color:var(--muted);font:inherit;font-size:.72rem;font-weight:700;text-decoration:none;cursor:pointer}
+  .ph-acts > :disabled{opacity:.35}
+  .ph-acts > .ph-main{flex-grow:1.35;background:var(--grad);color:var(--accent-ink);font-weight:800}
+  .ph-a-review > .ph-main{flex-grow:1.9;font-size:1.08rem}
+
+  /* Summary */
+  body.ph-rv #sumPanel{border:0;border-radius:0;box-shadow:none;background:none;min-height:100%;display:flex;flex-direction:column}
+  body.ph-rv #sumPanel[hidden]{display:none}
+  body.ph-rv #sumPanel .panel-head{display:none}
+  body.ph-rv #sumPanel .panel-body{padding:2px 14px 0;flex:1;display:flex;flex-direction:column}
+  #sumPanel .coach-pick{display:none}
+  .rv-graph#sumGraph{display:block !important;height:66px;margin:10px 0 12px;border:0;border-radius:8px;overflow:hidden}
+  body.ph-rv .rv-players{gap:8px;padding-bottom:10px;margin-bottom:4px}
+  body.ph-rv .rv-p{gap:4px}
+  body.ph-rv .rv-counts{margin-bottom:8px}
+  body.ph-rv .rv-counts td{padding:4px}
+  body.ph-rv .rv-start{position:sticky;bottom:0;margin-top:auto;padding:15px;box-shadow:0 0 0 12px var(--bg);border-radius:12px;margin-bottom:12px;flex:none}
+  body.ph-rv #progressBox{margin-bottom:12px}
+
+  /* Sheets that slide over the board: options, and the full move list */
+  .ph-scrim:not([hidden]){display:block !important;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55)}
+  .ph-opts:not([hidden]){display:grid !important;position:fixed;left:10px;right:10px;bottom:10px;z-index:51;border-radius:16px;overflow:hidden;background:var(--panel);border:1px solid var(--line-strong);box-shadow:var(--shadow-lg)}
+  .ph-opts > *{display:flex;align-items:center;justify-content:center;min-height:50px;padding:0 16px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+  .ph-opts .ph-cancel{border-bottom:0;background:var(--soft);font-weight:800}
+  .ph-coach{gap:12px}
+  .ph-coach .coach-pick{flex:1;max-width:none;padding:8px 28px 8px 10px}
+  body.ph-rv #view.ph-list .side{display:block;position:fixed;left:0;right:0;bottom:0;z-index:51}
+  body.ph-rv .ph-list #movesPanel{height:68dvh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;overflow:hidden}
+  body.ph-rv .ph-list #movesPanel .moves{flex:1;max-height:none;min-height:0}
+  body.ph-rv #movesPanel .rv-tabs,body.ph-rv #movesPanel .rv-ctrl{display:none}
+  .ph-shead{display:flex !important;align-items:center;justify-content:space-between;padding:4px 4px 4px 16px;border-bottom:1px solid var(--line);flex:none}
+}
