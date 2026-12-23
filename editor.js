@@ -92,7 +92,7 @@
       const tool = (k, title) => `<button class="ed-tool" type="button" data-t="${k}" title="${title}" aria-label="${title}">${IC[k]}</button>`;
       const castle = (k, side, t) => `<label><input type="checkbox" data-c="${k}" aria-label="${side} can castle ${t === 'O-O' ? 'kingside' : 'queenside'}"><span>${t}</span></label>`;
       el.innerHTML = `
-        <div class="ed-pal" role="group" aria-label="Pieces: choose one, then click squares, or drag it onto the board"></div>
+        <div class="ed-pal" role="group" aria-label="Pieces: choose one, then click squares, or drag it onto the board. Pieces on the board can be dragged too"></div>
         <div class="ed-row">
           ${tool('move', 'Move pieces: drag them, or drag them off the board to remove them')}${tool('erase', 'Eraser: click pieces to remove them')}
           ${tool('flip', 'Flip the board')}${tool('start', 'Starting position')}${tool('clear', 'Clear the board')}
@@ -189,17 +189,19 @@
     wire() {
       const ui = this.ui, at = e => this.board.squareAt(e.clientX, e.clientY);
       this.layer.addEventListener('contextmenu', e => e.preventDefault());
-      // On the board: place or remove, drag to move, off the board to remove; the right button removes
+      // On the board: a piece can always be dragged to another square, or off the board to remove it.
+      // With a piece chosen, clicking places it (or takes the same piece away), and dragging from an empty square places several.
+      // The right button removes
       this.layer.addEventListener('pointerdown', e => {
         const sq = at(e); if (!sq || this.drag) return;
         e.preventDefault();
         if (document.activeElement === ui.fen) ui.fen.blur();
         if (e.button === 2 || e.button === 0 && this.tool === 'erase') { this.drag = { paint: null, id: e.pointerId }; if (this.pos[sq]) { this.put(sq); this.edited(); } return; }
         if (e.button !== 0) return;
-        if (this.tool !== 'move') { const pc = this.pos[sq] === this.tool ? null : this.tool; this.put(sq, pc); this.drag = { paint: pc, id: e.pointerId }; return this.edited(); }
-        const pc = this.pos[sq]; if (!pc) return;
+        const pc = this.pos[sq];
+        if (!pc) { if (this.tool === 'move') return; this.put(sq, this.tool); this.drag = { paint: this.tool, id: e.pointerId }; return this.edited(); }
         delete this.pos[sq]; this.drawBoard();
-        this.drag = { pc, from: sq, g: this.ghost(pc, e), id: e.pointerId };
+        this.drag = { pc, from: sq, g: this.ghost(pc, e), id: e.pointerId, click: this.tool !== 'move' };   // click: until it leaves its square
       });
       // From the pieces: choose one; it can also be dragged onto the board
       ui.pal.addEventListener('pointerdown', e => {
@@ -210,6 +212,7 @@
       ui.pal.addEventListener('click', e => { const b = e.target.closest('[data-pc]'); if (b) this.setTool(b.dataset.pc); });   // keyboard
       addEventListener('pointermove', e => {
         const d = this.drag; if (!d || e.pointerId !== d.id) return;
+        if (d.click && at(e) !== d.from) d.click = false;
         if (d.g) { d.g.style.opacity = 1; d.g.style.left = e.clientX + 'px'; d.g.style.top = e.clientY + 'px'; return; }
         const sq = at(e); if (sq && (this.pos[sq] || null) !== d.paint) { this.put(sq, d.paint); this.edited(); }
       });
@@ -218,7 +221,10 @@
         this.drag = null; if (!d.g) return;
         d.g.remove();
         const sq = at(e);
-        if (sq && sq === d.from) { this.pos[sq] = d.pc; return this.render(); }   // put back: nothing changed
+        if (sq && sq === d.from) {
+          this.pos[sq] = d.pc; if (!d.click) return this.render();   // put back: nothing changed
+          this.put(sq, d.pc === this.tool ? null : this.tool); return this.edited();
+        }
         if (sq) this.put(sq, d.pc);
         if (sq || d.from) this.edited();
       });
