@@ -192,9 +192,10 @@ const PLAY_SUB = [
   ['computer', 'Play the computer', 'Stockfish at any level', '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9.5 12h.01M14.5 12h.01M9.5 15h5"/></svg>', /^computer$/],
   ['tournaments', 'Tournaments', 'Arenas and knockouts', NAV_ICONS.tournaments, /^(tournaments?|events?)$/]
 ];
-// "Learn" opens: openings courses, puzzles, reviewing your own games
+// "Learn" opens: openings courses, endgame lessons, puzzles, reviewing your own games
 const LEARN_SUB = [
   ['openings', 'Openings', 'Learn lines for White and Black', '<svg viewBox="0 0 24 24"><path d="M4 19h16M6 19V9l3 2 3-5 3 5 3-2v10"/></svg>', /^(openings|course)$/],
+  ['endgames', 'Endgames', 'Master the final phase of the game', '<svg viewBox="0 0 24 24"><path d="M12 3v5M9.8 5.2h4.4M12 8c-1.6 0-2.6 1.2-2.3 2.6C7.500 9 4.500 10 4.500 12.800c0 2 1.500 3.300 3 4.200h9c1.500-.9 3-2.200 3-4.200 0-2.800-3-3.800-5.200-2.200C14.600 9.200 13.600 8 12 8zM7 20.500h10"/></svg>', /^(endgames|endgame)$/],
   ['puzzles', 'Puzzles', 'Sharpen your tactics', NAV_ICONS.puzzles, /^puzzles$/],
   ['saved', 'Review your games', 'Learn from your own mistakes', '<svg viewBox="0 0 24 24"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/></svg>', /^(saved|review)$/]
 ];

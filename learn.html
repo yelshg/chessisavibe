@@ -7,11 +7,11 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Learn — Chess Is A Vibe</title>
-<meta name="description" content="Learn chess at Chess Is A Vibe: opening courses with drill mode, puzzles and game review with a coach.">
+<meta name="description" content="Learn chess at Chess Is A Vibe: opening courses with drill mode, endgame lessons, puzzles and game review with a coach.">
 <meta property="og:site_name" content="Chess Is A Vibe">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Learn — Chess Is A Vibe">
-<meta property="og:description" content="Learn chess at Chess Is A Vibe: opening courses with drill mode, puzzles and game review with a coach.">
+<meta property="og:description" content="Learn chess at Chess Is A Vibe: opening courses with drill mode, endgame lessons, puzzles and game review with a coach.">
 <meta property="og:image" content="https://chessisavibe.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -53,6 +53,12 @@
       <span class="muted">Step-by-step courses for White and Black. Learn the London System, Queen's Gambit, Ruy Lopez, Italian Game, Vienna Game, Scotch Game, English Opening, Réti Opening or King's Gambit.</span>
       <span class="lr-meta lr-due" id="dueNote" hidden></span>
     </a>
+    <a class="lr-card" href="endgames">
+      <span class="lr-ic" aria-hidden="true">♚</span>
+      <b>Endgames</b>
+      <span class="muted">Master the final phase of the game. 30 short lessons from basic checkmates to fortresses, with positions to play out.</span>
+      <span class="lr-meta lr-due" id="egDue" hidden></span>
+    </a>
     <a class="lr-card" href="puzzles">
       <span class="lr-ic" aria-hidden="true">🧩</span>
       <b>Puzzles</b>
@@ -69,7 +75,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=47"></script>
+<script src="auth.js?v=48"></script>
 <script src="courses/london.js?v=9"></script>
 <script src="courses/queens-gambit.js?v=1"></script>
 <script src="courses/italian-game.js?v=1"></script>
@@ -79,6 +85,8 @@
 <script src="courses/english-opening.js?v=1"></script>
 <script src="courses/reti-opening.js?v=1"></script>
 <script src="courses/kings-gambit.js?v=1"></script>
+<script src="endjudge.js?v=1"></script>
+<script src="endgame-lessons/index.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   // Lines due for review today, across every course
@@ -90,6 +98,9 @@
     }
     const n = document.getElementById('dueNote');
     n.textContent = `🔁 ${due} line${due === 1 ? '' : 's'} due for review`; n.hidden = !due;
+    // Endgame lessons due for review
+    const p = endgameProgress.all(), e = window.ENDGAMES.filter(t => endgameProgress.of(t, p).due).length, en = document.getElementById('egDue');
+    en.textContent = `🔁 ${e} lesson${e === 1 ? '' : 's'} due for review`; en.hidden = !e;
   }
   drawDue();
   window.addEventListener('courseprogress', drawDue);   // progress from your account arrived

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://tablebase.lichess.org https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
+<title>Endgame lesson — Chess Is A Vibe</title>
+<meta name="description" content="Learn this endgame step by step, then play it out. Every move is checked with tablebases.">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Endgame lesson — Chess Is A Vibe">
+<meta property="og:description" content="Learn this endgame step by step, then play it out. Every move is checked with tablebases.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta property="og:url" content="https://chessisavibe.com/endgames">
+<link rel="canonical" href="https://chessisavibe.com/endgames">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
+<link rel="stylesheet" href="pages.css?v=88">
+<link rel="stylesheet" href="endgames.css?v=1">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <div class="links">
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <div class="game">
+    <div class="board-col">
+      <div id="board"></div>
+    </div>
+
+    <div class="side">
+      <section class="panel eg-panel">
+        <div class="eg-head">
+          <a href="endgames" class="crs-ib" id="back" aria-label="All endgames"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+          <div class="eg-title"><h1 id="title">Endgame</h1><span class="meta" id="level"></span></div>
+        </div>
+        <div class="eg-steps" id="steps" role="group" aria-label="Steps of this lesson"></div>
+        <div class="eg-body" id="body" aria-live="polite"><p class="meta">Loading the lesson…</p></div>
+        <div class="eg-foot" id="foot"></div>
+        <div class="crs-tools eg-tools">
+          <button type="button" class="crs-ib" id="tFlip" title="Flip the board" aria-label="Flip the board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/></svg></button>
+          <button type="button" class="crs-ib" id="tAgain" title="Start this step again" aria-label="Start this step again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
+          <a class="crs-ib" id="tBot" title="Play this position against a bot" aria-label="Play this position against a bot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg></a>
+          <a class="crs-ib" id="tAna" title="Open in the analysis board" aria-label="Open in the analysis board"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8.5 11h5M11 8.5v5"/></svg></a>
+          <a class="crs-ib" id="tEd" title="Change it in the Board Editor" aria-label="Change it in the Board Editor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></a>
+          <span class="eg-by" id="by"></span>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="auth.js?v=48"></script>
+<script src="board.js?v=34"></script>
+<script src="endjudge.js?v=1"></script>
+<script src="endgame-lessons/index.js?v=1"></script>
+<script type="module">
+  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id), esc = s => escapeHTML(String(s)), P = endgameProgress;
+  const LEVELS = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' }, SIDE = { w: 'White', b: 'Black' };
+  const params = new URLSearchParams(location.search);
+  const topic = window.ENDGAMES.find(t => t.id === params.get('t')) || window.ENDGAMES[0], judge = new EndJudge(Chess);
+  $('title').textContent = topic.name; $('level').textContent = LEVELS[topic.level]; $('back').href = 'endgames#' + topic.level;
+  document.title = topic.name + ' — Chess Is A Vibe';
+
+  // Moves in the text, with piece figures if that's how you like your notation
+  const FIG = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' };
+  const san = s => localStorage.getItem('notation') === 'letter' ? esc(s) : esc(s).replace(/^([KQRBN])/, (_, p) => `<i class="crs-fig">${FIG[p]}</i>`);
+
+  let lesson, steps, at = 0, chess, run = null, flipped = false, review = params.has('review'), reviewClean = true;
+  // run = the position being played: { ex, id, me, count, clean, tried, hints, busy, over, bad, gen }
+  let gen = 0;
+  const board = new Board($('board'), {
+    canMove: c => step().kind === 'demo' ? run && !run.busy && c === run.me && chess.turn() === c && run.ply < lesson.demo.moves.length
+      : !!run && !run.busy && !run.over && !run.bad && c === run.me && chess.turn() === c,
+    legal: sq => chess.moves({ square: sq, verbose: true }),
+    onMove: m => step().kind === 'demo' ? demoTry(m) : play(m)
+  });
+  // Always ask what to promote to: "always a queen" would spoil some exercises
+  board.tryMove = function (from, to) {
+    const p = this.legal(from).find(m => m.to === to && m.promotion);
+    if (!p) return Board.prototype.tryMove.call(this, from, to);
+    this.sel = null; this.askPromotion(from, to, p.color);
+  };
+  const step = () => steps[at];
+  const stepDone = (s, p = P.all()) => !!(p[s.id] || {}).l;
+
+  // ---------- The steps: read, watch, practice with help, exercises ----------
+  function go(i, push = true) {
+    at = i; gen++; run = null; board.shapes = [];
+    if (push) { try { history.replaceState(null, '', `endgame?t=${topic.id}&s=${i + 1}${review ? '&review' : ''}`); } catch {} }
+    const s = step();
+    if (s.kind === 'read') { chess = new Chess(lesson.demo.fen); orient(chess.turn()); board.set(chess); }
+    else if (s.kind === 'demo') { chess = new Chess(lesson.demo.fen); run = { me: chess.turn(), ply: 0, seen: 0, note: '' }; orient(run.me); board.set(chess); }
+    else begin();
+    paint(); $('body').scrollTop = 0;
+  }
+  const orient = c => board.orientation = (c === 'w') !== flipped ? 'white' : 'black';
+
+  function paintSteps() {
+    const p = P.all();
+    $('steps').innerHTML = steps.map((s, i) => {
+      const r = p[s.id] || {}, state = s.kind === 'play' && r.l ? (r.c ? ' ok' : ' part') : r.l || s.kind === 'read' && (p[topic.id + '.d'] || {}).l ? ' ok' : '';
+      return `<button type="button" data-step="${i}" class="${s.kind === 'play' ? 'n' : ''}${state}"${i === at ? ' aria-current="step"' : ''} aria-label="${s.name}${state === ' ok' ? ', done' : state ? ', solved with help or mistakes' : ''}" title="${s.name}">${s.short}</button>`;
+    }).join('');
+  }
+  function goalText(ex, me) {
+    const s = SIDE[me];
+    if (ex.ask) return `<b>${s} to move.</b> ${esc(ex.ask)}`;
+    const what = ex.end === 'mate' ? 'Win: give checkmate.' : ex.end === 'queen' ? 'Win: promote a pawn safely.' : ex.end === 'clear' ? 'Win: leave the king with nothing.'
+      : ex.end === 1 ? (ex.goal === 'win' ? 'Find a move that wins.' : 'Find a move that holds the draw.') : ex.goal === 'win' ? `Keep the win for ${ex.end} moves.` : `Hold the draw for ${ex.end} moves.`;
+    return `<b>${s} to move.</b> ${what}`;
+  }
+  const btn = (id, text, ghost, off) => `<button type="button" class="btn${ghost ? ' ghost' : ''}" data-act="${id}"${off ? ' disabled' : ''}>${text}</button>`;
+  function paint() {
+    paintSteps(); links();
+    const s = step(), b = $('body'), f = $('foot'); $('by').textContent = run && run.by ? (run.by === 'tablebase' ? 'Checked by tablebase' : 'Checked by Stockfish') : '';
+    if (s.kind === 'read') {
+      b.innerHTML = `<h2>What to know</h2><ul class="eg-points">${lesson.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+      f.innerHTML = btn('next', 'Watch how it works');
+    } else if (s.kind === 'demo') {
+      const n = lesson.demo.moves.length, prev = lesson.demo.moves[run.ply - 1];
+      let list = ''; const start = chessNo(lesson.demo.fen);
+      lesson.demo.moves.forEach(([m], i) => {
+        const k = start.n * 2 + (start.c === 'b' ? 1 : 0) + i, num = k % 2 === 0 ? `${k / 2}.` : i === 0 ? `${(k - 1) / 2}…` : '';
+        list += `<button type="button" data-ply="${i + 1}"${i + 1 === run.ply ? ' aria-current="true"' : ''}>${num ? `<small>${num}</small>` : ''}${san(m)}</button>`;
+      });
+      b.innerHTML = `<h2>Watch how it works</h2><p class="eg-say">${esc(run.note || (run.ply ? prev[1] || [...lesson.demo.moves.slice(0, run.ply)].reverse().find(m => m[1])?.[1] || lesson.demo.text : lesson.demo.text))}</p><div class="eg-line">${list}</div>
+        ${run.ply < n && chess.turn() === run.me ? '<p class="meta">Press Next, or play the move on the board.</p>' : ''}`;
+      f.innerHTML = run.ply < n ? `<div class="eg-two">${btn('dBack', 'Back', true, !run.ply)}${btn('dNext', 'Next')}</div>` : `<div class="eg-two">${btn('dBack', 'Back', true)}${btn('next', 'Now you try')}</div>`;
+    } else {
+      const ex = run.ex, guide = s.kind === 'guide';
+      let html = `<h2>${s.name}</h2><p class="eg-goal"><i class="eg-sw ${run.me}"></i><span>${goalText(ex, run.me)}</span></p>`;
+      if (guide) html += `<p class="eg-say">${esc(ex.text)}</p>`;
+      if (run.hints) html += `<p class="eg-hint">${esc(ex.hint)}</p>`;
+      if (run.say) html += `<p class="eg-res ${run.tone}">${run.say}</p>`;
+      if (run.busy && !run.say) html += '<p class="meta">Checking your move…</p>';
+      if (run.over && ex.why) html += `<p class="eg-say">${esc(ex.why)}</p>`;
+      if (run.over && at === steps.length - 1) html += summary();
+      b.innerHTML = html;
+      f.innerHTML = run.bad ? `<div class="eg-two">${btn('again', 'Start again', true)}${run.dead ? '' : btn('undo', 'Take it back')}</div>`
+        : run.over ? finishButtons()
+        : `<div class="eg-two">${btn('hint', run.hints ? 'Show a move' : 'Hint', true, run.busy)}${at < steps.length - 1 ? btn('skip', 'Skip', true) : btn('again', 'Start again', true)}</div>`;
+    }
+  }
+  function finishButtons() {
+    const more = run.clean ? '' : btn('again', 'Try for a clean solve', true);
+    const next = at < steps.length - 1 ? btn('next', 'Next') : nextTopic() ? `<a class="btn" href="endgame?t=${nextTopic().id}">Next lesson</a>` : '<a class="btn" href="endgames">All endgames</a>';
+    return more ? `<div class="eg-two">${more}${next}</div>` : next;
+  }
+  const nextTopic = () => window.ENDGAMES[window.ENDGAMES.indexOf(topic) + 1];
+  function summary() {
+    const s = P.of(topic);
+    if (s.mastered) return '<p class="eg-res good"><b>Lesson mastered.</b> Every exercise solved without help or mistakes.' + dueText() + '</p>';
+    if (s.done) return `<p class="eg-res good"><b>Lesson completed.</b> ${s.clean} of ${topic.n} exercises solved cleanly. Solve the rest without hints or mistakes to master it.${dueText()}</p>`;
+    const left = steps.filter(x => x.kind !== 'read' && !stepDone(x)).map(x => x.name.toLowerCase());
+    return `<p class="eg-res">Still to do in this lesson: ${esc(left.join(', '))}.</p>`;
+  }
+  const dueText = () => { const r = P.all()[topic.id] || {}; const d = r.due - reviewToday(); return d > 0 ? ` It comes back for review ${d === 1 ? 'tomorrow' : `in ${d} days`}.` : ''; };
+  const chessNo = fen => { const p = fen.split(' '); return { n: +p[5] || 1, c: p[1] }; };
+  // The same position elsewhere on the site
+  function links() {
+    const f = encodeURIComponent(chess.fen()), me = run ? run.me : chess.turn();
+    $('tAna').href = `analysis?from=${f}&o=${me}`; $('tEd').href = `editor?fen=${f}${me === 'b' ? '&o=b' : ''}`;
+    if (chess.isGameOver()) { $('tBot').removeAttribute('href'); $('tBot').setAttribute('aria-disabled', 'true'); }
+    else { $('tBot').href = `practice?fen=${f}&color=${me === 'w' ? 'white' : 'black'}&t=${encodeURIComponent(topic.name)}`; $('tBot').removeAttribute('aria-disabled'); }
+  }
+
+  // ---------- Watching the demonstration ----------
+  function demoTo(ply) {
+    const n = lesson.demo.moves.length; ply = Math.max(0, Math.min(n, ply));
+    const one = ply === run.ply + 1; let last = null;
+    chess = new Chess(lesson.demo.fen); for (let i = 0; i < ply; i++) last = chess.move(lesson.demo.moves[i][0]);
+    if (one) { playMoveSound(last); if (!run.mine) board.anim = { from: last.from, to: last.to }; }
+    run.mine = false; run.ply = ply; run.note = ''; board.set(chess, last);
+    if (ply === n && !stepDone(step())) { P.set(step().id, r => { r.l = 1; }); check(); }
+    paint();
+  }
+  async function demoTry(m) {
+    const fen = chess.fen(), want = lesson.demo.moves[run.ply][0], mv = new Chess(fen).move(m);
+    if (mv.san === want) {
+      const g = gen; run.mine = true; demoTo(run.ply + 1);
+      if (run.ply < lesson.demo.moves.length) setTimeout(() => { if (g === gen && step().kind === 'demo' && chess.turn() !== run.me) demoTo(run.ply + 1); }, 700);
+      return;
+    }
+    const g = gen; run.busy = true; let r; try { r = await judge.after(fen, mv.san); } catch {}
+    if (g !== gen) return; run.busy = false;
+    run.note = !r ? 'That isn\'t the move of this demonstration. Press Next to see it.' : EndJudge.keeps(r.value, lesson.demo.goal) ? `${mv.san} also ${lesson.demo.goal === 'win' ? 'wins' : 'holds the draw'}. Here the demonstration goes another way: press Next.` : `${mv.san} would let the ${lesson.demo.goal} slip. Press Next to see a better move.`;
+    board.set(chess, null); paint();
+  }
+
+  // ---------- Playing a position ----------
+  function begin() {
+    const s = step(), ex = s.ex; chess = new Chess(ex.fen);
+    run = { ex, id: s.id, guide: s.kind === 'guide', me: chess.turn(), count: 0, clean: true, hints: 0 };
+    orient(run.me); board.set(chess); judge.look(ex.fen).catch(() => {});
+  }
+  const other = c => c === 'w' ? 'b' : 'w', onlyKing = c => chess.board().flat().every(p => !p || p.color !== c || p.type === 'k');
+  function tryCounted() { if (run.tried) return; run.tried = true; if (!run.guide) P.set(run.id, r => { r.a = (r.a || 0) + 1; }); }
+  function miss() { run.clean = false; if (review) reviewClean = false; }
+
+  async function play(m) {
+    const g = gen, fen = chess.fen(), ex = run.ex, mv = chess.move(m);
+    tryCounted(); playMoveSound(mv); board.shapes = []; board.set(chess, mv);
+    run.busy = true; run.say = ''; paint();
+    let r;
+    if (run.count === 0 && ex.ok && fen === ex.fen) r = { value: ex.ok.includes(mv.san) ? (ex.goal === 'win' ? 'win' : 'draw') : 'loss', by: 'tablebase', known: true };
+    else { try { r = await judge.after(fen, mv.san); } catch { r = null; } }
+    if (g !== gen) return;
+    if (!r) { chess.undo(); board.set(chess); run.busy = false; run.say = 'This move couldn\'t be checked. Check your connection and play it again.'; run.tone = 'warn'; return paint(); }
+    run.by = r.by; run.count++;
+    if (!EndJudge.keeps(r.value, ex.goal)) return wrong(mv, g);
+    if (ex.goal === 'win' && chess.isGameOver() && !chess.isCheckmate()) return dead('The game is drawn: the same position came up three times, or 50 moves went by without progress.');
+    // Reached the goal?
+    if (chess.isCheckmate() || (ex.goal === 'draw' && chess.isGameOver()) || ex.end === 'queen' && mv.promotion || ex.end === 'clear' && onlyKing(other(run.me)) || ex.end === run.count) return solved(mv, fen);
+    if (ex.max && run.count >= ex.max) return dead(`That still wins, but this exercise asks for ${ex.end === 'mate' ? 'checkmate' : 'it'} in ${ex.max === 1 ? 'one move' : `at most ${ex.max} moves`}.`);
+    let a; try { a = await judge.reply(chess.fen()); } catch {}
+    if (g !== gen) return;
+    if (!a) { run.busy = false; run.count--; chess.undo(); board.set(chess); run.say = 'The answer couldn\'t be worked out. Play your move again.'; run.tone = 'warn'; return paint(); }
+    await new Promise(z => setTimeout(z, 280)); if (g !== gen) return;
+    const back = chess.move(a); playMoveSound(back); board.anim = { from: back.from, to: back.to }; board.set(chess, back);
+    if (ex.goal === 'draw' && chess.isGameOver()) return solved(back, null);
+    if (ex.goal === 'win' && chess.isGameOver()) return dead('The game is drawn: the same position came up three times, or 50 moves went by without progress.');
+    run.busy = false; run.say = `${san(mv.san)} keeps the ${ex.goal}. ${SIDE[other(run.me)]} answers ${san(back.san)}.${typeof ex.end === 'number' ? ` <span class="meta">${run.count} of ${ex.end}</span>` : ''}`; run.tone = 'good';
+    judge.look(chess.fen()).catch(() => {}); paint();
+  }
+  async function wrong(mv, g) {
+    miss(); run.busy = false; run.bad = true; run.tone = 'bad';
+    const goal = run.ex.goal, stale = chess.isStalemate();
+    run.say = stale ? `${san(mv.san)} is <b>stalemate</b>: the king isn't in check but can't move, so it's a draw.` : goal === 'win' ? `${san(mv.san)} lets the win slip.` : `${san(mv.san)} loses.`;
+    playSound('lowtime'); paint();
+    if (stale || chess.isGameOver()) return;
+    try {
+      const a = await judge.reply(chess.fen()); if (g !== gen || !run.bad) return;
+      const c = new Chess(chess.fen()), x = c.move(a); run.say += ` ${SIDE[other(run.me)]} answers <b>${san(a)}</b>.`;
+      board.shapes = [{ from: x.from, to: x.to, color: '#e0453a' }]; board.drawShapes(); paint();
+    } catch {}
+  }
+  function dead(text) { miss(); run.busy = false; run.bad = run.dead = true; run.say = text; run.tone = 'warn'; paint(); }
+  function undo() { chess.undo(); run.count--; run.bad = false; run.say = 'Try another move.'; run.tone = ''; board.shapes = []; board.set(chess); paint(); }
+  async function solved(mv, fen) {
+    run.busy = false; run.over = true; run.tone = 'good'; playSound('end');
+    const ex = run.ex, also = ex.end === 1 && fen === ex.fen && ex.ok ? ex.ok.filter(x => x !== mv.san) : [];
+    run.say = `<b>${ex.end === 1 ? 'Correct' : ex.goal === 'win' ? chess.isCheckmate() ? 'Checkmate' : 'Won' : 'Draw held'}.</b>` + (also.length ? ` ${also.length === 1 ? 'This works too' : 'These work too'}: ${also.slice(0, 5).map(san).join(', ')}${also.length > 5 ? ` and ${also.length - 5} more` : ''}.` : ` ${run.clean ? 'No help, no mistakes.' : ''}`);
+    P.set(run.id, r => { r.l = 1; if (!run.guide) { r.c = run.clean || r.c ? 1 : 0; if (run.clean) r.g = (r.g || 0) + 1; } });
+    check(); paint();
+  }
+  // A lesson is complete once it was watched, practiced and every exercise solved. Then it comes back for review.
+  function check() {
+    const s = P.of(topic), r = P.all()[topic.id] || {};
+    if (s.done && !r.l) P.set(topic.id, x => { x.l = 1; reviewSchedule(x); });
+    else if (review && s.due && step().kind === 'play' && steps.filter(x => x.kind === 'play').every(x => x.seen || x === step())) P.set(topic.id, x => reviewGrade(x, reviewClean));
+    if (step().kind === 'play') step().seen = true;
+  }
+  async function hint() {
+    if (!run || run.busy || run.over || run.bad) return;
+    if (!run.guide) miss();
+    if (!run.hints) { run.hints = 1; return paint(); }
+    const g = gen, n = run.count; let m; try { m = await judge.best(chess.fen(), run.ex.goal); } catch {}
+    if (!m && !run.count && run.ex.ok) m = run.ex.ok[0];
+    if (g !== gen || n !== run.count || !m) return;
+    const x = new Chess(chess.fen()).move(m); board.shapes = [{ from: x.from, to: x.to, color: '#3fae5a', move: true }]; board.drawShapes();
+  }
+
+  // ---------- Buttons and keys ----------
+  const act = { next: () => go(at + 1), skip: () => go(at + 1), again: () => go(at), undo, hint, dNext: () => demoTo(run.ply + 1), dBack: () => demoTo(run.ply - 1) };
+  $('foot').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act[b.dataset.act](); });
+  $('steps').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) go(+b.dataset.step); });
+  $('body').addEventListener('click', e => { const b = e.target.closest('[data-ply]'); if (b) demoTo(+b.dataset.ply); });
+  $('tFlip').onclick = () => { flipped = !flipped; board.flip(); };
+  $('tAgain').onclick = () => go(at);
+  addEventListener('keydown', e => {
+    if (!lesson || step().kind !== 'demo' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest && e.target.closest('input,select,textarea,.cb-resize')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); demoTo(run.ply + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); demoTo(run.ply - 1); }
+  });
+  window.addEventListener('courseprogress', e => { if (lesson && e.detail.includes('endgames')) paintSteps(); });
+
+  // ---------- Load the lesson ----------
+  async function load() {
+    try { const r = await fetch(`endgame-lessons/${topic.id}.json?v=${window.ENDGAMES_VERSION}`); if (!r.ok) throw 0; lesson = await r.json(); }
+    catch { $('body').innerHTML = '<p class="eg-res bad">This lesson couldn\'t be loaded. Check your connection.</p>'; $('foot').innerHTML = '<button type="button" class="btn" id="reload">Try again</button>'; $('reload').onclick = load; return; }
+    steps = [{ kind: 'read', id: topic.id + '.r', name: 'What to know', short: 'Learn' }, { kind: 'demo', id: topic.id + '.d', name: 'Watch how it works', short: 'Watch' }, { kind: 'guide', id: topic.id + '.g', name: 'Practice with help', short: 'Practice', ex: lesson.guide },
+      ...lesson.ex.map((ex, i) => ({ kind: 'play', id: `${topic.id}.${i + 1}`, name: `Exercise ${i + 1} of ${lesson.ex.length}`, short: i + 1, ex }))];
+    const want = +params.get('s') - 1, open = steps.findIndex(s => s.kind !== 'read' && !stepDone(s));
+    // Open where you left off: the start for a new lesson, the first exercise for a review
+    go(steps[want] ? want : review ? 3 : !P.of(topic).started ? 0 : open < 0 ? 3 : open, !!steps[want]);
+  }
+  load();
+</script>
+</body>
+</html>

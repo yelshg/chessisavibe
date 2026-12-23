@@ -1,0 +1,35 @@
+// Chess Is A Vibe: the endgame lessons. Each one is in its own file here, loaded when it's opened.
+// Texts are our own. Every position and move was checked with the Syzygy tablebases.
+window.ENDGAMES_VERSION = 1;   // raise when a lesson file changes
+window.ENDGAMES = [
+  {"id": "queen-mate", "level": "beginner", "name": "King and queen versus king", "sum": "The checkmate every player needs, in three simple steps.", "n": 4},
+  {"id": "rook-mate", "level": "beginner", "name": "King and rook versus king", "sum": "Shut the king in a box and make it smaller.", "n": 4},
+  {"id": "two-rooks", "level": "beginner", "name": "Two-rook checkmate", "sum": "Walk the king to the edge like climbing a ladder.", "n": 4},
+  {"id": "king-pawn", "level": "beginner", "name": "King and pawn versus king", "sum": "When one extra pawn wins, and when it doesn't.", "n": 4},
+  {"id": "opposition", "level": "beginner", "name": "Opposition", "sum": "A small king move that decides pawn endings.", "n": 4},
+  {"id": "square", "level": "beginner", "name": "Rule of the square", "sum": "See at a glance whether a king can catch a pawn.", "n": 4},
+  {"id": "key-squares", "level": "beginner", "name": "Key squares", "sum": "Know the squares your king must reach.", "n": 4},
+  {"id": "passed-pawns", "level": "beginner", "name": "Basic passed pawns", "sum": "Push it, protect it, or use it to pull the king away.", "n": 4},
+  {"id": "stalemate", "level": "beginner", "name": "Stalemate avoidance", "sum": "Don't let a won game end in a draw, and use stalemate to save a lost one.", "n": 4},
+  {"id": "lucena", "level": "intermediate", "name": "Lucena position", "sum": "Build a bridge and win rook endings with an extra pawn.", "n": 4},
+  {"id": "philidor", "level": "intermediate", "name": "Philidor position", "sum": "The most important way to draw a rook ending.", "n": 4},
+  {"id": "rook-vs-pawn", "level": "intermediate", "name": "Rook versus pawn", "sum": "Can the king and rook stop the pawn in time?", "n": 4},
+  {"id": "rook-pawn", "level": "intermediate", "name": "Rook and pawn endgames", "sum": "Active rooks, passed pawns and cut-off kings.", "n": 4},
+  {"id": "bishop-endgames", "level": "intermediate", "name": "Bishop endgames", "sum": "Good corners, wrong corners and cleared paths.", "n": 4},
+  {"id": "knight-endgames", "level": "intermediate", "name": "Knight endgames", "sum": "Short steps, tricky checks.", "n": 4},
+  {"id": "opposite-bishops", "level": "intermediate", "name": "Opposite-colored bishops", "sum": "Why two extra pawns may not be enough.", "n": 4},
+  {"id": "outside-passer", "level": "intermediate", "name": "Outside passed pawns", "sum": "Pull the king away, then win on the other side.", "n": 3},
+  {"id": "protected-passer", "level": "intermediate", "name": "Protected passed pawns", "sum": "A pawn that looks after itself.", "n": 4},
+  {"id": "breakthrough", "level": "intermediate", "name": "Pawn breakthroughs", "sum": "Give up pawns to make one that can't be stopped.", "n": 3},
+  {"id": "triangulation", "level": "intermediate", "name": "Triangulation", "sum": "Lose a move on purpose.", "n": 3},
+  {"id": "zugzwang", "level": "intermediate", "name": "Zugzwang", "sum": "When having to move is the problem.", "n": 3},
+  {"id": "complex-rook", "level": "advanced", "name": "Complex rook endgames", "sum": "Side checks, mate threats and a rook that never sleeps.", "n": 4},
+  {"id": "queen-endgames", "level": "advanced", "name": "Queen endgames", "sum": "Checks, more checks and safe kings.", "n": 4},
+  {"id": "queen-vs-pawn", "level": "advanced", "name": "Queen versus pawn", "sum": "One step from queening: win or draw?", "n": 4},
+  {"id": "bishop-vs-knight", "level": "advanced", "name": "Bishop versus knight", "sum": "A long arm against a jumper.", "n": 4},
+  {"id": "imbalances", "level": "advanced", "name": "Minor-piece imbalances", "sum": "Rook against bishop or knight, two pieces against a lone king.", "n": 5},
+  {"id": "fortress", "level": "advanced", "name": "Fortress positions", "sum": "Build a wall the stronger side can't break.", "n": 4},
+  {"id": "conversion", "level": "advanced", "name": "Technical conversion", "sum": "Turn an advantage into a full point.", "n": 4},
+  {"id": "defence", "level": "advanced", "name": "Defensive endgame techniques", "sum": "Save the half point.", "n": 4},
+  {"id": "decisions", "level": "advanced", "name": "Practical endgame decision-making", "sum": "Which trade, which pawn, which plan?", "n": 4}
+];

@@ -1,0 +1,71 @@
+/* Chess Is A Vibe: the endgame lessons (endgames.html, endgame.html) */
+/* The list */
+.eg-tabs{max-width:560px;margin-top:18px;margin-bottom:0}
+.eg-tabs small{color:var(--faint);font-weight:600;font-size:.76rem;margin-left:3px}
+.eg-next{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:560px;padding:13px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);text-decoration:none}
+.eg-next[hidden]{display:none}
+.eg-next:hover{border-color:var(--accent)}
+.lr-card b:has(.eg-badge){display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.eg-badge{font-size:.74rem;font-weight:700;color:var(--good)}
+.eg-badge.top{color:var(--accent)}
+html[data-theme="light"] .eg-badge{color:color-mix(in srgb,var(--good) 65%,#000)}
+html[data-theme="light"] .eg-badge.top{color:color-mix(in srgb,var(--accent) 75%,#000)}
+.eg-src{margin:22px 0 0;max-width:70ch;line-height:1.5}
+.eg-src a{color:var(--blue)}
+
+/* A lesson: the board, and a panel as tall as the board */
+.wrap:has(> .game .eg-panel){max-width:calc(var(--bs) + 540px)}
+.game:has(.eg-panel){grid-template-columns:minmax(0,var(--bs)) minmax(300px,460px)}
+.eg-panel{display:flex;flex-direction:column;height:var(--bs);min-height:540px;min-width:0;padding:0;overflow:hidden}
+.eg-head{display:flex;align-items:center;gap:6px;min-height:58px;padding:6px 16px 6px 8px;flex:none}
+.eg-title{min-width:0}
+.eg-title h1{margin:0;font-size:1.1rem;line-height:1.25}
+.eg-title .meta{font-size:.76rem}
+.eg-steps{display:flex;gap:5px;padding:0 14px 12px;border-bottom:1px solid var(--line);flex:none}
+.eg-steps button{flex:1 1 auto;min-width:0;height:34px;padding:0 6px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--muted);font:inherit;font-size:.8rem;font-weight:650;cursor:pointer}
+.eg-steps button.n{flex:0 1 38px}
+.eg-steps button:hover{color:var(--text);border-color:var(--line-strong)}
+.eg-steps button.ok{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
+.eg-steps button.part{color:var(--accent);border-style:dashed;border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+html[data-theme="light"] .eg-steps button.ok{color:color-mix(in srgb,var(--good) 65%,#000)}
+html[data-theme="light"] .eg-steps button.part{color:color-mix(in srgb,var(--accent) 75%,#000)}
+.eg-steps button[aria-current]{background:var(--accent-soft);color:var(--text);border-style:solid;border-color:var(--accent)}
+.eg-body{flex:1;min-height:0;overflow-y:auto;padding:16px 18px;font-size:.95rem;line-height:1.5}
+.eg-body h2{margin:0 0 10px;font-size:1.02rem}
+.eg-body p{margin:0 0 12px}
+.eg-points{margin:0;padding-left:19px;display:grid;gap:9px}
+.eg-points li::marker{color:var(--accent)}
+.eg-goal{display:flex;gap:10px;align-items:flex-start}
+.eg-sw{flex:none;width:18px;height:18px;margin-top:2px;border-radius:5px;border:1px solid var(--line-strong)}
+.eg-sw.w{background:#f4f4f1}.eg-sw.b{background:#111114}
+.eg-say{color:var(--text)}
+.eg-hint{padding:10px 12px;border-radius:10px;background:var(--accent-soft)}
+.eg-res{padding:10px 12px;border-radius:10px;background:var(--soft)}
+.eg-res.good{background:color-mix(in srgb,var(--good) 14%,var(--panel))}
+.eg-res.bad{background:color-mix(in srgb,var(--danger) 15%,var(--panel))}
+.eg-res.warn{background:var(--accent-soft)}
+.eg-line{display:flex;flex-wrap:wrap;gap:2px;margin:0 -4px 12px}
+.eg-line button{padding:3px 6px;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;font-size:.92rem;font-weight:600;cursor:pointer}
+.eg-line small{margin-right:3px;color:var(--faint);font-weight:500}
+.eg-line button:hover{background:var(--soft2)}
+.eg-line button[aria-current]{background:var(--accent-soft);box-shadow:inset 0 -2px 0 var(--accent)}
+.eg-foot{padding:12px 14px;border-top:1px solid var(--line);flex:none}
+.eg-foot:empty{display:none}
+.eg-foot > .btn{width:100%}
+.eg-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.eg-two .btn:only-child{grid-column:1/-1}
+.eg-two .btn{padding-left:8px;padding-right:8px}
+.eg-tools{flex:none}
+.eg-tools a[aria-disabled]{opacity:.4;pointer-events:none}
+.eg-by{margin-left:auto;padding-right:8px;color:var(--faint);font-size:.74rem;text-align:right}
+@media (min-width:1061px){
+  .page:has(> .game .eg-panel){--smin:360px;--smax:480px}
+  .page > .game .eg-panel{height:var(--bs);min-height:440px}
+}
+@media (max-width:900px){
+  .game:has(.eg-panel){grid-template-columns:minmax(0,var(--bs));gap:12px}
+  .eg-panel{height:auto;min-height:0;overflow:visible}
+  .eg-body{overflow:visible;min-height:120px}
+  .eg-foot{position:sticky;bottom:0;z-index:5;background:var(--panel);border-radius:0 0 12px 12px}   /* Next and Hint stay in reach under the board */
+}
+@media (max-width:480px){.eg-tabs button{padding:8px 4px;font-size:.88rem}.eg-tabs small{display:block;margin:0}.eg-steps{gap:4px;padding:0 10px 10px}.eg-steps button{height:40px;font-size:.78rem;padding:0 3px}}
