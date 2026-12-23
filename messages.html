@@ -21,7 +21,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=88">
+<link rel="stylesheet" href="pages.css?v=89">
 </head>
 <body>
 
@@ -55,12 +55,12 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=48"></script>
+<script src="auth.js?v=49"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const fmtTime = d => new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  let me = null, other = null, people = {}, lastId = 0;
+  let me = null, other = null, people = {}, lastId = 0, lastSig = '';
 
   async function load() {
     const { session } = await getMyProfile();
@@ -78,10 +78,12 @@
     if (other) openThread(other);
     // Check for new messages every 8 seconds while the page is open
     setInterval(() => { if (!document.hidden) { loadConvos(); if (other) loadThread(true); } }, 8000);
+    // Messages count as seen only while the page is on screen
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadConvos(); if (other) loadThread(true); } });
   }
 
   async function loadConvos() {
-    const { data } = await sb.from('messages').select('id, sender, recipient, body, created_at, read_at')
+    const { data } = await sb.from('messages').select('*')
       .or(`sender.eq.${me},recipient.eq.${me}`).order('created_at', { ascending: false }).limit(500);
     const latest = {}, unread = {};
     (data || []).forEach(m => {
@@ -89,6 +91,7 @@
       if (!latest[o]) latest[o] = m;
       if (m.recipient === me && !m.read_at) unread[o] = (unread[o] || 0) + 1;
     });
+    if ((data || []).some(m => m.recipient === me && m.delivered_at === null)) markDelivered();
     const missing = Object.keys(latest).filter(id => !people[id]);
     if (missing.length) {
       const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, last_seen_at').in('id', missing);
@@ -101,7 +104,7 @@
       const preview = m ? (m.sender === me ? 'You: ' : '') + m.body : 'New conversation';
       return `<a class="person ${unread[id] ? 'unread' : ''}" href="messages?u=${encodeURIComponent(p.username)}" data-id="${id}" ${other && other.id === id ? 'aria-current="true"' : ''}>
         ${avatarHTML(p, 40)}
-        <div class="who"><b>${escapeHTML(p.username)}</b><div class="sub2">${escapeHTML(preview)}</div></div>
+        <div class="who"><b>${escapeHTML(p.username)}</b><div class="sub2">${m && m.sender === me ? msgTick(m) : ''}${escapeHTML(preview)}</div></div>
         ${unread[id] ? '<span class="dot" title="Unread"></span>' : m ? `<span class="meta" style="font-size:.75rem">${timeAgo(m.created_at)}</span>` : ''}</a>`;
     }).join('') : '<div class="empty">No conversations yet.</div>';
     $('convos').querySelectorAll('a.person').forEach(a => a.onclick = e => {
@@ -112,7 +115,7 @@
   }
 
   function openThread(p) {
-    other = p; lastId = 0;
+    other = p; lastId = 0; lastSig = '';
     $('chat').classList.add('has-thread');
     document.querySelectorAll('#convos a.person').forEach(a => a.toggleAttribute('aria-current', a.dataset.id === p.id));
     $('thread').innerHTML = `
@@ -134,20 +137,26 @@
 
   async function loadThread(quiet) {
     const o = other;
-    const { data } = await sb.from('messages').select('id, sender, recipient, body, created_at, read_at')
+    const { data } = await sb.from('messages').select('*')
       .or(`and(sender.eq.${me},recipient.eq.${o.id}),and(sender.eq.${o.id},recipient.eq.${me})`)
-      .order('created_at', { ascending: true }).limit(300);
-    if (o !== other) return;
-    const list = data || [];
+      .order('created_at', { ascending: false }).limit(300);
+    if (o !== other || (quiet && !data)) return;
+    const list = (data || []).reverse();   // the latest 300, oldest first
     const newest = list.length ? list[list.length - 1].id : 0;
-    if (quiet && newest === lastId) return;
-    lastId = newest;
+    // Redraw when there is a new message or a check changed; a changed check keeps the scroll position
+    const sig = list.map(m => m.id + (m.read_at ? 's' : m.delivered_at ? 'd' : '')).join();
+    const unseen = list.some(m => m.recipient === me && !m.read_at);
     const box = $('bubbles');
-    box.innerHTML = list.length ? list.map(m => `<div class="bubble ${m.sender === me ? 'mine' : ''}">${escapeHTML(m.body)}<time>${fmtTime(m.created_at)}</time></div>`).join('')
-      : `<div class="empty" style="margin:auto">Say hello to ${escapeHTML(o.username)}!</div>`;
-    box.scrollTop = box.scrollHeight;
-    // Mark their messages as read
-    if (list.some(m => m.recipient === me && !m.read_at)) {
+    if (!quiet || sig !== lastSig) {
+      const top = quiet && newest === lastId ? box.scrollTop : null;
+      lastId = newest; lastSig = sig;
+      box.innerHTML = list.length ? list.map(m => `<div class="bubble ${m.sender === me ? 'mine' : ''}">${escapeHTML(m.body)}${m.sender === me
+        ? `<div class="b-meta"><time>${fmtTime(m.created_at)}</time>${msgTick(m)}</div>` : `<time>${fmtTime(m.created_at)}</time>`}</div>`).join('')
+        : `<div class="empty" style="margin:auto">Say hello to ${escapeHTML(o.username)}!</div>`;
+      box.scrollTop = top === null ? box.scrollHeight : top;
+    }
+    // Mark their messages as seen
+    if (unseen && !document.hidden) {
       await sb.from('messages').update({ read_at: new Date().toISOString() }).eq('recipient', me).eq('sender', o.id).is('read_at', null);
       refreshBadges(); loadConvos();
     }

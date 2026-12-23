@@ -445,8 +445,19 @@ async function popFriends(me) {
     `<a class="pop-ic" href="messages?u=${encodeURIComponent(p.username)}" title="Message">${POP_IC.chat}</a><a class="pop-ic" href="play?opponent=${encodeURIComponent(p.username)}" title="Challenge">${POP_IC.swords}</a>`)).join('');
   return html || '<div class="pop-empty">No friends yet.<br><a href="friends">Find players to add</a></div>';
 }
+// Checks on a message you sent: one = sent, two = delivered, two in blue = seen
+function msgTick(m) {
+  const state = m.read_at ? 'Seen' : m.delivered_at ? 'Delivered' : 'Sent';
+  const at = m.read_at || m.delivered_at;
+  const label = state + (at ? ' ' + new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+  return `<span class="tick${m.read_at ? ' seen' : ''}" role="img" aria-label="${label}" title="${label}"><svg viewBox="0 0 20 12" aria-hidden="true"><path d="${state === 'Sent' ? 'm5 6.5 3.5 3.5L16 2' : 'm1.5 6.5 3.5 3.5L12.5 2M9 9l1 1 7.5-8'}"/></svg></span>`;
+}
+window.msgTick = msgTick;
+// Tell senders that their messages reached this player
+function markDelivered() { return sb.rpc('mark_messages_delivered').then(() => {}, () => {}); }
+window.markDelivered = markDelivered;
 async function popMessages(me) {
-  const { data } = await sb.from('messages').select('id, sender, recipient, body, created_at, read_at').or(`sender.eq.${me},recipient.eq.${me}`).order('created_at', { ascending: false }).limit(300);
+  const { data } = await sb.from('messages').select('*').or(`sender.eq.${me},recipient.eq.${me}`).order('created_at', { ascending: false }).limit(300);
   const convs = new Map();
   (data || []).forEach(m => {
     const other = m.sender === me ? m.recipient : m.sender;
@@ -457,9 +468,9 @@ async function popMessages(me) {
   if (popUnread()) list = list.filter(([, c]) => c.unread);
   const ppl = await popProfiles(list.map(([id]) => id));
   const html = list.slice(0, 30).map(([id, c]) => { const p = ppl[id] || { username: 'Player' };
-    const snip = (c.last.sender === me ? 'You: ' : '') + c.last.body;
+    const mine = c.last.sender === me, snip = (mine ? 'You: ' : '') + c.last.body;
     return popRow('messages?u=' + encodeURIComponent(p.username), avatarHTML(p, 36), escapeHTML(p.username),
-      c.unread > 1 ? `${c.unread} new messages` : escapeHTML(snip.length > 60 ? snip.slice(0, 60) + '…' : snip), shortAgo(c.last.created_at), c.unread > 0); }).join('');
+      c.unread > 1 ? `${c.unread} new messages` : (mine ? msgTick(c.last) : '') + escapeHTML(snip.length > 60 ? snip.slice(0, 60) + '…' : snip), shortAgo(c.last.created_at), c.unread > 0); }).join('');
   return html || `<div class="pop-empty">${popUnread() ? 'No unread messages.' : 'No messages yet.'}</div>`;
 }
 async function popNotifications(me) {
@@ -539,6 +550,7 @@ async function refreshBadges() {
     sb.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', me).is('read_at', null)
   ]);
   setBadge('messages', msgs.count || 0);
+  if (msgs.count) markDelivered();
   setBadge('notifications', notes.count || 0);
 }
 window.refreshBadges = refreshBadges;
