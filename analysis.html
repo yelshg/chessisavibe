@@ -53,7 +53,7 @@
   .an-paste textarea:focus{height:120px}
   .an-paste svg{position:absolute;right:13px;top:14px;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;pointer-events:none}
   .an-load{width:100%}
-  .an-card{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .12s,background .12s,transform .12s}
+  .an-card{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:inherit;text-align:left;text-decoration:none;cursor:pointer;transition:border-color .12s,background .12s,transform .12s}
   .an-card:hover{border-color:var(--accent);background:var(--soft2);transform:translateY(-1px)}
   .an-card b{display:block;font-family:var(--display);font-size:1.05rem;letter-spacing:-.01em}
   .an-card small{display:block;color:var(--muted);font-size:.83rem;margin-top:1px}
@@ -210,18 +210,18 @@
           <div class="an-paste"><textarea id="paste" placeholder="Paste a PGN or FEN…" aria-label="Paste a PGN or FEN" spellcheck="false"></textarea><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>
           <button class="btn ghost an-load" id="loadPaste" type="button">Load</button>
           <p class="an-err" id="pasteErr" role="alert"></p>
-          <button class="an-card" id="goSetup" type="button"><span class="an-tile"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M12 3.5v17"/><path d="m14 17.5 5.5-5.5 1.8 1.8-5.5 5.5H14z" fill="currentColor" stroke="none"/></svg></span><span><b>Set up position</b><small>Start analysis from any position</small></span></button>
+          <a class="an-card" href="editor"><span class="an-tile"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M12 3.5v17"/><path d="m14 17.5 5.5-5.5 1.8 1.8-5.5 5.5H14z" fill="currentColor" stroke="none"/></svg></span><span><b>Set up position</b><small>Build any position in the Board Editor</small></span></a>
           <button class="an-card" id="goNew" type="button"><span class="an-tile alt"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M7.5 10.5h6M10.5 7.5v6"/></svg></span><span><b>New analysis</b><small>Start with a new board</small></span></button>
           <button class="an-prev" id="openSaved" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M9.5 9.5V20"/></svg>Saved analysis</button>
           <button class="an-prev" id="loadPrev" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5M12 8v4l3 2"/></svg>Load previous</button>
         </div>
       </section>
 
-      <!-- Set up position -->
+      <!-- Edit the position being analyzed -->
       <section class="panel an-panel" id="setupP" hidden>
         <div class="an-head">
           <button class="an-back" type="button" id="setupBack" title="Back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Set up position</h2>
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Edit position</h2>
         </div>
         <div class="an-body">
           <div id="setupEd"></div>
@@ -408,7 +408,6 @@
 
   // ---------- Home ----------
   $('goNew').onclick = () => { newTree(START); savedId = null; collMade = {}; show('analysis'); };
-  $('goSetup').onclick = () => { ed.load(START); show('setup'); };
   $('loadPaste').onclick = () => {
     const text = $('paste').value.trim();
     $('pasteErr').textContent = '';
@@ -438,7 +437,7 @@
     } catch { return false; }
   }
 
-  // ---------- Set up position ----------
+  // ---------- Edit the position being analyzed (new positions are built in the Board Editor) ----------
   // The same editor as the Board Editor page (editor.js)
   const ed = new PositionEditor($('setupEd'), { Chess, board, onFlip: () => bars(), onChange: s => { $('setupGo').disabled = !!s.problem; } });
   $('setupBack').onclick = () => show(root ? 'analysis' : 'home');
@@ -1210,7 +1209,7 @@
   else if (params.get('saved') && /^\d+$/.test(params.get('saved'))) { show('home'); loadFromCollection(+params.get('saved')); }
   else if ((params.has('moves') || params.has('from')) && loadShared()) show('analysis');
   else if (params.get('fen') && loadText(params.get('fen'))) show('analysis');
-  else if (params.has('setup')) { ed.load(START); show('setup'); }
+  else if (params.has('setup')) location.replace('editor');   // old links
   else show('home');
 </script>
 </body>

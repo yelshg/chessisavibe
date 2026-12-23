@@ -1,4 +1,4 @@
-// Chess Is A Vibe: the position editor, one component used by editor.html and the setup screen of analysis.html.
+// Chess Is A Vibe: the position editor, one component used by editor.html and "Edit position" in analysis.html.
 // Works on a Board that is already on the page (board.js) and adds the pieces, tools and FEN field to `el`.
 //
 //   const ed = new PositionEditor(el, { Chess, board, onChange, onFlip });
