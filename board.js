@@ -223,6 +223,7 @@
     // A castling move also glides the rook.
     slide(a) {
       this.anim = null;
+      if (window.fastMoves) return;   // running through the moves (auth.js)
       const cell = sq => { let f = FILES.indexOf(sq[0]), r = 8 - +sq[1]; return this.orientation === 'black' ? [7 - f, 7 - r] : [f, r]; };
       const glide = (from, to) => {
         const img = this.el.querySelector(`[data-sq="${to}"] .cb-pc`);
@@ -587,7 +588,7 @@
   }
   // The right sound for a chess.js move: check, then castling, then capture, then a quiet move
   function playMoveSound(move) {
-    if (!move) return;
+    if (!move || window.fastMoves) return;
     if (/[+#]/.test(move.san)) playSound('check');
     else if (/^O-O/.test(move.san) || /[kq]/.test(move.flags || '')) playSound('castle');
     else if (move.captured || /x/.test(move.san)) playSound('capture');

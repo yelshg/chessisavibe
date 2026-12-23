@@ -1122,6 +1122,37 @@ setTimeout(touchLastSeen, 1500);
 // Phones: pinching the page doesn't zoom it (double-tap is switched off in pages.css). Safari needs this as well.
 ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
 
+// Holding a back or forward arrow runs quickly through the moves until it's let go or the game's first or last move.
+// window.fastMoves is true meanwhile: no sounds or gliding pieces (board.js), and pages can skip slow drawing.
+(function () {
+  const HOLD = '#prev,button#next,button#prevBtn,[data-hold],[data-nav="prev"],[data-nav="next"]';
+  let timer = 0, swallow = false;
+  const stop = () => {
+    clearTimeout(timer); timer = 0;
+    if (window.fastMoves) { window.fastMoves = false; document.dispatchEvent(new Event('fastmovesend')); }
+  };
+  document.addEventListener('pointerdown', e => {
+    stop(); swallow = false;
+    const b = e.target.closest && e.target.closest(HOLD);
+    if (!b || b.disabled || e.button) return;
+    let wait = 90;
+    const step = () => {
+      if (b.disabled || !b.isConnected) return stop();
+      window.fastMoves = swallow = true;
+      b.click();
+      wait = Math.max(30, wait - 6);
+      timer = setTimeout(step, wait);
+    };
+    timer = setTimeout(step, 380);
+  });
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, stop));
+  addEventListener('blur', stop);
+  document.addEventListener('visibilitychange', stop);
+  // Letting go also counts as a click: that would be one move too many
+  document.addEventListener('click', e => { if (swallow && e.isTrusted) { swallow = false; if (e.target.closest(HOLD)) { e.preventDefault(); e.stopPropagation(); } } }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest(HOLD)) e.preventDefault(); });
+})();
+
 // Run Supabase calls outside the auth callback to avoid blocking it
 sb.auth.onAuthStateChange(() => setTimeout(updateAuthLink, 0));
 updateAuthLink();

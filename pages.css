@@ -1800,6 +1800,10 @@ button.rs-id:hover .rs-more{color:var(--accent)}
    Scrolling still works everywhere; pinching or double-tapping doesn't zoom the page. Fields are 16px because
    iPhones zoom in on anything smaller when it's tapped. */
 html,body{touch-action:pan-x pan-y}
+/* No bouncing past the top or bottom of the page, and no pull-to-refresh */
+html,body{overscroll-behavior-y:none}
+/* Arrows that can be held down (auth.js): holding never selects text or opens a menu */
+#prev,button#next,button#prevBtn,[data-hold],[data-nav="prev"],[data-nav="next"]{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media (max-width:900px) and (pointer:coarse){input,select,textarea,.coach-pick{font-size:16px !important}}
 
 /* ---------- Phones: a tighter page ---------- */
@@ -1890,6 +1894,13 @@ html,body{touch-action:pan-x pan-y}
   .ph-acts > :disabled{opacity:.35}
   .ph-acts > .ph-main{flex-grow:1.35;background:var(--grad);color:var(--accent-ink);font-weight:800}
   .ph-a-review > .ph-main{flex-grow:1.9;font-size:1.08rem}
+
+  /* The page itself never moves; only the coach's text, the summary, the row of moves and the sheets scroll */
+  html.ph-lock{overflow:hidden;height:100%}
+  html.ph-lock body{position:fixed;inset:0;min-height:0;overflow:hidden}
+  .ph-slot,.ph-moves,body.ph-rv #view .side,body.ph-rv #movesPanel .moves{overscroll-behavior:contain}
+  .ph-top,.ph-eval,.ph-check,.ph-acts,.ph-scrim,body.ph-rv .rv-row,body.ph-rv #view .pbar{touch-action:none}
+  .ph-top,.ph-strip,.ph-acts,.ph-opts,.ph-coach{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
   /* Summary */
   body.ph-rv #sumPanel{border:0;border-radius:0;box-shadow:none;background:none;min-height:100%;display:flex;flex-direction:column}

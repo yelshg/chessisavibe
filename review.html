@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=90">
+<link rel="stylesheet" href="pages.css?v=91">
 </head>
 <body>
 
@@ -66,16 +66,16 @@
       <div class="pbar" id="bottomBar"></div>
       <div class="ph ph-check"><div class="ph-prog" id="phProg" role="progressbar" aria-label="Checking the game" aria-valuemin="0" aria-valuemax="100"><i></i><b>0%</b></div></div>
       <div class="ph ph-strip">
-        <button class="ph-ib" type="button" id="phPrev" aria-label="Previous move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+        <button class="ph-ib" type="button" id="phPrev" data-hold aria-label="Previous move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
         <div class="ph-moves" id="phMoves"></div>
-        <button class="ph-ib" type="button" id="phNext" aria-label="Next move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        <button class="ph-ib" type="button" id="phNext" data-hold aria-label="Next move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
       </div>
       <div class="ph ph-acts ph-a-game">
         <button type="button" data-ph="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Options</button>
         <a id="phNew" href="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New game</a>
         <button type="button" class="ph-main" data-ph="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 3.5 14.6 9l6 .7-4.4 4.1 1.2 5.9L12 16.8l-5.4 2.9 1.2-5.9L3.4 9.7l6-.7z"/></svg>Review</button>
-        <button type="button" data-ph="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Back</button>
-        <button type="button" data-ph="forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>Forward</button>
+        <button type="button" data-ph="back" data-hold><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Back</button>
+        <button type="button" data-ph="forward" data-hold><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>Forward</button>
       </div>
       <div class="ph ph-acts ph-a-review">
         <button type="button" data-ph="options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Options</button>
@@ -143,8 +143,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=50"></script>
-<script src="board.js?v=34"></script>
+<script src="auth.js?v=51"></script>
+<script src="board.js?v=35"></script>
 <script src="coach.js?v=19"></script>
 <script src="openings.js?v=2"></script>
 <script src="gamecheck.js?v=1"></script>
@@ -340,6 +340,8 @@
     const L = ex && ex.line;
     $('phPrev').disabled = !ex && !ply;
     $('phNext').disabled = ex ? !(L ? L.idx < L.pv.length : ex.v && ex.moves.length < ex.v.moves.length) : ply >= fens.length - 1;
+    $('view').querySelector('[data-ph=back]').disabled = $('phPrev').disabled;
+    $('view').querySelector('[data-ph=forward]').disabled = $('phNext').disabled;
     $('phBest').disabled = !!ex || !document.querySelector('#comment .rv-best');
     $('phGo').textContent = ex ? 'Resume' : ply >= fens.length - 1 ? 'Finish' : 'Next';
     const res = game.result !== '*' ? '&r=' + encodeURIComponent(game.result) : '';
@@ -374,6 +376,7 @@
     else if (act === 'moves') { $('view').classList.add('ph-list'); $('phScrim').hidden = false; render(); }
     else if (act === 'next') { if (ex) resume(); else if (ply >= fens.length - 1) $('backSummary').click(); else go(ply + 1); }
   });
+  document.addEventListener('fastmovesend', () => { if (game && fens.length) render(); });
   $('phPrev').onclick = () => $('prev').click();
   $('phNext').onclick = () => $('next').click();
   $('phBack').onclick = () => {
@@ -479,7 +482,7 @@
     }
     board.setOrientation(game.orientation);
     $('loading').hidden = true; $('view').hidden = false;
-    document.body.classList.add('ph-rv');
+    document.body.classList.add('ph-rv'); document.documentElement.classList.add('ph-lock');
     $('phNew').href = game.white.bot || game.black.bot ? 'computer' : 'play';
     placeCoach();
     $('summary').innerHTML = summaryHTML(null, null);
@@ -1079,6 +1082,7 @@
       }
     }
 
+    if (window.fastMoves && phone()) return drawPhone(e);   // an arrow is being held: only the board and the row of moves
     drawCoach();
     renderList();
     updateLines();
