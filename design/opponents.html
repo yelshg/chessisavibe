@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Choosing an opponent: preview</title>
+<link rel="stylesheet" href="../design.css">
+<style>
+.o{display:flex;flex-direction:column;min-height:100vh}
+.stage{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,440px);gap:40px;min-height:470px;padding:0 clamp(20px,4.4vw,72px);overflow:hidden}
+.who{position:relative;align-self:stretch}
+.who .big{position:absolute;left:0;top:clamp(20px,4vh,44px);font:800 clamp(7rem,19vw,17.5rem)/.8 var(--cv-display);letter-spacing:-.025em;white-space:nowrap}
+.who img{position:absolute;right:2%;bottom:0;width:auto;height:min(82%,440px)}
+.who .txt{position:absolute;left:0;bottom:36px;width:min(34%,280px)}
+.set{align-self:center;display:grid;gap:22px;padding:28px 0}
+.set p{margin-bottom:8px;font-weight:600;font-size:var(--cv-t2)}
+@media (max-width:860px){
+  .o{min-height:0}
+  .stage{display:block;min-height:0;padding:0}
+  .who{height:300px;padding:0 20px}.who .big{left:20px;top:22px;font-size:min(30vw,150px)}.who img{height:230px;right:0}.who .txt{left:20px;bottom:20px;width:46%}
+  .set{padding:20px;gap:16px}.cv-rank{order:-1}
+}
+</style>
+</head>
+<body class="cv" data-page="play">
+<div class="cv-shell ">
+<nav class="cv-rail" aria-label="Main menu"></nav>
+<main>
+<div class="o">
+  <div class="stage"><h1 class="cv-hide">Choose your opponent</h1>
+    <div class="who" aria-live="polite"><div class="big" id="n">Dex</div><img id="p" src="../avatars/dex.webp" alt="">
+      <div class="txt"><p class="cv-h3 cv-num" id="e">1300</p><p class="cv-h4" id="t" style="margin:6px 0 8px">Hype attacker</p><p class="cv-sub" id="b">All gas, no brakes. Goes for your king every game.</p></div></div>
+    <div class="set">
+      <div><p>Your colour</p><div class="cv-pick" role="group" aria-label="Your colour"><button aria-pressed="true">White</button><button aria-pressed="false">Random</button><button aria-pressed="false">Black</button></div></div>
+      <div><p>Time</p><div class="cv-pick" role="group" aria-label="Time"><button aria-pressed="false">No clock</button><button aria-pressed="false">5 + 3</button><button aria-pressed="true">15 + 10</button><button aria-pressed="false">Other</button></div></div>
+      <label class="cv-switch"><span><b style="font-weight:600">Coach remarks</b><br><small class="cv-sub">Short comments on your moves</small></span><input type="checkbox" checked></label>
+      <button class="cv-btn main" id="go">Play Dex</button>
+    </div>
+  </div>
+  <div class="cv-rank" data-on="dex"></div>
+</div>
+</main>
+</div>
+<nav class="cv-phone" aria-label="Main menu"></nav>
+<script>if (location.hash === '#light') document.documentElement.dataset.theme = 'light';</script>
+<script src="preview.js"></script>
+<script>
+document.querySelector('.cv-rank').addEventListener('click', e => {
+  const s = e.target.closest('.cv-seat'); if (!s) return;
+  document.querySelectorAll('.cv-seat').forEach(x => x.setAttribute('aria-pressed', x === s));
+  const [id, n, el, t, b] = BOTS.find(x => x[0] === s.dataset.bot), set = (i, v) => document.getElementById(i).textContent = v;
+  set('n', n); set('e', el); set('t', t); set('b', b); set('go', 'Play ' + n); document.getElementById('p').src = `../avatars/${id}.webp`;
+});
+document.querySelectorAll('.cv-pick').forEach(p => p.addEventListener('click', e => { if (e.target.matches('button')) p.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); }));
+</script>
+</body>
+</html>

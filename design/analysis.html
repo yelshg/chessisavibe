@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Analysis board: preview</title>
+<link rel="stylesheet" href="../design.css">
+<style>
+.w{--b:min(calc(100vh - 32px),calc(100vw - var(--cv-rail) - 470px));display:grid;grid-template-columns:22px var(--b) minmax(360px,1fr);padding:16px 28px 16px 16px}
+.cv-eval{height:var(--b)}
+.pn{display:flex;flex-direction:column;height:var(--b);max-width:560px;padding-left:clamp(24px,3vw,52px)}
+.pn h1{margin-bottom:2px}
+.eng a{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--cv-line);text-decoration:none;font-size:var(--cv-t2)}
+.eng b{font:800 var(--cv-t4)/1 var(--cv-display);font-variant-numeric:tabular-nums}
+.eng span{color:var(--cv-sand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eng a:first-child{grid-template-columns:auto minmax(0,1fr)}.eng a:first-child b{font-size:var(--cv-t6);letter-spacing:-.01em}.eng a:first-child span{color:var(--cv-ivory);white-space:normal}
+.scr{position:relative;flex:1;min-height:0;overflow:auto;margin-top:12px}
+.pn .cv-graph{height:76px;margin-top:14px;flex:none}
+.nv{display:flex;justify-content:space-between;padding-top:10px}.nv .cv-tool{min-width:52px}
+@media (max-width:860px){
+  .w{grid-template-columns:14px minmax(0,1fr);padding:0}.cv-eval{width:14px;height:auto}.cv-eval span{display:none}
+  .pn{grid-column:1/-1;height:auto;padding:14px 16px 0;max-width:none}.scr{flex:none;height:196px}.pn .cv-graph{height:52px}.eng a:nth-child(3){display:none}
+  .nv{position:sticky;bottom:var(--cv-bar);background:var(--cv-ink);padding:6px 0}
+  .pn .cv-h3{font-size:var(--cv-t4)}
+}
+</style>
+</head>
+<body class="cv" data-page="analysis">
+<div class="cv-shell ">
+<nav class="cv-rail" aria-label="Main menu"></nav>
+<main>
+<div class="w">
+  <div class="cv-eval" role="img" aria-label="Evaluation: White is better by 4.6"><i style="height:87%"></i><span>4.6</span></div>
+  <div class="cv-frame"><div class="cv-board" data-fen="rn2kb1r/p3qppp/2p2n2/1N2p1B1/2B1P3/1Q6/PPP2PPP/R3K2R b KQkq - 0 10" data-last="c3b5"></div></div>
+  <div class="pn"><h1 class="cv-h3">The Opera Game</h1><p class="cv-small cv-sub">Morphy against two amateurs, Paris 1858</p>
+    <div class="cv-tabs" role="tablist" style="margin:12px 0 6px"><button role="tab" aria-selected="true">Moves</button><button role="tab" aria-selected="false">Explorer</button><button role="tab" aria-selected="false">Setup</button><button role="tab" aria-selected="false">Share</button></div>
+    <div class="eng"><a href="#"><b>+4.6</b><span>10...Qb4+ 11.Qxb4 Bxb4+ 12.c3 cxb5 13.Bxb5+ Ke7 14.cxb4</span></a><a href="#"><b>+4.8</b><span>10...Na6 11.O-O-O Nc5 12.Qg3 Ncxe4 13.Qf3 Qb7 14.Bxf6</span></a><a href="#"><b>+6.6</b><span>10...a6 11.Bxf6 Qb4+ 12.c3 Qxb3 13.axb3 cxb5 14.Bxb5+</span></a></div>
+    <div class="scr" tabindex="0" aria-label="Moves"><div class="cv-moves" data-opera="18"></div></div>
+    <svg class="cv-graph" data-now="19" role="img" aria-label="Evaluation through the game"></svg>
+    <div class="nv"><button class="cv-tool" data-ic="first" aria-label="First move"></button><button class="cv-tool" data-ic="prev" aria-label="Previous move"></button><button class="cv-tool" data-ic="next" aria-label="Next move"></button><button class="cv-tool" data-ic="last" aria-label="Last move"></button><button class="cv-tool" data-ic="flip" aria-label="Flip board"></button><button class="cv-tool" data-ic="save" aria-label="Save"></button></div>
+  </div>
+</div>
+</main>
+</div>
+<nav class="cv-phone" aria-label="Main menu"></nav>
+<script>if (location.hash === '#light') document.documentElement.dataset.theme = 'light';</script>
+<script src="preview.js"></script>
+<script>
+const s = document.querySelector('.scr'); s.scrollTop = document.querySelector('.cur').offsetTop - 70;
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Homepage: preview</title>
+<link rel="stylesheet" href="../design.css">
+<style>
+.hero{--h:max(660px,min(100vh,60vw));position:relative;height:var(--h);overflow:hidden}
+.hero .cv-light{position:absolute;right:0;top:0;width:calc(1.6*var(--h));height:100%;--shape:polygon(66% 0,100% 0,100% 71%,58.5% 100%,52% 100%)}
+.hero .say{position:absolute;left:clamp(20px,4.4vw,72px);bottom:clamp(28px,5vw,64px);max-width:min(52%,760px)}
+.hero .cv-lead{margin:22px 0 28px}
+.go{display:flex;flex-wrap:wrap;gap:12px}
+.also{display:flex;flex-wrap:wrap;gap:0 28px;margin-top:18px;font-size:var(--cv-t2)}
+.pad{padding:var(--cv-s8) clamp(20px,4.4vw,72px)}
+.two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:center}
+.puz .cv-frame{max-width:640px}
+.puz .cv-h2{font-size:clamp(3rem,7vw,6.5rem)}
+.opp{padding-top:var(--cv-s8)}
+.opp header{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:0 clamp(20px,4.4vw,72px) 36px}
+.train{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+.train .txt{padding:var(--cv-s7) clamp(20px,5vw,80px)}
+.rev .cv-graph{height:clamp(180px,24vw,340px);margin:36px 0 14px}
+.club{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;background:var(--cv-orange);color:var(--cv-on-orange)}
+.club .cv-rows,.club .cv-row{border-color:rgba(26,14,2,.35)}
+.club .cv-row small,.club a.cv-row:hover b{color:inherit}
+footer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;padding:28px clamp(20px,4.4vw,72px);font-size:var(--cv-t2);color:var(--cv-sand)}
+@media (max-width:860px){
+  .hero{height:auto;overflow:visible}
+  .hero .cv-light{position:relative;width:100%;height:80vw;overflow:hidden;--shape:polygon(58% 0,100% 0,100% 74%,60% 100%,40% 100%)}
+  .hero .cv-light .cv-board{position:absolute;inset:0 0 auto auto;width:128vw}
+  .hero .say{position:static;max-width:none;padding:26px 20px 36px}
+  .hero .cv-lead{margin:14px 0 20px}.go .cv-btn{flex:1}.also{gap:0 20px}
+  .two,.train,.club{grid-template-columns:minmax(0,1fr)}
+  .opp header{display:block}
+}
+</style>
+</head>
+<body class="cv" data-page="home">
+<div class="cv-shell ">
+<nav class="cv-rail" aria-label="Main menu"></nav>
+<main>
+<section class="hero">
+  <div class="cv-light" data-fen="6rk/6pp/7N/8/8/8/5PPP/6K1 w - - 0 1" data-ranks="87654" id="hero"></div>
+  <div class="say">
+    <h1 class="cv-h1">Play with purpose. Learn with every move.</h1>
+    <p class="cv-lead" id="heroSay" aria-live="polite">Your knight. One move ends it.</p>
+    <div class="go"><a class="cv-btn main" href="game.html">Play chess</a><a class="cv-btn line" href="course.html">Start training</a></div>
+    <div class="also"><a class="cv-link" href="#puzzle">Today's puzzle</a><a class="cv-link" href="analysis.html">Analyze a game</a><a class="cv-link" href="#">Create an account</a></div>
+  </div>
+</section>
+
+<section class="pad puz" id="puzzle" data-cv="paper"><div class="two">
+  <div class="cv-frame"><div class="cv-board" data-fen="5q1k/5r2/1p4p1/3pR3/2pB4/6P1/r4P2/5BK1 w - - 0 37" data-last="g8h8"></div></div>
+  <div><h2 class="cv-h2">Today's puzzle</h2><p class="cv-lead" style="margin:20px 0 28px">White to move. Find checkmate in two.</p>
+    <div class="go"><button class="cv-btn" type="button" data-ic="hint">Hint</button><a class="cv-btn line" href="#">More puzzles</a></div></div>
+</div></section>
+
+<section class="opp"><header><h2 class="cv-h2">Who do you want to play?</h2><a class="cv-link" href="opponents.html">Compare all eight</a></header>
+  <div class="cv-rank" data-on="dex"></div></section>
+
+<section class="train">
+  <div class="cv-board" data-fen="r5k1/4qpp1/3p3p/2pP1Q2/1p1p4/1B1P3P/1PP3P1/5RK1 w - - 6 26" data-files="cdefgh" data-ranks="654321" data-plain></div>
+  <div class="txt"><h2 class="cv-h2">Train what games are made of</h2><p class="cv-lead" style="margin:18px 0 30px">On the board: White has an extra bishop. Can you turn it into a win?</p>
+    <div class="cv-rows">
+      <a class="cv-row" href="#"><span><b>Practice</b><small>Positions with a goal to reach</small></span><span class="cv-num cv-sub">50</span></a>
+      <a class="cv-row" href="course.html"><span><b>Openings</b><small>Courses for White and Black</small></span><span class="cv-num cv-sub">9</span></a>
+      <a class="cv-row" href="#"><span><b>Endgames</b><small>The positions every player meets</small></span></a>
+    </div></div>
+</section>
+
+<section class="pad rev"><h2 class="cv-h2">See where a game turned</h2>
+  <svg class="cv-graph" role="img" aria-label="Evaluation of the Opera Game, move by move: level at first, then White takes over"></svg>
+  <div class="two" style="align-items:start"><p class="cv-small cv-sub">Paul Morphy's Opera Game, Paris 1858, evaluated by Stockfish. The more ivory, the better for White.</p>
+  <div class="go"><a class="cv-btn" href="analysis.html">Open this game</a><a class="cv-link" href="#">Explore openings</a></div></div>
+</section>
+
+<section class="pad club"><h2 class="cv-h2">Chess is better with company</h2>
+  <div class="cv-rows"><a class="cv-row" href="#"><span><b>Clubs</b><small>Join one or start your own</small></span></a><a class="cv-row" href="#"><span><b>Tournaments</b><small>Play against the whole room</small></span></a><a class="cv-row" href="#"><span><b>Events</b><small>What the club is planning</small></span></a></div>
+</section>
+<footer><span>Chess Is A Vibe</span><a class="cv-link" href="#">About</a><a class="cv-link" href="#">Fair play</a><a class="cv-link" href="#">Terms</a><a class="cv-link" href="#">Privacy</a></footer>
+</main>
+</div>
+<nav class="cv-phone" aria-label="Main menu"></nav>
+<script>if (location.hash === '#light') document.documentElement.dataset.theme = 'light';</script>
+<script src="preview.js"></script>
+<script>
+// The first screen can really be played: the knight moves, and Nf7 is checkmate
+(() => {
+  const el = document.getElementById('hero'), say = document.getElementById('heroSay'), ok = ['f7', 'g4', 'f5', 'g8']; let on = false;
+  el.style.cursor = 'pointer';
+  el.addEventListener('click', e => {
+    const s = e.target.closest('[data-s]')?.dataset.s; if (!s) return;
+    el.querySelectorAll('.cv-dot').forEach(x => x.classList.remove('cv-dot'));
+    if (s === 'h6' && !on) { on = true; ok.forEach(q => el.querySelector(`.men [data-s="${q}"]`).classList.add('cv-dot')); return; }
+    if (on && s === 'f7') { el.dataset.fen = '6rk/5Npp/8/8/8/8/5PPP/6K1 b - - 1 1'; paint(el); say.textContent = 'Checkmate. Welcome to the club.'; }
+    else if (on && ok.includes(s)) say.textContent = 'Not yet. Look for a check he cannot run from.';
+    on = false;
+  });
+})();
+</script>
+</body>
+</html>

@@ -3,3 +3,4 @@ exclude:
   - ROADMAP.md
   - UI-ROADMAP.md
   - CLAUDE.md
+  - design/
