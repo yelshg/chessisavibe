@@ -131,6 +131,15 @@
   // Once your game is over (never while it's being played), start checking it so Game Review opens quicker
   const checker = new GameCheck.Background(Chess);
 
+  REASON_TEXT.timevsinsufficient = 'on time: the other side has too few pieces to win';
+
+  async function refresh() {
+    const { data } = await sb.from('games').select('*').eq('id', gameId).maybeSingle();
+    if (data) apply(data);
+  }
+  // Coming back to a tab that was asleep: show what happened meanwhile at once
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && g && g.status === 'active') refresh(); });
+
   // Take the latest game row from the server and redraw
   function apply(row) {
     const prevStatus = g && g.status;
@@ -204,7 +213,8 @@
       // If a clock runs out, ask the server to end the game
       if (toMove && ms <= 0 && myColor && g.moves.length >= 2 && Date.now() - lastClaim > 2000) {
         lastClaim = Date.now();
-        sb.rpc('claim_timeout', { p_game: gameId });
+        // Without then() Supabase never sends the request. The server also checks by itself every 10 seconds (027_clock.sql).
+        sb.rpc('claim_timeout', { p_game: gameId }).then(({ data }) => { if (data === 'timeout') refresh(); }, () => {});
       }
     }
     const first = g.status === 'active' && g.moves.length < 2;

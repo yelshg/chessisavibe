@@ -487,6 +487,7 @@
     placeCoach();
     $('summary').innerHTML = summaryHTML(null, null);
     renderAcc();
+    REASON_TEXT.timevsinsufficient = 'on time: the other side has too few pieces to win';
     $('resultText').textContent = `${game.result.replace(/1\/2/g, '½')}${REASON_TEXT[game.reason] ? ' · ' + REASON_TEXT[game.reason] : ''}`;
     document.title = `Review: ${game.white.username} vs ${game.black.username} — Chess Is A Vibe`;
     ply = fens.length - 1;
