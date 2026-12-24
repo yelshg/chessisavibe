@@ -1,0 +1,135 @@
+/* The homepage. Colours, type, buttons, rows and boards come from design.css */
+html{scroll-behavior:smooth}
+html.member .guest,html:not(.member) .member-only{display:none !important}
+.home{overflow-x:clip}
+.home > section{scroll-margin-top:0}
+.home .cv-h2{margin:0}
+.hm-pad{padding:var(--cv-s8) clamp(20px,4.4vw,72px)}
+.hm-two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:center}
+.hm-go{display:flex;flex-wrap:wrap;gap:12px}
+.hm-also{display:flex;flex-wrap:wrap;gap:0 28px;margin-top:14px;font-size:var(--cv-t2)}
+#deletedMsg{border-radius:0;padding:16px clamp(20px,4.4vw,72px)}
+
+/* ---------- First screen: a position standing in a dark room, with one window of light on it ---------- */
+.hm-hero{--h:max(640px,min(100vh,64vw));--s:calc(var(--h)*2.05);position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:var(--h);overflow:hidden;background:var(--cv-night)}
+@supports (height:100svh){.hm-hero{--h:max(640px,min(100svh,64vw))}}
+.hm-cam{position:absolute;inset:auto 0 0;height:var(--h);perspective:calc(var(--h)*1.35);perspective-origin:66% 0%;animation:hm-land 1.7s cubic-bezier(.2,.75,.25,1) both}
+@keyframes hm-land{from{transform:translateY(5%) scale(1.14);opacity:0}}
+.hm-world{--rx:64deg;--rz:-30deg;position:absolute;left:48%;top:113%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateZ(var(--rz))}
+.hm-world .cv-board{position:absolute;inset:0}
+.hm-rim{position:absolute;inset:-1.2%;background:#26292b;transform:translateZ(-2px)}
+.hm-dim{--cv-l:color-mix(in srgb,var(--sq-l) 24%,#0d0e0f);--cv-d:color-mix(in srgb,var(--sq-d) 20%,#0d0e0f)}
+/* The light wanders very slowly, and turns to the beaten king at the end */
+.hm-lit{transform:translateZ(1px);clip-path:polygon(59% 0,100% 0,100% 70%,100% 100%,82% 100%);animation:hm-window 18s ease-in-out infinite alternate;transition:clip-path .9s ease-out}
+@keyframes hm-window{to{clip-path:polygon(66% 0,100% 0,100% 88%,100% 100%,94% 100%)}}
+.hm-world.won .hm-lit{animation:none;clip-path:polygon(62.5% 0,100% 0,100% 25%,100% 25%,62.5% 25%)}
+.hm-hero.away .hm-lit,.hm-hero.away .hm-key::before{animation-play-state:paused}
+.hm-m{position:absolute;width:12.5%;height:12.5%;padding:0;border:0;background:none;transform-style:preserve-3d;transition:left .5s cubic-bezier(.4,0,.3,1),top .5s cubic-bezier(.4,0,.3,1)}
+.hm-m img{position:absolute;left:-16%;top:-68%;width:132%;height:132%;max-width:none;transform-origin:50% 90%}
+.hm-m .up{transform:rotateZ(calc(-1*var(--rz))) rotateX(calc(-1*var(--rx))) rotateZ(var(--f,0deg))}
+.hm-m .low{transform:translateZ(2px) rotateZ(232deg) scale(.92,1.35);filter:brightness(0);opacity:.6;pointer-events:none}
+button.hm-m{cursor:pointer}
+/* The piece that can end the game is framed; the chosen one has a solid square */
+.hm-key::before,.hm-m.on::before{content:"";position:absolute;inset:0;border:5px solid var(--cv-orange);transform:translateZ(2px)}
+.hm-key::before{animation:hm-ask 2.4s ease-in-out infinite}
+/* Pieces that can't be used right now don't cover the squares behind them */
+.hm-m.on .up,div.hm-m:not(.hm-take){pointer-events:none}
+.hm-m.on::before{background:color-mix(in srgb,var(--cv-orange) 45%,transparent);animation:none}
+@keyframes hm-ask{50%{opacity:.35}}
+.hm-world.won .hm-key::before{animation:none}
+.hm-m:focus-visible,.hm-to:focus-visible{outline-width:4px;outline-offset:0}
+.hm-hop .up{animation:hm-hop .52s ease-in-out}
+@keyframes hm-hop{45%{translate:0 0 calc(var(--s)*.09)}}
+.hm-king .up{transition:transform .8s cubic-bezier(.5,0,.75,1.2)}
+.won .hm-king{--f:86deg}.won .hm-king .low{transform:translateZ(2px) rotateZ(120deg) scale(.9,1);transition:transform .8s}
+#heroTo{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
+.hm-to{pointer-events:auto;position:absolute;width:12.5%;height:12.5%;padding:0;border:0;background:none;transform:translateZ(3px);cursor:pointer}
+.hm-to::after{content:"";position:absolute;inset:32%;border-radius:50%;background:var(--cv-orange)} .hm-to:hover::after{inset:20%}
+html.cb-no-legal .hm-to:not(:focus-visible)::after{display:none}
+.hm-say{position:relative;box-sizing:border-box;padding:28px 0 clamp(28px,4.6vw,60px) clamp(20px,4vw,64px);max-width:min(54%,790px)}
+/* Beside the words the board can still be pressed */
+.hm-say{pointer-events:none}.hm-say :is(a,button,.hm-call,.cv-pick){pointer-events:auto}
+.hm-hero .cv-h1{margin:0;font-size:clamp(2.75rem,6.3vw,6.4rem)}
+html.member .hm-hero .cv-h1{font-size:clamp(2.5rem,4.6vw,4.6rem);overflow-wrap:anywhere}
+.hm-hero .cv-lead{margin:20px 0 26px;color:#d6d2ca}
+.hm-ask{position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:6px 18px;min-height:64px;padding:10px 12px 10px 22px;background:#f4eee3;color:#17191a;font-weight:600}
+.hm-ask .cv-btn{background:#17191a;color:#f4eee3}.hm-ask .cv-btn:hover{background:#383c3f}
+.hm-mark{display:none}
+/* Members: what is waiting, and a quick game */
+.hm-call{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 18px;padding:10px 12px 10px 16px;border-left:4px solid var(--cv-orange);background:#17191a}
+.hm-call span{flex:1 1 150px} .hm-call .cv-btn{flex:none} .hm-call small{display:block;color:#b7b4ad;font-size:var(--cv-t2)}
+.hm-quick{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;max-width:520px}
+.hm-quick .cv-pick{flex:1 1 250px;background:rgba(13,14,15,.72)} .hm-quick .cv-pick button{min-height:52px}
+
+/* ---------- Where everything is ---------- */
+.hm-all{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--cv-line);border-block:1px solid var(--cv-line)}
+.hm-all a{display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-height:132px;padding:20px clamp(16px,1.8vw,28px) 18px;background:var(--cv-ink);text-decoration:none;transition:background var(--cv-fast),color var(--cv-fast)}
+.hm-all b{font:800 clamp(1.2rem,1.75vw,1.65rem)/1.05 var(--cv-display);letter-spacing:-.01em} .hm-all small{color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.35}
+.hm-all a:hover{background:var(--cv-orange);color:var(--cv-on-orange)} .hm-all a:hover small{color:inherit}
+.hm-all a:focus-visible{outline-offset:-4px;z-index:1}
+.hm-free{margin:0;padding:18px clamp(20px,4.4vw,72px);color:var(--cv-sand);font-size:var(--cv-t2)}
+
+/* ---------- Members: the last games, ratings and friends ---------- */
+.hm-mine{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(36px,5vw,88px);align-items:start}
+.hm-head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;margin-bottom:10px}
+.hm-games td:first-child{width:4.2em;font-weight:700} .hm-games .win{color:var(--cv-good)} .hm-games .loss{color:var(--cv-bad)} .hm-games .draw{color:var(--cv-sand)}
+.hm-games a{display:inline-flex;align-items:center;gap:8px;min-height:var(--cv-tap);font-weight:600;text-decoration:none} .hm-games a:hover{color:var(--cv-accent)}
+.hm-games td{padding-top:4px;padding-bottom:4px} .hm-games td small{color:var(--cv-sand)}
+.hm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px;margin:14px 0 40px}
+.hm-stats .cv-stat b{font-size:clamp(1.8rem,2.7vw,2.6rem)} .hm-stats .cv-stat span{display:block;margin-top:6px;line-height:1.35} .hm-stats a{text-decoration:none} .hm-stats a:hover b{color:var(--cv-accent)}
+.hm-pal{display:flex;align-items:center;gap:12px;min-height:60px;border-bottom:1px solid var(--cv-line)} .hm-pal > a:not(.cv-btn){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600;text-decoration:none}
+.hm-pal small{display:block;color:var(--cv-sand);font-weight:400}
+
+/* ---------- Opponents, courses, puzzle, review, club ---------- */
+.hm-opp header{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:clamp(56px,7vw,104px) clamp(20px,4.4vw,72px) 34px}
+.hm-learn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(32px,5vw,88px);align-items:start}
+.hm-learn .cv-lead{margin:18px 0 28px} .hm-learn .cv-rows{margin-top:44px} .hm-learn .cv-bar{margin:0 0 24px}
+.hm-map{position:relative}
+.hm-map ul{margin:0;padding:0;list-style:none}
+.hm-map li{position:absolute;right:0;transform:translateY(-50%);line-height:1.2;font-size:var(--cv-t3)}.hm-map li b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.hm-map small{display:block;color:var(--cv-sand);font-size:var(--cv-t2)}.hm-map .now small{color:var(--cv-accent)}
+.hm-map text{fill:var(--cv-sand);font:600 14px var(--cv-text)}
+.hm-puz .cv-frame{max-width:600px} .hm-puz .cv-h2{font-size:clamp(3rem,6.6vw,6.2rem)} .hm-puz .cv-lead{margin:20px 0 10px}
+.hm-puz .cv-sub{margin:0 0 26px;min-height:1.5em}
+/* Swiping over the board scrolls the page; only a piece itself is dragged */
+.hm-puz .cb{border-radius:0;touch-action:pan-y} .hm-puz .cb-sq:has(.cb-pc){touch-action:none}
+.hm-rev .cv-graph{height:clamp(180px,23vw,320px);margin:44px 0 0}
+.hm-rev .hm-two{margin-top:24px;align-items:start}
+.hm-club{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;background:var(--cv-orange);color:var(--cv-on-orange)}
+.hm-club p{max-width:46ch;margin:20px 0 26px;font-size:clamp(1.05rem,1.5vw,1.3rem);line-height:1.45}
+.hm-club .cv-btn{background:var(--cv-on-orange);color:#f4eee3} .hm-club .cv-btn:hover{background:#3a2408}
+.hm-club .cv-rows,.hm-club .cv-row{border-color:rgba(26,14,2,.35)}
+.hm-club .cv-row small,.hm-club a.cv-row:hover b{color:inherit}
+.hm-club :focus-visible{outline-color:var(--cv-on-orange)}
+.hm-foot{display:grid;gap:6px;margin:0;padding:28px clamp(20px,4.4vw,72px);border:0;font-size:var(--cv-t2);color:var(--cv-sand)}
+.hm-foot div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px} .hm-foot p{max-width:90ch;font-size:var(--cv-t1);line-height:1.7} .hm-foot p a{color:var(--cv-ivory)}
+
+/* ---------- Smaller screens ---------- */
+@media (max-width:1160px){.hm-all{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-all a{min-height:104px;gap:10px}}
+@media (max-width:1000px){.hm-mine{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){
+  .hm-two,.hm-learn,.hm-club{grid-template-columns:minmax(0,1fr)}
+  .hm-opp header{display:block}
+  .hm-games .off{display:none}
+  .hm-mark{position:absolute;z-index:2;left:20px;top:10px;min-height:44px;display:flex;align-items:center;gap:10px;color:#f4eee3;font:800 1.05rem/1 var(--cv-display);text-decoration:none} .hm-mark img{width:36px;height:36px}
+}
+@media (max-width:860px) and (orientation:portrait){
+  .hm-hero{--z:1;--h:calc(112vw*var(--z));min-height:0}
+  .hm-cam{position:relative;inset:auto;flex:none;height:calc(104vw*var(--z));overflow:hidden;perspective-origin:60% 0%}.hm-world{left:18%;top:112%;--s:calc(205vw*var(--z))}
+  .hm-say{max-width:none;padding:24px 20px 34px}.hm-hero .cv-lead{margin:14px 0 20px}
+  .hm-hero .cv-h1{font-size:13vw} html.member .hm-hero .cv-h1{font-size:10vw}
+  .hm-ask{top:calc(104vw*var(--z) - 62px);bottom:auto;left:0;justify-content:space-between;padding:8px 8px 8px 20px;min-height:62px}
+  .hm-go .cv-btn,.hm-quick .cv-btn{flex:1}.hm-also{gap:0 20px}
+  .hm-call span{flex-basis:100%}.hm-call .cv-btn{flex:1}
+  .hm-map li{font-size:.9375rem;letter-spacing:-.01em}
+  .hm-all a{min-height:96px;padding:14px 14px 12px}
+}
+/* A tablet held upright: a lower picture, so the words fit on the first screen too */
+@media (min-width:600px) and (max-width:860px) and (orientation:portrait){
+  .hm-hero{--z:.66}.hm-world{left:32%}
+  .hm-hero .cv-h1,html.member .hm-hero .cv-h1{font-size:9.4vw}.hm-go .cv-btn,.hm-quick .cv-btn{flex:0 1 auto}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .hm-hero{--h:max(330px,100vh)}.hm-hero .cv-h1,html.member .hm-hero .cv-h1{font-size:min(6.4vw,2.9rem)}.hm-hero .cv-lead{margin:10px 0 14px}.hm-hero .hm-also{display:none}
+  .hm-say{padding-bottom:20px;max-width:58%}.hm-quick,.hm-call{max-width:400px}.hm-quick .cv-pick{flex-basis:200px}.hm-call{margin-bottom:12px}.hm-call span{flex-basis:100%}.hm-call .cv-btn{flex:1}.hm-ask{font-size:var(--cv-t2);top:0;bottom:auto;min-height:52px;padding:4px 4px 4px 14px} .hm-mark{display:none}
+  .hm-two,.hm-club{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}

@@ -30,438 +30,116 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://chessisavibe.com/#website","name":"Chess Is A Vibe","alternateName":["ChessIsAVibe","chessisavibe.com"],"url":"https://chessisavibe.com/"},
 {"@type":"Organization","@id":"https://chessisavibe.com/#org","name":"Chess Is A Vibe","url":"https://chessisavibe.com/","logo":"https://chessisavibe.com/icon-512.png","description":"A friendly online chess club for players of every level."}]}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
+<link rel="modulepreload" href="puzzle.js?v=1">
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="pages.css?v=92">
 <link rel="stylesheet" href="design.css?v=1">
-<link rel="stylesheet" href="nav.css?v=1">
-<style>
-  html{scroll-behavior:smooth}
-  /* Members get the dashboard; visitors get the welcome page */
-  html.member .guest{display:none !important}
-  html:not(.member) #dash{display:none}
-
-  .hero{position:relative;display:grid;grid-template-columns:1fr minmax(280px,430px);gap:64px;align-items:center;padding:88px 0 96px}
-  .hero{background:radial-gradient(520px 420px at 80% 50%,rgba(251,139,30,.2),transparent 70%),radial-gradient(400px 300px at 95% 15%,rgba(255,106,61,.14),transparent 70%)}
-  .hero h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}.hero h1{font-size:clamp(2.6rem,6vw,4.4rem);line-height:1.02;margin:0 0 20px;letter-spacing:-.045em;font-weight:800}
-  .hero p{color:var(--muted);font-size:1.15rem;margin:0 0 32px;max-width:36ch}
-  .hero .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:.84rem;font-weight:600;margin-bottom:22px}
-  .hero .pill i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 25%,transparent)}
-  .cta{display:flex;gap:10px;flex-wrap:wrap}
-  .cta .btn{padding:13px 24px;font-size:1rem}
-  main{overflow-x:clip}
-  .hero-board{aspect-ratio:1;border-radius:14px;overflow:hidden;box-shadow:0 0 0 8px var(--panel),0 0 0 9px var(--line),0 30px 80px rgba(0,0,0,.5);transform:rotate(-2deg)}
-  @media (max-width:860px){.hero{grid-template-columns:1fr;gap:40px;padding:56px 0}.hero-board{max-width:340px}}
-  section{padding:72px 0;scroll-margin-top:62px}
-  .eyebrow{display:inline-block;color:var(--accent);font-size:.74rem;margin:0 0 14px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;background:var(--accent-soft);padding:5px 10px;border-radius:999px}
-  h2{font-size:clamp(1.7rem,3.4vw,2.4rem);margin:0 0 12px;letter-spacing:-.035em}
-  .lead{color:var(--muted);max-width:58ch;margin:0 0 36px;font-size:1.05rem}
-  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-  .grid > div{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
-  .grid > div::before{content:attr(data-ico);display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:var(--grad);color:#1a0e02;font-size:26px;line-height:1;margin-bottom:16px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
-  .grid h3{margin:0 0 6px;font-size:1.1rem}
-  .grid p{margin:0;color:var(--muted);font-size:.93rem}
-  html[data-theme="light"] .grid > div{border-color:transparent}
-  .puzzle{display:grid;grid-template-columns:minmax(280px,420px) 1fr;gap:56px;align-items:start}
-  @media (max-width:860px){.puzzle{grid-template-columns:1fr;gap:28px}}
-  .board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;border-radius:12px;overflow:hidden;user-select:none;box-shadow:0 0 0 6px var(--panel),0 0 0 7px var(--line),var(--shadow)}
-  #puzzle .puzzle,#join .join-card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:36px;box-shadow:var(--shadow)}
-  #join .join-card{background:radial-gradient(120% 160% at 100% 0%,rgba(255,106,61,.2),transparent 55%),var(--panel)}
-  html[data-theme="light"] #puzzle .puzzle,html[data-theme="light"] #join .join-card{border-color:transparent}
-  @media (max-width:560px){#puzzle .puzzle,#join .join-card{padding:22px}}
-  .sq{display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
-  /* colour and texture set apart: the grain texture has two layers, which the one-line background shorthand can't take */
-  .sq.l,.mini .l{background-color:var(--sq-l,#d6d0c4);background-image:var(--sq-img,none)}.sq.d,.mini .d{background-color:var(--sq-d,#8e8574);background-image:var(--sq-img,none)}
-  .sq.sel{box-shadow:inset 0 0 0 3px rgba(21,21,21,.55)}
-  .sq.hint::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(21,21,21,.2);position:absolute}
-  .piece,.mini img{width:100%;height:100%;display:block;pointer-events:none;user-select:none}
-  .coord{position:absolute;font-size:.6rem;font-weight:600;bottom:2px;right:3px;color:var(--sq-d,#8e8574)}
-  .sq.d .coord{color:var(--sq-l,#d6d0c4)}
-  .pmsg{margin-top:14px;font-size:.92rem;color:var(--muted);min-height:44px}
-  .pmsg.ok{color:var(--good)}
-  .pmsg.bad{color:var(--danger)}
-  .puzzle .row{margin-top:8px}
-  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
-
-  /* ---------- Member dashboard ---------- */
-  .mini{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;overflow:hidden}
-  .mini div{display:flex}
-  #dash{padding:26px 0 56px}
-  .d-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
-  .d-me{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text)}
-  .d-me b{font-family:var(--display);font-size:1.25rem;letter-spacing:-.02em}
-  .d-me .avatar{border-radius:10px}
-  .d-ratings{display:flex;gap:8px;flex-wrap:wrap}
-  .d-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:.84rem;color:var(--muted);text-decoration:none}
-  .d-chip b{color:var(--text);font-size:.95rem}
-  .d-chip i{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-style:normal}
-  .d-chip svg,.d-link svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .d-hero{display:grid;grid-template-columns:minmax(230px,1fr) repeat(3,minmax(0,1fr));gap:14px;padding:14px;margin-bottom:16px}
-  .d-play h2,.d-col h2{font-size:1.05rem;margin:0 0 12px;letter-spacing:-.01em}
-  .d-tcs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
-  .d-tcs button{padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:inherit;font-weight:700;font-size:.88rem;cursor:pointer}
-  .d-tcs button:hover{border-color:var(--line-strong)}
-  .d-tcs button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-  .d-start{width:100%;padding:13px;font-size:1.02rem;margin-bottom:14px}
-  .d-links{display:grid;gap:7px}
-  .d-link{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--line);color:var(--text);text-decoration:none;font-weight:650;font-size:.92rem}
-  .d-link:hover{border-color:var(--line-strong);background:var(--soft2)}
-  .d-link i{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--accent-soft);color:var(--accent);flex:none}
-  .d-card{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:var(--text);transition:border-color .12s,transform .12s}
-  .d-card:hover{border-color:var(--accent);transform:translateY(-2px)}
-  .d-card .mini{border-bottom:1px solid var(--line)}
-  .d-card-body{display:flex;flex-direction:column;gap:12px;padding:12px;flex:1;justify-content:space-between}
-  .d-info{display:flex;align-items:center;gap:10px;min-height:38px;font-size:.88rem;font-weight:650}
-  .d-info .ico{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--grad);color:#1a0e02;font-size:19px;flex:none}
-  .d-info small{display:block;color:var(--muted);font-weight:500;font-size:.78rem}
-  .d-bar{height:6px;border-radius:9px;background:var(--soft2);overflow:hidden;margin-top:5px}
-  .d-bar span{display:block;height:100%;background:var(--grad)}
-  .d-card .btn{width:100%;background:var(--soft2);border-color:var(--line-strong)}
-  .d-card:hover .btn{background:var(--grad);color:var(--accent-ink);border-color:transparent}
-  .d-lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:16px;align-items:start}
-  .d-col{display:grid;gap:16px;min-width:0}
-  .d-more{color:var(--muted);font-size:.84rem;text-decoration:none}.d-more:hover{color:var(--accent)}
-  .d-empty{padding:18px 20px;color:var(--muted);font-size:.9rem}
-  .d-puzzle .board{box-shadow:none;border-radius:8px}
-  .d-puzzle .pmsg{min-height:0;margin:12px 0}
-  .d-tag{display:inline-flex;width:24px;justify-content:center;color:var(--accent)}
-  .d-tag svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  @media (max-width:1180px){.d-hero{grid-template-columns:1fr 1fr}.d-play{grid-row:span 2}}
-  @media (max-width:900px){.d-lower{grid-template-columns:1fr}}
-  @media (max-width:620px){.d-hero{grid-template-columns:1fr 1fr;padding:10px;gap:10px}.d-play{grid-column:1 / -1;grid-row:auto}.d-hero .d-card:last-child{display:none}.d-info .ico{display:none}}
-</style>
+<link rel="stylesheet" href="nav.css?v=2">
+<link rel="stylesheet" href="home.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=1"></script>
+<script src="nav.js?v=2"></script>
 
-<main class="wrap">
-  <div class="msg ok" id="deletedMsg" role="status" style="margin-top:20px">Your account is deleted. Thanks for playing with us. You're always welcome back.</div>
+<main class="cv home">
+<div class="msg ok" id="deletedMsg" role="status">Your account is deleted. Thanks for playing with us. You're always welcome back.</div>
 
-  <!-- ---------- Signed-in members: dashboard ---------- -->
-  <div id="dash">
-    <div class="d-top">
-      <a class="d-me" id="dMe" href="profile"></a>
-      <div class="d-ratings" id="dRatings"></div>
+<!-- First screen: White mates in one (home.js). Always dark, in both themes -->
+<section class="hm-hero" id="hero" data-cv="dark">
+  <a class="hm-mark" href="/"><img src="pieces/boxwood/wN.webp" alt="" width="36" height="36">Chess Is A Vibe</a>
+  <div class="hm-cam"><div class="hm-world" id="world" role="group" aria-label="A chess position you can play. White checkmates in one move"></div></div>
+  <div class="hm-say">
+    <div class="guest">
+      <h1 class="cv-h1">Play with purpose. Learn with every move.</h1>
+      <p class="cv-lead">Games, lessons and good company, in one club.</p>
+      <div class="hm-go"><a class="cv-btn main" href="play">Play chess</a><a class="cv-btn line" href="learn">Start training</a></div>
+      <div class="hm-also"><a class="cv-link" href="#puzzle">Today's puzzle</a><a class="cv-link" href="analysis">Analyze a game</a><a class="cv-link" href="account">Create an account</a></div>
     </div>
-
-    <div class="d-hero panel">
-      <div class="d-play">
-        <h2>Play online</h2>
-        <div class="d-tcs" id="dTcs">
-          <button type="button" data-base="180" data-inc="0">3 min</button>
-          <button type="button" data-base="180" data-inc="2">3 + 2</button>
-          <button type="button" data-base="600" data-inc="0">10 min</button>
-        </div>
-        <a class="btn d-start" id="dStart" href="play?go=1">Start game</a>
-        <div class="d-links">
-          <a class="d-link" href="play"><i><svg viewBox="0 0 24 24"><path d="M9 20h8M10 20l.8-5.5h4.4L16 20M9.5 14.5h7"/><path d="M11 14.5 9.6 10a3.4 3.4 0 1 1 6.8 0L15 14.5"/></svg></i>More time controls</a>
-          <a class="d-link" href="tournaments"><i><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v3.5M8 20.5h8"/></svg></i>Tournaments</a>
-          <a class="d-link" href="computer"><i><svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9.5 12h.01M14.5 12h.01M9.5 15h5"/></svg></i>Play the computer</a>
-          <a class="d-link" href="play?view=friend"><i><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M18 8v6M15 11h6"/></svg></i>Play a friend</a>
-        </div>
-      </div>
-      <a class="d-card" href="puzzles">
-        <div class="mini" id="mPuzzle"></div>
-        <div class="d-card-body"><div class="d-info" id="iPuzzle"></div><span class="btn ghost">Solve puzzles</span></div>
-      </a>
-      <a class="d-card" id="cGame" href="play">
-        <div class="mini" id="mGame"></div>
-        <div class="d-card-body"><div class="d-info" id="iGame"></div><span class="btn ghost" id="bGame">Play a game</span></div>
-      </a>
-      <a class="d-card" id="cBot" href="computer">
-        <div class="mini" id="mBot"></div>
-        <div class="d-card-body"><div class="d-info" id="iBot"></div><span class="btn ghost" id="bBot">Play a bot</span></div>
-      </a>
-    </div>
-
-    <div class="d-lower">
-      <div class="d-col">
-        <div class="panel">
-          <div class="panel-head"><h2>Friends online <span class="count" id="dFriendsN"></span></h2><a class="d-more" href="friends">All friends</a></div>
-          <div id="dFriends"><div class="d-empty">Loading…</div></div>
-        </div>
-        <div class="panel">
-          <div class="panel-head"><h2>Game history</h2><a class="d-more" href="play">See all</a></div>
-          <div id="dHistory"><div class="d-empty">Loading…</div></div>
-        </div>
-      </div>
-      <div class="panel d-puzzle">
-        <div class="panel-head"><h2>Daily puzzle</h2><a class="d-more" href="puzzles">More</a></div>
-        <div id="dPuzzleSlot" style="padding:16px"></div>
-      </div>
+    <div class="member-only">
+      <h1 class="cv-h1" id="meHi">Welcome back.</h1>
+      <p class="cv-lead" id="meLead">&nbsp;</p>
+      <div id="calls"></div>
+      <div class="hm-go"><a class="cv-btn main" id="meGo" href="play" hidden></a></div>
+      <div class="hm-quick"><div class="cv-pick" id="tcs" role="group" aria-label="Time for a quick game"><button type="button" data-base="180" data-inc="0">3 min</button><button type="button" data-base="180" data-inc="2">3 + 2</button><button type="button" data-base="600" data-inc="0">10 min</button></div><a class="cv-btn" id="tcGo" href="play?go=1">Start game</a></div>
+      <div class="hm-also" id="meAlso"></div>
     </div>
   </div>
+  <div class="hm-ask"><span id="heroSay" aria-live="polite"></span><button type="button" class="cv-btn small" id="heroShow">Show me</button><button type="button" class="cv-btn small" id="heroNext" hidden>Next position</button></div>
+</section>
 
-  <!-- ---------- Visitors: welcome page ---------- -->
-  <div class="hero guest">
-    <div>
-      <span class="pill"><i></i>A friendly online chess club</span>
-      <h1>Chess is a <span>vibe.</span></h1>
-      <p>A friendly online chess club for people who love the game, at every level.</p>
-      <div class="cta">
-        <a class="btn" href="play">Play now</a>
-        <a class="btn ghost" href="account" data-guest-only>Create a free account</a>
-      </div>
-    </div>
-    <div class="hero-board mini" id="heroBoard" aria-hidden="true"></div>
+<!-- Members only: their own games, ratings and friends -->
+<section class="hm-pad member-only" id="mine" aria-label="Your games and ratings"><div class="hm-mine">
+  <div><div class="hm-head"><h2 class="cv-h3">Your last games</h2><a class="cv-link" id="meAll" href="profile">All games</a></div>
+    <div id="games"><p class="cv-sub">Loading…</p></div></div>
+  <div><h2 class="cv-h3">Your ratings</h2><div class="hm-stats" id="stats"></div>
+    <div class="hm-head"><h2 class="cv-h3">Friends online</h2><a class="cv-link" href="friends">All friends</a></div>
+    <div id="pals"><p class="cv-sub">Loading…</p></div></div>
+</div></section>
+
+<nav class="hm-all" aria-label="Everything in the club">
+  <a href="play"><b>Play online</b><small>Get matched or challenge a member</small></a>
+  <a href="computer"><b>Play the computer</b><small>Eight opponents, from 400 to 2700</small></a>
+  <a href="#puzzle"><b>Daily puzzle</b><small>A new one every day</small></a>
+  <a href="openings"><b>Opening courses</b><small>Learn lines for White and Black</small></a>
+  <a href="endgames"><b>Endgames</b><small>Master the final phase of the game</small></a>
+  <a href="training"><b>Practice</b><small>Train real-game situations</small></a>
+  <a href="saved"><b>Game review</b><small>Learn from your own mistakes</small></a>
+  <a href="clubs"><b>Clubs</b><small>Join one or start your own</small></a>
+</nav>
+<p class="hm-free guest">The computer, puzzles, courses, endgames, practice and analysis are open to everyone. You need a free account to play members and to keep your games.</p>
+
+<section class="hm-opp"><header><h2 class="cv-h2">Who do you want to play?</h2><a class="cv-link" href="computer">Choose a level or color</a></header>
+  <div class="cv-rank" id="rank"></div></section>
+
+<section class="hm-pad" data-cv="study"><div class="hm-learn">
+  <div><h2 class="cv-h2">Learn an opening like a map</h2>
+    <p class="cv-lead" id="lrText">Every branch is a reply you will meet. Lines you have learned turn teal, and you always know what comes next.</p>
+    <div class="cv-bar" id="lrBar" hidden><i></i></div>
+    <div class="hm-go"><a class="cv-btn main" id="lrGo" href="course?c=italian-game">Start the Italian Game</a><a class="cv-btn line" id="lrDue" href="openings" hidden></a></div>
+    <div class="cv-rows">
+      <a class="cv-row" href="openings"><span><b>Openings</b><small id="lrOpen">Courses for White and Black</small></span></a>
+      <a class="cv-row" href="endgames"><span><b>Endgames</b><small id="lrEnd">The positions every player meets</small></span></a>
+      <a class="cv-row" href="training"><span><b>Practice</b><small id="lrPrac">Positions with a goal to reach</small></span></a>
+    </div></div>
+  <div class="hm-map" id="map"></div>
+</div></section>
+
+<section class="hm-pad hm-puz" id="puzzle" data-cv="turn"><div class="hm-two">
+  <div><h2 class="cv-h2">Today's puzzle</h2>
+    <p class="cv-lead" id="pzText" aria-live="polite">Loading…</p><p class="cv-sub" id="pzSub">&nbsp;</p>
+    <div class="hm-go"><button class="cv-btn" type="button" id="pzHint" disabled>Hint</button><button class="cv-btn" type="button" id="pzAgain" hidden>Try again</button><button class="cv-btn" type="button" id="pzShow" hidden>Show the solution</button><a class="cv-btn line" href="puzzles">More puzzles</a></div></div>
+  <div class="cv-frame"><div id="daily"></div></div>
+</div></section>
+
+<section class="hm-pad hm-rev"><h2 class="cv-h2">See where a game turned</h2>
+  <div class="cv-graph" id="graph" role="img" aria-label="Evaluation of the Opera Game, move by move: White is a little better at first, then takes over and mates on move 17"></div>
+  <div class="cv-axis"><span>Move 1</span><span>Above the line, White is better</span><span>Move 17</span></div>
+  <div class="hm-two"><p class="cv-sub">Paul Morphy's Opera Game, Paris 1858. Three brilliant moves, all of them gifts. Your own games get the same review.</p>
+  <div class="hm-go"><a class="cv-btn main" id="graphGo" href="review">Review this game</a><a class="cv-btn line" href="saved">Review your games</a></div></div>
+</section>
+
+<section class="hm-pad hm-club" id="about">
+  <div><h2 class="cv-h2">Good games, good people</h2>
+    <p>We play chess online together. Win or lose, the point is to have fun, get a little better and meet people who love the game.</p>
+    <a class="cv-btn" href="account" data-guest-only>Create a free account</a></div>
+  <div class="cv-rows">
+    <a class="cv-row" href="clubs"><span><b>Clubs</b><small>Join one or start your own</small></span></a><a class="cv-row" href="tournaments"><span><b>Tournaments</b><small>Arenas and knockouts</small></span></a><a class="cv-row" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener"><span><b>Our club on Chess.com</b><small>Opens in a new tab</small></span></a>
   </div>
+</section>
 
-  <section id="games" class="guest" hidden>
-    <p class="eyebrow">Your games</p>
-    <h2>Games vs the bots</h2>
-    <p class="lead" id="gamesNote">Click a game to open its review.</p>
-    <div class="panel"><div id="botGames"></div></div>
-  </section>
-
-  <section id="about" class="guest">
-    <p class="eyebrow">About</p>
-    <h2>Good games, good people.</h2>
-    <p class="lead">We play chess online together. Win or lose, the point is to have fun, get a little better and meet people who love the game.</p>
-    <div class="grid">
-      <div data-ico="♟"><h3>Every level welcome</h3><p>Just learning how the pieces move, or chasing a higher rating: there's a seat at the board for you.</p></div>
-      <div data-ico="♞"><h3>Play anyone, any time</h3><p>Challenge a member, get matched by time control, or practise against the club's bots, from Pip (400) to Nova (2700).</p></div>
-      <div data-ico="♛"><h3>Learn from every game</h3><p>Every finished game gets a move-by-move review, so you know what to try next time.</p></div>
-    </div>
-  </section>
-
-  <section id="puzzle" class="guest">
-    <div class="puzzle">
-      <div id="puzzleBox">
-        <div class="board" id="board" role="grid" aria-label="Chess puzzle board"></div>
-        <div class="pmsg" id="msg">White to move and mate in one. Click a white piece, then click where it should go.</div>
-        <div class="row" id="puzzleBtns">
-          <button class="btn ghost small" id="reset">Reset</button>
-          <button class="btn ghost small" id="hint">Hint</button><a class="btn small" href="puzzles">More puzzles →</a>
-        </div>
-      </div>
-      <div>
-        <p class="eyebrow">Puzzle</p>
-        <h2>Mate in one.</h2>
-        <p class="lead">Black's king looks safe behind its pawns. Is it? Find the one move that ends the game.</p>
-      </div>
-    </div>
-  </section>
-
-  <section id="join" class="guest" data-guest-only><div class="join-card">
-    <p class="eyebrow">Join</p>
-    <h2>We're just getting started.</h2>
-    <p class="lead">Create an account to play members here, or join our club on Chess.com to be there from day one.</p>
-    <div class="row">
-      <a class="btn" href="account">Create an account</a>
-      <a class="btn ghost" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener">Chess.com club</a>
-    </div>
-  </div></section>
+<footer class="hm-foot">
+  <div><span>© <span id="yr"></span> Chess Is A Vibe</span><a class="cv-link" href="fairplay">Fair play</a><a class="cv-link" href="terms">Terms</a><a class="cv-link" href="privacy">Privacy</a><a class="cv-link" href="sounds">Sounds</a></div>
+  <p>Chess pieces by <a href="https://en.wikipedia.org/wiki/User:Cburnett" target="_blank" rel="noopener">Colin M.L. Burnett</a>, <a href="https://www.gnu.org/licenses/gpl-2.0.txt" target="_blank" rel="noopener">GPLv2+</a>, via <a href="https://github.com/lichess-org/lila" target="_blank" rel="noopener">Lichess</a>. Board sounds made by Chess Is A Vibe; optional <a href="sounds">extra sounds</a> by Enigmahack (<a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPLv3+</a>) and EdinburghCollective (CC BY-NC-SA 4.0), via Lichess. Puzzles from the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzle database</a> (CC0).</p>
+</footer>
 </main>
 
-<footer>
-  <div class="wrap">
-    <span>© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></span>
-    <span>Chess pieces by <a href="https://en.wikipedia.org/wiki/User:Cburnett" target="_blank" rel="noopener">Colin M.L. Burnett</a>, <a href="https://www.gnu.org/licenses/gpl-2.0.txt" target="_blank" rel="noopener">GPLv2+</a>, via <a href="https://github.com/lichess-org/lila" target="_blank" rel="noopener">Lichess</a>. Board sounds made by Chess Is A Vibe; optional <a href="sounds">extra sounds</a> by Enigmahack (<a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPLv3+</a>) and EdinburghCollective (CC BY-NC-SA 4.0), via Lichess.</span>
-  </div>
-</footer>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=53"></script>
+<script src="auth.js?v=54"></script>
 <script src="board.js?v=35"></script>
 <script src="coach.js?v=19"></script>
-<script>
-  const $ = id => document.getElementById(id);
-  $('yr').textContent = new Date().getFullYear();
-  if (new URLSearchParams(location.search).has('deleted')) { $('deletedMsg').classList.add('show'); history.replaceState(null, '', '/'); }
-  const files = 'abcdefgh';
-
-  // A small picture of a position (FEN), in the player's own board colours and pieces
-  function miniBoard(el, fen, flip) {
-    const rows = (fen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR').split(' ')[0].split('/');
-    const sq = [];
-    rows.forEach((row, r) => { let f = 0; for (const ch of row) {
-      if (/\d/.test(ch)) { for (let i = 0; i < +ch; i++) sq.push([r, f++, null]); }
-      else sq.push([r, f++, (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase()]);
-    } });
-    if (flip) sq.reverse();
-    el.innerHTML = sq.map(([r, f, p]) => `<div class="${(r + f) % 2 ? 'd' : 'l'}">${p ? pieceImg(p) : ''}</div>`).join('');
-  }
-  miniBoard($('heroBoard'));
-
-  // ---------- Puzzle: back-rank mate. Solution Re1-e8# ----------
-  const START = { g1:'wK', e1:'wR', f2:'wP', g2:'wP', h2:'wP', g8:'bK', f7:'bP', g7:'bP', h7:'bP', b4:'bN' };
-  const SOLUTION = { from:'e1', to:'e8' };
-  let pos, sel, solved;
-  const boardEl = $('board'), msg = $('msg');
-  function setMsg(t, cls){ msg.textContent = t; msg.className = 'pmsg' + (cls ? ' ' + cls : ''); }
-  // Simple pseudo-legal targets for white pieces (enough for this puzzle)
-  function targets(sq){
-    const p = pos[sq]; if (!p || p[0] !== 'w') return [];
-    const f = files.indexOf(sq[0]), r = +sq[1], out = [];
-    const add = (ff, rr) => {
-      if (ff < 0 || ff > 7 || rr < 1 || rr > 8) return false;
-      const s = files[ff] + rr, o = pos[s];
-      if (o && o[0] === 'w') return false;
-      out.push(s); return !o;
-    };
-    const slide = dirs => dirs.forEach(([df, dr]) => { let ff = f + df, rr = r + dr; while (add(ff, rr)) { ff += df; rr += dr; } });
-    switch (p[1]) {
-      case 'R': slide([[1,0],[-1,0],[0,1],[0,-1]]); break;
-      case 'K': [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b]) => add(f+a, r+b)); break;
-      case 'P': {
-        const one = files[f] + (r + 1);
-        if (!pos[one]) { out.push(one); if (r === 2 && !pos[files[f] + 4]) out.push(files[f] + 4); }
-        [-1, 1].forEach(df => { const s = files[f + df] + (r + 1); if (pos[s] && pos[s][0] === 'b') out.push(s); });
-      }
-    }
-    return out;
-  }
-  function render(){
-    boardEl.innerHTML = '';
-    const hints = sel ? targets(sel) : [];
-    for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
-      const s = files[f] + r, d = document.createElement('div');
-      d.className = 'sq ' + ((r + f) % 2 ? 'd' : 'l') + (s === sel ? ' sel' : '') + (hints.includes(s) ? ' hint' : '');
-      if (pos[s]) d.insertAdjacentHTML('beforeend', pieceImg(pos[s], 'piece'));
-      if (r === 1) { const c = document.createElement('span'); c.className = 'coord'; c.textContent = files[f]; d.appendChild(c); }
-      d.addEventListener('click', () => click(s));
-      boardEl.appendChild(d);
-    }
-  }
-  function click(s){
-    if (solved) return;
-    if (pos[s] && pos[s][0] === 'w') { sel = s; render(); return; }
-    if (!sel) return;
-    if (!targets(sel).includes(s)) { sel = null; render(); return; }
-    const from = sel;
-    pos[s] = pos[from]; delete pos[from]; sel = null; render();
-    if (from === SOLUTION.from && s === SOLUTION.to) {
-      solved = true; setMsg('Checkmate! Re8# — the back rank is sealed by Black\'s own pawns.', 'ok');
-    } else {
-      setMsg('Not quite: Black survives that one. Try again.', 'bad');
-      setTimeout(reset, 1100);
-    }
-  }
-  function reset(){ pos = {...START}; sel = null; solved = false; render(); setMsg('White to move and mate in one. Click a white piece, then click where it should go.'); }
-  $('reset').onclick = reset;
-  $('hint').onclick = () => { if (!solved) setMsg('Hint: look at the 8th rank. Can anything there stop a heavy piece?'); };
-  reset();
-</script>
-<script>
-  // ---------- Members: dashboard ----------
-  const IC = {
-    bullet: '<svg viewBox="0 0 24 24"><path d="M5 19 15 9M13 5l6 6-6 6-6-6z"/></svg>',
-    blitz: '<svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg>',
-    rapid: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 3h4"/></svg>',
-    bot: '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 7V4M9.5 12h.01M14.5 12h.01"/></svg>'
-  };
-  const fmtDate = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-  let chessLib = null;
-  const getChess = async () => chessLib || (chessLib = (await import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js')).Chess);
-  async function fenAfter(moves, pgn) {
-    try { const C = await getChess(), c = new C(); if (pgn) c.loadPgn(pgn); else for (const m of moves) c.move(m); return c.fen(); } catch { return null; }
-  }
-
-  // Quick time controls: remember the last one picked
-  const TC_KEY = 'playTimeControl';
-  function pickTc(base, inc) {
-    localStorage.setItem(TC_KEY, JSON.stringify({ base, inc }));
-    document.querySelectorAll('#dTcs button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.base === base && +b.dataset.inc === inc));
-    $('dStart').href = `play?base=${base}&inc=${inc}&go=1`;
-  }
-  document.querySelectorAll('#dTcs button').forEach(b => b.onclick = () => pickTc(+b.dataset.base, +b.dataset.inc));
-  (() => { let t = { base: 180, inc: 0 }; try { const v = JSON.parse(localStorage.getItem(TC_KEY)); if (v && v.base) t = v; } catch {} pickTc(t.base, t.inc); })();
-
-  async function loadDashboard(session, profile) {
-    const me = session.user.id;
-    // Header: you and your ratings
-    if (profile) {
-      $('dMe').href = playerURL(profile.username);
-      $('dMe').innerHTML = `${avatarHTML({ ...profile, last_seen_at: null }, 44)}<b>${escapeHTML(profile.username)}</b>${flagHTML(profile.country, 20)}`;
-      $('dRatings').innerHTML = ['bullet', 'blitz', 'rapid'].map(k => {
-        const rated = (profile['games_' + k] || 0) >= RATED_AFTER;
-        return `<a class="d-chip" href="${playerURL(profile.username)}#stats" title="${k[0].toUpperCase() + k.slice(1)} rating"><i>${IC[k]}</i>${k[0].toUpperCase() + k.slice(1)} <b>${rated ? profile['rating_' + k] : '—'}</b></a>`;
-      }).join('');
-    }
-    // The daily puzzle moves into the dashboard
-    $('dPuzzleSlot').appendChild($('puzzleBox'));
-
-    // Puzzles card
-    let ps = {}; try { ps = JSON.parse(localStorage.getItem('puzzleStats') || '{}') || {}; } catch {}
-    miniBoard($('mPuzzle'), 'r1b2rk1/pp3ppp/2n1p3/q2pP3/1b1P1B2/2NB1N2/PP3PPP/R2QK2R w KQ - 0 1');
-    const solvedPct = ps.n ? Math.round(100 * (ps.s || 0) / ps.n) : 0;
-    $('iPuzzle').innerHTML = `<span class="ico">♞</span><div style="flex:1">${ps.n ? `Puzzle rating ${Math.round(ps.r || 1000)}<small>${ps.s || 0} of ${ps.n} solved${ps.streak ? ` · streak ${ps.streak}` : ''}</small><div class="d-bar"><span style="width:${solvedPct}%"></span></div>` : 'Puzzles<small>Train your tactics</small>'}</div>`;
-
-    // Stockfish card: continue an unfinished game, or start a new one
-    let saved = null; try { saved = JSON.parse(localStorage.getItem('computerGame') || 'null'); } catch {}
-    miniBoard($('mBot'));
-    $('iBot').innerHTML = `<span class="ico">⚙</span><div>Play a bot<small>Eight characters, 400 to 2700</small></div>`;
-    if (saved && saved.pgn) {
-      $('iBot').innerHTML = `<span class="ico">⚙</span><div>Game in progress<small>vs ${charByLevel(saved.botId && CHARACTERS[saved.botId] ? CHARACTERS[saved.botId].level : saved.level).name}</small></div>`;
-      $('bBot').textContent = 'Continue game';
-      fenAfter(null, saved.pgn).then(f => f && miniBoard($('mBot'), f, saved.myColor === 'b'));
-    }
-
-    // Games: online and against Stockfish, newest first
-    const [online, bots] = await Promise.all([
-      sb.from('games').select('id, white, black, result, termination, base_seconds, increment_seconds, time_class, rated, moves, fen, white_accuracy, black_accuracy, white_rating, black_rating, ended_at, created_at')
-        .or(`white.eq.${me},black.eq.${me}`).eq('status', 'finished').order('ended_at', { ascending: false }).limit(10),
-      sb.from('bot_games').select('id, level, my_color, result, moves, my_accuracy, bot_accuracy, created_at').order('created_at', { ascending: false }).limit(10)
-    ]);
-    const ids = [...new Set((online.data || []).flatMap(g => [g.white, g.black]))];
-    const people = {};
-    if (ids.length) { const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, country').in('id', ids); (data || []).forEach(p => people[p.id] = p); }
-    const name = p => p ? escapeHTML(p.username) : 'Player';
-    const games = [
-      ...(online.data || []).map(g => { const w = g.white === me; return { kind: g.time_class, url: 'review?id=' + g.id, date: g.ended_at || g.created_at, color: w ? 'w' : 'b', result: g.result,
-        meName: name(people[me]) + (g[w ? 'white_rating' : 'black_rating'] ? ` <span class="muted">(${g[w ? 'white_rating' : 'black_rating']})</span>` : ''),
-        oppName: name(people[w ? g.black : g.white]) + (g[w ? 'black_rating' : 'white_rating'] ? ` <span class="muted">(${g[w ? 'black_rating' : 'white_rating']})</span>` : ''),
-        meAcc: g[w ? 'white_accuracy' : 'black_accuracy'], oppAcc: g[w ? 'black_accuracy' : 'white_accuracy'], moves: g.moves.length, fen: g.fen, opp: people[w ? g.black : g.white] }; }),
-      ...(bots.data || []).map(g => ({ kind: 'bot', url: 'review?bot=' + g.id, date: g.created_at, color: g.my_color, result: g.result,
-        meName: name(profile), oppName: `${charByLevel(g.level).name} <span class="muted">(bot)</span>`, meAcc: g.my_accuracy, oppAcc: g.bot_accuracy, moves: g.moves.length, sans: g.moves, level: g.level }))
-    ].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
-    const outcome = g => g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (g.color === 'w') ? 'win' : 'loss';
-    const acc = v => v == null ? '<span class="muted">—</span>' : Number(v).toFixed(1);
-    $('dHistory').innerHTML = games.length ? `<div class="table-wrap"><table class="games"><thead><tr><th></th><th>Players</th><th>Result</th><th>Accuracy</th><th class="hide-sm">Moves</th><th class="hide-sm">Date</th></tr></thead><tbody>${games.map(g => {
-      const r = outcome(g);
-      return `<tr class="click" data-url="${g.url}">
-        <td><span class="d-tag" title="${g.kind === 'bot' ? 'Bot' : g.kind}">${IC[g.kind] || IC.blitz}</span></td>
-        <td class="players"><a href="${g.url}"><div class="me">${g.meName}</div><div>${g.oppName}</div></a></td>
-        <td><span class="res ${r}" title="${r}">${r === 'win' ? '+' : r === 'loss' ? '−' : '='}</span></td>
-        <td class="num acc"><div>${acc(g.meAcc)}</div><div>${acc(g.oppAcc)}</div></td>
-        <td class="hide-sm num">${Math.ceil(g.moves / 2)}</td>
-        <td class="hide-sm muted">${fmtDate(g.date)}</td></tr>`; }).join('')}</tbody></table></div>`
-      : '<div class="d-empty">No games yet. Pick a time control above and press <b>Start game</b>, or play the computer.</div>';
-    document.querySelectorAll('#dHistory tr.click').forEach(tr => tr.onclick = e => { if (!e.target.closest('a')) location.href = tr.dataset.url; });
-
-    // Last game card
-    const last = games[0];
-    if (last) {
-      const r = outcome(last), word = { win: 'You won', loss: 'You lost', draw: 'Draw' }[r];
-      $('cGame').href = last.url; $('bGame').textContent = 'Review game';
-      $('iGame').innerHTML = `<span class="ico">♛</span><div>${word}<small>vs ${last.kind === 'bot' ? charByLevel(last.level).name : escapeHTML(last.opp ? last.opp.username : 'Player')} · ${timeAgo(last.date)}</small></div>`;
-      miniBoard($('mGame'), last.fen || null, last.color === 'b');
-      if (!last.fen && last.sans) fenAfter(last.sans).then(f => f && miniBoard($('mGame'), f, last.color === 'b'));
-    } else {
-      miniBoard($('mGame'));
-      $('iGame').innerHTML = `<span class="ico">♛</span><div>Your games<small>Reviews appear here</small></div>`;
-    }
-
-    // Friends online
-    const { data: fr } = await sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`);
-    const fids = (fr || []).map(f => f.requester === me ? f.addressee : f.requester);
-    let friends = [];
-    if (fids.length) { const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, last_seen_at, rating_blitz, games_blitz').in('id', fids); friends = data || []; }
-    const on = friends.filter(isOnline).sort((a, b) => a.username.localeCompare(b.username));
-    $('dFriendsN').textContent = on.length || '';
-    $('dFriends').innerHTML = on.length ? '<div class="people">' + on.slice(0, 6).map(f => `<div class="person">${avatarHTML(f, 36)}
-        <div class="who"><a href="${playerURL(f.username)}">${escapeHTML(f.username)}</a> ${flagHTML(f.country, 13)}<div class="sub2">Blitz ${(f.games_blitz || 0) >= RATED_AFTER ? f.rating_blitz : 'unrated'}</div></div>
-        <div class="acts"><a class="btn small" href="play?opponent=${encodeURIComponent(f.username)}">Challenge</a></div></div>`).join('') + '</div>'
-      : `<div class="d-empty">${friends.length ? 'None of your friends are online right now.' : 'No friends yet. <a href="friends" style="color:var(--accent)">Find players</a> to add some.'}</div>`;
-  }
-
-  (async () => {
-    const { session, profile } = await getMyProfile();
-    document.documentElement.classList.toggle('member', !!session);
-    if (session) { await accountSync.ready(); loadDashboard(session, profile); }
-    // Visitors' games aren't kept: clear the list older versions saved in this browser
-    else localStorage.removeItem('botGames');
-  })();
-</script>
+<script type="module" src="home.js?v=1"></script>
 </body>
 </html>

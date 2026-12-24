@@ -107,7 +107,7 @@ let popEl = null, popKey = null, popBtn = null;
 const popUnread = () => localStorage.getItem('popUnread') === '1';
 function closePop() {
   if (!popEl) return;
-  popEl.remove(); popEl = null;
+  popEl.remove(); popEl = null; siteNav.room(0);
   if (popBtn) popBtn.setAttribute('aria-expanded', 'false');
   popKey = popBtn = null;
 }
@@ -116,8 +116,9 @@ function placePop() {
   const r = popBtn.getBoundingClientRect();
   if (!r.width) return closePop();   // the window became phone-sized: the side menu is gone
   // Beside the menu, never wider than 340, and ending where the button ends
-  const left = document.querySelector('.cv-rail').getBoundingClientRect().right + 6;
+  const left = siteNav.isPlaying() ? 0 : document.querySelector('.cv-rail').getBoundingClientRect().right + 6;
   Object.assign(popEl.style, { left: left + 'px', width: Math.min(340, innerWidth - left - 8) + 'px', bottom: Math.max(8, innerHeight - r.bottom) + 'px', maxHeight: Math.min(560, r.bottom - 16) + 'px' });
+  siteNav.room(popEl.offsetWidth);
 }
 function togglePop(key, btn) {
   if (popKey === key) return closePop();
@@ -137,9 +138,10 @@ async function renderPop() {
   if (!el) return;
   const full = { friends: ['friends', 'All friends'], messages: ['messages', 'All messages'], notifications: ['notifications', 'All notifications'] }[key];
   const unreadToggle = key === 'messages' || key === 'notifications';
-  el.innerHTML = `<div class="pop-head"><b>${popBtn.dataset.name}</b><a href="${full[0]}">${full[1]} →</a></div><div class="pop-list"><div class="pop-empty">Loading…</div></div>
+  el.innerHTML = `<div class="pop-head"><b>${popBtn.dataset.name}</b><a href="${full[0]}">${full[1]} →</a><button type="button" class="nav-x" aria-label="Close"><svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="pop-list"><div class="pop-empty">Loading…</div></div>
     <div class="pop-foot">${unreadToggle ? `<label class="pop-switch">Only show unread<input type="checkbox" ${popUnread() ? 'checked' : ''}><i></i></label>` : '<a class="pop-link" href="friends">Find players</a>'}</div>`;
   placePop();
+  el.querySelector('.nav-x').onclick = () => { const b = popBtn; closePop(); if (b) b.focus({ focusVisible: false }); };
   const sw = el.querySelector('.pop-switch input');
   if (sw) sw.onchange = () => { localStorage.setItem('popUnread', sw.checked ? '1' : ''); renderPop(); };
   const { data: { session } } = await sb.auth.getSession();
@@ -672,7 +674,11 @@ async function deleteCourseProgress(c) {
 Object.assign(window, { syncCourseProgress, saveCourseProgress, deleteCourseProgress });
 
 // ---------- Pop-up notices for challenges ----------
+// During a game they wait, so nothing covers the clocks or the buttons; the menu's number shows them at once
+let toastsHeld = [];
+siteNav.waiting = () => { const l = toastsHeld.slice(-3); toastsHeld = []; l.forEach(t => showToast(...t)); };
 function showToast(html, wire) {
+  if (siteNav.isPlaying()) { toastsHeld.push([html, wire]); return; }
   let box = document.querySelector('.toasts');
   if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
   const t = document.createElement('div');

@@ -23,3 +23,6 @@ Every puzzle added for those themes was also checked with Stockfish.
 
 Puzzles whose id starts with `civ-` are not from Lichess. They are classic textbook fortresses, set up by hand and
 checked with endgame tablebases and Stockfish. Their ratings are estimates.
+
+`daily/` holds the puzzle of the day for 840 dates, 35 to a file, copied from this library (every solution replayed).
+The site picks by date (`puzzle.js`), so everybody gets the same one.

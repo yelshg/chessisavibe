@@ -44,6 +44,23 @@ html[data-nav="mini"] .nav-row{display:block;padding:0} html[data-nav="mini"] .n
 .cv-skip:focus{top:8px}
 main:focus{outline:none}
 
+/* Close, in flyouts and small panels */
+.site-nav .nav-x{display:grid;place-items:center;flex:none;width:44px;min-height:44px;padding:0;border:0;background:none;color:#b7b4ad;cursor:pointer} .site-nav .nav-x:hover{color:#f4eee3;background:#383c3f}
+.cv-fly > .nav-x{position:absolute;right:0;top:0} .cv-fly .nav-x .cv-ic{width:20px;height:20px}
+/* A sheet during a game: next to the board, never over it (nav.js, beside) */
+.cv-sheet.aside{position:fixed;z-index:45;margin:0;height:auto;max-height:none;box-shadow:0 0 0 1px var(--cv-line)} .cv-sheet.aside .cv-swatches{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+
+/* Something is open during a game: it lies over the menu, and board, clocks and buttons share the rest */
+html.nav-room .site-nav .cv-fly:not(.tip){left:0}
+@media (min-width:901px){
+  html.nav-room .game.gx{grid-template-columns:minmax(0,var(--bs)) 256px}
+  html.nav-room .page:has(> .game:not(.gx)):not(#_){--smin:270px;--smax:270px}
+}
+@media (min-width:901px) and (max-width:1160px){html.nav-room .game:not(.gx):not(#_):not(#__){--bs:min(var(--bsize,9999px),calc(100dvh - 100px),calc(100vw - var(--navw) - 338px));grid-template-columns:minmax(0,var(--bs)) 270px}}
+@media (min-width:1340px){
+  html.nav-room .game.gx{--rail:130px;--bs:max(300px,min(var(--bsize,9999px),calc(100vh - 28px),calc(100vw - var(--navw) - 64px - var(--rail) - 280px - 40px)));grid-template-columns:var(--rail) var(--bs) minmax(280px,500px)}
+}
+
 /* Phones */
 .nav-more{display:none !important}
 @media (max-width:860px){
@@ -83,9 +100,9 @@ main:focus{outline:none}
 .ub-pop{position:fixed;z-index:60;display:flex;flex-direction:column;background:#232628;color:#f4eee3;overflow:hidden;font:400 .9rem/1.45 var(--cv-text);box-shadow:0 0 0 1px #383c3f}
 .ub-pop:focus{outline:none}
 .ub-pop a{text-decoration:none;color:inherit}
-.pop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 12px;border-bottom:1px solid #383c3f}
+.pop-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 4px 4px 16px;border-bottom:1px solid #383c3f}
 .pop-head b{font:800 1.15rem/1 var(--cv-display)}
-.pop-head a{display:inline-flex;align-items:center;min-height:32px;color:#b7b4ad;font-weight:600}.pop-head a:hover{color:var(--cv-orange)}
+.pop-head a{display:inline-flex;align-items:center;min-height:44px;margin-left:auto;color:#b7b4ad;font-weight:600}.pop-head a:hover{color:var(--cv-orange)}
 .pop-list{flex:1;overflow-y:auto;padding:4px 0;min-height:120px;overscroll-behavior:contain}
 .pop-row{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer}
 .pop-row:hover{background:#383c3f}

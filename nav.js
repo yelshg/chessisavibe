@@ -55,14 +55,14 @@
   const themeLine = () => ['theme', document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode', 'Change how the site looks', null, null, 'theme'];
   function tools() {
     if (!who.in) return [FIND, LOOK,
-      { k: 'settings', n: 'Settings', side: true, sub: [[...SETTINGS.slice(0, 1), 'All settings', ...SETTINGS.slice(2)], SOUNDS, themeLine(), ['about', 'About the club', 'Who we are', '/#about', null]] },
+      { k: 'settings', n: 'Settings', side: true, sub: [[...SETTINGS.slice(0, 1), 'All settings', ...SETTINGS.slice(2)], SOUNDS, themeLine(), ['fairplay', 'Fair play', 'The rules, and how we check them', 'fairplay', /^fairplay$/], ['about', 'About the club', 'Who we are', '/#about', null]] },
       { k: 'login', n: 'Log in or sign up', short: 'Log in', h: 'account', on: /^account$/, cls: 'join' }];
     return [FIND, LOOK,
       { k: 'inbox', row: [['friends', 'Friends', 'Who is online', 'friends', /^friends$/], ['messages', 'Messages', 'Talk to other members', 'messages', /^messages$/], ['notifications', 'Notifications', 'Challenges, requests and news', 'notifications', /^notifications$/]] },
       { k: 'account', n: who.name || 'Account', group: 'Account', side: true, sub: [
         ['me', 'My profile', 'Your games, ratings and progress', who.name ? 'player?u=' + encodeURIComponent(who.name) : 'profile', null],
         SETTINGS, SOUNDS, themeLine(),
-        ...(who.admin ? [['fairplay', 'Fair play', 'Reports, for club admins', 'fairplay', /^fairplay$/]] : []),
+        ['fairplay', 'Fair play', who.admin ? 'The rules, and reports for admins' : 'The rules, and how we check them', 'fairplay', /^fairplay$/],
         ['chesscom', 'Join on Chess.com', 'Our club there, in a new tab', 'https://www.chess.com/club/chessisavibe', null],
         ['logout', 'Log out', '', null, null, 'logout']] }];
   }
@@ -106,7 +106,8 @@
     const m0 = mini(), top = (rail.querySelector('.cv-list') || {}).scrollTop; shut();
     root.dataset.nav = m0 ? 'mini' : 'open';
     root.classList.toggle('nav-mini', m0);
-    scrim.hidden = !(narrow.matches && peek);
+    scrim.hidden = !(narrow.matches && peek) || playing;
+    room(narrow.matches && peek ? 232 : 0);
     const item = m => {
       if (m.row) return `<div class="nav-row">${m.row.map(s => `<div class="cv-it${isHere(s) ? ' on' : ''}" data-k="${s[0]}"><a class="go" data-pop="${s[0]}" data-name="${s[1]}" href="${s[3]}" aria-label="${s[1]}" aria-haspopup="dialog" aria-expanded="false"${CUR(isHere(s), s[3])}>${icon(s[0])}${badge(s[0])}</a></div>`).join('')}</div>`;
       const on = holdsHere(m), face = m.k === 'account' && who.html ? `<span class="nav-face">${who.html}</span>` : icon(m.k === 'account' ? 'user' : m.k);
@@ -156,6 +157,19 @@
     redraw(true); if (was !== mini()) dispatchEvent(new Event('resize'));
   }
 
+  // ---------- While a game is running ----------
+  // Nothing from the menu may lie over the board, the clocks or the game's buttons. What opens takes the
+  // menu's own place, and the page moves over by the little that is missing (nav.css, nav-room). Notices wait (auth.js)
+  let playing = false;
+  function room(w) {
+    const on = !!(playing && w && rail.offsetWidth); root.classList.toggle('nav-room', on);
+    if (on) root.style.setProperty('--navw', Math.max(w, rail.offsetWidth) + 'px'); else root.style.removeProperty('--navw');
+  }
+
+  // Pressing elsewhere closes what is open. During a game only once the press is over: closing makes the board larger again,
+  // and a piece must land on the square the player aimed at
+  const soon = fn => { if (!playing) return fn(); const go = () => { removeEventListener('pointerup', go); removeEventListener('pointercancel', go); setTimeout(fn, 30); }; addEventListener('pointerup', go); addEventListener('pointercancel', go); };
+
   // ---------- Beside the closed menu ----------
   // A name appears on hover and focus and lets clicks through. Sub-menus open only when pressed, so the pointer passing
   // by never covers the board
@@ -164,7 +178,7 @@
   const noTip = () => { if (tip) { tip.remove(); tip = null; } };
   function shut(back) {
     noTip(); if (!fly) return;
-    const b = fly.parentElement && fly.parentElement.querySelector('.go'); fly.remove(); fly = null;
+    const b = fly.parentElement && fly.parentElement.querySelector('.go'); fly.remove(); fly = null; room(0);
     if (b) { b.setAttribute('aria-expanded', 'false'); if (back) b.focus(); }
   }
   const find = k => [...MENU, ...tools()].find(m => m.k === k);
@@ -178,18 +192,20 @@
   function showFly(it, byKey) {
     const m = find(it.dataset.k), same = fly && fly.parentElement === it; shut(); if (same || !m) return;
     fly = document.createElement('div'); fly.className = 'cv-fly'; fly.setAttribute('role', 'group'); fly.setAttribute('aria-label', m.group || m.n);
-    fly.innerHTML = `<b class="h">${esc(m.group || m.n)}</b>` + m.sub.map(s => line(s, true)).join('');
+    fly.innerHTML = `<b class="h">${esc(m.group || m.n)}</b><button type="button" class="nav-x" data-shut aria-label="Close">${icon('close')}</button>` + m.sub.map(s => line(s, true)).join('');
     it.append(fly); it.querySelector('.go').setAttribute('aria-expanded', 'true'); place(fly, it);
-    if (byKey) fly.querySelector('a,button').focus();
+    room(fly.offsetWidth);
+    if (byKey) fly.querySelector('a,button:not(.nav-x)').focus();
   }
   rail.addEventListener('pointerover', e => { const it = e.target.closest('.cv-it'); if (it && e.pointerType === 'mouse' && !e.buttons && !e.target.closest('.cv-fly:not(.tip)')) showTip(it); else noTip(); });
   rail.addEventListener('pointerleave', noTip);
   rail.addEventListener('focusin', e => { const it = e.target.closest('.cv-it'); if (fly && !fly.contains(e.target) && fly.parentElement !== it) shut(); if (it && e.target.matches('.go:focus-visible')) showTip(it); else noTip(); });
   rail.addEventListener('focusout', e => { noTip(); if (fly && e.relatedTarget && !rail.contains(e.relatedTarget)) shut(); });
   rail.addEventListener('scroll', () => shut(), true);
-  document.addEventListener('pointerdown', e => { if (fly && !fly.parentElement.contains(e.target)) shut(); }, true);
+  document.addEventListener('pointerdown', e => { if (fly && !fly.parentElement.contains(e.target)) soon(shut); if (peek && playing && !rail.contains(e.target)) soon(endPeek); }, true);
   addEventListener('resize', () => shut());
   rail.addEventListener('click', e => {
+    if (e.target.closest('[data-shut]')) return shut(true);
     const g = e.target.closest('[data-group]'); if (!g) return;
     const k = g.dataset.group; if (mini() || find(k).side) return showFly(g.closest('.cv-it'), !e.detail);
     const on = !openNow.has(k); openNow[on ? 'add' : 'delete'](k); groups[on ? 'add' : 'delete'](k); put('navGroups', [...groups].join(','));
@@ -207,17 +223,31 @@
     if (e.key === 'ArrowRight' && g && g.getAttribute('aria-expanded') !== 'true') g.click();
     if (e.key === 'ArrowLeft') { if (fly) shut(true); else if (g && g.getAttribute('aria-expanded') === 'true') g.click(); }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && peek) endPeek(); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (fly) shut(true); else if (peek) endPeek(); });   // also when the focus is elsewhere
 
   // ---------- Sheets: the phone's full menu, search, board and pieces ----------
   function sheet(title, html, cls = '') {
     const d = document.createElement('dialog'); d.className = 'cv cv-sheet ' + cls; d.setAttribute('aria-label', title);
     d.innerHTML = `<header><h2 class="cv-h3">${title}</h2><button type="button" class="cv-tool" data-close aria-label="Close">${icon('close')}</button></header><div>${html}</div>`;
-    document.body.append(d); d.showModal();
+    document.body.append(d);
+    const board = playing && document.querySelector('.cb');
+    if (board) beside(d, board); else d.showModal();
     d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
-    d.addEventListener('keydown', e => e.stopPropagation());   // arrow keys belong to the sheet, not to the board behind it
+    d.addEventListener('keydown', e => { e.stopPropagation(); if (board && e.key === 'Escape') d.close(); });   // arrow keys belong to the sheet, not to the board behind it
     d.addEventListener('close', () => d.remove());
     return d;
+  }
+  // During a game a sheet leaves the board in sight and playable: beside the menu on computers, under or next to the board
+  // on phones. Pressing anywhere else closes it, and that press still counts, so a move can be made straight away
+  function beside(d, board) {
+    const back = document.activeElement, b = board.getBoundingClientRect(), wide = rail.offsetWidth, low = Math.max(b.bottom, ...[...document.querySelectorAll('main .clock,main .pbar')].map(x => x.getBoundingClientRect().bottom)) + 6; d.classList.add('aside');
+    if (wide) { room(340); Object.assign(d.style, { left: '0', top: '0', bottom: '0', width: '340px' }); }
+    else if (innerWidth > innerHeight) Object.assign(d.style, { left: Math.min(b.right + 8, innerWidth - 240) + 'px', right: '0', top: '0', bottom: '0', width: 'auto' });
+    else Object.assign(d.style, { left: '0', right: '0', bottom: '0', width: 'auto', top: Math.min(Math.max(low, innerHeight * .4), innerHeight - 220) + 'px' });
+    d.show();
+    const off = e => { if (!d.contains(e.target)) soon(() => d.close()); }, esc = e => { if (e.key === 'Escape') d.close(); };
+    document.addEventListener('pointerdown', off, true); document.addEventListener('keydown', esc);
+    d.addEventListener('close', () => { document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', esc); room(0); if (back && back.isConnected && d.contains(document.activeElement)) back.focus({ focusVisible: false }); });
   }
   function fullMenu() {
     // The bar's own destinations are left out, unless the bar is hidden (during a game)
@@ -269,7 +299,10 @@
     account(next) { const was = JSON.stringify(who); Object.assign(who, next); if (JSON.stringify(who) !== was) { redraw(true); drawPhone(); } },
     badge(k, n) { count[k] = n || 0; showBadges(); },
     // During a game on a phone the bar makes way; the game's own buttons then hold a Menu button (menuButton)
-    focus(on) { root.classList.toggle('nav-focus', !!on); },
+    focus(on) { root.classList.toggle('nav-focus', !!on); this.playing(on); },
+    // A game is running (also practice and endgame positions): see "While a game is running"
+    playing(on) { if (playing === !!on) return; playing = !!on; if (!on) { room(0); if (this.waiting) this.waiting(); } },
+    isPlaying: () => playing, room,
     menuButton: `<button class="ib nav-more" type="button" data-nav-more data-act="menu" title="Menu" aria-label="Menu" aria-haspopup="dialog">${icon('more')}</button>`
   };
   drawRail(); drawPhone();
