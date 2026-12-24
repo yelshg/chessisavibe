@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=91">
+<link rel="stylesheet" href="pages.css?v=92">
 </head>
 <body>
 
@@ -89,7 +89,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=52"></script>
+<script src="auth.js?v=53"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -135,7 +135,7 @@
 
   // Already logged in? Go to the profile page (unless resetting a password)
   sb.auth.getSession().then(({ data: { session } }) => {
-    if (session && !isRecovery) location.replace('profile');
+    if (session && !isRecovery) location.replace(afterLogin() || 'profile');
   });
 
   // Reset link from email: show the new-password form
@@ -146,7 +146,7 @@
 
   $('googleBtn').addEventListener('click', async () => {
     clearMsg();
-    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/profile.html' } });
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/profile.html', queryParams: { prompt: 'select_account' } } });   // always let people pick which Google account
     if (error) msg(error.message.toLowerCase().includes('not enabled')
       ? 'Google sign-in isn\'t available right now. Please use your email for now.' : friendly(error));
   });
@@ -159,7 +159,7 @@
     busy(e.target, true);
     // 1. Existing player? Log in.
     const login = await sb.auth.signInWithPassword({ email, password });
-    if (!login.error) return location.replace('profile');
+    if (!login.error) return location.replace(afterLogin() || 'profile');
     if (!/invalid login/i.test(login.error.message)) { busy(e.target, false); return msg(friendly(login.error)); }
     // 2. Not a match: either a new player or a wrong password. Try creating the account.
     if (!strongPw(password)) { busy(e.target, false); return msg("That email and password don't match an account. New here? Choose a password with at least 8 characters, with at least one letter and one number."); }

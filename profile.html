@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=91">
+<link rel="stylesheet" href="pages.css?v=92">
 <style>
   .st main{padding:22px 0 40px}
   .st h1.st-title{display:flex;align-items:center;gap:10px;font-size:1.5rem;margin:0 0 16px}
@@ -252,7 +252,8 @@
               <div class="help">At least 8 characters, with a letter and a number. If you signed up with Google, this adds a password so you can also log in with your email.</div></div>
             <div class="row"><button class="btn" type="submit">Change password</button></div>
           </form>
-          <div class="row" style="margin-top:18px"><button class="btn ghost" type="button" id="signOut">Log out</button></div>
+          <div class="opt" style="margin-top:18px"><div><b>Log out</b><span>On this device only. You stay signed in on your other devices.</span></div><button class="btn ghost small" type="button" id="signOut">Log out</button></div>
+          <div class="opt"><div><b>Sign out everywhere</b><span>Signs you out on every phone, tablet and computer, including this one. Use it if you left your account open somewhere.</span></div><button class="btn ghost small" type="button" id="signOutAll">Sign out everywhere</button></div>
           <div class="st-danger">
             <h3>Delete account</h3>
             <p>Permanently delete your account and everything in it: your profile and picture, games, ratings, friends, messages and club memberships. Your games also disappear from your opponents' histories. <b>This can't be undone.</b></p>
@@ -280,7 +281,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=52"></script>
+<script src="auth.js?v=53"></script>
 <script src="board.js?v=35"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -469,6 +470,8 @@
     const chosen = session.user.user_metadata && session.user.user_metadata.username;
     needsUsername = !chosen || chosen.toLowerCase() !== (profile.username || '').toLowerCase();
     if (location.hash.includes('access_token')) history.replaceState(null, '', 'profile');
+    const back = needsUsername ? null : afterLogin();   // logged in again after being signed out: back to that page
+    if (back) return location.replace(back);
     if (needsUsername) {
       // First visit: ask the new player to set up their profile
       show('profile');
@@ -614,7 +617,14 @@
     $('newPw').value = '';
     msg('Your password is changed.', true);
   });
-  $('signOut').onclick = async () => { await sb.auth.signOut(); location.replace('/'); };
+  $('signOut').onclick = () => logOut();
+  $('signOutAll').onclick = async () => {
+    const b = $('signOutAll');
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Click again to confirm'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Sign out everywhere'; }, 4000); return; }
+    b.disabled = true;
+    const { error } = await signOutEverywhere();
+    if (error) { b.disabled = false; msg('That didn\'t work, so you\'re still signed in everywhere. Check your connection and try again.'); }
+  };
 
   // Delete account: type the username and re-enter the password (the server checks the password, and that
   // nothing would break for other members), then delete. Accounts with no password (Google only) just type the username.
@@ -654,8 +664,7 @@
     const { error } = await sb.rpc('delete_my_account', { p_confirm: confirmWith });
     if (error) return fail(error.message);
     ['botGames', 'reviewGame', 'accountSync'].forEach(k => localStorage.removeItem(k));
-    await sb.auth.signOut({ scope: 'local' }).catch(() => {});
-    location.replace('/?deleted=1');
+    await logOut('/?deleted=1');
   });
 
   show(location.hash.slice(1) || 'board');
