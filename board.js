@@ -572,7 +572,7 @@
   }
   const REASON_TEXT = {
     checkmate: 'by checkmate', stalemate: 'by stalemate', insufficient: 'by insufficient material',
-    threefold: 'by threefold repetition', fifty: 'by the 50-move rule', timeout: 'on time',
+    threefold: 'by threefold repetition', fifty: 'by the 50-move rule', timeout: 'on time', timevsinsufficient: 'on time: the other side has too few pieces to win',
     resignation: 'by resignation', agreement: 'by agreement'
   };
 
