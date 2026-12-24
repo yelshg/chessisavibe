@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://tablebase.lichess.org https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1'||innerWidth<1161)document.documentElement.dataset.nav='mini'}catch(e){}})();</script>
@@ -28,38 +28,24 @@
 <link rel="stylesheet" href="pages.css?v=93">
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
-<link rel="stylesheet" href="endgames.css?v=1">
+<link rel="stylesheet" href="play.css?v=2">
+<link rel="stylesheet" href="learn.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=4"></script>
+<script src="nav.js?v=5"></script>
 
-<main class="wrap page">
-  <div class="game">
-    <div class="board-col">
-      <div id="board"></div>
-    </div>
-
-    <div class="side">
-      <section class="panel eg-panel">
-        <div class="eg-head">
-          <a href="endgames" class="crs-ib" id="back" aria-label="All endgames"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
-          <div class="eg-title"><h1 id="title">Endgame</h1><span class="meta" id="level"></span></div>
-        </div>
-        <div class="eg-steps" id="steps" role="group" aria-label="Steps of this lesson"></div>
-        <div class="eg-body" id="body" aria-live="polite"><p class="meta">Loading the lesson…</p></div>
-        <div class="eg-foot" id="foot"></div>
-        <div class="crs-tools eg-tools">
-          <button type="button" class="crs-ib" id="tFlip" title="Flip the board" aria-label="Flip the board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/></svg></button>
-          <button type="button" class="crs-ib" id="tAgain" title="Start this step again" aria-label="Start this step again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
-          <a class="crs-ib" id="tBot" title="Play this position against a bot" aria-label="Play this position against a bot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg></a>
-          <a class="crs-ib" id="tAna" title="Open in the analysis board" aria-label="Open in the analysis board"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8.5 11h5M11 8.5v5"/></svg></a>
-          <a class="crs-ib" id="tEd" title="Change it in the Board Editor" aria-label="Change it in the Board Editor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></a>
-          <span class="eg-by" id="by"></span>
-        </div>
-      </section>
-    </div>
+<main class="cv lu">
+  <div class="pg ls" id="play">
+    <div class="pg-board"><div id="board"></div></div>
+    <section class="ls-side" aria-label="Lesson">
+      <header class="ls-head"><a href="endgames" class="cv-tool" id="back" aria-label="All endgames" title="All endgames"></a><div><h1 id="title">Endgame</h1><p id="level"></p></div><div><button class="cv-tool" type="button" id="soundBtn"></button></div></header>
+      <div class="ls-steps" id="steps" role="group" aria-label="Steps of this lesson"></div>
+      <div class="ls-mid" id="body" aria-live="polite"><p class="cv-sub">Loading the lesson…</p></div>
+      <div class="ls-acts" id="foot"></div>
+      <div class="ls-ctl" id="ctl"></div>
+    </section>
   </div>
 </main>
 
@@ -71,6 +57,7 @@
 <script src="board.js?v=37"></script>
 <script src="endjudge.js?v=1"></script>
 <script src="endgame-lessons/index.js?v=1"></script>
+<script src="learnui.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -78,7 +65,10 @@
   const LEVELS = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' }, SIDE = { w: 'White', b: 'Black' };
   const params = new URLSearchParams(location.search);
   const topic = window.ENDGAMES.find(t => t.id === params.get('t')) || window.ENDGAMES[0], judge = new EndJudge(Chess);
-  $('title').textContent = topic.name; $('level').textContent = LEVELS[topic.level]; $('back').href = 'endgames#' + topic.level;
+  const LU = LearnUI;
+  $('ctl').innerHTML = LU.tool('tFlip', 'flip', 'Flip', { tip: 'Flip the board' }) + LU.tool('tAgain', 'again', 'Restart', { tip: 'Start this step again' }) + LU.tool('tBot', 'bot', 'Play it', { tip: 'Play this position against Stockfish', href: 'practice' }) + LU.tool('tAna', 'analysis', 'Analyze', { tip: 'Open in the analysis board', href: 'analysis' }) + LU.tool('tEd', 'edit', 'Edit', { tip: 'Change it in the Board Editor', href: 'editor' });
+  $('back').innerHTML = LU.icon('back'); LU.soundButton($('soundBtn'));
+  $('title').textContent = topic.name; $('level').innerHTML = LU.level(topic.level); $('back').href = 'endgames#' + topic.level;
   document.title = topic.name + ' — Chess Is A Vibe';
 
   // Moves in the text, with piece figures if that's how you like your notation
@@ -118,24 +108,24 @@
   function paintSteps() {
     const p = P.all();
     $('steps').innerHTML = steps.map((s, i) => {
-      const r = p[s.id] || {}, state = s.kind === 'play' && r.l ? (r.c ? ' ok' : ' part') : r.l || s.kind === 'read' && (p[topic.id + '.d'] || {}).l ? ' ok' : '';
-      return `<button type="button" data-step="${i}" class="${s.kind === 'play' ? 'n' : ''}${state}"${i === at ? ' aria-current="step"' : ''} aria-label="${s.name}${state === ' ok' ? ', done' : state ? ', solved with help or mistakes' : ''}" title="${s.name}">${s.short}</button>`;
+      const r = p[s.id] || {}, state = s.kind === 'play' && r.l ? (r.c ? ' star' : ' ok') : r.l || s.kind === 'read' && (p[topic.id + '.d'] || {}).l ? ' ok' : '';
+      return `<button type="button" data-step="${i}" class="${s.kind === 'play' ? '' : 'wide'}${state}"${i === at ? ' aria-current="step"' : ''} aria-label="${s.name}${state === ' star' ? ', solved without help or mistakes' : state ? s.kind === 'play' ? ', solved with help or mistakes' : ', done' : ''}" title="${s.name}">${s.short}${state === ' star' ? LU.icon('star') : state ? LU.icon('tick') : ''}</button>`;
     }).join('');
   }
   function goalText(ex, me) {
-    const s = SIDE[me];
-    if (ex.ask) return `<b>${s} to move.</b> ${esc(ex.ask)}`;
+    if (ex.ask) return esc(ex.ask);
     const what = ex.end === 'mate' ? 'Win: give checkmate.' : ex.end === 'queen' ? 'Win: promote a pawn safely.' : ex.end === 'clear' ? 'Win: leave the king with nothing.'
       : ex.end === 1 ? (ex.goal === 'win' ? 'Find a move that wins.' : 'Find a move that holds the draw.') : ex.goal === 'win' ? `Keep the win for ${ex.end} moves.` : `Hold the draw for ${ex.end} moves.`;
-    return `<b>${s} to move.</b> ${what}`;
+    return what;
   }
-  const btn = (id, text, ghost, off) => `<button type="button" class="btn${ghost ? ' ghost' : ''}" data-act="${id}"${off ? ' disabled' : ''}>${text}</button>`;
+  const btn = (id, text, ghost, off) => `<button type="button" class="cv-btn${ghost ? '' : ' main'}" data-act="${id}"${off ? ' disabled' : ''}>${text}</button>`;
   function paint() {
     paintSteps(); links();
     siteNav.playing(!!run && !run.over && !run.dead && run.count > 0);
-    const s = step(), b = $('body'), f = $('foot'); $('by').textContent = run && run.by ? (run.by === 'tablebase' ? 'Checked by tablebase' : 'Checked by Stockfish') : '';
+    const s = step(), b = $('body'), f = $('foot'); 
+    const by = run && run.by ? `<p class="cv-sub cv-small">${run.by === 'tablebase' ? 'Checked by tablebase: the exact result of this position' : 'Checked by Stockfish'}</p>` : '';
     if (s.kind === 'read') {
-      b.innerHTML = `<h2>What to know</h2><ul class="eg-points">${lesson.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+      b.innerHTML = LU.goal(esc(topic.sum), 'In this lesson') + `<h2>What to know</h2><ul class="lu-dots" style="--c:var(--cv-teal)">${lesson.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
       f.innerHTML = btn('next', 'Watch how it works');
     } else if (s.kind === 'demo') {
       const n = lesson.demo.moves.length, prev = lesson.demo.moves[run.ply - 1];
@@ -144,36 +134,37 @@
         const k = start.n * 2 + (start.c === 'b' ? 1 : 0) + i, num = k % 2 === 0 ? `${k / 2}.` : i === 0 ? `${(k - 1) / 2}…` : '';
         list += `<button type="button" data-ply="${i + 1}"${i + 1 === run.ply ? ' aria-current="true"' : ''}>${num ? `<small>${num}</small>` : ''}${san(m)}</button>`;
       });
-      b.innerHTML = `<h2>Watch how it works</h2><p class="eg-say">${esc(run.note || (run.ply ? prev[1] || [...lesson.demo.moves.slice(0, run.ply)].reverse().find(m => m[1])?.[1] || lesson.demo.text : lesson.demo.text))}</p><div class="eg-line">${list}</div>
-        ${run.ply < n && chess.turn() === run.me ? '<p class="meta">Press Next, or play the move on the board.</p>' : ''}`;
-      f.innerHTML = run.ply < n ? `<div class="eg-two">${btn('dBack', 'Back', true, !run.ply)}${btn('dNext', 'Next')}</div>` : `<div class="eg-two">${btn('dBack', 'Back', true)}${btn('next', 'Now you try')}</div>`;
+      b.innerHTML = `<h2>Watch how it works</h2><p class="ls-text">${esc(run.note || (run.ply ? prev[1] || [...lesson.demo.moves.slice(0, run.ply)].reverse().find(m => m[1])?.[1] || lesson.demo.text : lesson.demo.text))}</p><div class="lu-line-mv">${list}</div>
+        ${run.ply < n && chess.turn() === run.me ? '<p class="cv-sub">Press Next, or play the move on the board.</p>' : ''}`;
+      f.innerHTML = run.ply < n ? `${btn('dBack', 'Back', true, !run.ply)}${btn('dNext', 'Next')}` : `${btn('dBack', 'Back', true)}${btn('next', 'Now you try')}`;
     } else {
       const ex = run.ex, guide = s.kind === 'guide';
-      let html = `<h2>${s.name}</h2><p class="eg-goal"><i class="eg-sw ${run.me}"></i><span>${goalText(ex, run.me)}</span></p>`;
-      if (guide) html += `<p class="eg-say">${esc(ex.text)}</p>`;
-      if (run.hints) html += `<p class="eg-hint">${esc(ex.hint)}</p>`;
-      if (run.say) html += `<p class="eg-res ${run.tone}">${run.say}</p>`;
-      if (run.busy && !run.say) html += '<p class="meta">Checking your move…</p>';
-      if (run.over && ex.why) html += `<p class="eg-say">${esc(ex.why)}</p>`;
-      if (run.over && at === steps.length - 1) html += summary();
-      b.innerHTML = html;
-      f.innerHTML = run.bad ? `<div class="eg-two">${btn('again', 'Start again', true)}${run.dead ? '' : btn('undo', 'Take it back')}</div>`
+      let html = `<p class="ls-turn ${run.me}">${SIDE[run.me]} to move</p>` + LU.goal(goalText(ex), s.name);
+      if (run.over) html = LU.finish({ title: run.title, text: [run.say, ex.why && esc(ex.why)].filter(Boolean).join(' ') }) + (at === steps.length - 1 ? summary() : '');
+      else {
+        if (run.say) html += LU.say(run.tone, '', run.say);
+        else if (run.busy) html += '<p class="cv-sub">Checking your move…</p>';
+        else if (guide && !run.hints) html += `<p class="ls-text">${esc(ex.text)}</p>`;
+        if (run.hints) html += LU.say('learn', 'Hint', esc(ex.hint));
+      }
+      b.innerHTML = html + by;
+      f.innerHTML = run.bad ? btn('again', 'Start again', !run.dead) + (run.dead ? '' : btn('undo', 'Take it back'))
         : run.over ? finishButtons()
-        : `<div class="eg-two">${btn('hint', run.hints ? 'Show a move' : 'Hint', true, run.busy)}${at < steps.length - 1 ? btn('skip', 'Skip', true) : btn('again', 'Start again', true)}</div>`;
+        : btn('hint', run.hints ? 'Show a move' : 'Hint', true, run.busy) + (at < steps.length - 1 ? btn('skip', 'Skip', true) : btn('again', 'Start again', true));
     }
   }
   function finishButtons() {
     const more = run.clean ? '' : btn('again', 'Try for a clean solve', true);
-    const next = at < steps.length - 1 ? btn('next', 'Next') : nextTopic() ? `<a class="btn" href="endgame?t=${nextTopic().id}">Next lesson</a>` : '<a class="btn" href="endgames">All endgames</a>';
-    return more ? `<div class="eg-two">${more}${next}</div>` : next;
+    const next = at < steps.length - 1 ? btn('next', 'Next') : nextTopic() ? `<a class="cv-btn main" href="endgame?t=${nextTopic().id}">Next lesson</a>` : '<a class="cv-btn main" href="endgames">All endgames</a>';
+    return more + next;
   }
   const nextTopic = () => window.ENDGAMES[window.ENDGAMES.indexOf(topic) + 1];
   function summary() {
     const s = P.of(topic);
-    if (s.mastered) return '<p class="eg-res good"><b>Lesson mastered.</b> Every exercise solved without help or mistakes.' + dueText() + '</p>';
-    if (s.done) return `<p class="eg-res good"><b>Lesson completed.</b> ${s.clean} of ${topic.n} exercises solved cleanly. Solve the rest without hints or mistakes to master it.${dueText()}</p>`;
+    if (s.mastered) return LU.finish({ star: true, title: 'Lesson mastered', text: 'Every exercise solved without help or mistakes.' + dueText() });
+    if (s.done) return LU.say('learn', 'Lesson completed', `${s.clean} of ${topic.n} exercises solved without help or mistakes. Solve the rest that way to master it.${dueText()}`);
     const left = steps.filter(x => x.kind !== 'read' && !stepDone(x)).map(x => x.name.toLowerCase());
-    return `<p class="eg-res">Still to do in this lesson: ${esc(left.join(', '))}.</p>`;
+    return LU.say('', 'Still to do in this lesson', esc(left.join(', ')) + '.');
   }
   const dueText = () => { const r = P.all()[topic.id] || {}; const d = r.due - reviewToday(); return d > 0 ? ` It comes back for review ${d === 1 ? 'tomorrow' : `in ${d} days`}.` : ''; };
   const chessNo = fen => { const p = fen.split(' '); return { n: +p[5] || 1, c: p[1] }; };
@@ -240,7 +231,7 @@
     const back = chess.move(a); playMoveSound(back, { mine: false }); board.anim = { from: back.from, to: back.to }; board.set(chess, back);
     if (ex.goal === 'draw' && chess.isGameOver()) return solved(back, null);
     if (ex.goal === 'win' && chess.isGameOver()) return dead('The game is drawn: the same position came up three times, or 50 moves went by without progress.');
-    run.busy = false; run.say = `${san(mv.san)} keeps the ${ex.goal}. ${SIDE[other(run.me)]} answers ${san(back.san)}.${typeof ex.end === 'number' ? ` <span class="meta">${run.count} of ${ex.end}</span>` : ''}`; run.tone = 'good';
+    run.busy = false; run.say = `${san(mv.san)} keeps the ${ex.goal}. ${SIDE[other(run.me)]} answers ${san(back.san)}.${typeof ex.end === 'number' ? ` <b>${run.count} of ${ex.end}</b>` : ''}`; run.tone = 'good';
     judge.look(chess.fen()).catch(() => {}); paint();
   }
   async function wrong(mv, g) {
@@ -258,9 +249,9 @@
   function dead(text) { miss(); run.busy = false; run.bad = run.dead = true; playSound('wrong'); run.say = text; run.tone = 'warn'; paint(); }
   function undo() { chess.undo(); run.count--; run.bad = false; run.say = 'Try another move.'; run.tone = ''; board.shapes = []; board.set(chess); paint(); }
   async function solved(mv, fen) {
-    run.busy = false; run.over = true; run.tone = 'good';
+    run.busy = false; run.over = true;
     const ex = run.ex, also = ex.end === 1 && fen === ex.fen && ex.ok ? ex.ok.filter(x => x !== mv.san) : [];
-    run.say = `<b>${ex.end === 1 ? 'Correct' : ex.goal === 'win' ? chess.isCheckmate() ? 'Checkmate' : 'Won' : 'Draw held'}.</b>` + (also.length ? ` ${also.length === 1 ? 'This works too' : 'These work too'}: ${also.slice(0, 5).map(san).join(', ')}${also.length > 5 ? ` and ${also.length - 5} more` : ''}.` : ` ${run.clean ? 'No help, no mistakes.' : ''}`);
+    run.title = ex.end === 1 ? 'Correct' : ex.goal === 'win' ? chess.isCheckmate() ? 'Checkmate' : 'Won' : 'Draw held'; run.say = (also.length ? `${also.length === 1 ? 'This works too' : 'These work too'}: ${also.slice(0, 5).map(san).join(', ')}${also.length > 5 ? ` and ${also.length - 5} more` : ''}.` : run.clean ? 'No help, no mistakes.' : '');
     P.set(run.id, r => { r.l = 1; if (!run.guide) { r.c = run.clean || r.c ? 1 : 0; if (run.clean) r.g = (r.g || 0) + 1; } });
     const all = check(); setTimeout(() => playSound(all ? 'lesson' : 'practice'), 220); paint();
   }
@@ -279,7 +270,7 @@
     const g = gen, n = run.count; let m; try { m = await judge.best(chess.fen(), run.ex.goal); } catch {}
     if (!m && !run.count && run.ex.ok) m = run.ex.ok[0];
     if (g !== gen || n !== run.count || !m) return;
-    const x = new Chess(chess.fen()).move(m); board.shapes = [{ from: x.from, to: x.to, color: '#3fae5a', move: true }]; board.drawShapes();
+    const x = new Chess(chess.fen()).move(m); board.shapes = [{ from: x.from, to: x.to, color: '#1f9483', move: true }]; board.drawShapes();
   }
 
   // ---------- Buttons and keys ----------
@@ -298,8 +289,8 @@
   // ---------- Load the lesson ----------
   async function load() {
     try { const r = await fetch(`endgame-lessons/${topic.id}.json?v=${window.ENDGAMES_VERSION}`); if (!r.ok) throw 0; lesson = await r.json(); }
-    catch { $('body').innerHTML = '<p class="eg-res bad">This lesson couldn\'t be loaded. Check your connection.</p>'; $('foot').innerHTML = '<button type="button" class="btn" id="reload">Try again</button>'; $('reload').onclick = load; return; }
-    steps = [{ kind: 'read', id: topic.id + '.r', name: 'What to know', short: 'Learn' }, { kind: 'demo', id: topic.id + '.d', name: 'Watch how it works', short: 'Watch' }, { kind: 'guide', id: topic.id + '.g', name: 'Practice with help', short: 'Practice', ex: lesson.guide },
+    catch { $('body').innerHTML = LU.say('bad', 'This lesson couldn\'t be loaded.', 'Check your connection.'); $('foot').innerHTML = '<button type="button" class="cv-btn main" id="reload">Try again</button>'; $('reload').onclick = load; return; }
+    steps = [{ kind: 'read', id: topic.id + '.r', name: 'What to know', short: 'Read' }, { kind: 'demo', id: topic.id + '.d', name: 'Watch how it works', short: 'Watch' }, { kind: 'guide', id: topic.id + '.g', name: 'Practice with help', short: 'Practice', ex: lesson.guide },
       ...lesson.ex.map((ex, i) => ({ kind: 'play', id: `${topic.id}.${i + 1}`, name: `Exercise ${i + 1} of ${lesson.ex.length}`, short: i + 1, ex }))];
     const want = +params.get('s') - 1, open = steps.findIndex(s => s.kind !== 'read' && !stepDone(s));
     // Open where you left off: the start for a new lesson, the first exercise for a review

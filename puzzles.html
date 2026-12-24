@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1'||innerWidth<1161)document.documentElement.dataset.nav='mini'}catch(e){}})();</script>
@@ -29,77 +29,46 @@
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
 <style>.pz-today{margin-left:auto;min-height:44px;padding:0 4px;border:0;background:none;color:var(--accent);font:inherit;font-size:.9rem;font-weight:650;text-decoration:underline;text-underline-offset:4px;cursor:pointer}</style>
+<link rel="stylesheet" href="play.css?v=2">
+<link rel="stylesheet" href="learn.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=4"></script>
+<script src="nav.js?v=5"></script>
 
-<main class="wrap page">
-  <h1 class="sr-only">Puzzles</h1>
-  <div class="game">
-    <div class="board-col">
-      <div id="board"></div>
-    </div>
-
-    <div class="side">
-      <section class="panel pz" id="pzPanel">
-        <!-- Choose puzzles -->
-        <div class="pz-view" id="vSetup">
-          <div class="pz-head pz-plain">
-            <span class="pz-head-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4.5a2.2 2.2 0 0 1 4.4 0V6H18v4.6h1.5a2.2 2.2 0 0 1 0 4.4H18V20H5v-4.6h1.5a2.2 2.2 0 0 0 0-4.4H5V6h4z"/></svg></span>
-            <h2>Puzzles</h2>
-            <button type="button" class="pz-today" id="todayBtn">Today's puzzle</button>
-          </div>
-          <div class="pz-setup">
-            <div class="pz-filters">
-              <div><label for="rMin">Rating range</label>
-                <div class="pz-range"><input id="rMin" type="number" min="400" max="3000" step="50" inputmode="numeric" aria-label="Lowest puzzle rating"><span>–</span><input id="rMax" type="number" min="400" max="3000" step="50" inputmode="numeric" aria-label="Highest puzzle rating"></div></div>
-            </div>
-            <div class="pz-th-head"><b>Themes</b><span>My score</span></div>
-          </div>
-          <div class="pz-themes" id="themes"></div>
-          <div class="pz-foot">
-            <div class="msg" id="setupMsg" role="status"></div>
-            <button class="btn pl-start" id="startBtn" type="button">Start</button>
-            <div class="pz-ask" id="ask" role="group" aria-labelledby="askTitle" hidden>
-              <div class="pz-ask-head"><b id="askTitle">Which puzzles?</b><button type="button" class="pz-ask-x" id="askClose" aria-label="Close">✕</button></div>
-              <div class="pz-ask-opts">
-                <button type="button" class="pz-opt" data-include="new"><b>New</b><span></span></button>
-                <button type="button" class="pz-opt" data-include="failed"><b>Previously incorrect</b><span></span></button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Solving -->
-        <div class="pz-view" id="vSolve" hidden>
-          <div class="pz-head" id="head">
-            <button class="pz-backbtn" type="button" id="toSetup" aria-label="Choose other puzzles">‹</button>
-            <span class="pz-turn" id="turnBox" aria-hidden="true"></span>
-            <h2 id="headText">White to move</h2>
-          </div>
-          <button class="pz-theme" type="button" id="themeBar"><span id="themeText">Mixed</span><span aria-hidden="true">›</span></button>
-          <div class="pz-body">
-            <div class="pz-streak" title="Puzzles solved in a row"><span class="pz-flame" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5c.5 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 .5-8.5z"/></svg></span><b id="streak">0</b></div>
-            <div class="pz-hist" id="hist" aria-label="Your last puzzles"></div>
-            <div class="pz-rating"><span>Puzzle rating</span><b id="myRating">1000</b></div>
-            <div class="pz-info" id="info"></div>
-            <p class="pz-other meta" id="other" hidden></p>
-          </div>
-          <div class="pz-foot">
-            <button class="btn ghost pz-hint" id="hintBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Hint</button>
-            <div class="pz-acts" id="acts" hidden>
-              <button class="pz-act" type="button" id="retryBtn" title="Try again" aria-label="Try again"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>
-              <button class="pz-act" type="button" id="solBtn" title="Show the solution" aria-label="Show the solution"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M8.5 11l2 2 3.5-3.5"/></svg></button>
-              <a class="pz-act" id="anaBtn" href="analysis" target="_blank" rel="noopener" title="Open in the analysis board" aria-label="Open in the analysis board (new tab)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8v6M8 11h6"/></svg></a>
-              <button class="pz-act pz-next" type="button" id="nextBtn" title="Next puzzle" aria-label="Next puzzle"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
-            </div>
-            <p class="pz-credit" id="credit"></p>
-          </div>
+<main class="cv lu" id="pzPanel">
+  <!-- Choose puzzles -->
+  <div id="vSetup">
+    <header class="lu-head lu-pad"><div><h1 class="cv-h1">Puzzles</h1><p class="cv-lead">Real positions with something to find. Look first, then move.</p></div><div class="pz-me" id="me"></div></header>
+    <section class="lu-next lu-pad" id="todayBox" aria-label="Today's puzzle"><span class="lu-bd" id="todayBd"></span><div><p class="lab" id="todayLab">A new one every day</p><h2 class="cv-h3">Today's puzzle</h2><p class="cv-sub" id="todayText">The same position for everybody.</p><div class="lu-go"><button type="button" class="cv-btn main" id="todayBtn">Solve today's puzzle</button></div></div></section>
+    <div class="lu-split lu-pad lu-end">
+      <section class="pz-pick" aria-label="Difficulty"><h2 class="cv-h3">Pick your own</h2>
+        <p class="lab" id="lvLab">Difficulty</p>
+        <div class="cv-pick" id="lv" role="group" aria-labelledby="lvLab"><button type="button" data-lv="easy">Easier</button><button type="button" data-lv="mine">My level</button><button type="button" data-lv="hard">Harder</button></div>
+        <div class="pz-rng"><label for="rMin">Rated from</label><label for="rMax">to</label><input id="rMin" type="number" min="400" max="3000" step="50" inputmode="numeric"><input id="rMax" type="number" min="400" max="3000" step="50" inputmode="numeric"></div>
+        <p class="cv-sub" id="chosen" aria-live="polite"></p>
+        <div class="pz-start">
+          <div class="msg" id="setupMsg" role="status"></div>
+          <button class="cv-btn" id="startBtn" type="button">Start</button>
+          <div id="ask" role="group" aria-labelledby="askTitle" hidden><div class="pz-askh"><b id="askTitle">Which puzzles?</b><button type="button" class="cv-tool" id="askClose" aria-label="Close"></button></div>
+            <div class="ls-acts"><button type="button" class="cv-btn pz-opt" data-include="new"><b>New</b><span></span></button><button type="button" class="cv-btn pz-opt" data-include="failed"><b>Missed before</b><span></span></button></div></div>
         </div>
       </section>
+      <section aria-labelledby="thHead"><h2 class="cv-h2" id="thHead">Themes</h2><p class="cv-sub">Leave it on all themes to train like in a game, where nobody tells you what to look for. The number is how many you got right first time.</p><div class="pz-themes" id="themes"></div></section>
     </div>
+  </div>
+
+  <!-- Solving -->
+  <div class="pg ls" id="vSolve" hidden>
+    <div class="pg-board"><div id="board"></div></div>
+    <section class="ls-side" aria-label="Puzzle">
+      <header class="ls-head"><button class="cv-tool" type="button" id="toSetup" aria-label="Choose other puzzles" title="Choose other puzzles"></button><div><h1 id="pzTitle">Puzzle</h1><p id="pzSub"></p></div><div><button class="cv-tool" type="button" id="soundBtn"></button></div></header>
+      <div class="ls-mid"><p class="ls-turn" id="turnBox"></p><div id="fb" aria-live="polite"></div><div id="info"></div>
+        <div class="pz-prog"><p class="lab">Your puzzles</p><div class="cv-steps" id="hist" role="img"></div><p class="lu-num" id="myRating"></p></div></div>
+      <div class="ls-acts" id="acts" hidden><button class="cv-btn" type="button" id="retryBtn">Try again</button><button class="cv-btn" type="button" id="nextBtn">Next puzzle</button></div>
+      <div class="ls-ctl" id="ctl"></div>
+    </section>
   </div>
 </main>
 <div class="pz-tip" id="pzTip" role="tooltip" hidden></div>
@@ -110,11 +79,14 @@
 <script src="auth.js?v=56"></script>
 <script src="sound.js?v=1"></script>
 <script src="board.js?v=37"></script>
+<script src="learnui.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   import { answer, daily, moveOf, readSeen, readStats, score } from './puzzle.js?v=2';   // shared with the homepage
   document.getElementById('yr').textContent = new Date().getFullYear();
-  const $ = id => document.getElementById(id);
+  const $ = id => document.getElementById(id), LU = LearnUI;
+  $('ctl').innerHTML = LU.tool('hintBtn', 'hint', 'Hint', { tip: 'Hint: first the piece, then the move' }) + LU.tool('solBtn', 'eye', 'Solution', { tip: 'Show the solution' }) + LU.tool('anaBtn', 'analysis', 'Analyze', { tip: 'Open in the analysis board (new tab)', href: 'analysis', extra: 'target="_blank" rel="noopener"' });
+  $('toSetup').innerHTML = LU.icon('back'); $('askClose').innerHTML = LU.icon('close'); LU.soundButton($('soundBtn'));
   const setupMsg = (t, good) => { const m = $('setupMsg'); m.textContent = t; m.className = t ? 'msg show ' + (good ? 'ok' : 'err') : 'msg'; };
 
   // ---------- Saved progress ----------
@@ -127,20 +99,22 @@
   const INDEX = await fetch('puzzles/themes.json').then(r => r.json());
   const LABEL = k => k === 'all' ? 'All themes' : (INDEX.themes[k] || {}).label || k;
   const scoreOf = k => {
-    if (k === 'all') return stats.n ? Math.round(stats.s / stats.n * 100) + '%' : '–';
-    const t = stats.th[k]; return t && t[1] ? Math.round(t[0] / t[1] * 100) + '%' : '–';
+    if (k === 'all') return stats.n ? `${stats.s} of ${stats.n}` : '';
+    const t = stats.th[k]; return t && t[1] ? `${t[0]} of ${t[1]}` : '';
   };
   function renderThemes() {
     const row = k => `<label class="pz-th"><input type="checkbox" value="${k}" ${setup.themes.includes(k) ? 'checked' : ''}><span>${escapeHTML(LABEL(k))}</span>${k === 'all' ? '' : `<button type="button" class="pz-i" data-tip="${k}" aria-label="What is ${escapeHTML(LABEL(k))}?">i</button>`}<b>${scoreOf(k)}</b></label>`;
-    $('themes').innerHTML = row('all') + INDEX.groups.map(g =>
-      `<div class="pz-group">${escapeHTML(g)}</div>` + Object.keys(INDEX.themes).filter(k => INDEX.themes[k].group === g).map(row).join('')).join('');
+    $('themes').innerHTML = `<div class="pz-ths">${row('all')}</div>` + INDEX.groups.map(g =>
+      `<h3>${escapeHTML(g)}</h3><div class="pz-ths">${Object.keys(INDEX.themes).filter(k => INDEX.themes[k].group === g).map(row).join('')}</div>`).join('');
+    const own = setup.themes.filter(k => k !== 'all').map(LABEL);
+    $('chosen').textContent = !own.length ? 'All themes, mixed.' : own.length < 4 ? own.join(', ') + '.' : `${own.length} themes chosen.`;
     $('themes').querySelectorAll('input').forEach(c => c.onchange = () => {
       if (c.value === 'all' && c.checked) setup.themes = ['all'];
       else {
         setup.themes = [...$('themes').querySelectorAll('input:checked')].map(x => x.value).filter(v => v !== 'all');
         if (!setup.themes.length) setup.themes = ['all'];
       }
-      renderThemes();
+      const at = c.value; renderThemes(); const e = $('themes').querySelector(`input[value="${at}"]`); if (e) e.focus({ preventScroll: true });
     });
   }
   function readSetup() {
@@ -150,6 +124,12 @@
     if (setup.min > setup.max) [setup.min, setup.max] = [setup.max, setup.min];
     localStorage.setItem('puzzleSetup', JSON.stringify(setup));
   }
+
+  // Three quick choices around the member's own puzzle rating, or any two numbers
+  const mid = () => Math.round(stats.r / 50) * 50, LV = { easy: [-600, -200], mine: [-300, 300], hard: [200, 600] };
+  const range = k => LV[k].map(d => Math.max(400, Math.min(3000, mid() + d)));
+  function drawLevel() { document.querySelectorAll('#lv button').forEach(b => { const [a, z] = range(b.dataset.lv); b.setAttribute('aria-pressed', +$('rMin').value === a && +$('rMax').value === z); }); }
+  $('lv').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (!b) return; [$('rMin').value, $('rMax').value] = range(b.dataset.lv); closeAsk(); drawLevel(); });
 
   // ---------- What each theme means: hover a theme (or tap its "i") ----------
   const tip = $('pzTip');
@@ -162,10 +142,10 @@
     tip.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : r.bottom + 8) + 'px';
   }
   function hideTip() { clearTimeout(tipTimer); tip.hidden = true; tipFor = null; }
-  const tipKey = el => el.id === 'themeBar' ? el.dataset.tip : el.querySelector('[data-tip]') ? el.querySelector('[data-tip]').dataset.tip : null;
+  const tipKey = el => el.querySelector('[data-tip]') ? el.querySelector('[data-tip]').dataset.tip : null;
   $('pzPanel').addEventListener('pointerover', e => {
     if (e.pointerType !== 'mouse') return;
-    const row = e.target.closest('.pz-th, #themeBar'), i = e.target.closest('.pz-i');
+    const row = e.target.closest('.pz-th'), i = e.target.closest('.pz-i');
     if (!row) return hideTip();
     const el = i || row; if (tipFor === el) return;
     hideTip(); const k = tipKey(row); if (k) tipTimer = setTimeout(() => showTip(el, k), i ? 60 : 450);
@@ -234,7 +214,7 @@
   $('askClose').onclick = () => { closeAsk(); $('startBtn').focus(); };
   $('ask').addEventListener('keydown', e => { if (e.key === 'Escape') $('askClose').click(); });
   // The counts belong to the themes and ratings chosen when you pressed Start
-  ['themes', 'rMin', 'rMax'].forEach(id => $(id).addEventListener('input', closeAsk));
+  ['themes', 'rMin', 'rMax'].forEach(id => $(id).addEventListener('input', () => { closeAsk(); drawLevel(); }));
 
   // Rare themes don't have puzzles at every level: say where they are
   function noMatch() {
@@ -262,7 +242,6 @@
       const el = $('board').querySelector(`[data-sq="${sq}"]`);
       if (!el) return;
       el.classList.add(ok ? 'pz-ok' : 'pz-bad');
-      el.insertAdjacentHTML('beforeend', `<span class="pz-badge ${ok ? 'ok' : 'bad'}" aria-hidden="true">${ok ? '✓' : '✕'}</span>`);
     });
   }
   function playUci(u, animate) {
@@ -332,7 +311,7 @@
     const u = sol[step], from = u.slice(0, 2), to = u.slice(2, 4);
     hinted++;
     if (!counted) record(false);
-    board.shapes = hinted === 1 ? [{ from, to: from, color: '#3fae5a' }] : [{ from, to, color: '#3fae5a' }];
+    board.shapes = hinted === 1 ? [{ from, to: from, color: '#1f9483' }] : [{ from, to, color: '#1f9483' }];
     board.drawShapes();
     renderPanel('play');
   };
@@ -353,13 +332,13 @@
   };
   const leave = () => { stopShowing(); mode = 'idle'; today = false; showView('setup'); };
   $('nextBtn').onclick = () => { if (today) return leave(); stopShowing(); nextPuzzle(); };
-  $('toSetup').onclick = $('themeBar').onclick = leave;
+  $('toSetup').onclick = leave;
   document.addEventListener('keydown', e => {
-    if ($('vSolve').hidden || e.target.closest('input, select, textarea, a')) return;
+    if ($('vSolve').hidden || e.target.closest('input, select, textarea, a, .cv-sheet') || (e.key === 'Enter' && e.target.closest('button'))) return;
     if ((e.key === 'Enter' || e.key === 'ArrowRight') && ['done', 'fail', 'solution'].includes(mode) && !e.defaultPrevented) { e.preventDefault(); $('nextBtn').click(); }
   });
 
-  // The + button opens the puzzle in the analysis board (a new tab, so your puzzles stay where they are):
+  // Analyze opens the puzzle in the analysis board (a new tab, so your puzzles stay where they are):
   // the whole solution as the main line, standing where you are now, seen from the same side.
   function analysisURL() {
     const full = new Chess(pz[1]), line = sol.map(u => full.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }).san);
@@ -369,39 +348,54 @@
   }
 
   // ---------- The panel ----------
+  let day = null;                                 // today's puzzle
   function showView(v) {
-    $('vSetup').hidden = v !== 'setup'; $('vSolve').hidden = v !== 'solve';
+    if ($('vSetup').hidden !== (v !== 'setup')) scrollTo(0, 0);
+    $('vSetup').hidden = v !== 'setup'; $('vSolve').hidden = v !== 'solve'; siteNav.playing(false);
     if (v === 'setup') {
       renderThemes();
       closeAsk();
-      const def = Math.round(stats.r / 50) * 50;
-      $('rMin').value = setup.min ?? Math.max(400, def - 300); $('rMax').value = setup.max ?? def + 300;
+      const [a, z] = range('mine'); $('rMin').value = setup.min ?? a; $('rMax').value = setup.max ?? z; drawLevel();
+      $('me').innerHTML = stats.n ? `<div class="cv-stat"><b>${stats.r}</b><span>Your rating</span></div><div class="cv-stat"><b>${stats.s}</b><span>of ${stats.n} solved</span></div><div class="cv-stat"><b>${stats.streak}</b><span>in a row</span></div>` : '';
+      drawToday();
     }
   }
+  function drawToday() {
+    if (!day) return; const black = day[1].split(' ')[1] === 'w', tried = seen.has(day[0]), missed = stats.failed.includes(day[0]);
+    $('todayBd').innerHTML = LU.board(day[1], { flip: black });
+    $('todayText').innerHTML = `${black ? 'Black' : 'White'} finds the move. ${LU.level(hard(day[3]), 'Rated ' + day[3])}`;
+    $('todayLab').textContent = !tried ? 'A new one every day' : missed ? 'You have tried it. Solve it for yourself' : 'Solved. A new one comes tomorrow';
+    $('todayBtn').textContent = tried ? 'Open it again' : 'Solve today\'s puzzle'; $('todayBtn').classList.toggle('main', !tried); $('startBtn').classList.toggle('main', tried);
+  }
+  const hard = r => r < 1200 ? 1 : r < 1800 ? 2 : 3;
+  // The solution in words: the moves from the position on the board at the start
+  function solutionText() { const c = new Chess(pz[1]); c.move(moveOf(sol[0])); let out = '', first = true; for (const u of sol.slice(1)) { const no = c.moveNumber(), w = c.turn() === 'w', m = c.move(moveOf(u)); out += (w ? no + '.' : first ? no + '...' : '') + m.san + ' '; first = false; } return out.trim(); }
   function renderPanel(state) {
-    const head = $('head');
-    head.className = 'pz-head' + ({ done: ' good', solution: ' good', fail: ' bad' }[state] || '');
+    const finished = ['done', 'fail', 'solution', 'showing'].includes(state), over = finished && state !== 'fail' && state !== 'showing';
     const toMove = myColor === 'w' ? 'White' : 'Black', draw = isDrawPuzzle(pz);
-    $('turnBox').className = 'pz-turn ' + (myColor === 'w' ? 'w' : 'b');
-    $('turnBox').hidden = ['done', 'fail', 'solution'].includes(state);
-    $('headText').textContent = { done: 'Correct', fail: 'Incorrect', solution: 'Solution', showing: 'Solution', good: 'Good move, keep going' }[state] || toMove + (draw ? ' to move and draw' : ' to move');
-    if (state === 'done') $('headText').textContent = failedOnce || hinted ? 'Solved' : draw ? 'Correct, a draw' : 'Correct';
-    // The theme shown: the first of this puzzle's themes that you picked, otherwise its first theme
-    const keys = (pz && pz[4]) || [];
-    const pick = keys.find(k => setup.themes.includes(k)) || keys[0];
-    $('themeText').textContent = today ? 'Today\'s puzzle' : pick ? LABEL(pick) : 'Mixed'; $('themeBar').dataset.tip = today ? '' : pick || '';
-    $('streak').textContent = stats.streak;
-    $('hist').innerHTML = stats.hist.map(w => `<i class="${w ? 'w' : 'l'}">${w ? '✓' : '✕'}</i>`).join('') || '<i class="none"></i>';
-    const finished = ['done', 'fail', 'solution', 'showing'].includes(state);
-    $('myRating').innerHTML = stats.r + (counted && lastDelta !== null && finished ? ` <span class="${lastDelta >= 0 ? 'up' : 'down'}">${lastDelta >= 0 ? '+' : '−'}${Math.abs(lastDelta)}</span>` : '');
-    $('info').innerHTML = finished && pz ? `<span>This puzzle</span><b>${pz[3]}</b>` : '';
-    $('other').hidden = !(state === 'done' && otherMove); $('other').textContent = otherMove ? `Your move works too. The main line plays ${otherMove}.` : '';
-    $('hintBtn').hidden = finished; $('hintBtn').disabled = state !== 'play';
-    $('acts').hidden = !finished;
-    $('retryBtn').classList.toggle('pz-hot', state === 'fail');
-    $('nextBtn').classList.toggle('pz-hot', state !== 'fail');
-    if (finished && pz) $('anaBtn').href = analysisURL();
-    $('credit').innerHTML = pz ? pz[0].startsWith('civ-') ? 'A classic textbook position' : `Puzzle <a href="https://lichess.org/training/${encodeURIComponent(pz[0])}" target="_blank" rel="noopener">#${escapeHTML(pz[0])}</a> from Lichess (CC0)` : '';
+    $('pzTitle').textContent = today ? 'Today\'s puzzle' : setup.include === 'failed' ? 'A puzzle you missed' : 'Puzzle';
+    // The theme gives the idea away, so it waits until the puzzle is over, unless this one theme was chosen
+    const own = !today && setup.themes.length === 1 && setup.themes[0] !== 'all' ? setup.themes[0] : '';
+    $('pzSub').innerHTML = LU.level(hard(pz[3]), `Rated ${pz[3]}`) + (own ? `<span>${escapeHTML(LABEL(own))}</span>` : '');
+    $('turnBox').className = 'ls-turn ' + myColor; $('turnBox').textContent = `${toMove} to move${draw ? ' and draw' : ''}`; $('turnBox').hidden = over;
+    const change = counted && lastDelta !== null ? ` Your rating: ${stats.r} (${lastDelta >= 0 ? '+' : '−'}${Math.abs(lastDelta)}).` : '';
+    $('fb').innerHTML = state === 'done' ? LU.finish({ title: failedOnce || hinted ? 'Solved' : draw ? 'Correct, a draw' : 'Correct', text: (failedOnce || hinted ? 'You found it in the end.' : 'First try, without help.') + change + (otherMove ? ` Your move works too. The main line plays ${escapeHTML(otherMove)}.` : '') })
+      : state === 'solution' ? LU.say('learn', 'That was the solution.', 'Try it once yourself, so that it stays with you.' + change)
+      : state === 'fail' ? LU.say('bad', 'Not this one.', 'Try again, look for a hint, or see the solution.' + change)
+      : state === 'showing' ? LU.say('learn', 'The solution')
+      : state === 'good' ? LU.say('good', 'Good move.', 'Keep going.')
+      : hinted ? LU.say('learn', hinted === 1 ? 'Look at this piece.' : 'This is the move.', 'With a hint, this puzzle counts as missed.') : `<p class="cv-sub">${draw ? 'You are worse here. Find the way to save the game.' : 'Find the best move. Look at checks, captures and threats first.'}</p>`;
+    // Afterwards: the idea, by name and in one sentence, and the moves
+    const keys = pz[4].filter(k => INDEX.themes[k]), main = keys.find(k => INDEX.themes[k].group !== 'Game phase') || keys[0];
+    $('info').innerHTML = over ? `${main ? `<h2>${escapeHTML(LABEL(main))}</h2><p style="margin:4px 0 12px;line-height:1.55">${escapeHTML(INDEX.themes[main].info)}</p>` : ''}<p class="cv-num"><b>${escapeHTML(solutionText())}</b></p>${keys.length > 1 ? `<p class="cv-sub cv-small" style="margin-top:8px">Also: ${keys.filter(k => k !== main).map(k => escapeHTML(LABEL(k))).join(', ')}</p>` : ''}<p class="cv-small cv-sub" style="margin-top:8px">${pz[0].startsWith('civ-') ? 'A classic textbook position' : `<a href="https://lichess.org/training/${encodeURIComponent(pz[0])}" target="_blank" rel="noopener">Puzzle ${escapeHTML(pz[0])}</a> from Lichess (CC0)`}</p>` : '';
+    $('hist').innerHTML = Array.from({ length: 10 }, (_, i) => { const w = stats.hist[i]; return `<i class="${w === undefined ? '' : w ? 'on' : 'miss'}"></i>`; }).join(''); $('hist').setAttribute('aria-label', `Your last ${stats.hist.length} puzzles: ${stats.hist.filter(Boolean).length} right first time`);
+    $('myRating').innerHTML = `<span>Rating ${stats.r}</span><span><b>${stats.s}</b> of ${stats.n} solved</span><span>${stats.streak} in a row</span>`;
+    $('hintBtn').disabled = $('solBtn').disabled = state !== 'play'; if (state === 'fail') $('solBtn').disabled = false;
+    $('acts').hidden = !finished || state === 'showing';
+    $('retryBtn').textContent = state === 'fail' ? 'Try again' : 'Play it again'; $('retryBtn').classList.toggle('main', state === 'fail');
+    $('nextBtn').textContent = today ? 'More puzzles' : 'Next puzzle'; $('nextBtn').classList.toggle('main', state !== 'fail');
+    // The analysis board shows the solution, so it opens when the puzzle is over
+    $('anaBtn').classList.toggle('off', !finished); $('anaBtn').setAttribute('aria-disabled', !finished); if (finished) $('anaBtn').href = analysisURL(); else $('anaBtn').removeAttribute('href');
   }
 
   // ---------- Start ----------
@@ -409,10 +403,11 @@
   const fromAccount = () => { Object.assign(stats, readStats()); seen = readSeen(); Object.assign(setup, read('puzzleSetup', {})); };
   fromAccount();
   addEventListener('accountsync', e => { if (e.detail.some(k => k.startsWith('puzzle'))) { fromAccount(); if (!$('vSetup').hidden) showView('setup'); } });
-  showView('setup');
   const q = new URLSearchParams(location.search).get('theme');
-  if (q && (INDEX.themes[q] || q === 'all')) { setup.themes = [q]; renderThemes(); }
+  if (q && (INDEX.themes[q] || q === 'all')) setup.themes = [q];
+  showView('setup');
   if (new URLSearchParams(location.search).has('daily')) openToday();
+  daily().then(p => { day = p; drawToday(); }).catch(() => { $('todayBox').hidden = true; });
 </script>
 </body>
 </html>

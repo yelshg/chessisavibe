@@ -26,82 +26,93 @@
 <link rel="stylesheet" href="pages.css?v=93">
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
+<link rel="stylesheet" href="learn.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=4"></script>
+<script src="nav.js?v=5"></script>
 
-<main class="wrap page">
-  <h1>Learn</h1>
-  <p class="sub">Build your repertoire, sharpen your tactics and learn from your own games.</p>
-  <div class="lr-grid">
-    <a class="lr-card" href="openings">
-      <span class="lr-ic" aria-hidden="true">♜</span>
-      <b>Openings</b>
-      <span class="muted">Step-by-step courses for White and Black. Learn the London System, Queen's Gambit, Ruy Lopez, Italian Game, Vienna Game, Scotch Game, English Opening, Réti Opening or King's Gambit.</span>
-      <span class="lr-meta lr-due" id="dueNote" hidden></span>
-    </a>
-    <a class="lr-card" href="endgames">
-      <span class="lr-ic" aria-hidden="true">♚</span>
-      <b>Endgames</b>
-      <span class="muted">Master the final phase of the game. 30 short lessons from basic checkmates to fortresses, with positions to play out.</span>
-      <span class="lr-meta lr-due" id="egDue" hidden></span>
-    </a>
-    <a class="lr-card" href="training">
-      <span class="lr-ic" aria-hidden="true">🎯</span>
-      <b>Practice</b>
-      <span class="muted">Train real-game situations. 50 positions to play against the computer: convert a win, hold a draw, attack or defend.</span>
-      <span class="lr-meta" id="ptDone" hidden></span>
-    </a>
-    <a class="lr-card" href="puzzles">
-      <span class="lr-ic" aria-hidden="true">🧩</span>
-      <b>Puzzles</b>
-      <span class="muted">Find the winning move. Tactics practice at your level.</span>
-    </a>
-    <a class="lr-card" href="saved">
-      <span class="lr-ic" aria-hidden="true">🔖</span>
-      <b>Review your games</b>
-      <span class="muted">Go through your saved games with a coach and find the turning points.</span>
-    </a>
-  </div>
+<main class="cv lu">
+  <section class="lu-top">
+    <div class="txt lu-pad"><h1 class="cv-h1">Learn</h1><p class="cv-lead" id="lead">Openings, tactics, endgames and real positions. Start anywhere: your progress is kept.</p>
+      <div class="lu-go" id="go"></div></div>
+    <div id="light"></div>
+  </section>
+
+  <section class="lu-pad lu-sec" id="dueSec" hidden><h2 class="cv-h2">Due today</h2><p class="cv-sub">Lines and lessons you learned, brought back before you forget them.</p><div class="cv-rows" id="due" style="margin-top:18px"></div></section>
+
+  <section class="lu-pad lu-sec lu-end"><h2 class="cv-h2">Choose what to work on</h2>
+    <ul class="lu-list lu-mods" id="mods" style="margin-top:20px"></ul></section>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=56"></script>
-<script src="courses/london.js?v=9"></script>
-<script src="courses/queens-gambit.js?v=1"></script>
-<script src="courses/italian-game.js?v=1"></script>
-<script src="courses/vienna-game.js?v=1"></script>
-<script src="courses/scotch-game.js?v=1"></script>
-<script src="courses/ruy-lopez.js?v=1"></script>
-<script src="courses/english-opening.js?v=1"></script>
-<script src="courses/reti-opening.js?v=1"></script>
-<script src="courses/kings-gambit.js?v=1"></script>
+<script src="sound.js?v=1"></script>
+<script src="board.js?v=37"></script>
 <script src="endjudge.js?v=1"></script>
 <script src="endgame-lessons/index.js?v=1"></script>
 <script src="practice-positions.js?v=1"></script>
-<script>
-  document.getElementById('yr').textContent = new Date().getFullYear();
-  // Lines due for review today, across every course
-  function drawDue() {
-    let due = 0;
-    for (const c of Object.values(window.COURSES || {})) {
-      let p = {}; try { p = JSON.parse(localStorage.getItem('learn:' + c.id)) || {}; } catch {}
-      due += courseDue(c, p).length;
-    }
-    const n = document.getElementById('dueNote');
-    n.textContent = `🔁 ${due} line${due === 1 ? '' : 's'} due for review`; n.hidden = !due;
-    // Endgame lessons due for review
-    const p = endgameProgress.all(), e = window.ENDGAMES.filter(t => endgameProgress.of(t, p).due).length, en = document.getElementById('egDue');
-    const pp = practiceProgress.all(), pd = window.PRACTICE.filter(x => (pp[x.id] || {}).l).length;
-    document.getElementById('ptDone').textContent = `${pd} of ${window.PRACTICE.length} goals reached`; document.getElementById('ptDone').hidden = !pd;
-    en.textContent = `🔁 ${e} lesson${e === 1 ? '' : 's'} due for review`; en.hidden = !e;
+<script src="learnui.js?v=1"></script>
+<script type="module">
+  import { daily, readStats, readSeen } from './puzzle.js?v=2';
+  const $ = id => document.getElementById(id), L = LearnUI, { many, esc } = L;
+  $('yr').textContent = new Date().getFullYear();
+  const START = '1.e4 e5 2.Nf3 Nc6 3.Bc4';
+  let COURSES = [], BOARDS = {}, today = null;
+  const sideOf = c => c.side === 'w' ? 'White' : 'Black';
+
+  // Every number here comes from the lessons themselves and from this member's saved progress
+  function draw() {
+    const C = COURSES.map(c => ({ c, ...L.course(c) })), going = C.filter(x => x.t).sort((a, b) => b.t - a.t);
+    const ep = endgameProgress.all(), E = ENDGAMES.map(t => ({ t, s: endgameProgress.of(t, ep) })), et = L.latest(ep);
+    const pp = practiceProgress.all(), pt = L.latest(pp), pn = practiceProgress.next();
+    const eGo = E.filter(x => x.s.started && !x.s.done).sort((a, b) => tOf(b.t, ep) - tOf(a.t, ep))[0], eNext = eGo || E.find(x => !x.s.done) || E[0];
+
+    // What was studied last and isn't finished comes first
+    const open = [];
+    going.filter(x => x.done < x.total).slice(0, 1).forEach(x => open.push({ at: x.t, name: x.c.name, act: 'Continue ' + (x.c.name.startsWith('The ') ? x.c.name : 'the ' + x.c.name), href: 'course?c=' + x.c.id, lead: `You know ${x.done} of ${x.total} lines of ${x.c.name.startsWith('The ') ? x.c.name : 'the ' + x.c.name} for ${sideOf(x.c)}.`, fen: x.c.fen, flip: x.c.side === 'b' }));
+    if (eGo) open.push({ at: et, name: eGo.t.name, act: 'Continue: ' + eGo.t.name, href: 'endgame?t=' + eGo.t.id, lead: `Your last endgame lesson: ${eGo.s.solved} of ${eGo.t.n} exercises solved.`, fen: BOARDS[eGo.t.id] });
+    if (pt && pn && (pp[pn.id] || {}).a) open.push({ at: pt, name: pn.name, act: 'Continue: ' + pn.name, href: 'practice?p=' + pn.id, lead: 'A practice position is still open. ' + practiceShort(pn.goal) + '.', fen: pn.fen, flip: pn.fen.includes(' b ') });
+    open.sort((a, b) => b.at - a.at);
+    const top = open[0], it = COURSES.find(c => c.id === 'italian-game');
+    if (top) $('lead').textContent = top.lead;
+    $('go').innerHTML = top ? `<a class="cv-btn main" href="${esc(top.href)}">${esc(top.act)}</a>${open.slice(1).map(o => `<a class="cv-link" href="${esc(o.href)}">${esc(o.name)}</a>`).join('')}`
+      : '<a class="cv-btn main" href="course?c=italian-game">Start with the Italian Game</a><a class="cv-link" href="endgames">Start with basic checkmates</a>';
+    const b = top && top.fen ? top : it ? { fen: it.fen } : null;
+    if (b) $('light').innerHTML = L.light(b.fen, b.flip ? { flip: true, files: 'bcdefg', ranks: '876543' } : { files: 'bcdefg', ranks: '654321' });
+
+    // Reviews that are due
+    const D = [...C.filter(x => x.due).sort((a, b) => b.due - a.due).map(x => [x.c.name, `Opening for ${sideOf(x.c)}`, many(x.due, 'line'), `course?c=${x.c.id}&mode=drill`]), ...E.filter(x => x.s.due).map(x => [x.t.name, 'Endgame lesson', 'Review', `endgame?t=${x.t.id}&review`])];
+    $('dueSec').hidden = !D.length;
+    $('due').innerHTML = D.slice(0, 5).map(d => `<a class="cv-row" href="${esc(d[3])}"><span><b>${esc(d[0])}</b><small>${d[1]}</small></span><span class="cv-link">${d[2]}</span></a>`).join('') + (D.length > 5 ? `<p class="cv-sub cv-small" style="padding:12px 0">And ${D.length - 5} more in their own sections.</p>` : '');
+
+    // The five parts
+    const s = readStats(), lines = C.reduce((n, x) => n + x.total, 0), sum = (k, l) => l.reduce((n, x) => n + x[k], 0), lv = i => COURSES.reduce((n, c) => n + (c.lv ? c.lv[i] : 0), 0);
+    const byLevel = (list, of) => [1, 2, 3].map(i => L.level(i, `${list.filter(x => L.levelNo(of(x)) === i).length} ${L.levelName(i).toLowerCase()}`)).join('');
+    const solved = PRACTICE.filter(x => (pp[x.id] || {}).l), any = C.some(x => x.t);
+    const mods = [
+      { name: 'Openings', href: 'openings', fen: going[0] ? going[0].c.fen : it && it.fen, flip: !!going[0] && going[0].c.side === 'b', text: 'Learn an opening line by line: first what every move is for, then from memory.',
+        meta: COURSES.length ? `<span>${COURSES.length} courses, ${lines.toLocaleString('en-US')} lines</span>${[0, 1, 2].map(i => L.level(i + 1, lv(i) + ' ' + L.levelName(i + 1).toLowerCase())).join('')}` : '', prog: { done: sum('done', C), star: sum('star', C), total: lines || 1 }, unit: 'lines', act: any ? 'Continue' : 'Choose' },
+      { name: 'Puzzles', href: 'puzzles', fen: today && today[1], flip: !!today && today[1].includes(' w '), text: 'Find the best move in positions from real games, at your own level.',
+        meta: today ? `<span>${readSeen().has(today[0]) ? 'Today\'s puzzle done' : 'Today\'s puzzle is waiting'}</span>` : '', state: s.n ? `<span><b>${s.s}</b> of ${s.n} solved</span><span>Rating ${s.r}</span>` : 'Not tried yet', act: 'Solve' },
+      { name: 'Endgames', href: 'endgames', fen: BOARDS[eNext.t.id], text: 'Short lessons, a demonstration, and positions to play out until you can win them every time.',
+        meta: `<span>${ENDGAMES.length} lessons, ${ENDGAMES.reduce((n, t) => n + t.n, 0)} exercises</span>${byLevel(ENDGAMES, t => t.level)}`, prog: { done: E.filter(x => x.s.done).length, star: E.filter(x => x.s.mastered).length, total: ENDGAMES.length }, unit: 'lessons', act: et ? 'Continue' : 'Choose' },
+      { name: 'Practice', href: 'training', fen: (pn || PRACTICE[0]).fen, flip: (pn || PRACTICE[0]).fen.includes(' b '), text: 'Take over a real position and reach a goal against the computer: win it, hold it, or survive.',
+        meta: `<span>${PRACTICE.length} positions</span>${byLevel(PRACTICE, x => x.level)}`, prog: { done: solved.length, star: solved.filter(x => pp[x.id].c).length, total: PRACTICE.length }, unit: 'goals reached', act: pt ? 'Continue' : 'Choose' },
+      { name: 'Review your games', href: 'saved', fen: '4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 1 16', text: 'Go back to the moments that decided your own games, with a coach beside you.', state: '', act: 'Open' }
+    ];
+    $('mods').innerHTML = mods.map(m => L.row(m)).join('');
   }
-  drawDue();
-  window.addEventListener('courseprogress', drawDue);   // progress from your account arrived
+  const tOf = (t, p) => Math.max(0, ...Object.keys(p).filter(k => k === t.id || k.startsWith(t.id + '.')).map(k => p[k].t || 0));
+  draw();
+  const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+  Promise.allSettled([get('courses/list.json?v=1').then(x => { COURSES = x; }), get('endgame-lessons/boards.json?v=1').then(x => { BOARDS = x; }), daily().then(x => { today = x; })]).then(draw);
+  addEventListener('courseprogress', draw);   // progress from your account arrived
+  addEventListener('accountsync', draw);
+  addEventListener('pageshow', e => { if (e.persisted) draw(); });
 </script>
 </body>
 </html>

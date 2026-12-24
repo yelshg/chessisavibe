@@ -26,23 +26,26 @@
 <link rel="stylesheet" href="pages.css?v=93">
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
-<link rel="stylesheet" href="practice.css?v=1">
+<link rel="stylesheet" href="learn.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=4"></script>
+<script src="nav.js?v=5"></script>
 
-<main class="wrap page">
-  <h1>Practice</h1>
-  <p class="sub">Play real positions against the computer, each with a clear goal. There is no single right move: anything that reaches the goal counts.</p>
-  <a class="pt-next" id="next" hidden></a>
-  <div class="pt-cats" role="tablist" aria-label="Category" id="cats"></div>
-  <section id="panel" role="tabpanel">
-    <h2 id="catName"></h2><p class="meta" id="catSum"></p>
-    <div class="pt-grid" id="list"></div>
-  </section>
-  <p class="meta pt-src">You choose the strength of your opponent: the stronger, the harder the goal. Positions were checked with Stockfish and endgame tablebases. Many come from real games in the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzle database</a> (CC0). Want your own position? <a href="editor">Set one up</a> and play it. For study only, never during a live game (<a href="terms#fair-play">fair play</a>).</p>
+<main class="cv lu">
+  <header class="lu-head lu-pad"><div><h1 class="cv-h1">Practice</h1><p class="cv-lead">Play a real position with a clear goal. There is no single right move: whatever reaches the goal counts.</p></div><div class="lu-all" id="all"></div></header>
+  <section class="lu-next lu-pad" id="next" aria-label="Next for you" hidden></section>
+  <div class="lu-split lu-pad lu-end">
+    <div class="lu-nav" role="tablist" aria-label="Category" id="cats"></div>
+    <section id="panel" role="tabpanel">
+      <div class="pt-top"><div><h2 class="cv-h2" id="catName"></h2><p class="cv-sub" id="catSum"></p></div>
+        <label class="pt-opp"><span>Your opponent</span><select id="opp"></select></label></div>
+      <ol class="lu-list" id="list"></ol>
+      <p class="cv-sub cv-small" style="margin-top:14px">A star means you reached the goal without hints or take-backs.</p>
+    </section>
+  </div>
+  <p class="lu-src lu-pad">The stronger your opponent, the harder the goal. Positions were checked with Stockfish and endgame tablebases. Many come from real games in the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzle database</a> (CC0). Want your own position? <a href="editor">Set one up</a> and play it. For study only, never during a live game (<a href="terms#fair-play">fair play</a>).</p>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
@@ -53,43 +56,34 @@
 <script src="board.js?v=37"></script>
 <script src="coach.js?v=19"></script>
 <script src="practice-positions.js?v=1"></script>
+<script src="learnui.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
-  const $ = id => document.getElementById(id), PP = practiceProgress, CATS = window.PRACTICE_CATS, ALL = window.PRACTICE;
-  const LEVEL = ['', 'Beginner', 'Intermediate', 'Advanced'];
+  const $ = id => document.getElementById(id), LU = LearnUI, PP = practiceProgress, CATS = window.PRACTICE_CATS, ALL = window.PRACTICE;
   let cat = null;
-  // A small picture of the position, from the side you play
-  function mini(fen) {
-    const sq = [];
-    fen.split(' ')[0].split('/').forEach((row, r) => { let f = 0; for (const ch of row) {
-      if (/\d/.test(ch)) for (let i = 0; i < +ch; i++) sq.push([r, f++, '']);
-      else sq.push([r, f++, (ch < 'a' ? 'w' : 'b') + ch.toUpperCase()]);
-    } });
-    if (fen.split(' ')[1] === 'b') sq.reverse();
-    return sq.map(([r, f, p]) => `<i class="${(r + f) % 2 ? 'd' : 'l'}">${p ? pieceImg(p) : ''}</i>`).join('');
-  }
+  const side = x => x.fen.split(' ')[1] === 'w' ? 'White' : 'Black';
   function draw() {
-    const p = PP.all(), next = PP.next(), done = c => ALL.filter(x => x.cat === c && (p[x.id] || {}).l).length;
+    const p = PP.all(), next = PP.next(), of = L => ({ done: L.filter(x => (p[x.id] || {}).l).length, star: L.filter(x => (p[x.id] || {}).l && p[x.id].c).length, total: L.length });
     if (!cat) cat = CATS.some(c => c.id === location.hash.slice(1)) ? location.hash.slice(1) : (next || ALL[0]).cat;
+    const all = of(ALL); $('all').innerHTML = `<p class="lu-num"><span class="lu-n"><b>${all.done}</b> of ${all.total} goals reached</span>${all.star ? `<span class="lu-ms">${all.star} with a star</span>` : ''}</p>${LU.bar(all, `${all.done} of ${all.total} goals reached`)}`;
     $('next').hidden = !next;
-    if (next) { $('next').href = 'practice?p=' + next.id; $('next').innerHTML = `<span>${(p[next.id] || {}).a ? 'Continue' : 'Start'}: <b>${next.name}</b></span><span class="lr-go">→</span>`; }
-    $('cats').innerHTML = CATS.map(c => { const n = done(c.id); return `<button type="button" role="tab" id="t-${c.id}" aria-controls="panel" data-cat="${c.id}" aria-selected="${c.id === cat}"><span>${c.name}</span><small class="${n === 5 ? 'all' : ''}">${n}/5</small></button>`; }).join('');
+    if (next) $('next').innerHTML = LU.next({ fen: next.fen, flip: side(next) === 'Black', label: CATS.find(c => c.id === next.cat).name, name: next.name, text: `You play ${side(next)}. ${LU.esc(practiceGoal(next.goal))}`, href: 'practice?p=' + next.id, act: (p[next.id] || {}).a ? 'Continue' : 'Start' });
+    $('cats').innerHTML = LU.nav(CATS.map(c => ({ id: c.id, name: c.name, ...of(ALL.filter(x => x.cat === c.id)) })), cat, 'panel');
     const C = CATS.find(c => c.id === cat); $('catName').textContent = C.name; $('catSum').textContent = C.sum; $('panel').setAttribute('aria-labelledby', 't-' + cat);
     $('list').innerHTML = ALL.filter(x => x.cat === cat).map(x => {
       const r = p[x.id] || {}, bot = r.b && charByLevel(r.b);
-      return `<a class="pt-card" href="practice?p=${x.id}"><span class="pt-mini" aria-hidden="true">${mini(x.fen)}</span><span class="pt-txt">
-        <b>${x.name}</b><span class="meta">${LEVEL[x.level]} · ${x.fen.split(' ')[1] === 'w' ? 'White' : 'Black'}</span>
-        <span class="pt-aim">${practiceShort(x.goal)}</span>
-        <span class="pt-state${r.l ? ' ok' : ''}">${r.l ? `${r.c ? '★' : '✓'} Done${bot ? ' against ' + bot.name : ''}` : r.a ? `Tried ${r.a} time${r.a === 1 ? '' : 's'}` : 'Not tried yet'}</span></span></a>`;
+      return LU.row({ fen: x.fen, flip: side(x) === 'Black', name: x.name, text: practiceShort(x.goal), level: x.level, meta: `<span>You play ${side(x)}</span>`, badge: r.l ? r.c ? 'star' : 'done' : '', badgeText: 'Goal reached', starText: 'Reached without help',
+        state: r.l ? bot ? 'Against ' + LU.esc(bot.name) : '' : r.a ? `Tried ${r.a === 1 ? 'once' : r.a + ' times'}` : '', href: 'practice?p=' + x.id, act: r.l ? 'Play again' : r.a ? 'Try again' : 'Play' });
     }).join('');
   }
-  $('cats').addEventListener('click', e => {
-    const b = e.target.closest('[data-cat]'); if (!b) return;
-    cat = b.dataset.cat; history.replaceState(null, '', '#' + cat); draw(); document.getElementById('t-' + cat).focus();
-  });
-  window.addEventListener('hashchange', () => { if (CATS.some(c => c.id === location.hash.slice(1))) { cat = location.hash.slice(1); draw(); } });
-  draw();
-  { const b = document.getElementById('t-' + cat), row = $('cats'); row.scrollLeft = b.offsetLeft - row.offsetLeft - 14; }   // phones: bring the chosen category into view
+  // How strong the opponent is: one that fits the position's level, or always the same one (the practice page keeps to it)
+  $('opp').innerHTML = '<option value="">Fits the difficulty</option>' + Object.entries(CHARACTERS).map(([id, c]) => `<option value="${id}">${LU.esc(c.name)} (${c.elo})</option>`).join('');
+  $('opp').value = CHARACTERS[localStorage.getItem('practiceBot')] ? localStorage.getItem('practiceBot') : '';
+  $('opp').onchange = e => { try { if (e.target.value) localStorage.setItem('practiceBot', e.target.value); else localStorage.removeItem('practiceBot'); } catch {} };
+  const show = () => { const b = document.getElementById('t-' + cat), row = $('cats'); if (row.scrollWidth > row.clientWidth) row.scrollLeft = b.offsetLeft - row.offsetLeft - 20; };   // phones: bring the chosen category into view
+  LU.tabs($('cats'), id => { cat = id; history.replaceState(null, '', '#' + id); const x = $('cats').scrollLeft; draw(); $('cats').scrollLeft = x; document.getElementById('t-' + id).focus({ preventScroll: true }); show(); });
+  window.addEventListener('hashchange', () => { if (CATS.some(c => c.id === location.hash.slice(1))) { cat = location.hash.slice(1); draw(); show(); } });
+  draw(); show();
   window.addEventListener('courseprogress', draw);   // progress from your account arrived
   window.addEventListener('pageshow', e => { if (e.persisted) draw(); });
 </script>

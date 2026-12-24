@@ -28,13 +28,14 @@
 <link rel="stylesheet" href="pages.css?v=93">
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
+<link rel="stylesheet" href="learn.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=4"></script>
+<script src="nav.js?v=5"></script>
 
-<main class="wrap page">
+<main class="wrap page cv lu-in">
   <p class="sub" id="loading">Loading game…</p>
   <div class="panel empty" id="missing" hidden>There's no finished game to review here.<br><a class="btn small" href="play">Back to Play</a></div>
 
@@ -105,6 +106,7 @@
         <div class="rv-comment" id="comment"></div>
         <div class="coach-wrap" id="coachBox"></div>
         <div class="rv-accrow" id="accRow"></div>
+        <div class="rv-find" id="find" role="group" aria-label="Mistakes" hidden></div>
         <svg class="rv-graph" id="graph" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
         <ol class="moves rv-moves" id="moves"></ol>
         <div class="rv-ctrl">
@@ -137,6 +139,7 @@
 <script src="sound.js?v=1"></script>
 <script src="board.js?v=37"></script>
 <script src="coach.js?v=19"></script>
+<script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
 <script src="gamecheck.js?v=1"></script>
 <script type="module">
@@ -199,6 +202,8 @@
   const winPct = GameCheck.winPct;   // White's winning chances
   const moveAccuracy = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
 
+  const LU = window.LearnUI;
+  let allMoments = false, momentSide = null;     // whose mistakes are listed: 'w', 'b', or nobody chosen yet
   let game = null;           // { moves, white, black, result, reason, key, orientation, saveRef }
   let myId = null;
   let fens = [], sans = [], ucis = [], evals = [], ply = 0, done = false;
@@ -339,10 +344,15 @@
     const q = `moves=${sans.map(encodeURIComponent).join('.')}&o=${board.orientation[0]}`;
     $('phAnalyse').href = `analysis?${q}&w=${encodeURIComponent(game.white.username)}&b=${encodeURIComponent(game.black.username)}${res}&ply=${ex ? ex.base : ply}`;
   }
+  // On a phone the mistakes are in the options: go to the next one, or play this one again
+  function phoneFind() {
+    const L = moments(), at = ex ? ex.base + 1 : ply, next = L.find(p => p > at) || L[0];
+    return !L.length ? '' : `${next !== at ? `<button type="button" data-moment="${next}">${L.some(p => p > at) ? 'Next' : 'First'} mistake (${LU.many(L.length, 'mistake')})</button>` : ''}${L.includes(at) ? `<a href="${againURL(at)}">Try this position again</a>` : ''}`;
+  }
   function openOptions() {
     const upto = sans.slice(0, ex ? ex.base : ply).map(encodeURIComponent).join('.');
     $('phOpts').innerHTML = `
-      ${stage === 'review' ? `<div class="ph-coach"><span>Coach</span>${coachPicker()}</div><button type="button" data-tap="play">Play through the game</button>` : ''}
+      ${stage === 'review' ? `<div class="ph-coach"><span>Coach</span>${coachPicker()}</div><button type="button" data-tap="play">Play through the game</button>${phoneFind()}` : ''}
       <button type="button" data-tap="flip">Flip the board</button>
       <a href="explorer?moves=${upto}&o=${board.orientation[0]}">Opening explorer</a>
       <button type="button" data-tap="saveGame">Add to saved games</button>
@@ -353,6 +363,7 @@
   $('view').addEventListener('click', e => {
     const tap = e.target.closest('[data-tap]'), b = e.target.closest('[data-ph]'), mv = e.target.closest('#phMoves [data-p]');
     if (tap) { e.stopPropagation(); closeSheets(); $(tap.dataset.tap).click(); return; }
+    const mo = e.target.closest('#phOpts [data-moment]'); if (mo) { closeSheets(); return go(+mo.dataset.moment); }
     if (mv) return go(+mv.dataset.p);
     if (e.target.id === 'phScrim') return closeSheets();
     if (!b) return;
@@ -776,7 +787,7 @@
     if (final && game.saveAcc) { try { Promise.resolve(game.saveAcc(game.acc)).catch(() => {}); } catch {} game.saveAcc = null; }
     $('summary').innerHTML = summaryHTML(W, B);
     sideStats = { w: W, b: B };
-    drawIntro();
+    drawIntro(); drawLearn();
     renderAcc();
     $('startReview').disabled = false;
     render();
@@ -954,6 +965,41 @@
     if (e.target.closest && e.target.closest('[data-coach-best]')) showBestLine();
   });
 
+  // ---------- Learning from the game: the moments that cost something, and playing them again ----------
+  // Misses, mistakes and blunders of one player. With none of those, the inaccuracies
+  function moments(side = momentSide || meColor()) {
+    const of = kinds => results.map((r, i) => r && kinds.includes(r.kind) && (i % 2 === 0) === (side === 'w') ? i + 1 : 0).filter(Boolean);
+    const big = of(['miss', 'mistake', 'blunder']); return big.length ? big : of(['inaccuracy']);
+  }
+  // The position before a move, against the computer: the member's chance to find something better
+  const againURL = p => `practice?fen=${encodeURIComponent(fens[p - 1])}&color=${p % 2 ? 'white' : 'black'}&t=${encodeURIComponent('Your game, move ' + Math.ceil(p / 2))}`;
+  function drawLearn() {
+    if (!done) return;
+    const side = momentSide || meColor(), L = moments(side), name = c => game[c === 'w' ? 'white' : 'black'].username;
+    $('learn').hidden = false;
+    $('learn').innerHTML = `<div class="rv-lh"><h3 id="learnHead">Moments to learn from</h3><div class="cv-pick" role="group" aria-label="Whose moves">${['w', 'b'].map(c => `<button type="button" data-side="${c}" aria-pressed="${c === side}">${c === game.me ? 'You' : escapeHTML(name(c))}</button>`).join('')}</div></div>`
+      + (L.length ? L.slice(0, allMoments ? 99 : 5).map(p => { const K = KINDS[results[p - 1].kind], b = bestOf(p - 1); return LU.moment({ attrs: `data-moment="${p}"`, mark: icon(K, 20), name: `${Math.ceil(p / 2)}${p % 2 ? '.' : '...'} ${escapeHTML(sans[p - 1])}`, text: K.label, change: `${fmtEval(evals[p - 1])} → ${fmtEval(evals[p])}`, better: b && b !== ucis[p - 1] ? escapeHTML(uciToSan(fens[p - 1], b)) : '' }); }).join('') + (L.length > 5 && !allMoments ? `<button type="button" class="cv-link lu-lk rv-more" data-all>Show all ${L.length}</button>` : '')
+        : '<p class="cv-sub">No clear mistakes here. Well played.</p>');
+  }
+  $('summary').addEventListener('click', e => {
+    const c = e.target.closest('[data-side]'), m = e.target.closest('[data-moment]');
+    if (c) { momentSide = c.dataset.side; drawLearn(); const b = $('learn').querySelector(`[data-side="${momentSide}"]`); if (b) b.focus({ preventScroll: true }); }
+    if (m) openAt(+m.dataset.moment);
+    if (e.target.closest('[data-all]')) { allMoments = true; drawLearn(); }
+  });
+  // Previous and next mistake, and that position to play again
+  function drawFind() {
+    const L = done ? moments() : [], at = ex ? ex.base + 1 : ply, k = L.indexOf(at), before = [...L].reverse().find(p => p < at), after = L.find(p => p > at);
+    $('find').hidden = !done;
+    const btn = (p, k, name) => `<button type="button" class="cv-tool" data-find="${p || ''}" aria-label="${name}" title="${name}"${p ? '' : ' disabled'}>${LU.icon(k)}</button>`;
+    $('find').innerHTML = !L.length ? '<span>No clear mistakes in this game.</span>' : `${btn(before, 'prev', 'Previous mistake')}<span>${k >= 0 ? `Mistake ${k + 1} of ${L.length}` : LU.many(L.length, 'mistake')}</span>${btn(after, 'next', 'Next mistake')}${k >= 0 ? `<a class="cv-btn small" href="${againURL(at)}" title="Play this position against the computer and find something better">Try it again</a>` : ''}`;
+  }
+  $('find').addEventListener('click', e => { const b = e.target.closest('[data-find]'); if (b && b.dataset.find) { go(+b.dataset.find); const n = $('find').querySelector(`[aria-label="${b.getAttribute('aria-label')}"]`); if (n && !n.disabled) n.focus({ preventScroll: true }); } });
+  function openAt(p) {
+    if (!started) { started = true; $('startReview').textContent = 'Back to review'; }
+    showReview(); go(p);
+  }
+
   // ---------- Summary and Start review ----------
   function summaryHTML(W, B) {
     const pic = p => p.char ? charAvatar(p.char, 56) : p.bot ? '<span class="avatar bot" style="width:56px;height:56px;font-size:26px">🤖</span>' : avatarHTML(p, 56);
@@ -969,6 +1015,7 @@
         <div class="rv-p"><span class="rv-accbox w">${acc(W)}</span></div>
         <div class="rv-p"><span class="rv-accbox b">${acc(B)}</span></div>
       </div>
+      <section class="rv-learn" id="learn" aria-labelledby="learnHead" hidden></section>
       <table class="rv-counts">${Object.entries(KINDS).map(([k, K]) =>
         `<tr><td class="lbl">${K.label}</td><td class="n" style="color:${K.color}">${n(W, k, 'w')}</td><td class="ic">${icon(K, 24)}</td><td class="n" style="color:${K.color}">${n(B, k, 'b')}</td></tr>`).join('')}
       </table>`;
@@ -1000,9 +1047,7 @@
     if (!list.length) return;
     // When already on one of these moves, go to the next; otherwise start at the first
     const target = list.find(p => p > ply) || list[0];
-    if (!started) { started = true; $('startReview').textContent = 'Back to review'; }
-    showReview();
-    go(target);
+    openAt(target);
   });
   $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; if (lineEng) lineEng.postMessage('stop'); lineFen = null; setStage('sum'); render(); };
 
@@ -1044,7 +1089,7 @@
     let arrows = '';
     const r = ply ? results[ply - 1] : null;
     const prevBest = ply ? bestOf(ply - 1) : null;
-    if (r && prevBest && !['best', 'excellent', 'great', 'brilliant'].includes(r.kind)) arrows = arrow(prevBest, '#3f8f5f');
+    if (r && prevBest && !['best', 'excellent', 'great', 'brilliant'].includes(r.kind)) arrows = arrow(prevBest, '#1f9483');
     $('board').classList.toggle('brill', !!r && r.kind === 'brilliant');   // its two squares turn teal too
     if (r) arrows += badge(ucis[ply - 1].slice(2, 4), KINDS[r.kind]);   // the move's symbol on the piece that moved
     if (phone() && stage === 'game') { arrows = resultBadges(); $('board').classList.remove('brill'); }
@@ -1106,7 +1151,7 @@
     $('moves').querySelectorAll('[data-ply]').forEach(b => b.onclick = () => go(+b.dataset.ply));
     $('moves').querySelectorAll('[data-var]').forEach(b => b.onclick = () => enterVar(vars[+b.dataset.var], +b.dataset.k));
 
-    drawGraph();
+    drawGraph(); drawFind();
   }
   // "Nf3" shows as a knight picture and "f3"
   const fig = (san, black) => 'NBRQK'.includes(san[0]) ? pieceImg((black ? 'b' : 'w') + san[0], black ? 'rv-fig fig-b' : 'rv-fig') + san.slice(1) : san;
@@ -1375,9 +1420,9 @@
       const more = L.idx < L.pv.length;
       if (more) arrows = `<g data-next="1" style="pointer-events:all;cursor:pointer"><title>Play the next move of the best line</title>
         <line x1="${xyOf(L.pv[L.idx].slice(0, 2)).join('" y1="')}" x2="${xyOf(L.pv[L.idx].slice(2, 4)).join('" y2="')}" stroke="#000" stroke-opacity="0" stroke-width=".8" pointer-events="stroke"/>
-        ${arrow(L.pv[L.idx], '#3fae5a')}</g>`;
+        ${arrow(L.pv[L.idx], '#1f9483')}</g>`;
       $('comment').innerHTML = `<b>Best line</b> <span class="rv-line">${lineText(ex.base, all, i => i < L.idx ? 'on' : 'off')}</span>
-        <div class="meta" style="margin-top:6px">${L.loading ? 'Stockfish is working out the line… ' : more ? 'Click the green arrow (or ▶) for the next move. ' : 'End of the best line. '}${evalTxt}</div>`;
+        <div class="meta" style="margin-top:6px">${L.loading ? 'Stockfish is working out the line… ' : more ? 'Click the arrow (or ▶) for the next move. ' : 'End of the best line. '}${evalTxt}</div>`;
     } else {
       $('comment').innerHTML = `<b>Exploring</b> <span class="rv-line">${lineText(ex.base, ex.moves, 'on')}</span>
         <div class="meta" style="margin-top:6px">Move any piece to try ideas. ◀ takes a move back. ${evalTxt}</div>`;

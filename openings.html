@@ -26,72 +26,64 @@
 <link rel="stylesheet" href="pages.css?v=93">
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
+<link rel="stylesheet" href="learn.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=4"></script>
+<script src="nav.js?v=5"></script>
 
-<main class="wrap page">
-  <h1>Openings</h1>
-  <p class="sub">Pick a side, pick an opening, and learn it one line at a time: first with explanations, then from memory.</p>
-  <div class="tabs op-tabs" role="tablist">
-    <button type="button" role="tab" data-side="w" aria-selected="true">♔ Playing White</button>
-    <button type="button" role="tab" data-side="b" aria-selected="false">♚ Playing Black</button>
-  </div>
-  <div class="lr-grid" id="list"></div>
+<main class="cv lu">
+  <header class="lu-head lu-pad"><div><h1 class="cv-h1">Openings</h1><p class="cv-lead">Choose a side, then an opening. Learn explains every move; Practice and Drill make it stick.</p></div>
+    <div class="cv-pick" id="side" role="group" aria-label="The side you play"><button type="button" data-side="w">White</button><button type="button" data-side="b">Black</button></div></header>
+  <section class="lu-next lu-pad" id="next" aria-label="Next for you" hidden></section>
+  <div class="lu-pad" id="list"><div class="cv-load" role="status" aria-label="Loading"><i></i></div></div>
+  <section class="lu-study lu-pad" data-cv="study"><h2 class="cv-h2">A line, or the whole picture?</h2>
+    <div class="lu-three" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+      <div><h3>Learn one line</h3><p>A course teaches chosen lines move by move, tells you the plan at the end, and brings each line back for review.</p></div>
+      <div><h3>See what people play</h3><p>The Opening Explorer counts games: how often each move is played, and how it scores. Good for a first look, or for a move your course doesn't cover.</p><a class="cv-btn line" href="explorer">Open the explorer</a></div>
+    </div></section>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=56"></script>
-<script src="courses/london.js?v=9"></script>
-<script src="courses/queens-gambit.js?v=1"></script>
-<script src="courses/italian-game.js?v=1"></script>
-<script src="courses/vienna-game.js?v=1"></script>
-<script src="courses/scotch-game.js?v=1"></script>
-<script src="courses/ruy-lopez.js?v=1"></script>
-<script src="courses/english-opening.js?v=1"></script>
-<script src="courses/reti-opening.js?v=1"></script>
-<script src="courses/kings-gambit.js?v=1"></script>
+<script src="sound.js?v=1"></script>
+<script src="board.js?v=37"></script>
+<script src="learnui.js?v=1"></script>
 <script>
-  document.getElementById('yr').textContent = new Date().getFullYear();
-  // Courses that are ready, plus the ones still being written (shown as "Coming soon")
-  const SOON = {
-    w: [],
-    b: [['Caro-Kann', 'A rock-solid answer to 1.e4.'], ['Sicilian Defence', 'Fight for the win from move one.']]
-  };
-  const progress = id => { try { return JSON.parse(localStorage.getItem('learn:' + id)) || {}; } catch { return {}; } };
-  function draw(side) {
-    document.querySelectorAll('.op-tabs [data-side]').forEach(b => b.setAttribute('aria-selected', b.dataset.side === side));
-    const ready = Object.values(window.COURSES || {}).filter(c => c.side === side).map(c => {
-      const lines = c.chapters.flatMap(ch => ch.lines), p = progress(c.id);
-      const learned = lines.filter(l => p[l.id] && p[l.id].l).length;
-      const pct = Math.round(learned / lines.length * 100);
-      const due = window.courseDue ? courseDue(c, p).length : 0;
-      return `<div class="lr-card lr-live">
-        <span class="lr-ic" aria-hidden="true">${side === 'w' ? '♔' : '♚'}</span>
-        <b><a class="lr-main" href="course?c=${c.id}">${c.name}</a></b>
-        <span class="muted">${c.blurb}</span>
-        <span class="lr-prog"><span style="width:${pct}%"></span></span>
-        <span class="lr-meta">${learned} of ${lines.length} lines learned · <span class="lr-go">${learned ? 'Continue' : 'Start'} →</span></span>
-        ${due ? `<a class="lr-drill" href="course?c=${c.id}&mode=drill">🔁 ${due} line${due === 1 ? '' : 's'} due for review · <b>Drill</b></a>` : ''}
-      </div>`;
-    });
-    const soon = SOON[side].map(([n, d]) => `<div class="lr-card lr-soon" aria-disabled="true">
-        <span class="lr-ic" aria-hidden="true">${side === 'w' ? '♔' : '♚'}</span>
-        <b>${n}</b><span class="muted">${d}</span><span class="lr-meta">Coming soon</span></div>`);
-    document.getElementById('list').innerHTML = ready.join('') + soon.join('') ||
-      '<div class="empty">Courses for this side are on the way.</div>';
+  const $ = id => document.getElementById(id), L = LearnUI;
+  $('yr').textContent = new Date().getFullYear();
+  let COURSES = null, side = location.hash === '#black' ? 'b' : 'w';
+  // Openings are grouped by White's first move
+  const KINDS = [['1.e4', 'Openings with 1.e4', 'Open games: pieces come out fast'], ['1.d4', 'Openings with 1.d4', 'Closed games: a solid centre first'], ['', 'Flank openings', 'The centre is attacked from the side']];
+  const kind = c => KINDS.findIndex(k => c.line.startsWith(k[0]));
+  function draw() {
+    document.querySelectorAll('#side button').forEach(b => b.setAttribute('aria-pressed', b.dataset.side === side));
+    if (!COURSES) return;
+    const all = COURSES.filter(c => c.side === side).map(c => ({ c, ...L.course(c) })), flip = side === 'b';
+    // The course studied last on this side
+    const now = all.filter(x => x.t && (x.done < x.total || x.due)).sort((a, b) => b.t - a.t)[0];
+    $('next').hidden = !now;
+    if (now) $('next').innerHTML = L.next({ fen: now.c.fen, flip, name: now.c.name, text: `${now.done} of ${now.total} lines learned${now.star ? `, ${now.star} mastered` : ''}.`, act: now.done < now.total ? 'Continue' : 'Review', href: 'course?c=' + now.c.id, more: now.due ? `<a class="cv-link" href="course?c=${now.c.id}&mode=drill">${L.many(now.due, 'line')} due today</a>` : '' });
+    $('list').innerHTML = KINDS.map(([, n, d], k) => {
+      const its = all.filter(x => kind(x.c) === k); if (!its.length) return '';
+      return `<div class="lu-grp"><h2>${n}</h2><p>${d}</p></div><ul class="lu-list">${its.map(x => L.row({ fen: x.c.fen, flip, name: x.c.name, text: x.c.blurb, href: 'course?c=' + x.c.id,
+        meta: `<span class="cv-num">${x.c.line}</span><span>${x.c.v} variations, ${x.c.n} lines</span>${x.c.lv ? x.c.lv.map((v, i) => L.level(i + 1, `${v} ${L.levelName(i + 1).toLowerCase()}`)).join('') : ''}`,
+        prog: x, unit: 'lines', state: 'Not started', badge: x.star === x.total ? 'star' : x.done === x.total ? 'done' : '', badgeText: 'All learned', act: x.done ? 'Continue' : 'Start', due: x.due ? { href: `course?c=${x.c.id}&mode=drill`, text: `${L.many(x.due, 'line')} due today` } : null })).join('')}</ul>`;
+    }).join('');
   }
-  document.querySelector('.op-tabs').addEventListener('click', e => {
+  $('side').addEventListener('click', e => {
     const b = e.target.closest('[data-side]'); if (!b) return;
-    draw(b.dataset.side); history.replaceState(null, '', b.dataset.side === 'b' ? '#black' : '#white');
+    side = b.dataset.side; history.replaceState(null, '', side === 'b' ? '#black' : '#white'); draw();
   });
-  draw(location.hash === '#black' ? 'b' : 'w');
-  // Progress from your account arrived: redraw
-  window.addEventListener('courseprogress', () => draw(location.hash === '#black' ? 'b' : 'w'));
+  addEventListener('hashchange', () => { side = location.hash === '#black' ? 'b' : 'w'; draw(); });
+  draw();
+  fetch('courses/list.json?v=1').then(r => { if (!r.ok) throw 0; return r.json(); }).then(c => { COURSES = c; draw(); })
+    .catch(() => { $('list').innerHTML = L.say('bad', 'The courses could not be loaded.', 'Check your connection and reload the page.'); });
+  addEventListener('courseprogress', draw);   // progress from your account arrived
+  addEventListener('pageshow', e => { if (e.persisted) draw(); });
 </script>
 </body>
 </html>

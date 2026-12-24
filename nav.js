@@ -307,7 +307,7 @@
   header.querySelector('.cv-skip').addEventListener('click', e => { const m = document.querySelector('main'); if (!m) return; e.preventDefault(); m.tabIndex = -1; m.focus({ preventScroll: false }); m.scrollIntoView(); });
 
   const siteNav = window.siteNav = {
-    page: PAGE, pageOf, sync, sheet,
+    page: PAGE, pageOf, sync, sheet, look: lookSheet,
     account(next) { const was = JSON.stringify(who); Object.assign(who, next); if (JSON.stringify(who) !== was) { redraw(true); drawPhone(); } },
     badge(k, n) { count[k] = n || 0; showBadges(); },
     // During a game on a phone the bar makes way; the game's own buttons then hold a Menu button (menuButton)

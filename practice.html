@@ -28,101 +28,69 @@
 <link rel="stylesheet" href="pages.css?v=93">
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
-<link rel="stylesheet" href="practice.css?v=1">
+<link rel="stylesheet" href="play.css?v=2">
+<link rel="stylesheet" href="learn.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=4"></script>
+<script src="nav.js?v=5"></script>
 
-<main class="wrap page">
-  <div class="game">
-    <div class="board-col">
-      <div class="pbar">
-        <span id="botAv"></span>
-        <div class="who"><b id="botName">Rosa</b> <span class="meta" id="botLevel"></span><div class="sub2" id="thinking">&nbsp;</div></div>
-        <div class="bot-chat" id="botChat" hidden aria-live="polite"><div class="coach-say" id="botSays"></div></div>
+<main class="cv lu">
+  <div class="pg ls evals" id="play">
+    <div class="pg-board"><div id="board"></div><div class="cv-eval" id="evalBox" role="img" aria-label="Evaluation" hidden><i></i><span id="evalNum">0.0</span></div></div>
+    <section class="ls-side" aria-label="Practice">
+      <header class="ls-head"><a href="openings" class="cv-tool" id="backBtn" aria-label="Back" title="Back"></a><div><h1 id="title">Practice position</h1><p id="subTitle"></p></div><div><button class="cv-tool" type="button" id="plusBtn" aria-label="Practice something else" title="Practice something else"></button><button class="cv-tool" type="button" id="soundBtn"></button><button class="cv-tool" type="button" id="setBtn" aria-label="Settings" title="Settings"></button></div></header>
+      <div class="ls-mid">
+        <div id="result" hidden aria-live="polite"></div>
+        <div class="pt-goal" id="goalBox" hidden><div class="ls-goal"><p class="lab">Your goal <span id="gCount"></span></p><p id="gTask"></p></div><span class="lu-bar" id="gBar" hidden><i></i></span><p id="gInfo"></p><p id="gHint" hidden></p><p><a class="cv-link" id="gMore" hidden></a></p></div>
+        <p class="ls-turn" id="turn"><span id="turnText">White to move</span></p>
+        <div class="pt-vs"><span id="botAv"></span><p><b id="botName">Rosa</b> <span id="botLevel"></span><span class="pt-think" id="thinking">&nbsp;</span></p><button type="button" class="cv-btn small" id="botBtn" title="Choose your opponent">Change</button><p class="pt-chat" id="botChat" hidden aria-live="polite"><span id="botSays"></span></p></div>
+        <div id="feedback" aria-live="polite" hidden></div>
+        <div class="pt-lines" id="engLines" hidden></div>
+        <p class="cv-sub" id="opRow" hidden><span id="opName"></span></p>
+        <ol class="ls-moves" id="mlist" aria-label="Moves"></ol>
       </div>
-      <div id="board"></div>
-      <div class="pbar">
-        <span><span class="avatar bot" style="width:40px;height:40px">♟</span></span>
-        <div class="who"><b>You</b><div class="sub2" id="meColor"></div></div>
-      </div>
-    </div>
-
-    <div class="side">
-      <section class="panel crs-panel pr-panel">
-        <div class="crs-top">
-          <a href="openings" class="crs-ib" id="backBtn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
-          <div class="pr-title"><b id="title">Practice position</b><span class="meta" id="subTitle"></span></div>
-          <button class="crs-ib" type="button" id="soundBtn" aria-label="Turn sound off"></button>
-        </div>
-        <div class="pt-goal" id="goalBox" hidden>
-          <p class="pt-task"><b id="gTask"></b> <span class="meta" id="gCount"></span></p>
-          <p id="gInfo"></p>
-          <p class="pt-hint" id="gHint" hidden></p>
-          <p class="pt-meta"><span>Opponent: <button type="button" id="gBot"></button></span><a id="gMore" hidden></a></p>
-        </div>
-        <div class="pr-turn" id="turn"><i class="pr-sw" id="turnSw"></i><b id="turnText">White to move</b></div>
-        <div class="pr-eval" id="evalBox" hidden><div class="pr-evalbar"><span id="evalFill"></span></div><b id="evalNum">0.0</b></div>
-        <div class="pr-feedback" id="feedback" hidden></div>
-        <div class="pt-result" id="result" hidden aria-live="polite"></div>
-        <div class="pr-open" id="opRow" hidden><span id="opName"></span></div>
-        <div class="pr-lines" id="engLines" hidden></div>
-        <ol class="crs-moves" id="mlist" aria-label="Moves"></ol>
-        <div class="pr-big">
-          <button type="button" id="hintBtn" aria-label="Hint" title="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></button>
-          <button type="button" id="plusBtn" aria-label="Practise something else" title="Practise something else"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-          <button type="button" id="prevBtn" aria-label="Take back" title="Take back (←)"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-          <button type="button" id="nextBtn" data-hold aria-label="Forward" title="Forward (→)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-        </div>
-        <div class="crs-tools pr-tools">
-          <a class="crs-ib" id="anaBtn" href="analysis" target="_blank" rel="noopener" aria-label="Open in analysis board" title="Open in analysis board"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8.5 11h5M11 8.5v5"/></svg></a>
-          <button type="button" class="crs-ib" id="botBtn" aria-label="Choose your opponent" title="Choose your opponent"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6M2 13v2M22 13v2"/></svg></button>
-          <button type="button" class="crs-ib" id="restartBtn" aria-label="Start the position again" title="Start the position again"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
-          <button type="button" class="crs-ib" id="shareBtn" aria-label="Share or download" title="Share or download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
-          <button type="button" class="crs-ib" id="setBtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-          <button type="button" class="crs-ib" id="flipBtn" aria-label="Flip the board" title="Flip the board"><svg viewBox="0 0 24 24"><path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/></svg></button>
-        </div>
-      </section>
-    </div>
+      <div class="ls-acts" id="acts"></div>
+      <div class="ls-ctl" id="ctl"></div>
+    </section>
   </div>
 
   <!-- Choose an opponent -->
-  <dialog class="crs-dlg" id="botDlg" aria-labelledby="botTitle">
-    <div class="crs-dlg-head"><h2 id="botTitle">Choose your opponent</h2><button type="button" class="crs-ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <dialog id="botDlg" aria-labelledby="botTitle">
+    <div class="ls-dh"><h2 id="botTitle">Choose your opponent</h2><button type="button" class="cv-tool" data-close aria-label="Close"><svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="pr-bots" id="botList"></div>
   </dialog>
 
   <!-- Share / download -->
-  <dialog class="crs-dlg" id="shareDlg" aria-labelledby="shareTitle">
-    <div class="crs-dlg-head"><h2 id="shareTitle">Share</h2><button type="button" class="crs-ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="crs-dlg-body">
-      <label class="pr-field"><span>Link</span><div class="pr-copy"><input id="shLink" readonly><button type="button" class="crs-ib" data-copy="shLink" aria-label="Copy link"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg></button></div></label>
-      <label class="pr-field"><span>FEN</span><div class="pr-copy"><input id="shFen" readonly><button type="button" class="crs-ib" data-copy="shFen" aria-label="Copy FEN"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg></button></div></label>
-      <label class="pr-field"><span>PGN</span><div class="pr-copy pr-copy-tall"><textarea id="shPgn" readonly rows="7"></textarea><button type="button" class="crs-ib" data-copy="shPgn" aria-label="Copy PGN"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/></svg></button></div></label>
-      <span class="meta" id="shNote" aria-live="polite"></span>
-      <button type="button" class="btn crs-go" id="dlBtn">⬇ Download PGN</button>
+  <dialog id="shareDlg" aria-labelledby="shareTitle">
+    <div class="ls-dh"><h2 id="shareTitle">Share</h2><button type="button" class="cv-tool" data-close aria-label="Close"><svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="ls-db">
+      <label class="pr-field"><span>Link</span><div class="pr-copy"><input id="shLink" readonly><button type="button" class="cv-btn small" data-copy="shLink" aria-label="Copy link">Copy</button></div></label>
+      <label class="pr-field"><span>FEN</span><div class="pr-copy"><input id="shFen" readonly><button type="button" class="cv-btn small" data-copy="shFen" aria-label="Copy FEN">Copy</button></div></label>
+      <label class="pr-field"><span>PGN</span><div class="pr-copy pr-copy-tall"><textarea id="shPgn" readonly rows="7"></textarea><button type="button" class="cv-btn small" data-copy="shPgn" aria-label="Copy PGN">Copy</button></div></label>
+      <span class="cv-sub" id="shNote" aria-live="polite"></span>
+      <button type="button" class="cv-btn main" id="dlBtn">Download PGN</button>
     </div>
   </dialog>
 
-  <!-- Practise something else -->
-  <dialog class="crs-dlg" id="plusDlg" aria-labelledby="plusTitle">
-    <div class="crs-dlg-head"><h2 id="plusTitle">Practice</h2><button type="button" class="crs-ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="crs-dlg-body pr-menu">
-      <a class="pr-opt" href="training"><span class="pr-opt-ic">🎯</span><span><b>Practice positions</b><small>50 positions with a goal to reach</small></span></a>
-      <a class="pr-opt" href="openings"><span class="pr-opt-ic">📖</span><span><b>Openings</b><small>Learn and practise opening lines</small></span></a>
-      <a class="pr-opt" href="practice"><span class="pr-opt-ic">♟</span><span><b>From the starting position</b><small>A full game against your opponent</small></span></a>
-      <a class="pr-opt" href="puzzles"><span class="pr-opt-ic">🧩</span><span><b>Puzzles</b><small>Find the winning move</small></span></a>
-      <div class="pr-opt pr-custom"><span class="pr-opt-ic">✏️</span><span><b>Custom position</b><small>Paste a FEN and play it against the computer</small></span></div>
-      <div class="pr-fenrow"><input id="fenIn" placeholder="Paste FEN" spellcheck="false" autocomplete="off" aria-label="FEN"><button type="button" class="btn" id="fenLoad">Load</button></div>
-      <span class="meta pr-err" id="fenErr" aria-live="polite"></span>
-      <a class="pr-setup" href="editor">+ Set up a position on a board</a>
+  <!-- Something else -->
+  <dialog id="plusDlg" aria-labelledby="plusTitle">
+    <div class="ls-dh"><h2 id="plusTitle">Practice</h2><button type="button" class="cv-tool" data-close aria-label="Close"><svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="ls-db pr-menu">
+      <a class="pr-opt" href="training"><span><b>Practice positions</b><small>50 positions with a goal to reach</small></span></a>
+      <a class="pr-opt" href="openings"><span><b>Openings</b><small>Learn and practice opening lines</small></span></a>
+      <a class="pr-opt" href="practice"><span><b>From the starting position</b><small>A full game against your opponent</small></span></a>
+      <a class="pr-opt" href="puzzles"><span><b>Puzzles</b><small>Find the winning move</small></span></a>
+      <div class="pr-opt pr-custom"><span><b>Custom position</b><small>Paste a FEN and play it against the computer</small></span></div>
+      <div class="pr-fenrow"><input id="fenIn" placeholder="Paste FEN" spellcheck="false" autocomplete="off" aria-label="FEN"><button type="button" class="cv-btn" id="fenLoad">Load</button></div>
+      <span class="pr-err" id="fenErr" aria-live="polite"></span>
+      <a class="pr-setup" href="editor">Set up a position on a board</a>
     </div>
   </dialog>
 
   <!-- Settings -->
-  <dialog class="crs-dlg pr-setdlg" id="setDlg" aria-labelledby="setTitle">
+  <dialog class="pr-setdlg" id="setDlg" aria-labelledby="setTitle">
     <h2 class="sr-only" id="setTitle">Settings</h2>
     <div class="pr-tabs" role="tablist">
       <button type="button" role="tab" data-tab="board" aria-selected="true">Board</button>
@@ -130,23 +98,24 @@
     </div>
     <div class="pr-tabbody" data-pane="board">
       <div class="pr-preview" id="preview"></div>
-      <label class="crs-set"><b>Pieces</b><select id="sPieces"></select></label>
-      <label class="crs-set"><b>Board</b><select id="sBoard"></select></label>
-      <label class="crs-set"><b>Sound theme</b><select id="sSound"></select></label>
-      <label class="crs-set"><b>Piece notation</b><select id="sNotation"><option value="fig">Figurine (♘f3)</option><option value="letter">Letter (Nf3)</option></select></label>
-      <label class="crs-set"><b>Coordinates</b><input type="checkbox" class="pr-tog" id="sCoords"></label>
-      <label class="crs-set"><b>Highlight last move</b><input type="checkbox" class="pr-tog" id="sHighlight"></label>
-      <label class="crs-set"><b>Show legal moves</b><input type="checkbox" class="pr-tog" id="sLegal"></label>
-      <label class="crs-set"><b>Always promote to a queen</b><input type="checkbox" class="pr-tog" id="sAutoQ"></label>
+      <label class="ls-set"><b>Pieces</b><select id="sPieces"></select></label>
+      <label class="ls-set"><b>Board</b><select id="sBoard"></select></label>
+      <label class="ls-set"><b>Sound theme</b><select id="sSound"></select></label>
+      <div class="ls-set"><span><b>Volume and other sounds</b><small>The same everywhere on the site</small></span><button type="button" class="cv-btn small" id="moreSound">Sound settings</button></div>
+      <label class="ls-set"><b>Piece notation</b><select id="sNotation"><option value="fig">Figurine (♘f3)</option><option value="letter">Letter (Nf3)</option></select></label>
+      <label class="ls-set"><b>Coordinates</b><input type="checkbox" class="pr-tog" id="sCoords"></label>
+      <label class="ls-set"><b>Highlight last move</b><input type="checkbox" class="pr-tog" id="sHighlight"></label>
+      <label class="ls-set"><b>Show legal moves</b><input type="checkbox" class="pr-tog" id="sLegal"></label>
+      <label class="ls-set"><b>Always promote to a queen</b><input type="checkbox" class="pr-tog" id="sAutoQ"></label>
     </div>
     <div class="pr-tabbody" data-pane="assist" hidden>
-      <label class="crs-set"><span><b>Evaluation bar</b><small>Who's better, and by how much</small></span><input type="checkbox" class="pr-tog" id="aEval"></label>
-      <label class="crs-set"><span><b>Move feedback</b><small>A rating for each of your moves</small></span><input type="checkbox" class="pr-tog" id="aFeedback"></label>
-      <label class="crs-set"><span><b>Suggestions</b><small>After a weaker move, see what was better</small></span><input type="checkbox" class="pr-tog" id="aSuggest"></label>
-      <label class="crs-set"><span><b>Threats</b><small>A red arrow shows what your opponent is threatening</small></span><input type="checkbox" class="pr-tog" id="aThreats"></label>
-      <label class="crs-set"><span><b>Engine lines</b><small>The computer's top three moves</small></span><input type="checkbox" class="pr-tog" id="aLines"></label>
+      <label class="ls-set"><span><b>Evaluation bar</b><small>Who's better, and by how much</small></span><input type="checkbox" class="pr-tog" id="aEval"></label>
+      <label class="ls-set"><span><b>Move feedback</b><small>A rating for each of your moves</small></span><input type="checkbox" class="pr-tog" id="aFeedback"></label>
+      <label class="ls-set"><span><b>Suggestions</b><small>After a weaker move, see what was better</small></span><input type="checkbox" class="pr-tog" id="aSuggest"></label>
+      <label class="ls-set"><span><b>Threats</b><small>A red arrow shows what your opponent is threatening</small></span><input type="checkbox" class="pr-tog" id="aThreats"></label>
+      <label class="ls-set"><span><b>Engine lines</b><small>The computer's top three moves</small></span><input type="checkbox" class="pr-tog" id="aLines"></label>
     </div>
-    <div class="pr-dlgfoot"><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn" id="setSave">Save</button></div>
+    <div class="pr-dlgfoot"><button type="button" class="cv-btn" data-close>Cancel</button><button type="button" class="cv-btn main" id="setSave">Save</button></div>
   </dialog>
 </main>
 
@@ -160,10 +129,14 @@
 <script src="openings.js?v=2"></script>
 <script src="endjudge.js?v=1"></script>
 <script src="practice-positions.js?v=1"></script>
+<script src="learnui.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
-  const $ = id => document.getElementById(id);
+  const $ = id => document.getElementById(id), LU = LearnUI;
+  $('ctl').innerHTML = [['hintBtn', 'hint', 'Hint', 'Hint'], ['prevBtn', 'prev', 'Undo', 'Take back (←)'], ['nextBtn', 'next', 'Forward', 'Forward (→)', { extra: 'data-hold' }], ['restartBtn', 'again', 'Restart', 'Start the position again'], ['flipBtn', 'flip', 'Flip', 'Flip the board'],
+    ['anaBtn', 'analysis', 'Analyze', 'Open in analysis board', { href: 'analysis', extra: 'target="_blank" rel="noopener"' }], ['shareBtn', 'share', 'Share', 'Share or download']].map(([id, k, n, tip, o]) => LU.tool(id, k, n, { tip, ...o })).join('');
+  $('backBtn').innerHTML = LU.icon('back'); $('plusBtn').innerHTML = LU.icon('list'); $('setBtn').innerHTML = LU.icon('settings'); LU.soundButton($('soundBtn'));
   const params = new URLSearchParams(location.search);
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -252,7 +225,7 @@
   });
 
   function start() {
-    stopBot(); over = false; redo = [];
+    stopBot(); over = false; redo = []; clearResult();
     chess = new Chess(startFen); for (const s of pre) chess.move(s);
     base = chess.history().length;
     myColor = params.get('color') === 'white' ? 'w' : params.get('color') === 'black' ? 'b' : chess.turn();
@@ -329,16 +302,20 @@
     over = true; stopBot();
     const win = r === 'checkmate' && chess.turn() !== myColor, loss = r === 'checkmate' && chess.turn() === myColor;
     playResult(win ? 'win' : loss ? 'loss' : 'draw', r); say(win ? 'lose' : loss ? 'win' : 'draw', true);
-    showFeedback(`<b>${win ? 'You won! 🎉' : loss ? CH().name + ' won' : 'Draw'}</b> ${REASON_TEXT[r] ? (r === 'checkmate' ? 'by ' : '') + escapeHTML(REASON_TEXT[r]) : ''} <button type="button" class="btn small ghost" id="againBtn">Try again</button>`, win ? 'good' : loss ? 'bad' : '');
-    $('againBtn').onclick = start;
+    $('feedback').hidden = true; $('result').innerHTML = LU.finish({ title: win ? 'You won' : loss ? escapeHTML(CH().name) + ' won' : 'Draw', text: REASON_TEXT[r] ? (r === 'checkmate' ? 'By ' : '') + escapeHTML(REASON_TEXT[r]) + '.' : '' }); $('result').hidden = false;
+    endActs('<button type="button" class="cv-btn main" id="rAgain">Try again</button><button type="button" class="cv-btn" id="rBack">Take back</button>');
     draw();
     return true;
   }
 
+  // The buttons after a game or a goal
+  function endActs(html) { $('acts').innerHTML = html; $('rAgain').onclick = start; if ($('rBack')) $('rBack').onclick = goBack; document.querySelector('.ls-mid').scrollTop = 0; }
+  function clearResult() { $('result').hidden = true; $('result').innerHTML = $('acts').innerHTML = ''; }
+
   // ← takes back your last move (and the reply); → plays it again
   function goBack() {
     if (chess.history().length <= base) return false;
-    stopBot(); over = false;
+    stopBot(); over = false; clearResult();
     if (P) goalTakeBack();
     do { redo.push(chess.undo()); } while (chess.history().length > base && chess.turn() !== myColor);
     if (P) { run.log.length = chess.history().slice(base).filter((_, i) => i % 2 === 0).length; paintGoal(); }
@@ -367,10 +344,10 @@
     const last = lastMove();
     board.set(chess, last ? { from: last.from, to: last.to } : null);
     const toMove = chess.turn() === 'w' ? 'White' : 'Black';
-    $('turnSw').className = 'pr-sw ' + (chess.turn() === 'w' ? 'w' : 'b');
-    $('turnText').textContent = over ? 'Game over' : chess.turn() === myColor ? `${toMove} to move · your turn` : `${toMove} to move`;
-    $('meColor').textContent = 'Playing ' + (myColor === 'w' ? 'White' : 'Black');
-    $('botName').textContent = CH().name; $('botLevel').textContent = `(${CH().elo})`; $('botAv').innerHTML = charAvatar(botId, 40);
+    $('turn').className = 'ls-turn ' + chess.turn(); $('turn').hidden = over;
+    $('turnText').textContent = chess.turn() === myColor ? `${toMove}: your move` : `${toMove} to move`;
+    $('play').classList.toggle('evals', assist.eval); $('evalBox').classList.toggle('flipped', board.orientation === 'black');
+    $('botName').textContent = CH().name; $('botLevel').textContent = CH().elo; $('botAv').innerHTML = charAvatar(botId, 44);
     // Move list: moves from the start of the line, numbered from the real move number
     const verbose = chess.history({ verbose: true }), firstNo = +startFen.split(' ')[5] || 1, blackFirst = startFen.split(' ')[1] === 'b';
     let html = '', i = 0;
@@ -381,8 +358,7 @@
     // The opening, if the position is a known one (the latest known along the way)
     let op = null; { const c = new Chess(startFen); op = BOOK.get(posKey(c.fen())) || null; for (const m of verbose) { c.move(m.san); op = BOOK.get(posKey(c.fen())) || op; } }
     $('opRow').hidden = !op; $('opName').textContent = op || '';
-    $('subTitle').textContent = P ? `${window.PRACTICE_CATS.find(c => c.id === P.cat).name} · ${LEVEL[P.level]}` : `vs ${CH().name} (${CH().elo})`;
-    if (P) $('gBot').textContent = `${CH().name} (${CH().elo})`;
+    $('subTitle').innerHTML = P ? `<span>${escapeHTML(window.PRACTICE_CATS.find(c => c.id === P.cat).name)}</span>${LU.level(P.level)}` : `You play ${myColor === 'w' ? 'White' : 'Black'}`;
     $('prevBtn').disabled = verbose.length <= base; $('nextBtn').disabled = !redo.length;
     $('hintBtn').disabled = over || chess.turn() !== myColor;
     const sans = verbose.map(m => encodeURIComponent(m.san)).join('.');
@@ -405,8 +381,9 @@
     if (assist.eval && ln) {
       const cpW = ln.cp != null ? ln.cp * white : null, mW = ln.mate != null ? ln.mate * white : null;
       const pct = mW != null ? (mW > 0 ? 100 : 0) : 50 + 50 * Math.tanh(cpW / 400);
-      $('evalFill').style.width = pct.toFixed(1) + '%';
+      $('evalBox').style.setProperty('--e', pct.toFixed(1) + '%'); $('evalBox').classList.toggle('neg', pct < 50);
       $('evalNum').textContent = mW != null ? (mW * side > 0 ? '+M' : '-M') + Math.abs(mW) : (cpW * side > 0 ? '+' : '') + (cpW * side / 100).toFixed(1);
+      $('evalBox').setAttribute('aria-label', `Evaluation ${$('evalNum').textContent}${P ? ' from your side' : ''}`);
     }
     if (assist.lines) {
       $('engLines').innerHTML = r.lines.map(l => {
@@ -443,7 +420,7 @@
     const tip = assist.suggest && loss > 40 && bestSan ? ` Better was <b>${sanHTML(bestSan)}</b>.` : '';
     if (assist.feedback || tip) showFeedback(`${assist.feedback ? `<b>${sanHTML(mv.san)}</b> is <b>${label}</b>.` : ''}${tip}`, tone);
   }
-  function showFeedback(html, tone) { $('feedback').className = 'pr-feedback' + (tone ? ' ' + tone : ''); $('feedback').innerHTML = html; $('feedback').hidden = false; }
+  function showFeedback(html, tone) { $('feedback').innerHTML = LU.say(tone || '', '', html); $('feedback').hidden = false; }
 
   // ---------- The bot talks (same lines as Play the computer) ----------
   let talkTimer = 0;
@@ -461,15 +438,16 @@
   function newRun() {
     goalGen++;
     run = { log: [], hints: 0, helped: false, level: CH().level, busy: false };
-    $('result').hidden = true; $('goalBox').hidden = false; $('subTitle').hidden = false;
+    $('goalBox').hidden = false;
     paintGoal();
   }
   function paintGoal() {
     const g = P.goal, n = run.log.length;
     $('title').textContent = P.name; document.title = P.name + ' — Practice — Chess Is A Vibe';
     $('gTask').textContent = practiceGoal(g); $('gInfo').textContent = P.info + (g.t === 'stay' ? ' Minus means you are behind; a pawn is about 1.0.' : '');
-    $('gCount').textContent = g.n ? `Move ${Math.min(n + (over ? 0 : 1), g.n)} of ${g.n}` : '';
-    $('gHint').hidden = !run.hints; $('gHint').textContent = P.hint;
+    $('gCount').textContent = g.n ? `, move ${Math.min(n + (over ? 0 : 1), g.n)} of ${g.n}` : '';
+    $('gBar').hidden = !g.n; if (g.n) $('gBar').firstChild.style.width = Math.min(100, n / g.n * 100) + '%';
+    $('gHint').hidden = !run.hints; $('gHint').innerHTML = run.hints ? LU.say('learn', 'Hint', escapeHTML(P.hint)) : '';
     $('gMore').hidden = !P.more; if (P.more) { $('gMore').href = P.more[0]; $('gMore').textContent = P.more[1]; }
     $('goalBox').classList.toggle('done', over);
   }
@@ -478,7 +456,7 @@
     if (run.hints) return false;
     run.hints = 1; paintGoal(); return true;
   }
-  function goalTakeBack() { goalGen++; run.busy = false; if (run.log.length) run.helped = true; $('result').hidden = true; }
+  function goalTakeBack() { goalGen++; run.busy = false; if (run.log.length) run.helped = true; }
   // Small endgames are looked up in the tablebase; null when that isn't possible
   async function tableValue(fen) {
     if (P.goal.t === 'stay' || fen.split(' ')[0].replace(/[^a-z]/gi, '').length > 7) return null;
@@ -535,34 +513,27 @@
     // Your chances through the game: up is better for you
     const v = [L.length ? L[0].before : P.eval, ...L.map(x => x.after)], y = c => (30 - 28 * Math.tanh(c / 500)).toFixed(1), step = 300 / Math.max(1, v.length - 1);
     const line = v.map((c, i) => `${(i * step).toFixed(1)},${y(c)}`).join(' ');
-    $('result').innerHTML = `<h2 class="${ok ? 'ok' : 'no'}">${ok ? (clean ? '★ Goal reached' : '✓ Goal reached') : 'Not this time'}</h2>
-      <p>${text}${ok && !clean ? ' <span class="meta">With help. Do it without hints or take-backs to earn a star.</span>' : ''}</p>
-      <div class="pt-stats"><span><b>${L.length}</b>move${L.length === 1 ? '' : 's'}</span><span><b>${good}</b>best or excellent</span><span><b>${slips}</b>mistake${slips === 1 ? '' : 's'}</span></div>
+    const words = text + (ok && !clean ? ' You had some help. Do it without hints or take-backs to earn a star.' : ''), stats = [[L.length, L.length === 1 ? 'move' : 'moves'], [good, 'best or excellent'], [slips, slips === 1 ? 'mistake' : 'mistakes']];
+    $('result').innerHTML = `${ok ? LU.finish({ star: clean, title: 'Goal reached', text: words, stats }) : LU.say('bad', 'Not this time.', words) + `<div class="ls-fin" style="margin-top:14px"><dl>${stats.map(([v, n]) => `<div><dt>${n}</dt><dd>${v}</dd></div>`).join('')}</dl></div>`}
       <svg class="pt-graph" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="The evaluation from your side: from ${show(v[0])} to ${show(v[v.length - 1])}"><path d="M0 30H300"/><polyline points="${line}"/></svg>
-      <p class="meta pt-ends"><span>Start ${show(v[0])}</span><span>End ${show(v[v.length - 1])}</span></p>
-      ${worst.length ? `<h3>Moments to look at</h3>${worst.map(x => { let s = ''; try { s = new Chess(x.fen).move({ from: x.best.slice(0, 2), to: x.best.slice(2, 4), promotion: x.best[4] }).san; } catch {} return `<button type="button" class="pt-moment" data-i="${L.indexOf(x)}"><b>${sanHTML(x.san)}</b> <span>${show(x.before)} → ${show(x.after)}</span>${s ? `<span>Better: <b>${sanHTML(s)}</b></span>` : ''}</button>`; }).join('')}` : L.length ? '<p class="meta">No clear mistakes. Well played.</p>' : ''}
-      ${P.was ? `<p class="meta">This position is from a real game. There the player chose ${sanHTML(P.was)}, which went wrong.</p>` : ''}
-      <div class="pt-btns"><button type="button" class="btn${ok ? ' ghost' : ''}" id="rAgain">Try again</button>${!ok && L.length ? '<button type="button" class="btn ghost" id="rBack">Take back</button>' : ''}
-        ${next ? `<a class="btn${ok ? '' : ' ghost'}" href="practice?p=${next.id}">Next position</a>` : `<a class="btn${ok ? '' : ' ghost'}" href="training">All positions</a>`}<a class="btn ghost" href="${escapeHTML($('anaBtn').getAttribute('href'))}&o=${myColor}" target="_blank" rel="noopener">Analyze</a></div>`;
+      <p class="cv-sub pt-ends"><span>Start ${show(v[0])}</span><span>End ${show(v[v.length - 1])}</span></p>
+      ${worst.length ? `<h3>Moments to look at</h3>${worst.map(x => { let s = ''; try { s = new Chess(x.fen).move({ from: x.best.slice(0, 2), to: x.best.slice(2, 4), promotion: x.best[4] }).san; } catch {} return LU.moment({ attrs: `data-i="${L.indexOf(x)}"`, name: sanHTML(x.san), change: `${show(x.before)} → ${show(x.after)}`, better: s ? sanHTML(s) : '' }); }).join('')}` : L.length ? '<p class="cv-sub">No clear mistakes. Well played.</p>' : ''}
+      ${P.was ? `<p class="cv-sub">This position is from a real game. There the player chose ${sanHTML(P.was)}, which went wrong.</p>` : ''}`;
+    endActs(`<button type="button" class="cv-btn${ok ? '' : ' main'}" id="rAgain">Try again</button>${!ok && L.length ? '<button type="button" class="cv-btn" id="rBack">Take back</button>' : ''}<a class="cv-btn${ok ? ' main' : ''}" href="${next ? 'practice?p=' + next.id : 'training'}">${next ? 'Next position' : 'All positions'}</a>`);
     $('result').hidden = false;
-    $('rAgain').onclick = start; if ($('rBack')) $('rBack').onclick = goBack;
-    if (matchMedia('(max-width:900px)').matches) $('result').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (matchMedia('(max-width:860px)').matches) $('result').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
-  // On phones the board has scrolled away by then, so it comes back into view
-  // A moment: the position before that move, with your move in red and the better one in green. Again: back to the end
+  // A moment: the position before that move, with your move in red and the better one in teal. On phones the board
+  // may have scrolled away by then, so it comes back into view. Again: back to the end
   $('result').addEventListener('click', e => {
     const b = e.target.closest('[data-i]'); if (!b) return;
     const on = b.classList.contains('on'); $('result').querySelectorAll('.on').forEach(x => x.classList.remove('on'));
     if (on) { board.clearShapes(); return draw(); }
     b.classList.add('on');
     const x = run.log[+b.dataset.i], c = new Chess(x.fen), m = c.move(x.san); c.undo();
-    board.set(c, null); board.shapes = [{ from: m.from, to: m.to, color: '#e5534b' }, { from: x.best.slice(0, 2), to: x.best.slice(2, 4), color: '#3fae5a' }]; board.drawShapes();
-    if (matchMedia('(max-width:900px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
+    board.set(c, null); board.shapes = [{ from: m.from, to: m.to, color: '#e5534b' }, { from: x.best.slice(0, 2), to: x.best.slice(2, 4), color: '#1f9483' }]; board.drawShapes();
+    if (matchMedia('(max-width:860px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
   });
-  if (P) {
-    $('gBot').onclick = () => $('botBtn').click();
-    document.body.classList.add('pt-on');
-  }
 
   // ---------- Buttons ----------
   $('hintBtn').onclick = async () => {
@@ -572,7 +543,7 @@
     const r = P ? await look(fen) : await analyse(fen, 15);
     $('hintBtn').classList.remove('busy');
     if (fen !== chess.fen() || !r.best || r.best === '(none)') return;
-    board.shapes = [{ from: r.best.slice(0, 2), to: r.best.slice(2, 4), color: '#3fae5a', move: true }]; board.drawShapes();
+    board.shapes = [{ from: r.best.slice(0, 2), to: r.best.slice(2, 4), color: '#1f9483', move: true }]; board.drawShapes();
   };
   $('prevBtn').onclick = goBack; $('nextBtn').onclick = goForward;
   $('restartBtn').onclick = start;
@@ -589,7 +560,7 @@
 
   // Opponent picker
   $('botBtn').onclick = () => {
-    $('botList').innerHTML = Object.entries(CHARACTERS).map(([id, c]) => `<button type="button" class="pr-bot" data-bot="${id}"${id === botId ? ' aria-current="true"' : ''}>${charAvatar(id, 44)}<span><b>${escapeHTML(c.name)} <span class="meta">${c.elo}</span></b><small>${escapeHTML(c.title)}</small></span></button>`).join('');
+    $('botList').innerHTML = Object.entries(CHARACTERS).map(([id, c]) => `<button type="button" class="pr-bot" data-bot="${id}"${id === botId ? ' aria-current="true"' : ''}>${charAvatar(id, 44)}<span><b>${escapeHTML(c.name)} ${c.elo}</b><small>${escapeHTML(c.title)}</small></span></button>`).join('');
     $('botDlg').showModal();
   };
   $('botList').addEventListener('click', e => {
@@ -628,7 +599,9 @@
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
-  // Practise something else
+  $('moreSound').onclick = () => { $('setDlg').close(); openSoundSettings(); };
+
+  // Something else to practice
   $('plusBtn').onclick = () => { $('fenErr').textContent = ''; $('plusDlg').showModal(); };
   $('fenLoad').onclick = () => {
     const f = $('fenIn').value.trim();
@@ -674,11 +647,6 @@
     $('setDlg').close(); draw();
   };
 
-  const ICON_ON = '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
-  const ICON_OFF = '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg>';
-  const drawSound = () => { $('soundBtn').innerHTML = soundOn() ? ICON_ON : ICON_OFF; $('soundBtn').setAttribute('aria-label', soundOn() ? 'Turn sound off' : 'Turn sound on'); };
-  $('soundBtn').onclick = () => setSound(!soundOn()); addEventListener('soundprefs', drawSound);
-  drawSound();
   start();
 </script>
 </body>

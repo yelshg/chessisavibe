@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com https://explorer.lichess.org https://lichess.org; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1'||innerWidth<1161)document.documentElement.dataset.nav='mini'}catch(e){}})();</script>
@@ -29,103 +29,67 @@
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
 <link rel="stylesheet" href="explorer.css?v=2">
+<link rel="stylesheet" href="play.css?v=2">
+<link rel="stylesheet" href="learn.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=4"></script>
+<script src="nav.js?v=5"></script>
 
-<main class="wrap page">
-  <div class="game">
-    <div class="board-col">
-      <div id="board"></div>
-    </div>
+<main class="cv lu">
+  <!-- The course: what it is about, its variations in learning order, and the ways to practise -->
+  <div id="home" hidden>
+    <section class="lu-top">
+      <div class="txt lu-pad"><h1 class="cv-h1" id="hName"></h1><p class="cv-lead" id="hBlurb"></p>
+        <div class="lu-go" id="hGo"></div></div>
+      <div id="hLight"></div>
+    </section>
+    <div class="lu-prog lu-pad"><p id="hNum"></p><div class="lu-whole" id="hBar"></div></div>
+    <nav class="lu-jump lu-pad" aria-label="On this page"><div class="cv-tabs"><a href="#overview">Overview</a><a href="#variations">Variations</a><a href="#practice">Practice</a><a href="openings" id="hAll">All openings</a></div></nav>
+    <section class="lu-sec lu-pad" id="overview"><h2 class="cv-h2">The idea</h2><div class="lu-idea" id="hIdea"></div></section>
+    <section class="lu-sec lu-pad" id="variations"><h2 class="cv-h2" id="hVarHead">Main variations</h2><p class="cv-sub" id="hVarText"></p><div class="lu-tools" id="hTools"></div><div id="hList"></div></section>
+    <section class="lu-study lu-pad" id="practice" data-cv="study"><h2 class="cv-h2">Understand it, remember it, play it</h2><div class="lu-three" id="hWays"></div><div id="hTactics"></div></section>
+  </div>
 
-    <div class="side">
-      <section class="panel crs-panel">
-        <!-- Course overview: every line, pick one, then start -->
-        <div class="crs-home" id="home" hidden>
-          <div class="crs-top">
-            <a href="openings" class="crs-ib" aria-label="All openings"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
-            <div class="crs-htitle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><b>Openings</b></div>
-            <button class="crs-ib" type="button" id="soundBtn2" aria-label="Turn sound off"></button>
+  <!-- One line on the board -->
+  <div class="pg ls" id="play">
+    <div class="pg-board"><div id="board"></div></div>
+    <section class="ls-side" aria-label="Lesson">
+      <header class="ls-head">
+        <button type="button" class="cv-tool" id="homeBtn" aria-label="Back to the course" title="Back to the course"></button>
+        <details class="ls-pick" id="pick"><summary id="lineHead"></summary>
+          <div class="ls-drop"><p><b id="cName"></b><span id="cProg"></span></p><div id="lines"></div></div></details>
+        <div><button class="cv-tool" type="button" id="soundBtn"></button><button class="cv-tool" type="button" id="setBtn" title="Course settings" aria-label="Course settings"></button></div>
+      </header>
+      <div class="ls-mid" id="mid">
+        <div class="ls-lesson">
+          <div class="cv-pick" id="modes" role="group" aria-label="Way of working">
+            <button type="button" data-mode="learn" aria-pressed="true">Learn</button><button type="button" data-mode="practice" aria-pressed="false">Practice</button><button type="button" data-mode="drill" aria-pressed="false" title="Review the lines that are due today">Drill <span class="nav-badge" id="dueBadge" hidden></span></button>
           </div>
-          <div class="coach crs-coach" id="hCoach" aria-live="polite"></div>
-          <div class="crs-htabs" id="hTabs" role="tablist" aria-label="Mode">
-            <button type="button" role="tab" data-tab="learn" aria-selected="true">Learn</button>
-            <button type="button" role="tab" data-tab="practice" aria-selected="false">Practice <span class="crs-hcount" id="hPracCount"></span></button>
-            <button type="button" role="tab" data-tab="drill" aria-selected="false">Drill <span class="crs-badge" id="hDue" hidden></span></button>
-          </div>
-          <div class="crs-hlist" id="hList"></div>
-          <div class="crs-hfoot"><button type="button" class="btn crs-go crs-big" id="hGo">Start learning</button></div>
-        </div>
-        <div class="crs-play" id="play">
-        <!-- Top bar: back to the overview, the line (opens the list of lines), sound -->
-        <div class="crs-top">
-          <button type="button" class="crs-ib" id="homeBtn" aria-label="All lines" title="All lines"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-          <details class="crs-pick" id="pick">
-            <summary class="crs-title" id="lineHead"></summary>
-            <div class="crs-drop">
-              <div class="crs-drop-head"><b id="cName">Course</b><span class="meta" id="cProg"></span></div>
-              <div class="meta crs-key"><i class="dot l"></i> learned <i class="dot p"></i> practised</div>
-              <div class="crs-list" id="lines"></div>
-            </div>
-          </details>
-          <button class="crs-ib" type="button" id="soundBtn" aria-label="Turn sound off"></button>
-        </div>
-        <div class="crs-modes" id="modes" role="group" aria-label="Mode">
-          <button type="button" data-mode="learn" aria-pressed="true">📖 Learn</button>
-          <button type="button" data-mode="practice" aria-pressed="false">🎯 Practice</button>
-          <button type="button" data-mode="drill" aria-pressed="false" title="Review the lines that are due today">🔁 Drill <span class="crs-badge" id="dueBadge" hidden></span></button>
-        </div>
-        <div class="coach crs-coach" id="coach" aria-live="polite"></div>
-        <ol class="crs-moves" id="mlist" aria-label="Moves"></ol>
-        <div class="crs-foot">
-          <div class="crs-bar" role="progressbar" aria-label="Line progress"><span id="bar"></span></div>
-          <div class="crs-acts" id="acts"></div>
+          <div id="fin"></div>
+          <div class="coach ls-coach" id="coach" aria-live="polite"></div>
+          <ol class="ls-moves" id="mlist" aria-label="Moves"></ol>
         </div>
         <!-- Opening explorer: takes the lesson's place while it's open; the lesson waits -->
-        <div class="xp-course" id="xpBox" hidden>
-          <div class="xp-ctop"><span>Try moves freely. Your lesson is paused.</span><button type="button" class="btn small" id="xpClose">Back to the lesson</button></div>
-          <div id="xp"></div>
-        </div>
-        <!-- Bottom toolbar -->
-        <div class="crs-tools">
-          <button type="button" class="crs-ib" id="setBtn" aria-label="Course settings" title="Course settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-          <a class="crs-ib" id="anaBtn" href="analysis" target="_blank" rel="noopener" aria-label="Open in analysis board" title="Open in analysis board"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8.5 11h5M11 8.5v5"/></svg></a>
-          <a class="crs-ib" id="botBtn" href="computer" aria-label="Practise against the computer" title="Practise against the computer"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6M2 13v2M22 13v2"/></svg></a>
-          <button type="button" class="crs-ib" id="xpBtn" aria-pressed="false" aria-label="Opening explorer" title="Opening explorer: what people play here"><svg viewBox="0 0 24 24"><path d="M4 19.5h16M6.5 16V9M12 16V4.5M17.5 16v-4.5"/></svg></button>
-          <button type="button" class="crs-ib" id="hint" aria-label="Hint" title="Hint" hidden><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></button>
-          <button type="button" class="crs-ib" id="guideBtn" aria-label="Plans and common mistakes" title="Plans and common mistakes" hidden><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v14c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-14C17 4.5 14 5 12 6.5zM12 6.5v14"/></svg></button>
-          <button type="button" class="crs-ib" id="restart" aria-label="Restart line" title="Restart line"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
-          <span class="crs-sp"></span>
-          <button type="button" class="crs-ib" id="prevBtn" aria-label="Back a move" title="Back (←)"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-          <button type="button" class="crs-ib" id="nextBtn" aria-label="Play the move" title="Play the move (→)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-        </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- Plans, structures and common mistakes of an opening family -->
-    <dialog class="crs-dlg" id="guideDlg" aria-labelledby="guideTitle">
-      <div class="crs-dlg-head"><h2 id="guideTitle">Plans</h2><button type="button" class="crs-ib" id="guideClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div class="crs-dlg-body crs-guide" id="guideBody"></div>
-    </dialog>
-
-    <!-- Course settings -->
-    <dialog class="crs-dlg" id="setDlg" aria-labelledby="setTitle">
-      <div class="crs-dlg-head"><h2 id="setTitle">Course settings</h2><button type="button" class="crs-ib" id="setClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div class="crs-dlg-body">
-        <b class="crs-dlg-course" id="setCourse"></b>
-        <label class="crs-set"><span><b>Practice difficulty</b><small id="diffNote"></small></span>
-          <select id="diffSel"><option value="easy">Easy</option><option value="standard">Standard</option><option value="hard">Hard</option></select></label>
-        <label class="crs-set"><span><b>Moving arrows</b><small>Hint arrows glide toward their square</small></span>
-          <select id="glideSel"><option value="on">On</option><option value="off">Off</option></select></label>
-        <div class="crs-set crs-del"><span><b>Delete my progress</b><small id="delNote">Clears learned and practised marks and your review schedule for this course</small></span>
-          <button type="button" class="btn small ghost crs-danger" id="delBtn">Delete</button></div>
+        <div class="ls-xp" id="xpBox" hidden><p class="ls-say"><span>Try moves freely. Your lesson is paused.</span></p><button type="button" class="cv-btn small" id="xpClose">Back to the lesson</button><div id="xp"></div></div>
       </div>
-    </dialog>
+      <div class="ls-lesson"><span class="lu-bar" role="progressbar" aria-label="Moves of this line played" aria-valuemin="0" aria-valuemax="100" id="barBox"><i id="bar"></i></span></div>
+      <div class="ls-acts" id="acts"></div>
+      <div class="ls-ctl" id="ctl"></div>
+    </section>
   </div>
+
+  <!-- Plans, structures and common mistakes of a variation -->
+  <dialog id="guideDlg" aria-labelledby="guideTitle"><div class="ls-dh"><h2 id="guideTitle">Plans</h2><button type="button" class="cv-tool" id="guideClose" aria-label="Close"></button></div><div class="ls-db lu-about" id="guideBody"></div></dialog>
+  <!-- Course settings -->
+  <dialog id="setDlg" aria-labelledby="setTitle"><div class="ls-dh"><h2 id="setTitle">Course settings</h2><button type="button" class="cv-tool" id="setClose" aria-label="Close"></button></div>
+    <div class="ls-db"><p class="cv-sub" id="setCourse"></p>
+      <label class="ls-set"><span><b>Practice difficulty</b><small id="diffNote"></small></span><select id="diffSel"><option value="easy">Easy</option><option value="standard">Standard</option><option value="hard">Hard</option></select></label>
+      <label class="ls-set"><span><b>Moving arrows</b><small>Hint arrows glide toward their square</small></span><select id="glideSel"><option value="on">On</option><option value="off">Off</option></select></label>
+      <div class="ls-set"><span><b>Board, pieces and sounds</b><small>The same everywhere on the site</small></span><span><button type="button" class="cv-btn small" data-act="look">Board</button> <button type="button" class="cv-btn small" data-act="sound">Sounds</button></span></div>
+      <div class="ls-set"><span><b>Delete my progress</b><small id="delNote">Clears learned and mastered marks and your review schedule for this course</small></span><button type="button" class="cv-btn small" id="delBtn">Delete</button></div>
+    </div></dialog>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
@@ -136,6 +100,7 @@
 <script src="board.js?v=37"></script>
 <script src="coach.js?v=19"></script>
 <script src="explorer.js?v=2"></script>
+<script src="learnui.js?v=1"></script>
 <script src="courses/london.js?v=9"></script>
 <script src="courses/queens-gambit.js?v=1"></script>
 <script src="courses/italian-game.js?v=1"></script>
@@ -148,7 +113,11 @@
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
-  const $ = id => document.getElementById(id);
+  const $ = id => document.getElementById(id), LU = LearnUI;
+  $('ctl').innerHTML = [['prevBtn', 'prev', 'Back', 'Back a move (←)'], ['nextBtn', 'next', 'Next', 'Play the move (→)'], ['hint', 'hint', 'Hint', 'Show the move'], ['guideBtn', 'book', 'Plans', 'Plans and common mistakes'], ['restart', 'again', 'Restart', 'Restart this line'],
+    ['xpBtn', 'explore', 'Explore', 'Opening explorer: what people play here', { extra: 'aria-pressed="false"' }], ['anaBtn', 'analysis', 'Analyze', 'Open in the analysis board', { href: 'analysis', extra: 'target="_blank" rel="noopener"' }], ['botBtn', 'bot', 'Play it', 'Play this position against the computer', { href: 'computer' }]]
+    .map(([id, k, n, tip, o]) => LU.tool(id, k, n, { tip, ...o })).join('');
+  $('homeBtn').innerHTML = LU.icon('back'); $('setBtn').innerHTML = LU.icon('settings'); $('guideClose').innerHTML = $('setClose').innerHTML = LU.icon('close');
   const params = new URLSearchParams(location.search);
 
   // ---------- The course and its lines ----------
@@ -173,6 +142,11 @@
   const myTurn = i => (i % 2 === 0) === (mine === 'w');
   document.title = `${course.name} — Chess Is A Vibe`;
   $('cName').textContent = course.name;
+  // Variations: the families of a big course, the chapters of a small one
+  const groups = fams || course.chapters.map(ch => ({ name: ch.name, move: '', intro: ch.intro }));
+  const groupOf = i => fams ? famOf(i) : lines[i].chapter;
+  const stateOf = l => LU.mastered(prog[l.id]) ? 'star' : prog[l.id] && prog[l.id].l ? 'ok' : '';
+  const tally = L => ({ done: L.filter(l => stateOf(l)).length, star: L.filter(l => stateOf(l) === 'star').length, total: L.length });
 
   // ---------- Progress (this device): learned once, and clean practice runs ----------
   const PKEY = 'learn:' + course.id;
@@ -219,8 +193,8 @@
   // ---------- Coach bubble ----------
   const C = CHARACTERS[course.coach] || CHARACTERS.rosa;
   function say(html, tone) {
-    $('coach').className = 'coach crs-coach' + (tone ? ' ' + tone : '');
-    $('coach').innerHTML = `${charAvatar(C.id, 44)}<div class="coach-body"><div class="coach-head"><b>${C.name}</b><span class="meta">Coach</span></div><div class="coach-say">${html}</div></div>`;
+    $('coach').className = 'coach ls-coach' + (tone ? ' ' + tone : '');
+    $('coach').innerHTML = `${charAvatar(C.id, 48)}<div class="coach-body"><b>${C.name}</b><div class="coach-say">${html}</div></div>`;
   }
   const b = s => `<b>${escapeHTML(s)}</b>`;
   const moveNo = i => `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'}`;
@@ -238,13 +212,14 @@
     return Math.min(best, m.length - 1);
   }
   function skipKnown() {                          // jump to the first new move
-    clearTimeout(timer); busy = false; $('acts').innerHTML = '';
+    clearTimeout(timer); busy = false; clearEnd();
     const n = knownPlies(idx);
     while (ply < n) { chess.move(moves[ply].san); ply++; }
     oppNote = ''; board.set(chess, lastMove()); drawMoves(); step();
   }
 
   // ---------- Playing through a line ----------
+  function clearEnd() { $('acts').innerHTML = $('fin').innerHTML = ''; }
   function startLine(i, m) {
     clearTimeout(timer); endFree();
     showPlay();
@@ -255,10 +230,10 @@
     board.set(chess, null); board.clearShapes();
     history.replaceState(null, '', `course?c=${course.id}&line=${L.id}${mode !== 'learn' ? '&mode=' + mode : ''}`);
     wasDue = reviewDue(prog[L.id]);
-    drawModes(); drawList(); $('acts').innerHTML = '';
+    drawModes(); drawList(); clearEnd();
     const ch = course.chapters[L.chapter];
     const sibs = fams ? lines.filter((l, k) => famOf(k) === famOf(idx)) : lines;
-    $('lineHead').innerHTML = `<b>${escapeHTML(L.name)}</b><span class="meta">${escapeHTML(ch.name)} · ${sibs.indexOf(L) + 1} of ${sibs.length}${L.level ? ' · ' + LEVELS[L.level] : ''}</span>`;
+    $('lineHead').innerHTML = `<h1>${escapeHTML(L.name)}</h1><p><span>${escapeHTML(ch.name)}, ${sibs.indexOf(L) + 1} of ${sibs.length}</span>${LU.level(L.level)}</p>`;
     $('guideBtn').hidden = !fams;
     drawMoves();
     const left = courseDue(course, prog).length;
@@ -268,7 +243,7 @@
         ? (wasDue ? `Review time! ${left} line${left === 1 ? '' : 's'} due today. ` : 'Extra review (this line isn\'t due, so it won\'t change your schedule). ') + 'Play it from memory. No explanations this time.'
         : 'Practice time! Play this line from memory. I\'ll only help if you get stuck.';
     say(intro);
-    if (fams && mode === 'learn' && knownPlies(idx) >= 6) $('acts').innerHTML = '<button class="btn ghost" data-act="skip">Skip to the new moves →</button>';
+    if (fams && mode === 'learn' && knownPlies(idx) >= 6) $('acts').innerHTML = '<button type="button" class="cv-btn" data-act="skip">Skip to the new moves</button>';
     timer = setTimeout(step, 700);
   }
 
@@ -293,7 +268,7 @@
     const next = moves[ply];
     if (mode === 'learn') {
       showHint();
-      say(`${oppNote ? oppNote + '<span class="crs-gap"></span>' : ''}Play ${b(moveNo(ply) + next.san)}. ${escapeHTML(next.note || 'Follow the arrow.')}`);
+      say(`${oppNote ? oppNote + '<br><br>' : ''}Play ${b(moveNo(ply) + next.san)}. ${escapeHTML(next.note || 'Follow the arrow.')}`);
     }
     oppNote = '';
   }
@@ -311,7 +286,7 @@
       const alt = soundAlternative(got.san);
       if (alt) { if (mode === 'learn') showHint(); say(`${b(got.san)} is a good move too: ${alt}. This line plays something else, so try again.`); return; }
       wrongHere++; misses++; playSound('wrong');
-      if (mode === 'learn') { showHint(); say(`Not that one. Follow the green arrow: ${b(moveNo(ply) + want.san)}. ${escapeHTML(want.note || '')}`, 'warn'); return; }
+      if (mode === 'learn') { showHint(); say(`Not that one. Follow the arrow: ${b(moveNo(ply) + want.san)}. ${escapeHTML(want.note || '')}`, 'warn'); return; }
       if (wrongHere >= (mode === 'drill' ? 3 : HINT_AFTER[settings.diff])) { showHint(); say(`Here's a hint: the arrow shows the move. ${b(want.san)}.`, 'warn'); }
       else say(`Not quite, ${b(got.san)} isn't the line here. Try again.`, 'warn');
       return;
@@ -319,14 +294,14 @@
     const m = chess.move(mv);
     board.set(chess, m); playMoveSound(m);
     const note = want.note; ply++; wrongHere = 0; drawMoves();
-    if (mode === 'practice') say(`✓ ${b(moveNo(ply - 1) + m.san)}${note ? ' ' + escapeHTML(note) : ' Correct.'}`, 'good');
-    else if (mode === 'drill') say(`✓ ${b(moveNo(ply - 1) + m.san)}`, 'good');
+    if (mode === 'practice') say(`${b(moveNo(ply - 1) + m.san)}${note ? ' ' + escapeHTML(note) : ' Correct.'}`, 'good');
+    else if (mode === 'drill') say(`${b(moveNo(ply - 1) + m.san)}`, 'good');
     step();
   }
   const lastMove = () => { const h = chess.history({ verbose: true }); return h.length ? h[h.length - 1] : null; };
   function showHint() {
     const m = new Chess(chess.fen()).move(moves[ply].san);
-    board.shapes = [{ from: m.from, to: m.to, color: '#3fae5a', move: settings.glide }]; board.drawShapes();
+    board.shapes = [{ from: m.from, to: m.to, color: '#1f9483', move: settings.glide }]; board.drawShapes();
   }
 
   // ---------- Move list, progress bar, and the analysis / computer links ----------
@@ -341,7 +316,7 @@
     }
     $('mlist').innerHTML = html;
     $('mlist').scrollTop = $('mlist').scrollHeight;
-    $('bar').style.width = (moves.length ? Math.round(ply / moves.length * 100) : 0) + '%';
+    const pct = moves.length ? Math.round(ply / moves.length * 100) : 0; $('bar').style.width = pct + '%'; $('barBox').setAttribute('aria-valuenow', pct);
     // Analysis opens the whole line, standing on the current move
     $('anaBtn').href = `analysis?moves=${moves.map(m => encodeURIComponent(m.san)).join('.')}&ply=${ply}`;
     // The computer starts from the latest position where it's the learner's move
@@ -398,12 +373,12 @@
 
   // ---------- Settings (this device) ----------
   const HINT_AFTER = { easy: 1, standard: 2, hard: Infinity };
-  const DIFF_NOTE = { easy: 'A hint arrow appears after one wrong move', standard: 'A hint arrow appears after two wrong moves', hard: 'No automatic hints. The 💡 button still works' };
+  const DIFF_NOTE = { easy: 'A hint arrow appears after one wrong move', standard: 'A hint arrow appears after two wrong moves', hard: 'No automatic hints. The Hint button still works' };
   const settings = (() => { try { return { diff: 'standard', glide: true, ...JSON.parse(localStorage.getItem('learnSettings')) }; } catch { return { diff: 'standard', glide: true }; } })();
   if (!HINT_AFTER[settings.diff]) settings.diff = 'standard';
   // Level filter and list style in the overview (big courses)
   let level = fams && LEVELS[settings.level] ? settings.level : 'all';
-  let view = fams && settings.view === 'tree' ? 'tree' : 'names';
+  let view = settings.view === 'tree' ? 'tree' : 'names';
   const shown = i => level === 'all' || lines[i].level === level;
   function nextShown(i) { for (let k = i + 1; k < lines.length; k++) if (shown(k)) return k; return null; }
   if (fams && !params.get('line') && !shown(idx)) { const n = lines.findIndex((l, i) => shown(i) && !(prog[l.id] && prog[l.id].l)); idx = n >= 0 ? n : lines.findIndex((l, i) => shown(i)); }
@@ -426,26 +401,33 @@
       msg = wasClean ? `Perfect! ${b(L.name)} from memory.` : `Done, with ${misses} mistake${misses > 1 ? 's' : ''}.`;
       if (when) msg += wasClean ? ` You'll see it again ${when}.` : ` It comes back ${when} so it sticks.`;
       msg += left.length ? ` ${left.length} more line${left.length === 1 ? '' : 's'} due today.` : ' That\'s everything due today. Nice work!';
-      acts = left.length ? `<button class="btn crs-go" data-act="drill">Next review →</button>` : `<button class="btn crs-go" data-act="learnnext">Learn a new line</button>`;
-      if (!wasClean) acts = `<button class="btn ghost" data-act="again">Try again</button>` + acts;
-      drawList(); drawModes(); drawMoves(); say(msg, wasClean ? 'good' : 'warn'); $('acts').innerHTML = acts;
+      acts = left.length ? act('drill', 'Next review', 1) : act('learnnext', 'Learn a new line', 1);
+      if (!wasClean) acts = act('again', 'Try again') + acts;
+      drawList(); drawModes(); drawMoves(); say(msg, wasClean ? 'good' : 'warn'); $('acts').innerHTML = acts; over(wasClean ? 'Reviewed' : 'Reviewed, with mistakes');
       return;
     }
     if (mode === 'learn') {
       p.l = 1; reviewSchedule(p);
       msg = `Line complete! You've seen every move of ${b(L.name)}. Now try it from memory in Practice.`;
-      acts = `<button class="btn crs-go" data-act="practice">Practice this line</button>` + (nextI != null ? `<button class="btn ghost" data-act="next">Skip to the next line →</button>` : '');
+      acts = act('practice', 'Practice this line', 1) + (nextI != null ? act('next', 'Next line') : '');
     } else {
       if (misses === 0) { p.l = 1; p.p = (p.p || 0) + 1; reviewSchedule(p); }
       msg = misses === 0 ? `Perfect! You played ${b(L.name)} without a single mistake.` : `Done, with ${misses} mistake${misses > 1 ? 's' : ''}. Try once more for a clean run.`;
-      acts = (misses ? `<button class="btn crs-go" data-act="again">Try again</button>` : '') + (nextI != null ? `<button class="btn${misses ? ' ghost' : ' crs-go'}" data-act="next">${misses ? 'Next line →' : 'Continue'}</button>` : '');
+      acts = (misses || !LU.mastered(p) ? act('again', misses ? 'Try again' : 'Once more from memory', misses) : '') + (nextI != null ? act('next', 'Next line', !misses) : '');
     }
-    if (L.plan) msg += `<span class="crs-gap"></span>${b('What now?')} ${escapeHTML(L.plan)}`;
-    if (L.trans) msg += `<span class="crs-gap"></span>${b('Same position, other road:')} ${escapeHTML(L.trans)}`;
-    if (nextI == null) msg += level !== 'all' ? ' That\'s the last line at this level. Change the level in the overview to see more.' : ' That\'s the last line in this course! Keep it fresh with 🔁 Drill, which brings lines back just before you\'d forget them.';
+    if (L.plan) msg += `<br><br>${b('What now?')} ${escapeHTML(L.plan)}`;
+    if (L.trans) msg += `<br><br>${b('Same position, other road:')} ${escapeHTML(L.trans)}`;
+    if (nextI == null) msg += level !== 'all' ? ' That\'s the last line at this level. Change the level in the overview to see more.' : ' That\'s the last line in this course! Keep it fresh with Drill, which brings lines back just before you\'d forget them.';
     saveProg(); drawList(); drawMoves();
     say(msg, 'good');
-    $('acts').innerHTML = acts;
+    $('acts').innerHTML = acts; over(mode === 'learn' ? 'Line learned' : misses ? 'Line finished' : LU.mastered(p) ? 'Line mastered' : 'From memory');
+  }
+  const act = (a, name, main) => `<button type="button" class="cv-btn${main ? ' main' : ''}" data-act="${a}">${name}</button>`;
+  // What was reached, above the coach's words. Mastered: played from memory twice without a mistake
+  function over(title) {
+    const L = lines[idx], p = prog[L.id] || {}, t = tally(lines.filter((l, i) => groupOf(i) === groupOf(idx)));
+    $('fin').innerHTML = LU.finish({ star: LU.mastered(p) && !misses && mode !== 'learn', title, text: LU.mastered(p) ? 'Mastered: you played it from memory at least twice without a mistake.' : (p.p || 0) === 1 && !misses ? 'Once more without a mistake and it is mastered.' : '', stats: [[`${t.done} of ${t.total}`, groups[groupOf(idx)].name], ...(mode !== 'learn' ? [[misses, misses === 1 ? 'mistake or hint' : 'mistakes and hints']] : [])] });
+    $('mid').scrollTop = 0;
   }
 
   // ---------- Panels ----------
@@ -457,29 +439,30 @@
     $('dueBadge').hidden = !n; $('dueBadge').textContent = n;
   }
   // ---------- Course overview: the list of lines; pick one, then start ----------
-  let hTab = 'learn', sel = idx;
+  let sel = idx;
   const plies = l => seqOf(l).length;
-  let openFams = new Set(), openNodes = new Set();
-  function reveal(i) {                             // open the family and the tree branches that hold a line
-    if (!fams) return;
-    openFams.add(famOf(i));
+  let openGroups = new Set(), openNodes = new Set();
+  function reveal(i) {                             // open the variation and the tree branches that hold a line
+    openGroups.add(groupOf(i));
     const m = seqOf(lines[i]); for (let k = 1; k <= m.length; k++) openNodes.add(m.slice(0, k).join(' '));
   }
   const fullMoves = l => Math.ceil(plies(l) / 2);
-  function showPlay() { $('home').hidden = true; $('play').hidden = false; }
-  function showHome(tab) {
-    clearTimeout(timer); endFree(); busy = false; done = true;
-    if (tab) hTab = tab;
-    else hTab = mode === 'home' ? hTab : (mode === 'practice' ? 'practice' : mode === 'drill' ? 'drill' : 'learn');
-    mode = 'home'; sel = idx;
-    openFams = new Set(); openNodes = new Set(); reveal(sel);
-    $('play').hidden = true; $('home').hidden = false;
-    $('pick').open = false;
-    history.replaceState(null, '', `course?c=${course.id}`);
-    drawHome('open');
+  function showPlay() { if (!$('home').hidden) scrollTo(0, 0); $('home').hidden = true; $('play').hidden = false; }
+  // The line to go on with: in the variation studied last, otherwise the first one not learned yet
+  function upNext() {
+    const free = lines.map((l, i) => i).filter(i => shown(i) && !stateOf(lines[i])); if (!free.length) return null;
+    const last = lines.map((l, i) => i).filter(i => prog[lines[i].id] && prog[lines[i].id].t).sort((a, b) => prog[lines[b].id].t - prog[lines[a].id].t)[0];
+    return (last === undefined ? undefined : free.find(i => groupOf(i) === groupOf(last))) ?? free[0];
   }
-  const hSay = html => { $('hCoach').className = 'coach crs-coach'; $('hCoach').innerHTML = `${charAvatar(C.id, 44)}<div class="coach-body"><div class="coach-head"><b>${C.name}</b><span class="meta">Coach</span></div><div class="coach-say">${html}</div></div>`; };
-  const ICON_DONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>';
+  function showHome(at) {
+    clearTimeout(timer); endFree(); busy = false; done = true;
+    const was = mode !== 'home' && at !== 'start'; mode = 'home';
+    sel = was ? idx : upNext() ?? idx; openGroups = new Set(); openNodes = new Set(); if (was || tally(lines).done) reveal(sel);
+    $('play').hidden = true; $('home').hidden = false; $('pick').open = false; siteNav.playing(false);
+    history.replaceState(null, '', `course?c=${course.id}`);
+    drawHome(); mark();
+    if (was) { const e = $('hList').querySelector(`[data-line="${sel}"]`); if (e) { e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); } } else scrollTo(0, 0);
+  }
   function lineSeq(l) {                            // "1. d4 d5 2. ♗f4 ♘f6 …" with figurines
     const ms = parseLine(l.moves).map(m => m.san);
     let out = '';
@@ -487,7 +470,7 @@
     return out;
   }
   // ---------- The move tree: moves branch, each branch opens, each end is a line ----------
-  function drawTree(row) {
+  function drawTree() {
     const root = { kids: new Map(), n: [] };
     lines.forEach((l, i) => {
       if (!shown(i)) return;
@@ -496,127 +479,107 @@
       (at.ends = at.ends || []).push(i);
     });
     const label = (from, sans) => sans.map((s, k) => { const p = from + k; return (p % 2 === 0 ? `<i class="mn">${p / 2 + 1}.</i>` : k === 0 ? `<i class="mn">${(p + 1) / 2}…</i>` : '') + `<span>${figSan(s)}</span>`; }).join(' ');
+    const leaf = (i, d) => { const st = stateOf(lines[i]); return `<button type="button" class="ln ${st}" data-line="${i}" aria-expanded="${i === sel}" style="--in:${d}">${LU.icon(st === 'star' ? 'star' : st ? 'tick' : 'play')}<span>${escapeHTML(lines[i].name)}<small>${lineText(lines[i])}</small></span></button>${i === sel ? `<div style="--in:${d}" class="lu-line">${lineOpen(i)}</div>` : ''}`; };
     const walk = (node, path, depth) => {
-      let out = (node.ends || []).map(i => row(lines[i], i, 16 + Math.min(depth, 7) * 14)).join('');
+      const d = Math.min(depth, 6);
+      let out = (node.ends || []).map(i => leaf(i, d)).join('');
       for (const [s, first] of [...node.kids].sort((x, y) => y[1].n.length - x[1].n.length)) {
         const run = [s]; let k = first;
         while (k.kids.size === 1 && !k.ends) { const [s2, n2] = [...k.kids][0]; run.push(s2); k = n2; }   // no choice here: keep going
-        const pad = 16 + Math.min(depth, 7) * 14;
-        if (k.n.length === 1) { out += row(lines[k.n[0]], k.n[0], pad); continue; }                        // only one line left
+        if (k.n.length === 1) { out += leaf(k.n[0], d); continue; }                                        // only one line left
         const p2 = path.concat(run), key = p2.join(' '), open = openNodes.has(key);
-        const chs = new Set(k.n.map(i => lines[i].chapter)), fs = new Set(k.n.map(famOf));
-        const nm = chs.size === 1 ? course.chapters[[...chs][0]].name : fs.size === 1 ? fams[[...fs][0]].name : '';
-        out += `<button type="button" class="crs-fam crs-node" data-node="${escapeHTML(key)}" aria-expanded="${open}" style="padding-left:${pad}px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="crs-hmain"><span class="crs-hseq">${label(path.length, run)}</span>${nm ? `<span class="crs-hsub">${escapeHTML(nm)}</span>` : ''}</span><span class="crs-hcount">${k.n.length}</span></button>`;
+        const chs = new Set(k.n.map(i => lines[i].chapter)), gs = new Set(k.n.map(groupOf));
+        const nm = chs.size === 1 ? course.chapters[[...chs][0]].name : gs.size === 1 ? groups[[...gs][0]].name : '';
+        out += `<button type="button" data-node="${escapeHTML(key)}" aria-expanded="${open}" style="--in:${d}">${LU.icon('next')}<span>${label(path.length, run)}${nm ? `<small>${escapeHTML(nm)}</small>` : ''}</span><small>${LU.many(k.n.length, 'line')}</small></button>`;
         if (open) out += walk(k, p2, depth + 1);
       }
       return out;
     };
-    return walk(root, [], 0);
+    return `<div class="lu-tree">${walk(root, [], 0)}</div>`;
   }
+  // The plans, structures, tactics and mistakes of a variation, in the course's own words
+  const ul = (a, c) => `<ul class="lu-dots"${c ? ` style="--c:${c}"` : ''}>${a.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ul>`;
+  const plansOf = g => [['w', 'White', g.white, '#f4eee3'], ['b', 'Black', g.black, '#0d0e0f']].sort((x, y) => (y[0] === mine) - (x[0] === mine)).map(([, n, l, c]) => `<h3>Plans for ${n}</h3>${ul(l, c)}`).join('');
+  const chips = p => `<p class="lu-chips">${p.map(([k, n]) => `<a class="cv-btn small" href="puzzles?theme=${k}">${escapeHTML(n)}</a>`).join('')}</p>`;
+  const restOf = g => `<h3>Pawn structure</h3><p>${escapeHTML(g.structure)}</p><h3>Tactics to know</h3>${ul(g.tactics)}<h3>Common mistakes</h3>${ul(g.mistakes)}` + (g.puzzles ? `<h3>Practise these tactics</h3>${chips(g.puzzles)}` : '');
   function showGuide(fi) {
-    const f = fams[fi], g = f.guide, ul = a => `<ul>${a.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ul>`;
-    $('guideTitle').textContent = f.name;
-    $('guideBody').innerHTML = `<p>${escapeHTML(f.intro)}</p><h3>Pawn structure</h3><p>${escapeHTML(g.structure)}</p><h3>Plans for White</h3>${ul(g.white)}<h3>Plans for Black</h3>${ul(g.black)}<h3>Tactics to know</h3>${ul(g.tactics)}<h3>Common mistakes</h3>${ul(g.mistakes)}`
-      + (g.puzzles ? `<h3>Practise these tactics</h3><p class="crs-pz">${g.puzzles.map(([k, n]) => `<a class="btn small ghost" href="puzzles?theme=${k}">${escapeHTML(n)}</a>`).join('')}</p>` : '');
-    $('guideDlg').showModal(); $('guideBody').scrollTop = 0;
+    const f = fams[fi]; $('guideTitle').textContent = f.name;
+    $('guideBody').innerHTML = `<p>${escapeHTML(f.intro)}</p>${plansOf(f.guide)}${restOf(f.guide)}`;
+    $('guideDlg').showModal(); $('guideDlg').scrollTop = 0;
   }
-  function drawHome(scroll) {
-    const learned = lines.filter(l => prog[l.id] && prog[l.id].l).length;
-    const practised = lines.filter(l => prog[l.id] && prog[l.id].p).length;
-    const due = courseDue(course, prog);
-    const pct = Math.round(learned / lines.length * 100);
-    document.querySelectorAll('#hTabs [data-tab]').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === hTab));
-    $('hPracCount').textContent = practised || '';
-    $('hDue').hidden = !due.length; $('hDue').textContent = due.length;
-    const done1 = l => hTab === 'practice' ? !!(prog[l.id] && prog[l.id].p) : !!(prog[l.id] && prog[l.id].l);
-    let html = `<div class="crs-hcard"><span class="crs-hic" aria-hidden="true">${mine === 'w' ? '♔' : '♚'}</span><div class="crs-hinfo">
-        <b>${escapeHTML(course.name)}${learned === lines.length ? ' <span class="crs-hok">' + ICON_DONE + '</span>' : ''}</b>
-        <span class="muted">${escapeHTML(course.blurb)}</span></div></div>
-      <div class="crs-hprog"><span class="crs-bar"><span style="width:${pct}%"></span></span><b>${pct}%</b>${course.twin
-        ? `<span class="crs-seg" role="group" aria-label="Your side">${['w', 'b'].map(s => `<button type="button" data-side="${s}" aria-pressed="${s === mine}">${s === 'w' ? 'White' : 'Black'}</button>`).join('')}</span>`
-        : `<span class="crs-side">${mine === 'w' ? 'White' : 'Black'}</span>`}</div>`;
-    if (fams) html += `<div class="crs-filter"><label>Level <select id="lvlSel">${[['all', 'All levels'], ...Object.entries(LEVELS)].map(([k, n]) => `<option value="${k}"${k === level ? ' selected' : ''}>${n} (${lines.filter(l => k === 'all' || l.level === k).length})</option>`).join('')}</select></label>
-      <span class="crs-seg" role="group" aria-label="Show the lines"><button type="button" data-view="names" aria-pressed="${view === 'names'}">By name</button><button type="button" data-view="tree" aria-pressed="${view === 'tree'}">Move tree</button></span></div>`;
-    const row = (l, i, pad) => {
-        const isDue = reviewDue(prog[l.id]);
-        const sub = hTab === 'drill'
-          ? (isDue ? '<span class="crs-due">due today</span>' : prog[l.id] && prog[l.id].due != null ? `next review in ${prog[l.id].due - reviewToday()} day${prog[l.id].due - reviewToday() === 1 ? '' : 's'}` : 'not learned yet')
-          : `${fullMoves(l)} moves${l.level ? ' · ' + LEVELS[l.level] : ''}`;
-        return `<button type="button" class="crs-hrow${i === sel ? ' on' : ''}${done1(l) ? ' ok' : ''}" data-line="${i}" aria-expanded="${i === sel}"${pad ? ` style="padding-left:${pad}px"` : ''}>
-          <span class="crs-hst">${done1(l) ? ICON_DONE : '<i></i>'}</span>
-          <span class="crs-hmain"><b>${escapeHTML(l.name)}</b>${i === sel ? `<span class="crs-hseq">${lineSeq(l)}</span>` : `<span class="crs-hsub">${sub}</span>`}</span></button>`;
-    };
-    const chapterRows = (ch, ci) => {
-      const rows = lines.map((l, i) => l.chapter === ci && shown(i) ? row(l, i) : '').join('');
-      return rows && `<div class="crs-hch">${escapeHTML(ch.name)}</div>` + rows;
-    };
-    if (!fams) html += course.chapters.map(chapterRows).join('');
-    else if (view === 'tree') html += drawTree(row);
-    else fams.forEach((f, fi) => {
-      const its = lines.filter((l, i) => famOf(i) === fi && shown(i)); if (!its.length) return;
-      const open = openFams.has(fi);
-      html += `<button type="button" class="crs-fam" data-fam="${fi}" aria-expanded="${open}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="crs-hmain"><b>${escapeHTML(f.name)}</b><span class="crs-hsub">${escapeHTML(f.move)}</span></span><span class="crs-hcount">${its.filter(done1).length}/${its.length}</span></button>`;
-      if (open) html += `<div class="crs-famb"><p>${escapeHTML(f.intro)}</p><button type="button" class="btn small ghost" data-guide="${fi}">Plans and common mistakes</button></div>` + course.chapters.map((ch, ci) => ch.family === fi ? chapterRows(ch, ci) : '').join('');
-    });
-    $('hList').innerHTML = html;
-    // Coach line and the big button depend on the tab and the chosen line
-    const L = lines[sel], p = prog[L.id] || {};
-    let label, say;
-    if (hTab === 'learn') {
-      label = p.l ? '↻ Repeat' : 'Start learning';
-      say = learned === 0 ? `Welcome to the ${escapeHTML(course.name)}! Pick a line below to start learning.` : learned === lines.length ? 'You\'ve learned every line. Repeat any of them, or switch to Practice or Drill.' : 'Let\'s continue. Pick a line below to keep learning.';
-    } else if (hTab === 'practice') {
-      label = p.p ? '↻ Practice again' : 'Practice this line';
-      say = 'Practice: play a line from memory. I\'ll only help if you get stuck.';
-    } else {
-      label = due.length ? `Start drill · ${due.length} due` : 'Extra review';
-      say = due.length ? `${due.length} line${due.length === 1 ? ' is' : 's are'} due for review today. Drill brings lines back just before you'd forget them.` : learned ? 'Nothing due today. You can still run an extra review: it won\'t change your schedule.' : 'Drill reviews the lines you\'ve learned. Learn a line first, and it will be ready for review tomorrow.';
-    }
-    $('hGo').textContent = label;
-    $('hGo').disabled = hTab === 'drill' && !learned;
-    hSay(say);
-    // Preview the chosen line's final position on the board
-    const c = new Chess(); let last = null;
-    for (const m of parseLine(L.moves)) { try { last = c.move(m.san); } catch { break; } }
-    chess = c; board.clearShapes(); board.set(c, last);
-    if (scroll) { const r = $('hList').querySelector('.crs-hrow.on'); if (fams && !learned && scroll === 'open') $('hList').scrollTop = 0; else if (r) r.scrollIntoView({ block: 'nearest' }); }
+  const lineText = l => { const d = reviewDue(prog[l.id]), p = prog[l.id] || {}, w = p.due - reviewToday(); return `${fullMoves(l)} moves${l.level ? ', ' + LEVELS[l.level].toLowerCase() : ''}${d ? '' : p.l && p.due != null ? `, next review ${w === 1 ? 'tomorrow' : 'in ' + w + ' days'}` : ''}`; };
+  // The chosen line, opened: where it ends, its moves, what follows, and the ways to work on it
+  function lineOpen(i) {
+    const l = lines[i], c = new Chess(); let m = null; for (const s of seqOf(l)) { try { m = c.move(s); } catch { break; } }
+    const st = stateOf(l), go = (k, n, main) => `<button type="button" class="cv-btn small${main ? ' main' : ''}" data-go="${k}">${n}</button>`;
+    return `${LU.board(c.fen(), { flip: mine === 'b', last: m ? m.from + m.to : '' })}<div><p>${lineSeq(l)}</p>${l.plan ? `<p style="margin-top:8px">${escapeHTML(l.plan)}</p>` : ''}<div class="lu-go">${go('learn', st ? 'Learn again' : 'Learn', !st)}${go('practice', 'From memory', st === 'ok')}${reviewDue(prog[l.id]) ? go('drill', 'Review') : ''}</div></div>`;
   }
-  $('hTabs').addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) { hTab = t.dataset.tab; drawHome(); } });
-  $('hList').addEventListener('change', e => {
-    if (e.target.id !== 'lvlSel') return;
-    level = settings.level = e.target.value; saveSettings();
-    if (!shown(sel)) { sel = lines.findIndex((l, i) => shown(i)); reveal(sel); }
-    drawHome(); $('lvlSel').focus();
-  });
-  $('hList').addEventListener('click', e => {
-    const hit = a => e.target.closest('[' + a + ']');
-    const flip = (set, k) => { if (set.has(k)) set.delete(k); else set.add(k); const y = $('hList').scrollTop; drawHome(); $('hList').scrollTop = y; };
-    let x;
-    if ((x = hit('data-side'))) { if (x.dataset.side !== mine) location.href = `course?c=${course.twin}`; }
-    else if ((x = hit('data-view'))) { view = settings.view = x.dataset.view; saveSettings(); reveal(sel); drawHome(true); }
-    else if ((x = hit('data-guide'))) showGuide(+x.dataset.guide);
-    else if ((x = hit('data-fam'))) flip(openFams, +x.dataset.fam);
-    else if ((x = hit('data-node'))) {
-      const key = x.dataset.node; flip(openNodes, key);
-      const c = new Chess(); let last = null; for (const s of key.split(' ')) last = c.move(s);   // show the branch's position
-      chess = c; board.set(c, last);
+  let info = null;                                 // courses/list.json: the opening's position and what each side wants
+  function drawHome() {
+    const T = tally(lines), due = courseDue(course, prog), up = upNext(), white = mine === 'w';
+    $('hName').textContent = course.name; $('hBlurb').textContent = course.blurb;
+    $('hGo').innerHTML = (up != null ? `<button type="button" class="cv-btn main" data-start="${up}">${T.done ? 'Continue: ' : 'Start: '}${escapeHTML(lines[up].name)}</button>` : `<button type="button" class="cv-btn main" data-drill>${due.length ? 'Start the drill' : 'Extra review'}</button>`)
+      + (due.length && up != null ? `<button type="button" class="cv-link lu-lk" data-drill>${LU.many(due.length, 'line')} due today</button>` : '')
+      + (course.twin ? `<div class="cv-pick" role="group" aria-label="Your side">${['w', 'b'].map(s => `<button type="button" data-side="${s}" aria-pressed="${s === mine}">${s === 'w' ? 'White' : 'Black'}</button>`).join('')}</div>` : '<span class="cv-sub">You play White</span>');
+    $('hNum').innerHTML = `<span><b>${T.done}</b> of ${T.total} lines learned</span>${T.star ? `<span class="lu-ms">${T.star} mastered</span>` : ''}<small>Mastered means played from memory twice without a mistake</small>`;
+    $('hBar').innerHTML = groups.map((g, gi) => { const t = tally(lines.filter((l, i) => groupOf(i) === gi)); return `<span class="lu-bar" style="flex:${t.total}" title="${escapeHTML(g.name)}: ${t.done} of ${t.total}"><i class="m" style="width:${t.star / t.total * 100}%"></i><i style="width:${(t.done - t.star) / t.total * 100}%"></i></span>`; }).join('');
+    $('hBar').setAttribute('role', 'img'); $('hBar').setAttribute('aria-label', `${T.done} of ${T.total} lines learned, ${T.star} mastered`);
+    $('overview').hidden = !info;
+    if (info) {
+      if (!$('hLight').innerHTML) $('hLight').innerHTML = LU.light(info.fen, white ? { files: 'bcdefg', ranks: '654321' } : { files: 'bcdefg', ranks: '876543', flip: true });
+      const sides = [['White', info.white, '#f4eee3'], ['Black', info.black, '#0d0e0f']]; if (!white) sides.reverse();
+      $('hIdea').innerHTML = `<div><p class="lu-mv">${info.line.split(/ (?=\d+\.)/).map(x => `<span><i>${x.match(/^\d+\./)[0]}</i>${escapeHTML(x.replace(/^\d+\./, ''))}</span>`).join('')}</p><p style="margin-top:12px;line-height:1.6">${escapeHTML(ideaText())}</p></div>` + sides.map(([n, l, c]) => `<div><h3>What ${n} wants</h3>${ul(l, c)}</div>`).join('');
     }
+    // Variations
+    $('hVarText').textContent = `${groups.length} variations. Open one to see its lines in the order to learn them, and what they are about. Working from top to bottom is a good way through the course.`;
+    $('hTools').innerHTML = (fams ? `<div class="cv-pick" role="group" aria-label="Level">${[['all', 'All levels'], ...Object.entries(LEVELS)].map(([k, n]) => `<button type="button" data-level="${k}" aria-pressed="${k === level}">${n}<small>${lines.filter(l => k === 'all' || l.level === k).length}</small></button>`).join('')}</div>` : '')
+      + `<div class="cv-pick" role="group" aria-label="Show the lines"><button type="button" data-view="names" aria-pressed="${view === 'names'}">By name</button><button type="button" data-view="tree" aria-pressed="${view === 'tree'}">Move tree</button></div>`;
+    $('hList').innerHTML = view === 'tree' ? drawTree() : groups.map((g, gi) => {
+      const ix = lines.map((l, i) => i).filter(i => groupOf(i) === gi && shown(i)); if (!ix.length) return '';
+      const t = tally(ix.map(i => lines[i])), open = openGroups.has(gi), all = t.star === t.total ? 'star' : t.done === t.total ? 'ok' : '';
+      return `<h3 style="font:inherit"><button type="button" class="lu-var" data-group="${gi}" aria-expanded="${open}" aria-controls="g${gi}">${LU.icon('next')}<span><b>${escapeHTML(g.name)}</b>${g.move ? `<small>${escapeHTML(g.move)}</small>` : ''}</span>${LU.bar(t)}<span class="c ${all}">${all === 'star' ? 'Mastered' : all ? 'Learned' : `${t.done} of ${t.total}`}</span></button></h3>${open ? `<div class="lu-open" id="g${gi}">${orderOf(ix, up)}${aboutOf(g)}</div>` : ''}`;
+    }).join('');
+    // Three ways to work
+    const known = lines.filter(l => stateOf(l)), weak = lines.findIndex(l => stateOf(l) === 'ok'), days = known.length ? Math.min(...known.map(l => prog[l.id].due ?? 0)) - reviewToday() : 0;
+    const way = (n, t, x) => `<div><h3>${n}</h3><p>${t}</p>${x}</div>`, main = due.length ? 2 : 1, btn = (k, attr, n) => `<button type="button" class="cv-btn ${k === main ? 'main' : 'line'}" ${attr}>${n}</button>`;
+    $('hWays').innerHTML = way('Understand it', 'Learn shows every move with an arrow and says what it is for. At the end you get the plan for the middlegame.', up != null ? btn(1, `data-start="${up}"`, T.done ? 'Continue learning' : 'Start learning') : '<p>You have learned every line.</p>')
+      + way('Remember it', !known.length ? 'Play a line from memory, without explanations. Learn your first line, and it will be ready for review tomorrow.' : due.length ? `${LU.many(due.length, 'line')} due today. The drill brings a line back just before you would forget it.` : `Nothing is due today. The next review is ${days <= 1 ? 'tomorrow' : `in ${days} days`}.`,
+        known.length ? `<div class="lu-go" style="margin:0">${due.length ? btn(2, 'data-drill', 'Start the drill') : btn(2, 'data-extra', 'Extra review')}${weak >= 0 ? `<button type="button" class="cv-link lu-lk" data-memory="${weak}">Practice one from memory</button>` : ''}</div>` : '')
+      + way('Play it', 'Start from this opening and play the game to the end against the computer.', info ? `<a class="cv-btn line" href="${playURL()}">Play it out</a>` : '');
+    const pz = fams ? [...new Map(fams.flatMap(f => (f.guide && f.guide.puzzles) || []).map(p => [p[0], p])).values()].slice(0, 8) : [];
+    $('hTactics').innerHTML = pz.length ? `<p class="cv-sub" style="margin:34px 0 12px">Tactics that come up in this opening:</p>${chips(pz)}` : '';
+  }
+  // What the opening's last move is for, as the first line explains it
+  function ideaText() { const n = info.line.replace(/\d+\./g, '').split(' ').length, l = lines.find(x => seqOf(x).slice(0, n).join(' ') === info.line.replace(/\d+\./g, '')); return (l && parseLine(l.moves)[n - 1].note) || course.chapters[0].intro; }
+  function playURL() { let m = info.line.replace(/\d+\./g, '').split(' '); if ((m.length % 2 === 0) !== (mine === 'w')) m = m.slice(0, -1); return `practice?moves=${m.map(encodeURIComponent).join('.')}&color=${mine === 'w' ? 'white' : 'black'}&t=${encodeURIComponent(course.name)}`; }
+  function orderOf(ix, up) {
+    const chs = [...new Set(ix.map(i => lines[i].chapter))]; let n = 0;
+    return `<div>${chs.map(c => (fams && chs.length > 1 ? `<h4>${escapeHTML(course.chapters[c].name)}</h4>` : '') + `<ol class="cv-path">${LU.path(ix.filter(i => lines[i].chapter === c).map(i => { const l = lines[i], st = stateOf(l), open = i === sel; n++; return { n, name: l.name, text: lineText(l), state: st || (i === up ? 'next' : ''), quiet: open, act: 'Learn', tag: reviewDue(prog[l.id]) ? 'Due today' : st === 'star' ? 'Mastered' : st ? 'Learned' : '', tagClass: reviewDue(prog[l.id]) ? 'due' : '', attrs: `data-line="${i}" aria-expanded="${open}"`, open: open ? `<div class="lu-line">${lineOpen(i)}</div>` : '' }; }))}</ol>`).join('')}</div>`;
+  }
+  const aboutOf = g => `<div class="lu-about"><p>${escapeHTML(g.intro)}</p>${g.guide ? `<details class="cv-fold"${innerWidth > 1000 ? ' open' : ''}><summary>Plans for both sides</summary><div>${plansOf(g.guide)}</div></details><details class="cv-fold"><summary>Pawn structure, tactics and mistakes</summary><div>${restOf(g.guide)}</div></details>` : ''}</div>`;
+  // Draw the lists again and keep the keyboard where it was
+  function redraw(sel) { drawHome(); const e = sel && $('home').querySelector(sel); if (e) e.focus({ preventScroll: true }); }
+  $('home').addEventListener('click', e => {
+    const hit = a => e.target.closest('[data-' + a + ']'), flip = (set, k) => { if (set.has(k)) set.delete(k); else set.add(k); }; let x;
+    if ((x = hit('start'))) startLine(+x.dataset.start, 'learn');
+    else if (hit('drill')) { if (courseDue(course, prog).length) startDrill(); else extra(); }
+    else if (hit('extra')) extra();
+    else if ((x = hit('memory'))) startLine(+x.dataset.memory, 'practice');
+    else if ((x = hit('go'))) startLine(sel, x.dataset.go);
+    else if ((x = hit('side'))) { if (x.dataset.side !== mine) location.href = `course?c=${course.twin}`; }
+    else if ((x = hit('level'))) { level = settings.level = x.dataset.level; saveSettings(); if (!shown(sel)) { sel = upNext() ?? lines.findIndex((l, i) => shown(i)); } redraw(`[data-level="${level}"]`); }
+    else if ((x = hit('view'))) { view = settings.view = x.dataset.view; saveSettings(); if (sel >= 0) reveal(sel); redraw(`[data-view="${view}"]`); }
+    else if ((x = hit('group'))) { flip(openGroups, +x.dataset.group); redraw(`[data-group="${x.dataset.group}"]`); }
+    else if ((x = hit('node'))) { flip(openNodes, x.dataset.node); drawHome(); const n = [...$('hList').querySelectorAll('[data-node]')].find(q => q.dataset.node === x.dataset.node); if (n) n.focus({ preventScroll: true }); }
+    else if ((x = hit('line'))) { const i = +x.dataset.line; if (e.target.closest('.cv-btn')) return startLine(i, 'learn'); sel = sel === i ? -1 : i; redraw(`[data-line="${i}"]`); }
   });
+  function extra() { const k = lines.filter(l => stateOf(l)).sort((x, y) => (prog[x.id].last ?? 0) - (prog[y.id].last ?? 0)); if (k.length) startLine(lines.indexOf(k[0]), 'drill'); }   // the one reviewed longest ago
+  const mark = LU.spy([...document.querySelectorAll('.lu-jump a[href^="#"]')]);
+  document.querySelectorAll('.lu-jump a[href^="#"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); $(a.getAttribute('href').slice(1)).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }));
+  fetch('courses/list.json?v=1').then(r => r.json()).then(l => { info = l.find(c => c.id === course.id) || null; if (mode === 'home') drawHome(); }).catch(() => {});
   $('guideBtn').onclick = () => showGuide(famOf(idx));
   $('guideClose').onclick = () => $('guideDlg').close();
   $('guideDlg').addEventListener('click', e => { if (e.target === $('guideDlg')) $('guideDlg').close(); });
-  $('hList').addEventListener('click', e => { const r = e.target.closest('[data-line]'); if (!r) return; if (+r.dataset.line === sel) return startFromHome(); sel = +r.dataset.line; drawHome(); });
-  function startFromHome() {
-    if (hTab === 'drill') {
-      if (courseDue(course, prog).length) return startDrill();
-      const p = prog[lines[sel].id];
-      const pickI = p && p.l ? sel : lines.findIndex(l => prog[l.id] && prog[l.id].l);
-      if (pickI >= 0) startLine(pickI, 'drill');
-      return;
-    }
-    startLine(sel, hTab);
-  }
-  $('hGo').onclick = startFromHome;
   $('homeBtn').onclick = () => showHome();
 
   // Drill: the first line that's due today (the current one if it's due), or a "nothing due" note
@@ -627,29 +590,27 @@
       const here = due.some(l => l.id === lines[idx].id) ? idx : lines.findIndex(l => l.id === due[0].id);
       return startLine(here, 'drill');
     }
-    clearTimeout(timer); mode = 'drill'; done = true; busy = false; moves = []; ply = 0;
+    clearTimeout(timer); clearEnd(); mode = 'drill'; done = true; busy = false; moves = []; ply = 0;
     chess = new Chess(); board.set(chess, null); board.clearShapes();
     history.replaceState(null, '', `course?c=${course.id}&mode=drill`);
-    $('lineHead').innerHTML = `<b>Drill</b><span class="meta">Spaced review</span>`;
+    $('lineHead').innerHTML = `<h1>Drill</h1><p>Spaced review</p>`;
     drawModes(); drawList(); drawMoves();
     const learned = lines.filter(l => prog[l.id] && prog[l.id].l);
     if (!learned.length) {
       say('Drill brings back the lines you\'ve learned, just before you\'d forget them. Learn your first line, and it will be ready for review tomorrow.');
-      $('acts').innerHTML = `<button class="btn crs-go" data-act="learnnext">Learn a line</button>`;
+      $('acts').innerHTML = act('learnnext', 'Learn a line', 1);
       return;
     }
     const next = Math.min(...learned.map(l => prog[l.id].due ?? 0)) - reviewToday();
     say(`Nothing due today. Your next review is ${next <= 1 ? 'tomorrow' : 'in ' + next + ' days'}. You can still run a line for extra review: it won't change your schedule.`, 'good');
-    $('acts').innerHTML = `<button class="btn crs-go" data-act="extra">Extra review</button><button class="btn ghost" data-act="learnnext">Learn a new line</button>`;
+    $('acts').innerHTML = act('extra', 'Extra review', 1) + act('learnnext', 'Learn a new line');
   }
   function drawList() {
     const learned = lines.filter(l => prog[l.id] && prog[l.id].l).length;
-    $('cProg').textContent = `${learned}/${lines.length} learned`;
-    // A big course lists only the family you're in; the overview has the rest
-    $('lines').innerHTML = course.chapters.map((ch, ci) => fams && ch.family !== famOf(idx) ? '' : `<div class="crs-ch">${escapeHTML(ch.name)}</div>` +
-      lines.map((l, i) => l.chapter !== ci ? '' : `<button type="button" class="crs-row" data-line="${i}"${i === idx ? ' aria-current="true"' : ''}>
-        <span class="crs-n">${i + 1}</span><span class="crs-nm">${escapeHTML(l.name)}</span>
-        ${reviewDue(prog[l.id]) ? '<span class="crs-due">due</span>' : ''}<span class="crs-dots"><i class="dot${prog[l.id] && prog[l.id].l ? ' l' : ''}"></i><i class="dot${prog[l.id] && prog[l.id].p ? ' p' : ''}"></i></span></button>`).join('')).join('');
+    const t = tally(lines); $('cProg').textContent = `${t.done} of ${t.total} learned`;
+    // A big course lists only the variation you're in; the overview has the rest
+    $('lines').innerHTML = course.chapters.map((ch, ci) => fams && ch.family !== famOf(idx) ? '' : `<h3>${escapeHTML(ch.name)}</h3>` +
+      lines.map((l, i) => { if (l.chapter !== ci) return ''; const st = stateOf(l); return `<button type="button" class="${st}" data-line="${i}"${i === idx ? ' aria-current="true"' : ''}><span class="k">${st ? LU.icon(st === 'star' ? 'star' : 'tick') : i + 1}</span><span>${escapeHTML(l.name)}</span>${reviewDue(prog[l.id]) ? '<small>Due</small>' : ''}</button>`; }).join('')).join('');
   }
 
   $('modes').addEventListener('click', e => {
@@ -667,10 +628,7 @@
     else if (a.dataset.act === 'next') startLine(nextShown(idx), 'learn');
     else if (a.dataset.act === 'skip') skipKnown();
     else if (a.dataset.act === 'drill') startDrill();
-    else if (a.dataset.act === 'extra') {           // a learned line, the one reviewed longest ago
-      const learned = lines.filter(l => prog[l.id] && prog[l.id].l).sort((x, y) => (prog[x.id].last ?? 0) - (prog[y.id].last ?? 0));
-      startLine(lines.indexOf(learned[0]), 'drill');
-    }
+    else if (a.dataset.act === 'extra') extra();
     else if (a.dataset.act === 'learnnext') { const n = lines.findIndex((l, i) => shown(i) && !(prog[l.id] && prog[l.id].l)); startLine(n >= 0 ? n : idx, 'learn'); }
   });
   $('restart').onclick = () => startLine(idx);
@@ -692,7 +650,7 @@
     if (t < 0) return false;
     clearTimeout(timer); busy = false; done = false; oppNote = ''; wrongHere = 0;
     while (ply > t) { chess.undo(); ply--; }
-    $('acts').innerHTML = '';
+    clearEnd();
     board.set(chess, lastMove()); drawMoves();
     step();
     return true;
@@ -702,13 +660,7 @@
   document.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || $('setDlg').open || $('guideDlg').open) return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
-    if (mode === 'home') {                          // overview: ↑/↓ choose a line
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault(); const d = e.key === 'ArrowDown' ? 1 : -1; let k = sel + d; while (k >= 0 && k < lines.length && !shown(k)) k += d;
-        if (k >= 0 && k < lines.length) { sel = k; reveal(sel); drawHome(true); }
-      }
-      return;
-    }
+    if (mode === 'home') return;
     if (e.key === 'ArrowRight' && goForward()) e.preventDefault();
     else if (e.key === 'ArrowLeft' && goBack()) e.preventDefault();
   });
@@ -719,7 +671,7 @@
     $('diffSel').value = settings.diff; $('diffNote').textContent = DIFF_NOTE[settings.diff];
     $('glideSel').value = settings.glide ? 'on' : 'off';
     $('delBtn').textContent = 'Delete'; $('delBtn').dataset.sure = '';
-    $('delNote').textContent = 'Clears learned and practised marks and your review schedule for this course';
+    $('delNote').textContent = 'Clears learned and mastered marks and your review schedule for this course';
   }
   $('setBtn').onclick = () => { drawSettings(); $('setDlg').showModal(); };
   $('setClose').onclick = () => $('setDlg').close();
@@ -737,16 +689,12 @@
     drawList(); drawModes(); drawSettings();
     $('delNote').textContent = 'Your progress for this course was deleted.';
   };
-  const ICON_ON = '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
-  const ICON_OFF = '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6"/></svg>';
-  const drawSound = () => ['soundBtn', 'soundBtn2'].forEach(id => { $(id).innerHTML = soundOn() ? ICON_ON : ICON_OFF; $(id).setAttribute('aria-label', soundOn() ? 'Turn sound off' : 'Turn sound on'); });
-  $('soundBtn').onclick = $('soundBtn2').onclick = () => setSound(!soundOn());
-  addEventListener('soundprefs', drawSound);
-  drawSound();
+  LU.soundButton($('soundBtn'));
+  $('setDlg').addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (!a) return; $('setDlg').close(); if (a.dataset.act === 'sound') openSoundSettings(); else siteNav.look(); });
   // Opening the course shows the overview; a link to a line (or to Drill) goes straight to it
   if (mode === 'drill' && !params.get('line')) startDrill();
   else if (params.get('line')) startLine(idx);
-  else showHome('learn');
+  else showHome('start');
 </script>
 </body>
 </html>

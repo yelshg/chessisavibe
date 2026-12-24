@@ -24,18 +24,26 @@
 <link rel="stylesheet" href="pages.css?v=93">
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
+<link rel="stylesheet" href="learn.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=4"></script>
+<script src="nav.js?v=5"></script>
 
-<main class="wrap page">
-  <h1>Saved games</h1>
-  <p class="sub" id="loading">Loading…</p>
-  <div class="panel empty" id="loggedOut" hidden><a href="account" style="color:var(--accent)">Log in</a> to see your saved games.</div>
+<main class="cv lu">
+  <header class="lu-head lu-pad"><div><h1 class="cv-h1">Review your games</h1><p class="cv-lead">Your own mistakes teach you the most. Stockfish finds them, a coach explains them, and you can play each one again.</p></div></header>
+  <section class="lu-pad" aria-labelledby="recentHead">
+    <div class="pt-top"><h2 class="cv-h2" id="recentHead">Your latest games</h2><div class="cv-pick" id="show" role="group" aria-label="Which games"><button type="button" data-show="all" aria-pressed="true">All</button><button type="button" data-show="new" aria-pressed="false">Not reviewed yet</button></div></div>
+    <p class="cv-sub" id="loading">Loading…</p>
+    <p class="cv-sub" id="loggedOut" hidden><a href="account">Log in</a> to see all your games here, on every device, and to keep collections.</p>
+    <ol class="lu-list" id="recent"></ol>
+    <button type="button" class="cv-btn small" id="more" hidden>Show more</button>
+    <p class="cv-sub" style="margin-top:18px">Have a game from somewhere else? <a href="analysis">Paste it into the analysis board</a>.</p>
+  </section>
 
-  <div class="sv-grid" id="view" hidden>
+  <section class="lu-sec lu-pad lu-end" id="saved" hidden><h2 class="cv-h2">Saved games</h2><p class="cv-sub">Keep games together: your best wins, one opening, or mistakes to come back to.</p>
+  <div class="sv-grid" id="view">
     <aside class="panel sv-side">
       <div class="panel-head"><h2>Collections <span class="count" id="collCount"></span></h2></div>
       <ul class="sv-colls" id="collList"></ul>
@@ -61,14 +69,17 @@
         <div id="games"></div>
       </div>
     </section>
-  </div>
+  </div></section>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=56"></script>
+<script src="sound.js?v=1"></script>
+<script src="board.js?v=37"></script>
 <script src="coach.js?v=19"></script>
+<script src="learnui.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -79,10 +90,43 @@
   const plural = n => n + ' game' + (n === 1 ? '' : 's');
   const fmt = d => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
+  // ---------- Latest games: online, against the computer, and (without an account) the ones kept in this browser ----------
+  let recent = [], shownN = 8, only = 'all';
+  function drawRecent() {
+    const L = recent.filter(g => only === 'all' || g.acc == null), LU = LearnUI;
+    $('recent').innerHTML = L.slice(0, shownN).map(g => LU.row({ name: `${g.color === 'w' ? 'White' : 'Black'} against ${g.opp}`, meta: `<span class="sv-res ${g.res}">${{ win: 'Won', loss: 'Lost', draw: 'Draw' }[g.res]}</span><span>${LU.many(g.n, 'move')}</span><span>${LU.esc(g.kind)}</span><span>${fmt(g.date)}</span>`,
+      state: g.acc == null ? 'Not reviewed yet' : `Accuracy ${Number(g.acc).toFixed(1)}`, href: g.url, act: g.acc == null ? 'Review' : 'Look again' })).join('')
+      || `<li class="cv-sub" style="padding:18px 0">${recent.length ? 'You have reviewed all your latest games.' : 'No finished games yet. <a href="play">Play one</a>, then come back to learn from it.'}</li>`;
+    $('recent').querySelectorAll('.lu-row').forEach(x => x.classList.add('plain'));
+    $('more').hidden = L.length <= shownN;
+  }
+  $('show').onclick = e => { const b = e.target.closest('[data-show]'); if (!b) return; only = b.dataset.show; shownN = 8; $('show').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawRecent(); };
+  $('more').onclick = () => { shownN += 12; drawRecent(); };
+  const resOf = (r, c) => r === '1/2-1/2' ? 'draw' : (r === '1-0') === (c === 'w') ? 'win' : 'loss';
+  async function loadRecent() {
+    const [on, bot] = await Promise.all([
+      sb.from('games').select('id, white, black, result, time_class, moves, white_accuracy, black_accuracy, ended_at, created_at').or(`white.eq.${me},black.eq.${me}`).eq('status', 'finished').order('ended_at', { ascending: false }).limit(30),
+      sb.from('bot_games').select('id, level, my_color, result, moves, my_accuracy, created_at').order('created_at', { ascending: false }).limit(30)
+    ]);
+    const G = (on.data || []).filter(g => g.moves && g.moves.length), ids = [...new Set(G.map(g => g.white === me ? g.black : g.white))], P = {};
+    if (ids.length) { const { data } = await sb.from('profiles').select('id, username').in('id', ids); (data || []).forEach(p => P[p.id] = p.username); }
+    recent = [...G.map(g => { const c = g.white === me ? 'w' : 'b'; return { color: c, opp: P[c === 'w' ? g.black : g.white] || 'a member', res: resOf(g.result, c), n: Math.ceil(g.moves.length / 2), kind: g.time_class[0].toUpperCase() + g.time_class.slice(1), acc: c === 'w' ? g.white_accuracy : g.black_accuracy, date: g.ended_at || g.created_at, url: 'review?id=' + g.id }; }),
+      ...(bot.data || []).filter(b => b.moves && b.moves.length).map(b => ({ color: b.my_color, opp: charByLevel(b.level).name, res: resOf(b.result, b.my_color), n: Math.ceil(b.moves.length / 2), kind: 'Computer', acc: b.my_accuracy, date: b.created_at, url: 'review?bot=' + b.id }))]
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+    if (on.error && bot.error) { $('recent').innerHTML = '<li class="cv-sub" style="padding:18px 0">Your games couldn\'t be loaded. Please refresh the page.</li>'; return; }
+    drawRecent();
+  }
+  function localRecent() {
+    let L = []; try { L = JSON.parse(localStorage.getItem('botGames')) || []; } catch {}
+    recent = L.filter(g => g && g.moves && g.moves.length > 1 && g.date).map(g => ({ color: g.myColor === 'b' ? 'b' : 'w', opp: g.myColor === 'b' ? g.white : g.black, res: resOf(g.result, g.myColor === 'b' ? 'b' : 'w'), n: Math.ceil(g.moves.length / 2), kind: 'Computer, in this browser', acc: g.acc ? g.acc[g.myColor === 'b' ? 'black' : 'white'] : null, date: g.date, url: 'review?local=' + encodeURIComponent(g.date) }))
+      .sort((a, b) => new Date(b.date) - new Date(a.date));
+    drawRecent();
+  }
+
   // ---------- Collections ----------
   async function loadColls() {
     const { data, error } = await sb.from('collections').select('id, name, icon, color, created_at, collection_games(count)').order('created_at');
-    if (error) { $('loading').textContent = 'Couldn\'t load your collections. Please refresh the page.'; return false; }
+    if (error) { $('view').innerHTML = '<p class="cv-sub">Couldn\'t load your collections. Please refresh the page.</p>'; return false; }
     colls = (data || []).map(c => ({ ...c, count: c.collection_games[0] ? c.collection_games[0].count : 0 }));
     return true;
   }
@@ -165,11 +209,11 @@
     $('cIcon').textContent = current.icon; $('cIcon').style.background = current.color;
     $('cName').textContent = current.name;
     $('cMeta').textContent = plural(current.count) + ' · created ' + fmt(current.created_at);
-    document.title = current.name + ' — Saved games — Chess Is A Vibe';
+    document.title = current.name + ' — Review your games — Chess Is A Vibe';
   }
   function showMain() {
     $('noColl').hidden = !!current; $('collView').hidden = !current;
-    if (!current) document.title = 'Saved games — Chess Is A Vibe';
+    if (!current) document.title = 'Review your games — Chess Is A Vibe';
   }
   async function select(id, push) {
     current = colls.find(c => c.id === id) || null;
@@ -262,13 +306,13 @@
   (async function init() {
     const { session, profile } = await getMyProfile();
     $('loading').hidden = true;
-    if (!session) { $('loggedOut').hidden = false; return; }
+    if (!session) { $('loggedOut').hidden = false; localRecent(); return; }
     me = session.user.id;
     if (profile && profile.username) myName = profile.username;
-    if (!await loadColls()) { $('loading').hidden = false; return; }
-    $('view').hidden = false;
+    loadRecent(); $('saved').hidden = false;
+    if (!await loadColls()) return;
     const want = +new URLSearchParams(location.search).get('c');
-    if (want && colls.some(c => c.id === want)) select(want, false);
+    if (want && colls.some(c => c.id === want)) { select(want, false); $('saved').scrollIntoView(); }
     else { drawList(); showMain(); if (want) history.replaceState(null, '', 'saved'); }
   })();
 </script>

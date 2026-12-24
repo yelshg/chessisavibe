@@ -26,63 +26,61 @@
 <link rel="stylesheet" href="pages.css?v=93">
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
-<link rel="stylesheet" href="endgames.css?v=1">
+<link rel="stylesheet" href="learn.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=4"></script>
+<script src="nav.js?v=5"></script>
 
-<main class="wrap page">
-  <h1>Endgames</h1>
-  <p class="sub">Short lessons, then positions to play out. Every move is checked, and any move that keeps the win or the draw is right.</p>
-  <a class="eg-next" id="next" hidden></a>
-  <div class="tabs eg-tabs" role="tablist" aria-label="Level"></div>
-  <div class="lr-grid" id="list"></div>
-  <p class="meta eg-src">Exercises are judged with the Syzygy tablebases (<a href="https://tablebase.lichess.org" target="_blank" rel="noopener">Lichess's public service</a>), and with Stockfish when they can't be reached. For study only, never during a live game (<a href="terms#fair-play">fair play</a>).</p>
+<main class="cv lu">
+  <header class="lu-head lu-pad"><div><h1 class="cv-h1">Endgames</h1><p class="cv-lead">Read the idea, watch it, play it with help, then solve it alone. Any move that keeps the win or the draw is right.</p></div><div class="lu-all" id="all"></div></header>
+  <section class="lu-next lu-pad" id="next" aria-label="Next for you" hidden></section>
+  <div class="lu-split lu-pad lu-end">
+    <div class="lu-nav" id="levels" role="tablist" aria-label="Level"></div>
+    <section id="list" role="tabpanel" tabindex="-1"></section>
+  </div>
+  <p class="lu-src lu-pad">Exercises are judged with the Syzygy tablebases (<a href="https://tablebase.lichess.org" target="_blank" rel="noopener">Lichess's public service</a>), which know the result of every position with seven pieces or fewer. When they can't be reached, Stockfish judges. For study only, never during a live game (<a href="terms#fair-play">fair play</a>).</p>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=56"></script>
+<script src="board.js?v=37"></script>
 <script src="endjudge.js?v=1"></script>
 <script src="endgame-lessons/index.js?v=1"></script>
+<script src="learnui.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
-  const $ = id => document.getElementById(id), LEVELS = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
-  const P = endgameProgress, topics = window.ENDGAMES;
-  let level = null;
+  const $ = id => document.getElementById(id), LU = LearnUI, P = endgameProgress, topics = window.ENDGAMES;
+  const LEVELS = { beginner: ['Beginner', 'Basic checkmates, kings and pawns: what every player needs.'], intermediate: ['Intermediate', 'Rook endings, bishops and knights, and stronger pawn play.'], advanced: ['Advanced', 'Difficult technique, for when the basics are easy.'] };
+  let level = null, boards = {};                 // boards: the position each lesson starts from
+  const flip = id => (boards[id] || '').split(' ')[1] === 'b';
+  const last = (t, p) => Math.max(0, ...Object.keys(p).filter(k => k === t.id || k.startsWith(t.id + '.')).map(k => p[k].t || 0));
+  const tally = L => ({ done: L.filter(s => s.done).length, star: L.filter(s => s.mastered).length, total: L.length });
   function draw() {
-    const p = P.all(), at = new Map(topics.map(t => [t.id, P.of(t, p)]));
+    const p = P.all(), at = new Map(topics.map(t => [t.id, P.of(t, p)])), of = L => tally(L.map(t => at.get(t.id)));
     // What to do next: a review that's due, a lesson that's under way, or the first new one
-    const due = topics.find(t => at.get(t.id).due), going = topics.filter(t => at.get(t.id).started && !at.get(t.id).done)
+    const dues = topics.filter(t => at.get(t.id).due), due = dues[0], going = topics.filter(t => at.get(t.id).started && !at.get(t.id).done)
       .sort((a, b) => last(b, p) - last(a, p))[0], fresh = topics.find(t => !at.get(t.id).done), next = due || going || fresh;
     if (!level) level = LEVELS[location.hash.slice(1)] ? location.hash.slice(1) : (next || topics[0]).level;
+    const all = of(topics), n = topics.reduce((a, t) => a + t.n, 0), solved = topics.reduce((a, t) => a + at.get(t.id).solved, 0);
+    $('all').innerHTML = `<p class="lu-num">${LU.count(all, 'lessons')}</p>${LU.bar(all)}<p class="cv-sub cv-small">${solved ? `${solved} of ${n} exercises solved` : `${n} exercises`}</p>`;
     $('next').hidden = !next;
-    if (next) { $('next').href = `endgame?t=${next.id}${due ? '&review' : ''}`; $('next').innerHTML = `<span>${due ? 'Review' : going ? 'Continue' : 'Start'}: <b>${next.name}</b></span><span class="lr-go">→</span>`; }
-    document.querySelector('.eg-tabs').innerHTML = Object.entries(LEVELS).map(([k, n]) => {
-      const L = topics.filter(t => t.level === k), d = L.filter(t => at.get(t.id).done).length;
-      return `<button type="button" role="tab" data-level="${k}" aria-selected="${k === level}">${n} <small>${d}/${L.length}</small></button>`;
-    }).join('');
-    $('list').innerHTML = topics.filter(t => t.level === level).map(t => {
-      const s = at.get(t.id), state = s.mastered ? 'Mastered' : s.done ? 'Completed' : s.started ? `${s.solved} of ${t.n} exercises solved` : `${t.n} exercises`;
-      return `<div class="lr-card lr-live">
-        <b><a class="lr-main" href="endgame?t=${t.id}">${t.name}</a>${s.done ? `<span class="eg-badge${s.mastered ? ' top' : ''}">${s.mastered ? '★ Mastered' : '✓ Completed'}</span>` : ''}</b>
-        <span class="muted">${t.sum}</span>
-        <span class="lr-prog"><span style="width:${s.pct}%"></span></span>
-        <span class="lr-meta">${s.done ? `${s.clean} of ${t.n} solved without help or mistakes` : state} · <span class="lr-go">${s.done ? 'Practice again' : s.started ? 'Continue' : 'Start'} →</span></span>
-        ${s.due ? `<a class="lr-drill" href="endgame?t=${t.id}&review">🔁 Due for review</a>` : ''}
-      </div>`;
-    }).join('');
+    if (next) { const s = at.get(next.id); $('next').innerHTML = LU.next({ fen: boards[next.id], flip: flip(next.id), label: due ? 'Due for review' : going ? 'Continue' : 'Next for you', name: next.name, text: LU.esc(next.sum) + (s.started && !due ? ` ${s.solved} of ${next.n} exercises solved.` : ''), href: `endgame?t=${next.id}${due ? '&review' : ''}`, act: due ? 'Review' : going ? 'Continue' : 'Start', more: dues.length > 1 ? `<span class="cv-sub">${LU.many(dues.length, 'lesson')} due today</span>` : '' }); }
+    $('levels').innerHTML = LU.nav(Object.entries(LEVELS).map(([id, [name]]) => ({ id, name, ...of(topics.filter(t => t.level === id)) })), level, 'list');
+    $('list').setAttribute('aria-labelledby', 't-' + level);
+    $('list').innerHTML = `<h2 class="cv-h2">${LEVELS[level][0]}</h2><p class="cv-sub">${LEVELS[level][1]}</p><ol class="lu-list">${topics.filter(t => t.level === level).map(t => {
+      const s = at.get(t.id);
+      return LU.row({ fen: boards[t.id], flip: flip(t.id), name: t.name, text: t.sum, level: t.level, meta: `<span>${s.done && !s.mastered ? `${s.clean} of ${t.n} without help or mistakes` : LU.many(t.n, 'exercise')}</span>`, badge: s.mastered ? 'star' : s.done ? 'done' : '',
+        prog: { done: s.solved, star: s.clean, total: t.n }, unit: 'solved', href: `endgame?t=${t.id}`, act: s.done ? 'Practice again' : s.started ? 'Continue' : 'Start', due: s.due ? { href: `endgame?t=${t.id}&review`, text: 'Due for review' } : null });
+    }).join('')}</ol><p class="cv-sub cv-small" style="margin-top:14px">Mastered means every exercise was solved without help or mistakes.</p>`;
   }
-  const last = (t, p) => Math.max(0, ...Object.keys(p).filter(k => k === t.id || k.startsWith(t.id + '.')).map(k => p[k].t || 0));
-  document.querySelector('.eg-tabs').addEventListener('click', e => {
-    const b = e.target.closest('[data-level]'); if (!b) return;
-    level = b.dataset.level; history.replaceState(null, '', '#' + level); draw();
-    document.querySelector(`[data-level="${level}"]`).focus();
-  });
+  LU.tabs($('levels'), id => { level = id; history.replaceState(null, '', '#' + level); draw(); document.querySelector(`#t-${level}`).focus({ preventScroll: true }); });
   draw();
+  fetch('endgame-lessons/boards.json?v=1').then(r => r.json()).then(b => { boards = b; draw(); }).catch(() => {});
+  addEventListener('hashchange', () => { if (LEVELS[location.hash.slice(1)]) { level = location.hash.slice(1); draw(); } });
   window.addEventListener('courseprogress', draw);   // progress from your account arrived
   window.addEventListener('pageshow', e => { if (e.persisted) draw(); });
 </script>

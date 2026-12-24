@@ -1,0 +1,220 @@
+/* Learning: the Learn page, openings, puzzles, endgames, practice and game review.
+   Two halves: lists and course pages (lu-), and the lesson screen with its big board (ls-, on top of play.css).
+   The matching HTML comes from learnui.js. Colours, type, buttons and rows come from design.css.
+   Teal = learning and right, brass = mastered, orange = what to do next. */
+
+/* Older shared parts (pages.css) inside a learning page take the club's colours */
+.lu,.lu-in,.lu [data-cv]{--panel:var(--cv-panel);--soft:var(--cv-raised);--soft2:var(--cv-line);--line:var(--cv-line);--line-strong:var(--cv-dust);--text:var(--cv-ivory);--muted:var(--cv-sand);--faint:var(--cv-dust);--accent:var(--cv-accent);--accent-soft:var(--cv-raised);--grad:var(--cv-orange);--accent-ink:var(--cv-on-orange);--good:var(--cv-good);--danger:var(--cv-bad);--blue:var(--cv-accent);--radius:0px;--radius-sm:3px;--shadow:none;--shadow-lg:none;--display:var(--cv-text);--font:var(--cv-text)}
+.lu{display:block;min-width:0;padding:0;overflow-x:clip}
+.lu ~ footer{margin-top:0}
+.lu :is(h1,h2,h3){letter-spacing:-.01em} .lu :is(.cv-h1,.cv-h2){letter-spacing:-.016em}
+.lu .btn{min-height:44px;border-radius:var(--cv-r);box-shadow:none} .lu .btn:not(.ghost){background:var(--cv-orange);color:var(--cv-on-orange)}
+.lu .lab{color:var(--cv-sand);font-size:var(--cv-t2);font-weight:600}
+.lu-pad{padding-left:clamp(20px,4.4vw,72px);padding-right:clamp(20px,4.4vw,72px)}
+.lu-sec{padding-top:clamp(44px,5vw,76px)} .lu-sec > .cv-h2,.lu-h2{font-size:clamp(1.8rem,3vw,2.7rem);margin-bottom:8px} .lu-sec > .cv-sub{max-width:62ch}
+.lu-end{padding-bottom:clamp(48px,6vw,88px)}
+.lu-src{max-width:78ch;padding-top:32px;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.6} .lu-src a{color:var(--cv-ivory);text-decoration-color:var(--cv-accent)}
+.lu-go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-top:20px}
+
+/* ---------- Top of a page ---------- */
+/* With the lit board (Learn, one course) */
+.lu-top{display:grid;grid-template-columns:minmax(0,1fr) min(40vw,520px);overflow:hidden}
+.lu-top .txt{align-self:end;padding-top:40px;padding-bottom:40px;z-index:1}
+.lu-top .cv-h1{font-size:clamp(2.75rem,6.4vw,6rem);margin-right:-1em} .lu-top .cv-lead{margin:18px 0 4px;max-width:44ch}
+.lu-top .cv-light{--shape:polygon(20% 0,78% 0,56% 100%,0 100%,0 66%)}
+/* Plain (lists) */
+.lu-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px 40px;padding-top:clamp(32px,4.4vw,64px);padding-bottom:28px} .lu-head .cv-h1{font-size:clamp(2.6rem,5.4vw,5rem)} .lu-head .cv-lead{margin-top:14px;max-width:56ch} .lu-head > .cv-pick{min-width:300px}
+/* Next for you */
+.lu-next{display:grid;grid-template-columns:clamp(150px,17vw,230px) minmax(0,1fr);align-items:center;gap:20px clamp(20px,3vw,44px);padding-top:28px;padding-bottom:28px;border-block:1px solid var(--cv-line);background:var(--cv-panel)}
+.lu-next .cv-h3{margin:6px 0 8px;font-size:clamp(1.5rem,2.4vw,2.2rem)} .lu-next .lu-go{margin-top:16px} .lu-next .cv-sub{max-width:60ch}
+
+/* ---------- Difficulty, progress, marks ---------- */
+.lu-lv{display:inline-flex;align-items:center;gap:7px;white-space:nowrap} .lu-lv > span{display:inline-flex;gap:2px} .lu-lv i{width:8px;height:8px;box-shadow:inset 0 0 0 1.5px var(--cv-dust)} .lu-lv .on{background:var(--cv-ivory);box-shadow:none}
+.lu-bar{display:flex;height:8px;background:var(--cv-line)} .lu-bar i{display:block;height:100%;background:var(--cv-teal)} .lu-bar .m{background:var(--cv-brass)}
+.lu-num{display:flex;flex-wrap:wrap;gap:0 14px;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.45;font-variant-numeric:tabular-nums} .lu-num b{color:var(--cv-teal);font-weight:700} .lu-ms{color:var(--cv-brass);font-weight:600}
+.lu-badge{display:inline-flex;align-items:center;gap:5px;color:var(--cv-teal);font-weight:600} .lu-badge.star{color:var(--cv-brass)} .lu-badge .cv-ic{width:16px;height:16px;stroke-width:2.6}
+.lu-bd{display:block;container-type:inline-size} .lu-bd .cv-board{pointer-events:none}
+
+/* ---------- Lists: one lesson, course or position on each line ---------- */
+.lu-list{border-top:1px solid var(--cv-line)}
+.lu-row{position:relative;display:grid;grid-template-columns:112px minmax(0,1fr) clamp(150px,17vw,230px) auto;align-items:center;gap:6px clamp(18px,2.4vw,36px);padding:16px 0;border-bottom:1px solid var(--cv-line);transition:background var(--cv-fast)}
+.lu-row.plain{grid-template-columns:minmax(0,1fr) clamp(150px,17vw,230px) auto}
+.lu-row:hover{background:var(--cv-panel)}
+.lu-txt h3{font-size:var(--cv-t4);font-weight:600;line-height:1.25} .lu-txt h3 a{text-decoration:none} .lu-row:hover h3 a{color:var(--cv-accent)}
+.lu-row h3 a::after{content:"";position:absolute;inset:0}          /* the whole line can be pressed */
+.lu-txt p{margin-top:3px;color:var(--cv-sand);line-height:1.45;max-width:64ch}
+.lu-meta{display:flex;flex-wrap:wrap;gap:3px 18px;margin-top:7px;color:var(--cv-sand);font-size:var(--cv-t2)}
+.lu-side{display:grid;gap:7px} .lu-side .cv-link{position:relative;z-index:1;justify-self:start;font-size:var(--cv-t2)}
+.lu-act{pointer-events:none;min-width:136px} .lu-row:hover .lu-act:not(.main){background:var(--cv-ivory);color:var(--cv-ink)}
+.lu-grp{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;padding:36px 0 12px} .lu-grp h2{font:800 var(--cv-t5)/1.1 var(--cv-display)} .lu-grp p{color:var(--cv-sand);font-size:var(--cv-t2)}
+/* The Learn page: larger lines, one for each part */
+.lu-mods .lu-row{grid-template-columns:clamp(130px,14vw,190px) minmax(0,1fr) clamp(170px,19vw,260px) auto;padding:24px 0} .lu-mods h3{font:800 clamp(1.5rem,2.5vw,2.3rem)/1.05 var(--cv-display)} .lu-mods .lu-txt p{margin-top:8px;font-size:1.0625rem}
+
+/* ---------- Course navigation: levels or categories beside their lessons ---------- */
+.lu-split{display:grid;grid-template-columns:minmax(200px,270px) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start;padding-top:36px}
+.lu-nav{position:sticky;top:20px;display:grid;border-top:1px solid var(--cv-line)}
+.lu-nav button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:8px 10px 8px 14px;border:0;border-bottom:1px solid var(--cv-line);border-left:4px solid transparent;background:none;color:var(--cv-sand);font:600 var(--cv-t3)/1.25 var(--cv-text);text-align:left;cursor:pointer}
+.lu-nav button:hover{color:var(--cv-ivory)} .lu-nav [aria-selected="true"]{border-left-color:var(--cv-orange);background:var(--cv-panel);color:var(--cv-ivory)}
+.lu-nav small{flex:none;color:var(--cv-sand);font-size:var(--cv-t2);font-weight:500;font-variant-numeric:tabular-nums} .lu-nav .ok{color:var(--cv-teal);font-weight:700} .lu-nav .star{color:var(--cv-brass);font-weight:700}
+.lu-split > section > .cv-h2{font-size:clamp(1.6rem,2.6vw,2.4rem)} .lu-split > section > .cv-sub{margin:6px 0 18px}
+
+/* ---------- One course ---------- */
+.lu-prog{padding-top:20px;padding-bottom:22px;border-top:1px solid var(--cv-line)}
+.lu-prog p{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:baseline;margin-bottom:12px} .lu-prog p b{font:800 var(--cv-t5)/1 var(--cv-display);color:var(--cv-teal);font-variant-numeric:tabular-nums} .lu-prog p small{margin-left:auto;color:var(--cv-sand);font-size:var(--cv-t2)}
+.lu-whole{display:flex;gap:4px;height:14px} .lu-whole .lu-bar{height:100%;min-width:0}
+.lu-jump{position:sticky;top:0;z-index:5;background:var(--cv-ink)} .lu-jump .cv-tabs{gap:28px}
+.lu section[id]{scroll-margin-top:56px}
+.lu-idea{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:28px clamp(28px,4vw,64px);margin-top:26px} .lu-idea h3{font-size:var(--cv-t4);font-weight:600;margin-bottom:10px}
+.lu-dots li{position:relative;padding:0 0 10px 22px;line-height:1.5;color:var(--cv-sand)} .lu-dots li::before{content:"";position:absolute;left:0;top:8px;width:9px;height:9px;background:var(--c,var(--cv-dust));box-shadow:inset 0 0 0 1px var(--cv-dust)}
+.lu-mv{display:flex;flex-wrap:wrap;gap:2px 16px;font:800 var(--cv-t5)/1.35 var(--cv-display);font-variant-numeric:tabular-nums} .lu-mv i{color:var(--cv-dust);font-style:normal}
+.lu-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:22px 0 18px} .lu-tools .cv-pick button{min-height:44px;font-size:var(--cv-t2)} .lu-tools .cv-pick small{margin-left:5px;color:var(--cv-sand);font-size:var(--cv-t2);font-weight:400}
+/* A variation opens in place: its lines in learning order, and beside them what they are about */
+.lu-var{display:grid;grid-template-columns:20px minmax(0,1fr) clamp(90px,14vw,190px) 92px;align-items:center;gap:4px 18px;width:100%;min-height:68px;padding:8px 12px 8px 12px;border:0;border-bottom:1px solid var(--cv-line);border-left:4px solid transparent;background:none;color:inherit;font:400 var(--cv-t3)/1.35 var(--cv-text);text-align:left;cursor:pointer;transition:background var(--cv-fast)}
+.lu-var:hover{background:var(--cv-panel)} .lu-var b{display:block;font-size:1.125rem;font-weight:600} .lu-var small{color:var(--cv-sand);font-size:var(--cv-t2)} .lu-var > .cv-ic{width:18px;height:18px;color:var(--cv-accent);transition:transform var(--cv-fast)}
+.lu-var[aria-expanded="true"]{border-left-color:var(--cv-orange);background:var(--cv-panel)} .lu-var[aria-expanded="true"] > .cv-ic{transform:rotate(90deg)}
+.lu-var .c{color:var(--cv-sand);font-size:var(--cv-t2);text-align:right;font-variant-numeric:tabular-nums} .lu-var .ok{color:var(--cv-teal);font-weight:600} .lu-var .star{color:var(--cv-brass);font-weight:600}
+.lu-open{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px clamp(28px,4.4vw,80px);align-items:start;padding:20px 0 40px 16px;border-bottom:1px solid var(--cv-line)}
+.lu-open h4{margin:18px 0 6px;color:var(--cv-sand);font:600 var(--cv-t2)/1.35 var(--cv-text)} .lu-open .cv-path + h4{margin-top:28px}
+.lu-about > p{line-height:1.6;max-width:60ch} .lu-about h3{margin:18px 0 8px;font-size:var(--cv-t3);font-weight:600} .lu-about .cv-fold{margin-top:16px;border-bottom:1px solid var(--cv-line)} .lu-about .cv-fold > div{padding-bottom:14px}
+.lu-chips{display:flex;flex-wrap:wrap;gap:8px}
+/* Steps in the learning order are buttons here, and the chosen one opens */
+.lu .cv-path li > button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 16px;width:100%;min-height:56px;padding:8px 0;border:0;background:none;color:inherit;font:400 var(--cv-t3)/1.4 var(--cv-text);text-align:left;cursor:pointer}
+.lu .cv-path li > button b{display:block;font-weight:600} .lu .cv-path li > button small{color:var(--cv-sand);font-size:var(--cv-t2)} .lu .cv-path li > button:hover b{color:var(--cv-accent)}
+.lu .cv-path .ok .tag{color:var(--cv-teal);font-weight:600} .lu .cv-path .star .tag{color:var(--cv-brass)} .lu .cv-path .tag.due{color:var(--cv-accent);font-weight:600} .lu .cv-path .n .cv-ic{width:20px;height:20px;stroke-width:2.6}
+.lu-line{display:grid;grid-template-columns:minmax(120px,168px) minmax(0,1fr);gap:6px 20px;padding:4px 0 20px} .lu-line p{color:var(--cv-sand);line-height:1.6;font-size:var(--cv-t2);font-variant-numeric:tabular-nums} .lu-line .mn{color:var(--cv-dust);font-style:normal;margin-left:3px} .lu-line .lu-go{margin-top:12px;gap:8px}
+/* The move tree */
+.lu-tree{border-top:1px solid var(--cv-line)} .lu-tree > button{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:50px;padding:7px 12px 7px calc(var(--in,0)*18px);border:0;border-bottom:1px solid var(--cv-line);background:none;color:inherit;font:500 var(--cv-t3)/1.4 var(--cv-text);text-align:left;cursor:pointer}
+.lu-tree > button:hover{background:var(--cv-panel)} .lu-tree .cv-ic{width:17px;height:17px;color:var(--cv-accent)} .lu-tree .ok .cv-ic{color:var(--cv-teal)} .lu-tree .star .cv-ic{color:var(--cv-brass)} .lu-tree [aria-expanded="true"]:not(.ln) .cv-ic{transform:rotate(90deg)} .lu-tree small{color:var(--cv-sand);font-size:var(--cv-t2)} .lu-tree span > small{display:block} .lu-tree .mn{color:var(--cv-dust);font-style:normal}
+.lu-tree .lu-line{padding:14px 0 20px calc(var(--in,0)*18px + 30px);border-bottom:1px solid var(--cv-line)}
+/* Understand it, remember it, play it */
+.lu-study{margin-top:clamp(56px,7vw,96px);padding-top:clamp(44px,5vw,72px);padding-bottom:clamp(52px,6vw,88px)}
+.lu-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(24px,4vw,64px);margin-top:26px} .lu-three > div{display:grid;align-content:start;justify-items:start;gap:8px;padding:20px 0 0;border-top:4px solid var(--cv-teal)} .lu-three h3{font:800 var(--cv-t5)/1.1 var(--cv-display)} .lu-three p{margin-bottom:10px;color:var(--cv-sand);line-height:1.5}
+
+/* ---------- The lesson screen: a large board, and one column that always has the same order ----------
+   where you are, the goal, what just happened, the board controls, the next step. Marks on the board come from play.css */
+.ls{grid-template-columns:var(--b) minmax(0,500px)}
+.ls-side{display:flex;flex-direction:column;min-width:0;height:max(var(--b),min(560px,calc(var(--h) - 32px)))}
+.ls-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 8px;flex:none;padding-bottom:10px;border-bottom:1px solid var(--cv-line)}
+.ls-head h1{font-size:var(--cv-t4);font-weight:600;line-height:1.25;overflow-wrap:anywhere} .ls-head p{display:flex;flex-wrap:wrap;gap:0 14px;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.45}
+.ls-head > div:last-child{display:flex}
+.ls-steps{display:flex;flex:none;gap:4px;padding:10px 0 0} .ls-steps button{flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;border:0;border-bottom:4px solid var(--cv-line);background:none;color:var(--cv-sand);font:600 var(--cv-t2)/1 var(--cv-text);white-space:nowrap;cursor:pointer} .ls-steps button:hover{color:var(--cv-ivory);background:var(--cv-raised)}
+.ls-steps .ok{border-color:var(--cv-teal);color:var(--cv-teal)} .ls-steps .star{border-color:var(--cv-brass);color:var(--cv-brass)} .ls-steps [aria-current]{border-color:var(--cv-orange);color:var(--cv-ivory)} .ls-steps .wide{flex-grow:1.7}
+.ls-mid{position:relative;display:flex;flex:1 1 0;flex-direction:column;gap:14px;min-height:0;padding:16px 0;overflow:hidden auto;overscroll-behavior:contain} .ls-mid > *{flex:none}
+.ls-mid > p,.ls-mid > ul{line-height:1.6} .ls-mid h2{font-size:var(--cv-t4);font-weight:600;line-height:1.25}
+.ls-goal{padding:2px 0 2px 14px;border-left:4px solid var(--cv-teal)} .ls-goal p:last-child{font-size:1.125rem;font-weight:600;line-height:1.4} .ls-goal .lab{font-weight:600}
+.ls-turn{display:flex;align-items:center;gap:14px;font:800 clamp(1.6rem,2.4vw,2.1rem)/1.05 var(--cv-display)} .ls-turn::before{content:"";flex:none;width:30px;height:30px;background:var(--side,#f4eee3);box-shadow:0 0 0 2px var(--cv-dust)} .ls-turn.b{--side:#0d0e0f}
+.ls-say{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;padding:12px 14px;background:var(--cv-panel);border-left:4px solid var(--cv-dust);line-height:1.5} .ls-say:not(:has(> .cv-ic)){grid-template-columns:minmax(0,1fr)} .ls-say b{font-weight:700} .ls-say p{color:var(--cv-sand)}
+.ls-say > .cv-ic{width:24px;height:24px;stroke-width:2.6} .ls-say.good{border-color:var(--cv-good)} .ls-say.good > .cv-ic{color:var(--cv-good)} .ls-say.bad{border-color:var(--cv-bad)} .ls-say.bad > .cv-ic{color:var(--cv-bad)} .ls-say.warn{border-color:var(--cv-brass)} .ls-say.warn > .cv-ic{color:var(--cv-brass)} .ls-say.learn{border-color:var(--cv-teal)} .ls-say.learn > .cv-ic{color:var(--cv-teal)}
+.ls-fin{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start;animation:pg-in .3s ease-out} .ls-fin > .sq{display:grid;place-items:center;width:52px;height:52px;background:var(--cv-teal);color:var(--cv-ink)} .ls-fin.star > .sq{background:var(--cv-brass)} .ls-fin > .sq .cv-ic{width:32px;height:32px;stroke-width:2.6}
+.ls-fin p{margin-top:6px;color:var(--cv-sand);line-height:1.55} .ls-fin :is(dl,.ls-acts,.ls-more){grid-column:1/-1} .ls-fin dl{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0;padding:12px 0;border-block:1px solid var(--cv-line)} .ls-fin dt{color:var(--cv-sand);font-size:var(--cv-t2)} .ls-fin dd{margin:2px 0 0;font:800 var(--cv-t5)/1.1 var(--cv-display);font-variant-numeric:tabular-nums}
+.ls-more{display:flex;flex-wrap:wrap;gap:0 24px;font-size:var(--cv-t2)}
+.ls-acts{display:flex;flex:none;flex-wrap:wrap;gap:10px} .ls-acts:empty{display:none} .ls-acts > *{flex:1 1 auto} .ls-side > .ls-acts{padding-top:12px}
+.ls-ctl{display:flex;flex:none;gap:2px;padding-top:10px;border-top:1px solid var(--cv-line)} .ls-ctl .cv-tool{flex:1 1 0;min-width:44px;min-height:56px;padding:6px 2px;font-size:.75rem;font-weight:600} .ls-ctl .cv-tool:disabled{opacity:.4;pointer-events:none} .ls-ctl .cv-tool span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls :is(.char-av,.avatar){border-radius:0}
+.ls .cv-pick button{min-height:44px;font-size:var(--cv-t2)}
+/* The coach's words, and the list of lines behind the title */
+.ls-coach{gap:14px} .ls-coach .char-av{width:48px;height:48px} .ls-coach .coach-body > b{font-size:var(--cv-t2)} .ls-coach .coach-say{margin-top:3px;padding:0 0 0 12px;border:0;border-left:4px solid var(--cv-line);border-radius:0;background:none;color:var(--cv-ivory);font-size:1.0625rem;line-height:1.55} .ls-coach .coach-say b{color:inherit} .ls-coach.good .coach-say{border-color:var(--cv-good)} .ls-coach.warn .coach-say{border-color:var(--cv-brass)}
+.ls-pick{position:static;min-width:0} .ls-pick > summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;min-height:44px;list-style:none;cursor:pointer} .ls-pick > summary > *{grid-column:1} .ls-pick > summary::-webkit-details-marker{display:none} .ls-pick > summary::after{content:"";grid-area:1/2/span 2;width:9px;height:9px;margin-right:6px;border:solid var(--cv-accent);border-width:0 2px 2px 0;transform:rotate(45deg)} .ls-pick[open] > summary::after{transform:rotate(225deg)} .ls-pick > summary:hover h1{color:var(--cv-accent)}
+.ls-side{position:relative} .ls-drop{position:absolute;z-index:9;left:0;right:0;top:62px;max-height:min(70vh,560px);padding:6px 0 10px;overflow:auto;overscroll-behavior:contain;background:var(--cv-raised);border-top:4px solid var(--cv-orange)} .ls-drop > p{display:flex;justify-content:space-between;padding:8px 16px} .ls-drop h3{padding:12px 16px 4px;color:var(--cv-sand);font-size:var(--cv-t2);font-weight:600}
+.ls-drop button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 16px;border:0;background:none;color:inherit;font:500 var(--cv-t3)/1.3 var(--cv-text);text-align:left;cursor:pointer} .ls-drop button:hover{background:var(--cv-line)} .ls-drop [aria-current]{box-shadow:inset 4px 0 0 var(--cv-orange)} .ls-drop .k{flex:none;width:24px;color:var(--cv-sand);font-size:var(--cv-t2);text-align:center} .ls-drop .ok .k{color:var(--cv-teal)} .ls-drop .star .k{color:var(--cv-brass)} .ls-drop .k .cv-ic{width:20px;height:20px;margin:auto} .ls-drop small{margin-left:auto;color:var(--cv-accent);font-weight:600}
+.ls-lesson{display:contents} .ls.exploring .ls-lesson,.ls.exploring .ls-acts{display:none} .ls-side > .ls-lesson > .lu-bar{flex:none;height:5px} #modes{position:relative} #modes .nav-badge{margin-left:6px}
+.ls-xp{display:grid;gap:12px} .ls-xp[hidden]{display:none} .ls-xp > .cv-btn{justify-self:start} .ls-xp > p{margin:0} .lu .xp :is(div,button,input,select,span,details,summary){border-radius:var(--cv-r)}
+button.lu-lk{padding:0;border:0;background:none;color:inherit;font:600 var(--cv-t3)/1.3 var(--cv-text);cursor:pointer} button.lu-lk:hover{color:var(--cv-accent)}
+/* Moves */
+.ls-moves{display:grid;grid-template-columns:1fr;margin:0;padding:0;list-style:none;font-variant-numeric:tabular-nums} .ls-moves li{display:grid;grid-template-columns:2.6em 1fr 1fr;min-height:36px;align-items:stretch;border-bottom:1px solid var(--cv-line)} .ls-moves li > *{display:flex;align-items:center;padding:0 8px;border:0;background:none;color:inherit;font:500 var(--cv-t3)/1.2 var(--cv-text)} .ls-moves li > .mn{padding-left:0;color:var(--cv-dust)} .ls-moves .cur{background:var(--cv-orange);color:var(--cv-on-orange);font-weight:700}
+/* Right and wrong on the board itself: a frame and a sign, so it can be seen on every board colour */
+.ls .cb-sq:is(.pz-ok,.pz-bad){box-shadow:inset 0 0 0 5px var(--m);background-image:var(--sq-img,none)} .ls .pz-ok{--m:#17806f} .ls .pz-bad{--m:#c8231a}
+.ls .cb-sq:is(.pz-ok,.pz-bad)::before{content:"";position:absolute;right:0;top:0;z-index:4;width:36%;height:36%;background:var(--m) center/68% no-repeat} .ls .pz-ok::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4'%3E%3Cpath d='m4 13 5.500 5.500L20 6.500'/%3E%3C/svg%3E")} .ls .pz-bad::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4'%3E%3Cpath d='M5 5l14 14M19 5 5 19'/%3E%3C/svg%3E")}
+
+@media (min-width:861px){.ls-lesson > .ls-moves{flex:1 1 90px;min-height:90px;overflow-y:auto}}
+
+/* Windows of lessons (settings, plans, choose an opponent) */
+.lu dialog{width:min(560px,calc(100vw - 24px));max-height:min(86dvh,820px);padding:0;border:0;border-top:4px solid var(--cv-orange);border-radius:0;background:var(--cv-panel);color:var(--cv-ivory);box-shadow:none;overflow:auto;overscroll-behavior:contain} .lu dialog::backdrop{background:rgba(6,7,8,.72)}
+.ls-dh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 22px;border-bottom:1px solid var(--cv-line);background:var(--cv-panel)} .ls-dh h2{font:800 var(--cv-t5)/1.1 var(--cv-display)}
+.ls-db{padding:16px 22px 26px} .ls-db h3{margin:20px 0 8px;font-size:var(--cv-t3);font-weight:600} .ls-db > p{line-height:1.6}
+.ls-set{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 20px;min-height:64px;margin:0;padding:10px 0;border-bottom:1px solid var(--cv-line);color:var(--cv-ivory);font-size:var(--cv-t3);font-weight:400} .ls-set b{display:block;font-weight:600} .ls-set small{display:block;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.4}
+.lu :is(select,input[type=text],input[type=number],textarea){min-height:44px;border:1px solid var(--cv-dust);border-radius:var(--cv-r);background:var(--cv-ink);color:var(--cv-ivory);box-shadow:none} .lu select{width:auto;padding:0 12px}
+
+/* ---------- Tablets and phones ---------- */
+@media (max-width:1180px){.lu-row{grid-template-columns:96px minmax(0,1fr) auto} .lu-row.plain{grid-template-columns:minmax(0,1fr) auto} .lu-side{grid-column:2;grid-row:2} .plain .lu-side{grid-column:1} .lu-act{grid-row:1/span 2;grid-column:-2/-1} .lu-bd:first-child{grid-row:1/span 2} .lu-mods .lu-row{grid-template-columns:150px minmax(0,1fr) auto}}
+@media (max-width:1000px){.lu-idea{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .lu-idea > :first-child{grid-column:1/-1} .lu-open{grid-template-columns:minmax(0,1fr)} .lu-about{order:-1}}
+@media (max-width:860px){
+  .lu-head{grid-template-columns:minmax(0,1fr);padding-bottom:20px} .lu-head > .cv-pick{min-width:0}
+  .lu-split{grid-template-columns:minmax(0,1fr);gap:22px;padding-top:0}
+  .lu-nav{position:sticky;top:0;z-index:5;display:flex;gap:22px;margin:0 -20px;padding:0 20px;overflow-x:auto;scrollbar-width:none;border:0;border-bottom:1px solid var(--cv-line);background:var(--cv-ink)} .lu-nav button{flex:none;gap:8px;min-height:52px;padding:0;border:0;border-bottom:3px solid transparent;font-size:var(--cv-t2);white-space:nowrap} .lu-nav [aria-selected="true"]{border-bottom-color:var(--cv-orange);background:none}
+  .lu-row,.lu-mods .lu-row{grid-template-columns:92px minmax(0,1fr);gap:8px 16px;padding:16px 0} .lu-row.plain{grid-template-columns:minmax(0,1fr)} .lu-bd:first-child{align-self:start} .lu-act{display:none} .lu-row h3 a::before{content:"";float:right;width:8px;height:8px;margin:8px 4px 0 10px;border:solid var(--cv-accent);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+  .lu-mods .lu-txt p{font-size:var(--cv-t3)} .lu-next{grid-template-columns:112px minmax(0,1fr);align-items:start}
+  .lu-three{grid-template-columns:minmax(0,1fr)} .lu-three > div{margin-bottom:26px}
+  .lu-var{grid-template-columns:16px minmax(0,1fr) auto;padding:10px 0 10px 8px} .lu-var .lu-bar{grid-column:2/-1;grid-row:2;height:5px} .lu-open{padding-left:0} .lu-jump .cv-tabs{justify-content:space-between;gap:12px} .lu-whole{gap:2px}
+}
+@media (max-width:860px) and (orientation:portrait){
+  .lu-top{display:flex;flex-direction:column-reverse} .lu-top .cv-light{width:100%;height:56vw;overflow:hidden} .lu-top .txt{align-self:auto;padding-top:20px;padding-bottom:26px} .lu-top .cv-h1{margin:0}
+  .lu-idea{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:350px){.lu-tools .cv-pick button{font-size:.75rem}}
+@media (max-width:480px){.lu-tools .cv-pick small{display:none} .lu-go .cv-btn.main{flex:1 1 100%;white-space:normal;line-height:1.2} .lu-tools .cv-pick{width:100%} .lu-tools .cv-pick button{padding:0 4px} .lu-line{grid-template-columns:104px minmax(0,1fr);gap:6px 14px} .lu-next .lu-go{grid-column:1/-1}}
+/* A lesson on a phone, upright: where you are, the board, the text, and the controls always within reach of the thumb */
+@media (max-width:860px){
+  .ls,.ls.evals{--b:min(100vw,calc(var(--h) - var(--navb,0px) - 58px - 230px));display:flex;flex-direction:column;gap:0;height:auto;min-height:calc(var(--h) - var(--navb,0px));padding:0}
+  .ls-side{display:contents} .ls-head{order:1;min-height:58px;padding:4px 10px 4px 6px;border:0} .ls-head h1{font-size:var(--cv-t3)} .ls-head p{font-size:.8125rem} .ls-steps{order:2;gap:2px;padding:0 6px 6px} .ls-steps button:not(.wide){min-width:44px} .ls-steps .wide{flex-grow:1.4}
+  .ls .pg-board{order:3;flex:none;width:var(--b);height:var(--b);margin:0 auto} .ls.evals .pg-board{margin-bottom:12px}
+  .ls-mid{order:4;flex:1 0 auto;padding:14px 16px;overflow:visible}
+  .ls-ctl{order:5;position:sticky;z-index:4;bottom:var(--navb,0px);padding:4px 8px;background:var(--cv-ink)} .ls-side > .ls-acts{order:4;padding:0 16px 14px}
+  .ls-ctl .cv-tool{min-height:54px;font-size:.75rem}
+  .ls-moves{display:flex;flex-wrap:wrap;gap:0 4px} .ls-moves li{display:flex;min-height:30px;border:0} .ls-moves li > *{padding:0 5px} .ls-drop{top:58px;max-height:60vh} .ls-head{position:relative;z-index:6} .ls-pick{position:static}
+  .ls-turn{font-size:1.4rem} .ls-turn::before{width:24px;height:24px}
+}
+/* A phone on its side */
+@media (max-height:500px) and (max-width:1000px) and (orientation:landscape){
+  .ls,.ls.evals{--b:calc(var(--h) - 8px);display:grid;grid-template:minmax(0,1fr)/var(--b) minmax(0,1fr);gap:12px;height:var(--h);min-height:0;padding:4px 10px 4px 4px} .ls.evals{padding-left:18px}
+  .ls-side{display:flex;height:var(--b)} .ls .pg-board,.ls.evals .pg-board{order:0;margin:0} .ls-head{order:0;min-height:46px;padding:0;border-bottom:1px solid var(--cv-line)} .ls-steps{order:0;padding:4px 0 0} .ls-mid{order:0;flex:1 1 0;padding:8px 0;gap:8px;overflow:hidden auto} .ls-side > .ls-acts{order:0;padding:6px 0 0} .ls-ctl{order:0;position:static;padding:2px 0 0} .ls-ctl .cv-tool{min-height:46px} .ls-ctl .cv-tool span{display:none} .ls-acts .cv-btn{min-height:44px;padding:0 12px;font-size:var(--cv-t2)}
+  .lu-top{grid-template-columns:minmax(0,1fr) 40vw} .lu-top .txt{padding-top:20px;padding-bottom:20px} .lu-top .cv-h1{font-size:2.8rem} .lu-top .cv-lead{font-size:1rem;margin:10px 0 4px}
+}
+@media (prefers-reduced-motion:reduce){.lu *{animation:none !important;transition:none !important}}
+
+/* ---------- Puzzles ---------- */
+.pz-me{display:flex;gap:clamp(20px,3vw,44px)} .pz-me .cv-stat b{font-size:clamp(1.9rem,3vw,2.75rem)}
+.pz-pick{position:sticky;top:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px} .pz-pick .lab{margin-top:8px} .pz-pick .cv-pick button{min-height:44px;padding:0 6px;font-size:var(--cv-t2)}
+.pz-rng{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px} .pz-rng label{margin:0;color:var(--cv-sand);font-size:var(--cv-t2)} .pz-rng input{min-width:0;padding:0 12px}
+.pz-start{display:grid;gap:10px} .pz-start .msg{display:none;border-radius:0;background:var(--cv-panel);color:var(--cv-ivory);border-left:4px solid var(--cv-bad)} .pz-start .msg.show{display:block} .pz-start .msg.ok{border-color:var(--cv-good)}
+.pz-askh{display:flex;align-items:center;justify-content:space-between} .pz-start .pz-opt{flex-direction:column;gap:5px;min-height:64px;padding:8px 12px;border:0;border-radius:var(--cv-r);background:var(--cv-raised);color:var(--cv-ivory);text-align:center} .pz-start .pz-opt span{color:inherit;font-size:var(--cv-t2);font-weight:400;white-space:normal} .pz-start .pz-opt:hover:not(:disabled){background:var(--cv-orange);color:var(--cv-on-orange)}
+.lu .pz-themes{flex:none;padding:0;max-height:none;overflow:visible} .pz-themes h3{margin:26px 0 6px;font-size:var(--cv-t4);font-weight:600} .pz-ths{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 28px} .pz-themes > .pz-ths:first-child{margin-top:14px}
+.lu .pz-th{display:flex;align-items:center;gap:10px;min-height:46px;margin:0;padding:0 2px;border-bottom:1px solid var(--cv-line);border-radius:0;background:none;color:var(--cv-ivory);font-size:var(--cv-t3);font-weight:500;cursor:pointer} .lu .pz-th:hover{background:var(--cv-panel)} .lu .pz-th:has(input:checked){box-shadow:inset 4px 0 0 var(--cv-orange);padding-left:12px;background:var(--cv-panel)}
+.lu .pz-th input{width:20px;height:20px;accent-color:var(--cv-orange)} .lu .pz-th b{color:var(--cv-sand);font-size:var(--cv-t2);font-weight:500;white-space:nowrap}
+.lu .pz-i{display:grid;place-items:center;width:44px;height:44px;margin:0 -8px;border:0;border-radius:0;font-size:0;font-style:normal} .lu .pz-i::before{content:"?";display:grid;place-items:center;width:22px;height:22px;box-shadow:inset 0 0 0 1.5px var(--cv-dust);color:var(--cv-sand);font:700 var(--cv-t2)/1 var(--cv-text)} .lu .pz-i:is(:hover,:focus-visible)::before{color:var(--cv-accent);box-shadow:inset 0 0 0 1.5px var(--cv-accent)}
+.pz-tip{border-radius:0;border:0;background:var(--cv-ivory);color:var(--cv-ink);box-shadow:none;font-family:var(--cv-text)}
+.pz-prog{display:grid;gap:8px;margin-top:auto;padding-top:14px} .pz-prog .cv-steps{height:10px} .pz-prog .miss{align-self:end;height:4px;background:var(--cv-bad)}
+.ls-ctl .cv-tool.off{opacity:.4;pointer-events:none}
+/* ---------- Endgames ---------- */
+.lu-all{display:grid;gap:8px;min-width:min(100%,280px)} .lu-all .lu-num{font-size:var(--cv-t3)}
+.ls-text{line-height:1.6;font-size:1.0625rem} .ls-side .lu-dots{gap:12px}
+.lu-line-mv{display:flex;flex-wrap:wrap;gap:2px} .lu-line-mv button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 9px;border:0;border-radius:var(--cv-r);background:none;color:var(--cv-ivory);font:600 var(--cv-t3)/1 var(--cv-text);cursor:pointer} .lu-line-mv button small{color:var(--cv-sand);font-weight:400} .lu-line-mv button:hover{background:var(--cv-raised)} .lu-line-mv [aria-current]{background:var(--cv-raised);box-shadow:inset 0 -3px 0 var(--cv-orange)}
+.ls-steps button{gap:6px} .ls-steps .cv-ic{width:14px;height:14px;stroke-width:2.6}
+
+@media (max-width:860px) and (orientation:portrait) and (min-height:740px){.ls-side > .ls-acts{position:sticky;z-index:4;bottom:calc(var(--navb,0px) + 62px);padding:10px 16px;background:var(--cv-ink);border-top:1px solid var(--cv-line)} .ls-side > .ls-acts + .ls-ctl{border-top-color:transparent}}
+@media (max-width:860px){.pz-pick{display:contents} .pz-pick > *{order:0;margin:0 0 -6px} .lu-split:has(.pz-pick) > :last-child{order:1;margin-top:16px} .pz-pick > .pz-start{position:sticky;z-index:4;order:2;bottom:var(--navb,0px);margin:0 calc(var(--lu-x,20px) * -1);padding:12px 20px;background:var(--cv-ink);border-top:1px solid var(--cv-line)} .pz-prog{margin-top:0} .lu-split:has(.pz-pick){padding-top:28px}}
+
+/* ---------- Practice ---------- */
+.pt-top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 28px;margin-bottom:18px} .pt-opp{display:grid;gap:5px;margin:0;color:var(--cv-sand);font-size:var(--cv-t2);font-weight:500}
+.pt-goal{display:grid;gap:12px} .pt-goal > p{line-height:1.55} .pt-goal .lab{font-variant-numeric:tabular-nums} .pt-goal .lu-bar{height:5px} .pt-goal p:has(> [hidden]:only-child),.pt-goal[hidden]{display:none}
+.pt-vs{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:4px 12px} .pt-vs b{font-weight:600} .pt-vs span{color:var(--cv-sand)} .pt-vs .char-av{width:44px;height:44px} .pt-think{display:block;font-size:var(--cv-t2)} .pt-chat{grid-column:2/-1;padding-left:12px;border-left:4px solid var(--cv-line);color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.5} .pt-chat[hidden]{display:none}
+.pt-lines{display:grid;gap:2px;font-size:var(--cv-t2)} .pt-lines[hidden]{display:none} .pt-lines div{padding:7px 0;border-bottom:1px solid var(--cv-line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .pt-lines b{display:inline-block;min-width:48px;font-variant-numeric:tabular-nums}
+.lu .pt-graph{display:block;width:100%;height:64px;margin:16px 0 0;border-radius:0;background:var(--cv-panel)} .lu .pt-graph polyline{fill:none;stroke:var(--cv-teal);stroke-width:2.5;vector-effect:non-scaling-stroke} .lu .pt-graph path{stroke:var(--cv-dust);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke} .pt-ends{display:flex;justify-content:space-between;margin:6px 0 0;font-size:var(--cv-t2)}
+#result h3{margin:18px 0 4px;font-size:var(--cv-t3);font-weight:600} #result > .cv-sub{margin-top:10px}
+.lu-moment{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:4px 14px;width:100%;min-height:48px;margin:0;padding:6px 10px;border:0;border-bottom:1px solid var(--cv-line);border-radius:0;background:none;color:var(--cv-ivory);font:500 var(--cv-t2)/1.35 var(--cv-text);text-align:left;font-variant-numeric:tabular-nums;cursor:pointer} .lu-moment > .m:first-child{grid-column:1/3} .lu-moment:hover{background:var(--cv-raised)} .lu-moment.on{background:var(--cv-raised);box-shadow:inset 4px 0 0 var(--cv-orange)} .lu-moment span{color:var(--cv-sand)} .lu-moment b{color:var(--cv-ivory)} .lu-moment .w{min-width:7.4em}
+/* Its windows */
+.lu .pr-bots{gap:0;padding:0 22px 20px;max-height:none} .lu .pr-bot{min-height:64px;padding:8px 10px;border-bottom:1px solid var(--cv-line);border-radius:0;color:var(--cv-ivory)} .lu .pr-bot:hover{background:var(--cv-raised)} .lu .pr-bot[aria-current]{background:none;box-shadow:inset 4px 0 0 var(--cv-orange);padding-left:16px} .lu .pr-bot small{color:var(--cv-sand);font-size:var(--cv-t2)} .lu .pr-bot .char-av{border-radius:0}
+.lu .pr-field{margin:0 0 16px;color:var(--cv-sand);font-size:var(--cv-t2)} .lu .pr-copy{gap:8px} .lu .pr-copy :is(input,textarea){padding:10px 12px;font-size:var(--cv-t2)} .lu .pr-copy .cv-btn{min-height:44px} #dlBtn{width:100%;margin-top:14px}
+.lu .pr-menu{display:block} .lu .pr-opt{display:block;padding:12px 0;border-bottom:1px solid var(--cv-line);border-radius:0;background:none;color:var(--cv-ivory)} .lu a.pr-opt:hover{background:none;color:var(--cv-accent)} .lu .pr-opt span{display:block} .lu .pr-opt small{display:block;color:var(--cv-sand);font-size:var(--cv-t2)} .lu .pr-custom{border:0;padding-bottom:6px} .lu .pr-fenrow input{padding:10px 12px;font-size:var(--cv-t3)} .pr-err{display:block;min-height:1.5em;color:var(--cv-bad);font-size:var(--cv-t2)} .lu .pr-setup{display:inline-block;padding:10px 0;color:var(--cv-ivory);font-size:var(--cv-t3)}
+.lu .pr-tabs{border-color:var(--cv-line)} .lu .pr-tabs button{min-height:52px;color:var(--cv-sand);font-weight:600} .lu .pr-tabs [aria-selected="true"]{color:var(--cv-ivory);box-shadow:inset 0 -3px 0 var(--cv-orange)} .lu .pr-tabbody{display:block;padding:14px 22px;max-height:none} .lu .pr-tabbody[hidden]{display:none} .lu .pr-preview{border-radius:0;margin-bottom:8px} .lu .pr-dlgfoot{position:sticky;bottom:0;background:var(--cv-panel);border-color:var(--cv-line)}
+.lu .pr-tog{border-radius:14px;background:var(--cv-dust)} .lu .pr-tog:checked{background:var(--cv-teal)} .lu .pr-tog:focus-visible{outline:3px solid var(--cv-orange)}
+@media (max-width:480px){.ls-head:has(#plusBtn){gap:0} .ls-head:has(#plusBtn) .cv-tool{min-width:44px;width:44px} .pt-opp{width:100%} .pt-opp select{width:100%} .lu-moment .w{grid-column:2/-1} .lu-moment > .m:first-child ~ .w{grid-column:1/-1}}
+
+/* ---------- Review your games ---------- */
+.sv-res{color:var(--cv-ivory);font-weight:600} .sv-res::before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;background:var(--cv-dust)} .sv-res.win::before{background:var(--cv-good)} .sv-res.loss::before{background:none;box-shadow:inset 0 0 0 2px var(--cv-bad)}
+.lu .sv-grid{margin-top:22px} .lu .panel{border:0;border-radius:0;box-shadow:none;background:var(--cv-panel)} .lu .sv-main .table-wrap{overflow-x:auto}
+.lu :is(.coll-ico,.coll-pi,.coll-pc){border-radius:0} .lu .sv-colls a{min-height:48px;border-radius:0}
+/* One game's review (review.html): the parts for learning. The rest of that page gets its new design with the analysis pages */
+.lu-in :is(.panel,.rv-acc,.rv-accbox,.coach-say,.char-av,.avatar,.rv-progress){border-radius:0} .lu-in .panel{border:0;box-shadow:none} .lu-in .btn{border-radius:var(--cv-r);box-shadow:none} .lu-in .rv-start{background:var(--cv-orange);color:var(--cv-on-orange)} .lu-in h2{font-family:var(--cv-text)}
+.rv-learn{margin:4px 0 18px} .rv-lh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:6px} .rv-lh h3{font-size:var(--cv-t4);font-weight:600} .rv-lh .cv-pick button{min-height:44px;max-width:9em;padding:0 12px;overflow:hidden;font-size:var(--cv-t2);text-overflow:ellipsis;white-space:nowrap} .rv-lh .cv-pick button{flex:none} .lu-in .rv-more{min-height:44px;font-size:var(--cv-t2)} @media (min-width:701px){.lu-in .rv-start{position:sticky;bottom:12px;z-index:3}} .rv-learn .rv-ico{display:block}
+.rv-find{display:flex;flex:none;align-items:center;gap:4px;min-height:52px;padding:2px 12px;border-top:1px solid var(--cv-line);font-size:var(--cv-t2);font-weight:600} .rv-find[hidden]{display:none} .rv-find .cv-tool:disabled{opacity:.35} .rv-find .cv-btn{margin-left:auto}
