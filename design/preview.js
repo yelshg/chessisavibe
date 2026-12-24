@@ -55,6 +55,9 @@ const rail = document.querySelector('.cv-rail'), phone = document.querySelector(
 if (rail) rail.innerHTML = `<a class="cv-mark" href="home.html" aria-label="Chess Is A Vibe"><img src="../pieces/boxwood/wN.webp" alt=""></a>${NAV.map(navLink).join('')}<a class="cv-gap" href="#">${icon('search')}Search</a><a href="#">${icon('board')}Board</a><a href="#">${icon('sound')}Sound</a><a href="#">${icon('user')}Account</a>`;
 if (phone) phone.innerHTML = NAV.slice(0, 4).map(navLink).join('') + `<a href="#">${icon('more')}More</a>`;
 
+// Keep the light theme when moving between previews
+if (location.hash === '#light') document.querySelectorAll('a[href$=".html"]').forEach(l => l.href += '#light');
+
 const BOTS = [['pip', 'Pip', 400, 'Brand-new player', 'Just learned how the knight moves. Very excited about it.'], ['bea', 'Bea', 700, 'Park regular', 'Plays every Saturday in the park and loves trading pieces.'], ['rosa', 'Rosa', 1000, 'Patient teacher', 'A kind club coach. Plays fair, explains everything.'], ['dex', 'Dex', 1300, 'Hype attacker', 'All gas, no brakes. Goes for your king every game.'], ['mei', 'Mei', 1650, 'Calm strategist', 'Quiet, solid and patient. Waits for you to slip.'], ['tariq', 'Tariq', 1950, 'Tactics wizard', 'Loves sharp positions, sacrifices and traps.'], ['viktor', 'Viktor', 2250, 'Old master', 'Fifty years of tournaments. Says exactly what he thinks.'], ['nova', 'Nova', 2700, 'The prodigy', 'Nobody knows where Nova learned. Rarely talks, rarely loses.']];
 document.querySelectorAll('.cv-rank').forEach(r => {
   r.innerHTML = BOTS.map(([id, n, e]) => `<button type="button" class="cv-seat" data-bot="${id}" aria-pressed="${id === r.dataset.on}"><img src="../avatars/${id}.webp" alt=""><span><b>${n}</b>${e}</span></button>`).join('');

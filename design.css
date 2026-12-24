@@ -29,18 +29,20 @@
   --cv-orange:#fb8b1e; --cv-on-orange:#1a0e02;
   --cv-wood-l:#dcbd92; --cv-wood-d:#7b5334;      /* the club's own board tone; members' board colours still win */
 }
-:root,[data-cv="dark"]{
+:root,[data-cv="dark"],html[data-theme="light"] [data-cv="turn"]{
   color-scheme:dark;
   --cv-ink:#0e0d0c; --cv-panel:#191715; --cv-raised:#24211e; --cv-line:#37322d;
   --cv-ivory:#f3ede2; --cv-sand:#b8afa2; --cv-dust:#91887c;
   --cv-accent:#fb8b1e; --cv-brass:#d9b36c; --cv-teal:#5fb3a3; --cv-good:#59c08a; --cv-bad:#f0655a;
+  --cv-dim-l:#1c1815; --cv-dim-d:#13110f;      /* the unlit part of a cv-light board; text may stand on it */
 }
-/* The light theme, and the ivory sections inside dark pages */
-html[data-theme="light"],[data-cv="paper"]{
+/* The light theme, and sections in the other tone: data-cv="turn" is ivory on a dark page and dark on a light page */
+html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-cv="turn"]{
   color-scheme:light;
   --cv-ink:#f3ede2; --cv-panel:#fbf8f2; --cv-raised:#e6ddcd; --cv-line:#cdc2b0;
   --cv-ivory:#1d1916; --cv-sand:#5a5147; --cv-dust:#655b50;
   --cv-accent:#9c4c00; --cv-brass:#7d5a14; --cv-teal:#1d695d; --cv-good:#1c6b42; --cv-bad:#b3261e;
+  --cv-dim-l:#f3ede2; --cv-dim-d:#e8dfd0;
 }
 
 /* ---------- Base (only inside .cv) ---------- */
@@ -172,9 +174,9 @@ a.cv-row:hover b{color:var(--cv-accent)}
 .cv-board .l .co{color:#6a4427} .cv-board .d .co{color:#ecd6b2}
 .cv-frame{container-type:inline-size}
 .cv-dot::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(20,12,4,.38)}
-/* The signature: a hard-edged shape of light over a dark board, and long shadows */
+/* The signature: a hard-edged shape of light over an unlit board, and long shadows */
 .cv-light{position:relative}
-.cv-light .dim{--cv-l:#1c1815;--cv-d:#13110f}
+.cv-light .dim{--cv-l:var(--cv-dim-l);--cv-d:var(--cv-dim-d)}
 .cv-light .lit{position:absolute;inset:0;--cv-l:#e6cba2;--cv-d:#94623a;clip-path:var(--shape)}
 .cv-light .men{position:absolute;inset:0}
 .cv-light .men span{background:none}
