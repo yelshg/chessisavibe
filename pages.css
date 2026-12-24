@@ -1485,6 +1485,8 @@ a.pr-opt:hover{background:var(--soft2,#34343b)}
 .gx-id .caps{grid-column:2;min-height:16px;margin:0;line-height:0}
 .gx-clk{flex:none;display:flex;align-items:stretch;border-radius:8px;overflow:hidden}
 .gx-clk .clock{border-radius:0;text-align:center}
+/* Countdown for the first move, next to the clock of the player who has to move */
+.gx-first{display:flex;align-items:center;justify-content:center;padding:4px 9px;background:var(--soft);color:var(--text);font-size:.76rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.gx-first[hidden]{display:none}.gx-first.hurry{background:#b3261e;color:#fff}
 .gx-res{display:grid;place-items:center;padding:3px 10px;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--soft2);color:var(--muted)}
 .gx-res.won{background:var(--good);color:#06251a}
 .gx-used{display:block;font-size:.66rem;font-weight:500;letter-spacing:0;color:var(--muted);line-height:1.2}

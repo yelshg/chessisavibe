@@ -171,7 +171,7 @@
     $('list').querySelectorAll('[data-ch-accept]').forEach(b => b.onclick = async () => {
       b.disabled = true;
       const { error } = await sb.rpc('respond_challenge', { p_game: +b.dataset.chAccept, p_accept: true });
-      if (!error) location.href = 'game?id=' + b.dataset.chAccept; else render();
+      if (!error) location.href = 'game?id=' + b.dataset.chAccept; else { showToast('<div><p>' + escapeHTML(error.message) + '</p></div>'); render(); }
     });
     $('list').querySelectorAll('[data-ch-decline]').forEach(b => b.onclick = async () => {
       b.disabled = true;

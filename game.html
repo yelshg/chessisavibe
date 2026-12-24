@@ -79,7 +79,7 @@
   const $ = id => document.getElementById(id);
   const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); setTimeout(() => m.className = 'msg', 5000); };
   const gameId = +new URLSearchParams(location.search).get('id');
-  let me = null, g = null, players = {}, arena = null, backTimer = null, myColor = null, chess = new Chess(), offset = 0, sending = false, lastClaim = 0, confirmResign = false, soundPly = -1, lowWarned = false;
+  let me = null, g = null, players = {}, arena = null, backTimer = null, myColor = null, chess = new Chess(), offset = 0, sending = false, lastClaim = 0, confirmResign = false, soundPly = -1, lowWarned = false, firstMoveSec = null, firstWarned = false;
 
   const board = new Board($('board'), {
     canMove: color => g && g.status === 'active' && pv.live && !sending && myColor && color === myColor[0] && chess.turn() === myColor[0],
@@ -102,9 +102,10 @@
     const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid').in('id', [data.white, data.black]);
     (ps || []).forEach(p => players[p.id] = p);
     // Arena games: the arena's name, berserk setting and end time
-    if (data.tournament_id) {
+    if (!data.tournament_id) sb.rpc('first_move_seconds').then(({ data: s }) => { firstMoveSec = s || null; }, () => {});
+    else {
       const { data: t } = await sb.from('tournaments').select('id, name, berserkable, ends_at').eq('id', data.tournament_id).maybeSingle();
-      arena = t || null;
+      arena = t || null; firstMoveSec = 30;   // arena games are cancelled by the arena itself (011_arena.sql)
     }
     myColor = me === data.white ? 'white' : me === data.black ? 'black' : null;
     board.setOrientation(myColor || 'white');
@@ -175,14 +176,19 @@
         <div class="gx-who"><div class="gx-name"><span class="gx-dot ${color[0]}" title="${color === 'white' ? 'White' : 'Black'}"></span><a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a></div>
           <div class="gx-sub">${flagHTML(p.country, 13)} ${rated ? (rating || liveRating || '') : 'Unrated'}${change}${g[color + '_berserk'] ? ' <span class="berserk-tag" title="Went berserk: half the clock, no increment">⚡ Berserk</span>' : ''}</div></div>
         <div class="caps" data-caps="${color}"></div></div>
-      <div class="gx-clk"><div class="clock" id="clock-${color}">--:--</div>${resultTag(res)}</div>`;
+      <div class="gx-clk"><div class="clock" id="clock-${color}">--:--</div><div class="gx-first" id="first-${color}" hidden></div>${resultTag(res)}</div>`;
+  }
+  // Only redraw what really changed: rebuilding a button while someone presses it loses the click
+  function put(el, html) {
+    if (el.shownHTML === html) return false;
+    el.shownHTML = html; el.innerHTML = html; return true;
   }
   function renderBars() {
     const mine = myColor || 'white', other = mine === 'white' ? 'black' : 'white';
     const bottom = flipped ? other : mine, top = flipped ? mine : other;
     if (board.orientation !== bottom) board.setOrientation(bottom);
-    $('topBar').innerHTML = playerBar(top);
-    $('bottomBar').innerHTML = playerBar(bottom);
+    put($('topBar'), playerBar(top));
+    put($('bottomBar'), playerBar(bottom));
     updateCaptures(chess);
   }
   function flip() { flipped = !flipped; renderBars(); tick(); }
@@ -210,14 +216,32 @@
       if (toMove && ms <= 0 && myColor && g.moves.length >= 2 && Date.now() - lastClaim > 2000) {
         lastClaim = Date.now();
         // Without then() Supabase never sends the request. The server also checks by itself every 10 seconds (027_clock.sql).
-        sb.rpc('claim_timeout', { p_game: gameId }).then(({ data }) => { if (data === 'timeout') reload(); }, () => {});
+        sb.rpc('claim_timeout', { p_game: gameId }).then(({ data }) => { if (data && data !== 'no') reload(); }, () => {});
       }
     }
     const first = g.status === 'active' && g.moves.length < 2;
-    // Arena games are cancelled if the first move takes more than 30 seconds
-    const firstLeft = arena && first ? Math.max(0, Math.ceil(30 - (Date.now() + offset - new Date(g.last_move_at)) / 1000)) : null;
+    // Each side has a limited time for its first move (028_first_move_draws.sql). Only the server ends the game.
+    const firstLeft = firstMoveSec && first ? Math.max(0, Math.ceil(firstMoveSec - (Date.now() + offset - new Date(g.last_move_at)) / 1000)) : null;
+    if (firstLeft === 0 && !arena && myColor && Date.now() - lastClaim > 2000) {
+      lastClaim = Date.now();
+      sb.rpc('claim_timeout', { p_game: gameId }).then(({ data }) => { if (data && data !== 'no') reload(); }, () => {});
+    }
+    const mineFirst = first && myColor && chess.turn() === myColor[0];
+    // The countdown sits under the clock of the player who has to move
+    for (const color of ['white', 'black']) {
+      const el = $('first-' + color), on = firstLeft != null && chess.turn() === color[0];
+      if (!el) continue;
+      el.hidden = !on;
+      if (!on) continue;
+      const text = `First move ${Math.floor(firstLeft / 60)}:${String(firstLeft % 60).padStart(2, '0')}`;
+      if (el.textContent !== text) el.textContent = text;
+      el.classList.toggle('hurry', firstLeft <= 30);
+    }
+    if (mineFirst && !arena && firstLeft != null && firstLeft <= 30 && firstLeft > 0 && !firstWarned) {
+      firstWarned = true; playSound('lowtime'); msg(`Make your first move within ${firstLeft} seconds, or the game is aborted.`);
+    }
     $('status').textContent = g.status === 'active'
-      ? (myColor ? '' : 'Watching live · ') + (first ? (chess.turn() === 'w' ? 'White' : 'Black') + ' to make the first move' + (firstLeft != null ? ` (${firstLeft}s)` : '') : (myColor ? (chess.turn() === myColor[0] ? 'Your move' : 'Their move') : (chess.turn() === 'w' ? 'White' : 'Black') + ' to move'))
+      ? (myColor ? '' : 'Watching live · ') + (first ? (mineFirst ? 'Make your first move' : (chess.turn() === 'w' ? 'White' : 'Black') + ' to make the first move') : (myColor ? (chess.turn() === myColor[0] ? 'Your move' : 'Their move') : (chess.turn() === 'w' ? 'White' : 'Black') + ' to move'))
       : '';
   }
 
@@ -242,6 +266,7 @@
       if (/log in again/i.test(text)) checkSession(true);   // signed out elsewhere: show it and offer to log in
     }
     if (data && data.result === 'timeout') msg('Your time ran out.');
+    if (data && data.result === 'aborted') msg('Your first move came too late, so the game was aborted.');
     const { data: row } = await sb.from('games').select('*').eq('id', gameId).maybeSingle();
     if (row) apply(row);
   }
@@ -253,26 +278,26 @@
       const invited = g.white === g.challenger ? g.black : g.white;
       b.hidden = false;
       if (me === invited) {
-        b.innerHTML = `<h3>${escapeHTML(name(g.challenger))} challenged you</h3><p>Accept to start the game.</p>
-          <div class="row"><button class="btn small" id="acceptCh">Accept</button><button class="btn small ghost" id="declineCh">Decline</button></div>`;
+        if (!put(b, `<h3>${escapeHTML(name(g.challenger))} challenged you</h3><p>Accept to start the game.</p>
+          <div class="row"><button class="btn small" id="acceptCh">Accept</button><button class="btn small ghost" id="declineCh">Decline</button></div>`)) return;
         $('acceptCh').onclick = () => respond(true);
         $('declineCh').onclick = () => respond(false);
       } else if (me === g.challenger) {
-        b.innerHTML = `<h3>Waiting for ${escapeHTML(name(invited))}</h3><p>The game starts as soon as they accept. This page updates by itself.</p>
-          <div class="row"><button class="btn small ghost" id="cancelCh">Cancel challenge</button></div>`;
+        if (!put(b, `<h3>Waiting for ${escapeHTML(name(invited))}</h3><p>The game starts as soon as they accept. This page updates by itself.</p>
+          <div class="row"><button class="btn small ghost" id="cancelCh">Cancel challenge</button></div>`)) return;
         $('cancelCh').onclick = async () => { await sb.rpc('cancel_challenge', { p_game: gameId }); location.href = 'play'; };
-      } else b.innerHTML = '<h3>This game hasn\'t started yet</h3>';
+      } else put(b, '<h3>This game hasn\'t started yet</h3>');
       return;
     }
     if (['declined', 'cancelled'].includes(g.status)) {
       b.hidden = false;
-      b.innerHTML = `<h3>Challenge ${g.status}</h3><div class="row"><a class="btn small" href="play">Back to Play</a></div>`;
+      put(b, `<h3>Challenge ${g.status}</h3><div class="row"><a class="btn small" href="play">Back to Play</a></div>`);
       return;
     }
     if (arena && ['finished', 'aborted'].includes(g.status)) return arenaBanner(b);
     if (g.status === 'aborted') {
       b.hidden = false;
-      b.innerHTML = `<h3>Game aborted</h3><p>No result: the game ended before both players moved.</p><div class="row"><a class="btn small" href="play">Back to Play</a></div>`;
+      put(b, `<h3>Game aborted</h3><p>${abortedText()} No result, and no ratings change.</p><div class="row"><a class="btn small" href="play">Back to Play</a></div>`);
       return;
     }
     if (g.status === 'finished') {
@@ -286,9 +311,9 @@
       if (d != null && myBefore != null && myBefore + 1 < RATED_AFTER) rtxt = ` · ${myBefore + 1} of ${RATED_AFTER} rated games played`;
       else if (d != null && myBefore != null && myBefore + 1 === RATED_AFTER) rtxt = ` · You now have a ${g.time_class} rating`;
       b.hidden = false;
-      b.innerHTML = `<h3>${title}</h3><p>${g.result.replace('1/2', '½').replace('1/2', '½')} · ${winner || !why ? '' : 'Draw '}${why}${rtxt}</p>
+      if (!put(b, `<h3>${title}</h3><p>${g.result.replace('1/2', '½').replace('1/2', '½')} · ${winner || !why ? '' : 'Draw '}${why}${rtxt}</p>
         <div class="row"><a class="btn small" href="review?id=${gameId}&start=1">★ Game review</a>${myColor ? '<span class="rm-ask" id="rmBox"></span>' : ''}<a class="btn small ghost" href="play">Back to Play</a>${myColor ? '<button class="btn small ghost" id="reportBtn" title="Tell the club admins you think your opponent cheated">⚑ Report</button>' : ''}</div>
-        <div id="reportBox"></div>`;
+        <div id="reportBox"></div>`)) return;
       if (myColor) { renderRematch(); watchRematch(); }
       if ($('reportBtn')) $('reportBtn').onclick = showReport;
       return;
@@ -296,12 +321,26 @@
     // Active game: show a draw offer if there is one
     if (g.draw_offer && myColor && g.draw_offer === opp) {
       b.hidden = false;
-      b.innerHTML = `<h3>${escapeHTML(name(opp))} offers a draw</h3><div class="row"><button class="btn small" id="acceptDraw">Accept draw</button><button class="btn small ghost" id="declineDraw">Decline</button></div>`;
-      $('acceptDraw').onclick = () => sb.rpc('offer_draw', { p_game: gameId }).then(reload);
-      $('declineDraw').onclick = () => sb.rpc('decline_draw', { p_game: gameId }).then(reload);
+      if (!put(b, `<h3>${escapeHTML(name(opp))} offers a draw</h3><p>Playing a move declines it.</p><div class="row"><button class="btn small" id="acceptDraw">Accept draw</button><button class="btn small ghost" id="declineDraw">Decline</button></div>`)) return;
+      $('acceptDraw').onclick = () => answerDraw('accept_draw');
+      $('declineDraw').onclick = () => answerDraw('decline_draw');
       return;
     }
-    b.hidden = true;
+    b.hidden = true; put(b, '');
+  }
+  async function answerDraw(fn) {
+    const both = [$('acceptDraw'), $('declineDraw')];
+    both.forEach(x => { x.disabled = true; });
+    const { data, error } = await sb.rpc(fn, { p_game: gameId });
+    if (error) msg(error.message);
+    else if (data === 'no') msg('That draw offer is no longer open.');
+    both.forEach(x => { x.disabled = false; });
+    reload();
+  }
+  function abortedText() {
+    if (!g.aborted_by) return 'The game ended before both players moved.';
+    const mine = g.aborted_by === me, who = mine ? 'You' : escapeHTML(name(g.aborted_by));
+    return g.termination === 'nofirstmove' ? `${who} didn't make ${mine ? 'your' : 'their'} first move in time.` : `${who} aborted the game.`;
   }
 
   // After an arena game: go back to the arena for the next pairing (like Lichess)
@@ -314,14 +353,14 @@
       sub = `${g.result.replace(/1\/2/g, '½')} · ${REASON_TEXT[g.termination] || ''}`;
     }
     b.hidden = false;
-    b.innerHTML = `<h3>${title}</h3><p>${sub}</p>
+    const drawn = put(b, `<h3>${title}</h3><p>${sub}</p>
       ${myColor && running ? '<p class="meta" id="backCount">Back to the arena in 3…</p>' : ''}
       <div class="row"><a class="btn small" href="tournament?id=${arena.id}">⚔ Back to the arena</a>
       ${g.status === 'finished' ? `<a class="btn small ghost" href="review?id=${gameId}&start=1">★ Game review</a>` : ''}
       ${myColor && running ? '<button class="btn small ghost" id="stayHere">Stay here</button>' : ''}
       ${myColor && g.status === 'finished' ? '<button class="btn small ghost" id="reportBtn" title="Tell the club admins you think your opponent cheated">⚑ Report</button>' : ''}</div>
-      <div id="reportBox"></div>`;
-    if ($('reportBtn')) $('reportBtn').onclick = () => { stopBack(); showReport(); };
+      <div id="reportBox"></div>`);
+    if (drawn && $('reportBtn')) $('reportBtn').onclick = () => { stopBack(); showReport(); };
     if ($('stayHere')) $('stayHere').onclick = stopBack;
     if (myColor && running && !backTimer && !arenaBanner.stayed) {
       let n = 3;
@@ -347,7 +386,7 @@
     const common = ib('flipBtn', GAME_ICONS.flip, 'Flip the board') + ib('soundBtn', GAME_ICONS.soundOn, 'Sound') +
       `<a class="ib" href="sounds" title="Choose sounds" aria-label="Choose sounds">${GAME_ICONS.sounds}</a>`;
     if (!myColor || g.status !== 'active') {
-      box.innerHTML = common;
+      if (!put(box, common)) return;
       $('flipBtn').onclick = flip; wireSound();
       return;
     }
@@ -355,12 +394,16 @@
     const offered = g.draw_offer === me;
     const canBerserk = arena && arena.berserkable && !g[myColor + '_berserk'] && (myColor === 'white' ? g.moves.length === 0 : g.moves.length <= 1);
     const earlyDraw = arena && g.moves.length < 60;
-    box.innerHTML =
+    // After a declined offer: again once I've made a move (same rule as offer_draw on the server)
+    const lastOffer = g[myColor + '_draw_ply'], white = myColor === 'white';
+    const offerLater = lastOffer != null && g.moves.length < lastOffer + ((lastOffer % 2 === 0) === white ? 1 : 2);
+    const theirs = g.draw_offer && !offered;
+    if (!put(box,
       (confirmResign ? ib('resignBtn', GAME_ICONS.check, 'Click again to resign').replace('class="ib"', 'class="ib danger"') : ib('resignBtn', GAME_ICONS.resign, 'Resign')) +
       (canBerserk ? ib('berserkBtn', GAME_ICONS.berserk, 'Berserk: halve your clock and give up the increment. Win for an extra point.').replace('class="ib"', 'class="ib berserk"') : '') +
-      ib('drawBtn', GAME_ICONS.draw, offered ? 'Draw offered' : earlyDraw ? 'In arenas, draws can\'t be offered before move 30' : 'Offer a draw', offered || earlyDraw ? 'disabled' : '') +
+      ib('drawBtn', GAME_ICONS.draw, offered ? 'Draw offered: it stays open until they answer or move' : theirs ? 'Accept the draw' : offerLater ? 'You can offer a draw again after your next move' : earlyDraw ? 'In arenas, draws can\'t be offered before move 30' : 'Offer a draw', offered || earlyDraw || (offerLater && !theirs) ? 'disabled' : '') +
       (canAbort ? ib('abortBtn', GAME_ICONS.abort, 'Abort: end the game with no result (before both players have moved)') : '') +
-      common;
+      common)) return;
     $('flipBtn').onclick = flip; wireSound();
     if ($('berserkBtn')) $('berserkBtn').onclick = async () => {
       const { error } = await sb.rpc('arena_berserk', { p_game: gameId });
@@ -368,7 +411,12 @@
       reload();
     };
     if ($('abortBtn')) $('abortBtn').onclick = () => sb.rpc('abort_game', { p_game: gameId }).then(reload);
-    if ($('drawBtn')) $('drawBtn').onclick = () => sb.rpc('offer_draw', { p_game: gameId }).then(reload);
+    if ($('drawBtn')) $('drawBtn').onclick = async () => {
+      $('drawBtn').disabled = true;
+      const { data, error } = await sb.rpc(g.draw_offer ? 'accept_draw' : 'offer_draw', { p_game: gameId });
+      if (error) msg(error.message); else if (data === 'offered') msg('Draw offered.', true); else if (data === 'no') msg('That draw offer is no longer open.');
+      $('drawBtn').disabled = false; box.shownHTML = null; reload();
+    };
     if ($('resignBtn')) $('resignBtn').onclick = () => {
       if (!confirmResign && getBoardPrefs().confirmResign !== false) { confirmResign = true; renderButtons(); msg('Click the red button again to resign.'); setTimeout(() => { confirmResign = false; if (g.status === 'active') renderButtons(); }, 4000); return; }
       confirmResign = false;
