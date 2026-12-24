@@ -112,7 +112,7 @@ const puzzle = (() => {
     if (anim && !calm.matches) board.anim = anim; board.set(chess, last);
     marks.forEach(([sq, ok]) => { const e = $('daily').querySelector(`[data-sq="${sq}"]`); if (e) e.classList.add(ok ? 'pz-ok' : 'pz-bad'); });
   }
-  function auto() { const m = chess.move(moveOf(sol[step++])); last = m; draw(m); playMoveSound(m); }
+  function auto() { const m = chess.move(moveOf(sol[step++])); last = m; draw(m); playMoveSound(m, { mine: m.color === me }); }
   function buttons() { $('pzHint').hidden = mode !== 'play' && mode !== 'wait'; $('pzHint').disabled = mode !== 'play'; $('pzAgain').hidden = $('pzShow').hidden = !['bad', 'done'].includes(mode); $('pzAgain').classList.toggle('main', mode === 'bad'); $('pzShow').hidden = mode !== 'bad'; }
   const side = () => me === 'w' ? 'White' : 'Black', left = () => many(Math.ceil((sol.length - step) / 2), 'move');
   function start(first) {
@@ -134,7 +134,7 @@ const puzzle = (() => {
   function play({ from, to, promotion }) {
     if (mode !== 'play') return;
     const r = answer(p, step, chess, { from, to, promotion }); if (!r) return;
-    last = r.move; board.clearShapes(); playMoveSound(r.move); marks = [[to, r.ok]];
+    last = r.move; board.clearShapes(); playMoveSound(r.move, { as: r.ok ? r.solved ? 'solved' : 'correct' : 'wrong' }); marks = [[to, r.ok]];
     if (!r.ok) { mode = 'bad'; clean = false; draw(); text('Not this one. Try again, or see how it goes.', count(false) || $('pzSub').textContent); return buttons(); }
     step++;
     if (r.solved) { mode = 'done'; draw(); text(chess.isCheckmate() ? 'Checkmate. Solved!' : 'Solved!', (count(clean && !hints) + (r.instead ? ` The main line plays ${r.instead}.` : '') + ' A new one comes tomorrow.').trim()); return buttons(); }

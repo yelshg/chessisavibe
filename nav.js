@@ -51,7 +51,7 @@
     { k: 'clubs', n: 'Clubs', h: 'clubs', on: /^clubs?$/ }
   ];
   const FIND = { k: 'search', n: 'Search members', act: 'search' }, LOOK = { k: 'board', n: 'Board and pieces', act: 'look' };
-  const SETTINGS = ['settings', 'Settings', 'Board, appearance, profile', 'profile', /^profile$/], SOUNDS = ['sounds', 'Sounds', 'Choose what moves sound like', 'sounds', /^sounds$/];
+  const SETTINGS = ['settings', 'Settings', 'Board, appearance, profile', 'profile', /^profile$/], SOUNDS = ['sounds', 'Sounds', 'Packs and volume', null, /^sounds$/, 'sound'];
   const themeLine = () => ['theme', document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode', 'Change how the site looks', null, null, 'theme'];
   function tools() {
     if (!who.in) return [FIND, LOOK,
@@ -249,7 +249,7 @@
     d.show();
     const off = e => { if (!d.contains(e.target)) soon(() => d.close()); }, esc = e => { if (e.key === 'Escape') d.close(); };
     document.addEventListener('pointerdown', off, true); document.addEventListener('keydown', esc);
-    d.addEventListener('close', () => { document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', esc); room(0); if (back && back.isConnected && d.contains(document.activeElement)) back.focus({ focusVisible: false }); });
+    d.addEventListener('close', () => { document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', esc); if (!document.querySelector('.cv-sheet.aside[open]')) room(0); if (back && back.isConnected && d.contains(document.activeElement)) back.focus({ focusVisible: false }); });
   }
   function fullMenu() {
     // The bar's own destinations are left out, unless the bar is hidden (during a game)
@@ -266,7 +266,7 @@
   function lookSheet() {
     if (PAGE === 'profile') { location.hash = '#board'; return; }   // the settings page has all of it already
     if (!window.setBoardPrefs) {                                    // a page without a board: fetch the board's file first
-      const s = document.createElement('script'); s.src = 'board.js?v=36'; s.onload = lookSheet; document.head.append(s); return;
+      const s = document.createElement('script'); s.src = 'board.js?v=37'; s.onload = lookSheet; document.head.append(s); return;
     }
     const now = getBoardPrefs(), pic = (k, c) => { const u = pieceSrc(c, k); return `<img src="${u}" alt="" loading="lazy"${u.startsWith('http') ? ' onerror="cbPieceFallback(this)"' : ''}>`; };
     const d = sheet('Board and pieces', `<h3>Board</h3><div class="cv-swatches" data-g="board">${Object.entries(BOARD_THEMES).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.board}"><span class="s"><i style="background:${t.l}"></i><i style="background:${t.d}"></i></span>${esc(t.label)}</button>`).join('')}</div>
@@ -279,6 +279,13 @@
     d.addEventListener('change', e => { if (e.target.dataset.o) setBoardPrefs({ [e.target.dataset.o]: e.target.checked }); });
   }
 
+  // The sound settings (soundpanel.js). A page without sounds fetches the sound system first
+  function soundSheet() {
+    if (PAGE === 'sounds') return;   // already there
+    if (window.openSoundSettings) return openSoundSettings();
+    const s = document.createElement('script'); s.src = 'sound.js?v=1'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
+  }
+
   // ---------- Pressing things ----------
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b || !b.closest('.site-nav,.cv-sheet,[data-nav-more]')) return;
@@ -289,6 +296,7 @@
     if (!d) b.focus({ focusVisible: false });   // Safari doesn't focus a pressed button; a closing sheet returns to it
     if (act === 'menu') fullMenu();
     if (act === 'look') lookSheet();
+    if (act === 'sound') soundSheet();
     if (act === 'search' && siteNav.search) siteNav.search(sheet);
     if (act === 'logout' && siteNav.logout) siteNav.logout();
   });

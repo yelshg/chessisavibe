@@ -24,7 +24,7 @@
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="stylesheet" href="pages.css?v=93">
-<link rel="stylesheet" href="design.css?v=1">
+<link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
 <style>
   .st main{padding:22px 0 40px}
@@ -50,7 +50,7 @@
   .bp-tabs{display:flex;border-bottom:1px solid var(--line)}
   .bp-tabs button{flex:1;padding:12px 8px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
   .bp-tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
-  .bp-list{max-height:400px;overflow-y:auto;padding:14px}
+  .bp-list:has(.cv-snd){max-height:none !important}.bp-list{max-height:400px;overflow-y:auto;padding:14px}
   .bp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:10px}
   .tile{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:6px;border:2px solid transparent;cursor:pointer;padding:0;background:var(--soft);overflow:hidden}
   .tile:hover{border-color:var(--line)}
@@ -59,13 +59,6 @@
   .tile .sw{position:absolute;inset:0}
   .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:6px}
   .tile-name{display:block;font-size:.72rem;color:var(--muted);text-align:center;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .snd-row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer}
-  .snd-row:last-child{border-bottom:0}
-  .snd-row.on{background:rgba(251,139,30,.1)}
-  .snd-row input{accent-color:var(--accent)}
-  .snd-row b{font-weight:600;font-size:.9rem}
-  .snd-row span{color:var(--faint);font-size:.76rem;display:block}
-  .snd-row .play{margin-left:auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--soft2);color:var(--text);cursor:pointer}
   .bp-right .cb{border-radius:6px}
   .bp-current{display:flex;flex-direction:column;gap:8px;margin-top:12px}
   .bp-cur{display:flex;align-items:center;gap:12px}
@@ -116,7 +109,7 @@
 <body class="st">
 
 <header class="site-nav"></header>
-<script src="nav.js?v=3"></script>
+<script src="nav.js?v=4"></script>
 
 <main class="wrap">
   <h1 class="st-title">⚙ Settings</h1>
@@ -150,7 +143,7 @@
               </div>
               <div class="bp-list" id="bpList"></div>
             </div>
-            <div class="st-actions">
+            <div class="st-actions" id="bpActions">
               <button class="btn ghost" type="button" id="bpCancel">Cancel</button>
               <button class="btn" type="button" id="bpSave">Save</button>
               <span class="st-saved" id="bpSaved"></span>
@@ -271,8 +264,9 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=55"></script>
-<script src="board.js?v=36"></script>
+<script src="auth.js?v=56"></script>
+<script src="sound.js?v=1"></script>
+<script src="board.js?v=37"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -306,9 +300,8 @@
   });
 
   // ---------- Board & Pieces ----------
-  const saved = () => ({ board: getBoardPrefs().board, pieces: getBoardPrefs().pieces, sound: soundSetOf(getSoundPick()) });
-  const soundSetOf = pick => { const v = Object.values(pick); return v.every(x => x === v[0]) ? v[0] : 'mixed'; };
-  let pending = saved(), tab = 'boards';
+  const saved = () => ({ board: getBoardPrefs().board, pieces: getBoardPrefs().pieces });
+  let pending = saved(), tab = 'boards', panel = null;
   const swatch = t => {
     const v = themeVars(t);
     return `<span class="sw" style="background:${v['--sq-img'] !== 'none' ? v['--sq-img'] + ',' : ''}conic-gradient(${t.d} 0 25%, ${t.l} 0 50%, ${t.d} 0 75%, ${t.l} 0)"></span>`;
@@ -326,22 +319,20 @@
       $('bpNote').innerHTML = 'Piece sets from <a href="https://github.com/lichess-org/lila" target="_blank" rel="noopener">Lichess</a>: ' +
         Object.values(PIECE_SETS).map(p => `${escapeHTML(p.label)} by ${escapeHTML(p.by)} (${p.license})`).join(' · ') + '.';
     } else {
-      h = Object.entries(SOUND_SETS).map(([id, s]) =>
-        `<label class="snd-row${pending.sound === id ? ' on' : ''}"><input type="radio" name="sndset" value="${id}"${pending.sound === id ? ' checked' : ''}>
-          <div><b>${s.label}</b><span>${s.by || 'No sounds'}</span></div>${s.kind === 'none' ? '' : `<button type="button" class="play" data-play="${id}" aria-label="Play ${s.label}">▶</button>`}</label>`).join('') +
-        (pending.sound === 'mixed' ? '<p class="st-note">You\'re using a mix of sounds. Picking a set here uses it for every sound.</p>' : '');
-      $('bpNote').innerHTML = 'Want different sounds for moves, captures and checks? <a href="sounds">Mix and match sounds</a>.';
+      $('bpNote').textContent = 'Sounds are saved as soon as you change them.';
     }
+    $('bpActions').hidden = tab === 'sounds'; if (panel) { panel.stop(); panel = null; }
+    if (tab === 'sounds') { $('bpList').innerHTML = '<div class="cv" style="background:none"></div>'; soundPanel().then(p => { if (tab === 'sounds' && !panel) panel = p.mount($('bpList').firstElementChild); }, () => {}); return; }
     $('bpList').innerHTML = h;
   }
   function drawPreview() {
     const t = BOARD_THEMES[pending.board], v = themeVars(t), el = $('preview');
     for (const k in v) el.style.setProperty(k, v[k]);
     preview.opts.pieces = pending.pieces; preview.render();
-    const p = PIECE_SETS[pending.pieces], snd = SOUND_SETS[pending.sound];
+    const p = PIECE_SETS[pending.pieces], snd = SOUND_SETS[soundPack()];
     $('current').innerHTML = `<div class="bp-cur"><span class="tile on">${swatch(t)}</span><div><b>${t.label}</b><span>Board</span></div></div>
       <div class="bp-cur"><span class="tile on">${pieceImg('wN', '', pending.pieces)}</span><div><b>${p.label}</b><span>Pieces by ${escapeHTML(p.by)}</span></div></div>
-      <div class="bp-cur"><span class="tile on" style="display:flex;align-items:center;justify-content:center;font-size:1.3rem">♪</span><div><b>${snd ? snd.label : 'Mixed'}</b><span>Sounds</span></div></div>`;
+      <div class="bp-cur"><span class="tile on" style="display:flex;align-items:center;justify-content:center;font-size:1.3rem">♪</span><div><b>${!soundOn() ? 'Off' : snd ? snd.label : 'Your own mix'}</b><span>Sounds</span></div></div>`;
   }
   const previewChess = new Chess();
   ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'].forEach(m => previewChess.move(m));
@@ -349,24 +340,17 @@
   preview.set(previewChess, { from: 'f8', to: 'c5' });
 
   $('bpList').addEventListener('click', e => {
-    const play = e.target.closest('[data-play]');
-    if (play) { e.preventDefault(); const id = play.dataset.play; ['move', 'capture', 'check'].forEach((ev, i) => setTimeout(() => previewSound(id, ev), i * 450)); return; }
     const b = e.target.closest('[data-board]'), pc = e.target.closest('[data-pieces]');
     if (b) pending.board = b.dataset.board;
     else if (pc) pending.pieces = pc.dataset.pieces;
     else return;
     drawList(); drawPreview();
   });
-  $('bpList').addEventListener('change', e => {
-    if (e.target.name !== 'sndset') return;
-    pending.sound = e.target.value; previewSound(pending.sound, 'move');
-    drawList(); drawPreview();
-  });
+  addEventListener('soundprefs', () => { drawPreview(); drawGameplay(); });   // sound.js
   document.querySelectorAll('.bp-tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; drawList(); });
   $('bpCancel').onclick = () => { pending = saved(); drawList(); drawPreview(); flash('bpSaved', 'Changes undone'); };
   $('bpSave').onclick = async () => {
     setBoardPrefs({ board: pending.board, pieces: pending.pieces });
-    if (pending.sound !== 'mixed' && SOUND_SETS[pending.sound]) { const p = {}; SOUND_EVENTS.forEach(ev => p[ev] = pending.sound); setSoundPick(p); }
     const { error, local } = await saveSettingsToAccount();
     if (error) return msg('Saved on this device, but not to your account: ' + error.message);
     flash('bpSaved', local ? 'Saved on this device' : 'Saved');
@@ -391,7 +375,7 @@
     ['coords', 'Show coordinates', 'Letters and numbers along the edges of the board.'],
     ['confirmResign', 'Confirm before resigning', 'Ask “Really resign?” before giving up a game.'],
     ['premove', 'Premoves', 'Choose your next move while your opponent is thinking. It is played at once if it is legal. The colour is under Board and pieces in the menu during a game.'],
-    ['sound', 'Play sounds', 'Move, capture, check and game-end sounds.']
+    ['sound', 'Play sounds', 'Packs and volume are under Board and Pieces, Sounds.']
   ];
   function drawGameplay() {
     const p = getBoardPrefs();

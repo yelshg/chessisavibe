@@ -90,8 +90,8 @@ h2.g{margin:36px 0 10px} section:first-child>h2.g{margin-top:0}
   </div>
 </main>
 
+<script src="../sound.js"></script>
 <script src="../board.js"></script>
-<script src="soundpacks.js"></script>
 <script type="module">
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
 const { PACKS, EVENTS, SR, render } = SoundPacks, $ = id => document.getElementById(id);
@@ -136,7 +136,7 @@ function drawPack() {
   const row = $('packs'), tab = row.querySelector('[aria-selected=true]'); row.scrollLeft += tab.getBoundingClientRect().left - row.getBoundingClientRect().left - 40;   // on a phone the row is wider than the screen
   const old = kept.pack === 'today';
   $('about').textContent = old ? 'The sets the website has now, to compare with. They stay available. They play at their own loudness.' : PACKS[kept.pack].line;
-  $('extra').innerHTML = old ? `<label class="cv-field"><span class="cv-hide">Set</span><select id="old">${Object.entries(SOUND_SETS).filter(([, s]) => s.kind !== 'none').map(([id, s]) => `<option value="${id}"${id === kept.old ? ' selected' : ''}>${s.label}</option>`).join('')}</select></label>`
+  $('extra').innerHTML = old ? `<label class="cv-field"><span class="cv-hide">Set</span><select id="old">${Object.entries(SOUND_SETS).filter(([, s]) => s.group === 'old').map(([id, s]) => `<option value="${id}"${id === kept.old ? ' selected' : ''}>${s.label}</option>`).join('')}</select></label>`
     : `<button class="cv-btn small" id="best" aria-pressed="${kept.best === kept.pack}">${kept.best === kept.pack ? 'Your favourite' : 'Choose as favourite'}</button>`;
   if (old) $('old').onchange = e => { kept.old = e.target.value; save(); sound('move'); };
   else $('best').onclick = () => { kept.best = kept.best === kept.pack ? '' : kept.pack; save(); drawPack(); sum(); $('best').focus(); };

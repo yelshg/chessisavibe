@@ -9,8 +9,9 @@ https://www.gnu.org/licenses/agpl-3.0.html
 
 Files are unmodified apart from being renamed.
 
-The sound picker (sounds.html) can also play these Lichess sets, streamed from
+The sound settings (soundpanel.js) can also play these Lichess sets, streamed from
 https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/sound/<set>/ :
 - nes, piano, futuristic: by Enigmahack, AGPLv3+
 (The "Lisp" set and the "Staunty" pieces were removed: their CC BY-NC-SA licence doesn't allow commercial use.)
-The Classic wood, Tournament, Club and Felt sounds are generated in board.js.
+The Classic wood, Tournament, Club and Felt sounds, and the packs Classic, Minimal, Crystal and Vibe Signature,
+are this club's own and are generated in sound.js.

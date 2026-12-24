@@ -331,7 +331,7 @@ const SYNC_KEYS = ['boardPrefs', 'boardSize', 'soundPick', 'sound', 'theme', 'no
 const SYNC_RELOAD = {
   computer: ['botOptions', 'computerBot', 'computerGame'], practice: ['practiceAssist', 'botUse', 'computerBot', 'notation'],
   analysis: ['analysisPrefs', 'analysisEngine'], review: ['reviewLines', 'coach'], course: ['learnSettings', 'notation'],
-  play: ['playTimeControl'], index: ['playTimeControl'], profile: ['boardPrefs', 'soundPick', 'sound'], sounds: ['soundPick']
+  play: ['playTimeControl'], index: ['playTimeControl'], profile: ['boardPrefs']
 };
 const SYNC_LISTEN = { puzzles: ['puzzleStats', 'puzzleSeen', 'puzzleSetup'] };   // pages that update themselves ('accountsync')
 const accountSync = (() => {
@@ -407,7 +407,7 @@ const accountSync = (() => {
     const has = k => keys.includes(k);
     if (has('theme')) applyTheme();
     if (has('navMini') || has('navGroups')) siteNav.sync();
-    if ((has('boardPrefs') || has('soundPick')) && window.applyBoardPrefs) window.applyBoardPrefs();
+    if (has('boardPrefs') && window.applyBoardPrefs) window.applyBoardPrefs();
     dispatchEvent(new CustomEvent('accountsync', { detail: keys }));
     if (!touched && (SYNC_RELOAD[page] || []).some(has)) {
       const last = +sessionStorage.getItem('syncReload') || 0;

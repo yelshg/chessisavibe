@@ -16,7 +16,8 @@
   function menu(more = []) {
     const p = getBoardPrefs(), sw = (id, n, on) => `<label class="cv-switch">${n}<input type="checkbox" data-m="${id}"${on ? ' checked' : ''}></label>`;
     const d = siteNav.sheet('Game menu', `${sw('sound', 'Sound', soundOn())}${sw('premove', 'Premoves', p.premove)}${sw('confirmResign', 'Ask before resigning', p.confirmResign !== false)}${more.map(m => sw(m[0], m[1], m[2])).join('')}
-      <div class="cv-all pg-more"><button type="button" data-act="look">Board, pieces and premove colour</button><a href="sounds"${siteNav.isPlaying() ? ' target="_blank"' : ''}>Choose sounds</a><button type="button" data-act="menu">Everything on the site</button></div>`);
+      <div class="cv-all pg-more"><button type="button" data-act="look">Board, pieces and premove colour</button><button type="button" data-act="sound">Sounds and volume</button><button type="button" data-act="menu">Everything on the site</button></div>`);
+    soundPanel().catch(() => {});   // have the sound settings ready
     d.addEventListener('change', e => {
       const k = e.target.dataset.m, on = e.target.checked, own = more.find(m => m[0] === k); if (!k) return;
       if (own) own[3](on); else if (k === 'sound') setSound(on); else setBoardPrefs({ [k]: on });

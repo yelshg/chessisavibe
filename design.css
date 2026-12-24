@@ -341,3 +341,38 @@ html.cb-no-coords .cv-board .co,html.cb-no-legal .cv-dot::after{display:none}
 }
 
 @media (prefers-reduced-motion:reduce){.cv *,.cv *::before,.cv *::after{animation:none !important;transition:none !important}}
+
+/* ---------- Sound settings (soundpanel.js): on the Sounds page, in Settings, and in the sheet during a game ---------- */
+.cv-snd{container-type:inline-size;font-size:var(--cv-t3)}
+.cv-snd h3{margin:26px 0 8px;color:var(--cv-sand);font:600 var(--cv-t2)/1.3 var(--cv-text)}
+.cv-snd h4{margin:22px 0 4px;font:600 var(--cv-t3)/1.3 var(--cv-text)}
+.cv-snd .cv-switch{margin:0;color:inherit;font-size:1rem;font-weight:600}
+.cv-snd .cv-switch input{flex:none;padding:0;border:0;box-shadow:none}
+.cv-snd.off :is(.vols,.packs,.ev){opacity:.55}
+.cv-snd .vols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 32px;margin-bottom:12px}
+.cv-snd .vols label{display:grid;grid-template-columns:1fr auto;margin:0;color:inherit;font-size:var(--cv-t2);font-weight:600}
+.cv-snd .vols output{color:var(--cv-sand);font-weight:400;font-variant-numeric:tabular-nums}
+.cv-snd .vols input{grid-column:1/-1;height:var(--cv-tap);margin:0;padding:0}
+.cv-snd .mix{margin:0 0 10px;color:var(--cv-sand);font-size:var(--cv-t2)}
+.cv-snd .packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 32px}
+.cv-snd .pk{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--cv-line)}
+.cv-snd .pk label{flex:1;display:flex;align-items:center;gap:12px;min-width:0;min-height:64px;margin:0;padding:8px 0;color:inherit;font-weight:400;cursor:pointer}
+.cv-snd .pk input{flex:none;order:2;width:20px;height:20px;margin:0 4px 0 auto;accent-color:var(--cv-accent)}
+.cv-snd .pk b,.cv-snd .pk small{display:block} .cv-snd .pk b{font-weight:600}
+.cv-snd small{color:var(--cv-sand);font-size:var(--cv-t2);font-weight:400;line-height:1.35}
+.cv-snd .pl{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:var(--cv-r);background:var(--cv-raised);color:var(--cv-ivory);cursor:pointer}
+.cv-snd .pl[hidden]{display:none}
+.cv-snd .pl:hover{background:var(--cv-orange);color:var(--cv-on-orange)}
+.cv-snd .pl svg{width:18px;height:18px;fill:currentColor}
+.cv-snd details{margin-top:22px;border-top:1px solid var(--cv-line);border-bottom:1px solid var(--cv-line)}
+.cv-snd summary{display:flex;align-items:center;min-height:56px;font-weight:600;cursor:pointer}
+.cv-snd summary::before{content:"";width:9px;height:9px;margin:0 14px 0 4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform var(--cv-fast)}
+.cv-snd details[open] summary::before{transform:rotate(45deg)}
+.cv-snd summary::-webkit-details-marker{display:none}
+.cv-snd .ev{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,220px) 46px;align-items:center;gap:4px 14px;padding:8px 0;border-top:1px solid var(--cv-line)}
+.cv-snd .ev > div > label{margin:0;color:inherit;font-size:var(--cv-t3);font-weight:600} .cv-snd .ev small{display:block}
+.cv-snd .ev.mute > :is(div,select){opacity:.5}
+.cv-snd select{width:100%;min-height:44px;margin:0;padding:0 10px;border:1px solid var(--cv-dust);border-radius:var(--cv-r);background:var(--cv-ink);color:var(--cv-ivory);font:400 var(--cv-t2)/1 var(--cv-text)}
+@container (max-width:520px){.cv-snd .ev{grid-template-columns:44px minmax(0,1fr) 46px}.cv-snd .ev select{grid-column:2/-1;grid-row:2}}
+.cv-snd .foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:22px} .cv-snd .foot [hidden]{display:none}
+.cv-snd .foot span{color:var(--cv-sand);font-size:var(--cv-t2)}

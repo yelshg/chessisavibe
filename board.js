@@ -448,7 +448,7 @@
       const sq = this.squareAt(e.clientX, e.clientY);
       const p = this.chess.get(d.from);        // it may have been taken while you were holding it
       if (sq && sq !== d.from && p && p.color === d.color && this.targets(d.from).some(m => m.to === sq)) { this.dropped = d.from + sq; this.tryMove(d.from, sq); }
-      else this.render();
+      else { if (sq && sq !== d.from && p && p.color === d.color && window.playSound) playSound('illegal'); this.render(); }   // sound.js
     }
 
     tryMove(from, to) {
@@ -576,140 +576,6 @@
     resignation: 'by resignation', agreement: 'by agreement'
   };
 
-  // ---------- Sounds ----------
-  // Events: move, capture, castle, check, end (game over), lowtime.
-  // "file" sets are free Lichess sets (see sounds/README.txt); "synth" sets are made
-  // here with the Web Audio API, so they need no files.
-  const SOUND_EVENTS = ['move', 'capture', 'castle', 'check', 'end', 'lowtime'];
-  const LICHESS = 'https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/sound/';
-  const LFILE = { move: 'Move', capture: 'Capture', castle: 'Move', check: 'Check', end: 'GenericNotify', lowtime: 'LowTime' };
-  const SOUND_SETS = {
-    sfx:        { label: 'SFX', by: 'Enigmahack, Lichess', license: 'AGPLv3+', kind: 'file', local: true },
-    classic:    { label: 'Classic wood (default)', by: 'Chess Is A Vibe', license: 'own', kind: 'synth' },
-    tournament: { label: 'Tournament (heavy)', by: 'Chess Is A Vibe', license: 'own', kind: 'synth' },
-    club:       { label: 'Club (bright)', by: 'Chess Is A Vibe', license: 'own', kind: 'synth' },
-    felt:       { label: 'Felt pieces', by: 'Chess Is A Vibe', license: 'own', kind: 'synth' },
-    nes:        { label: 'NES', by: 'Enigmahack, Lichess', license: 'AGPLv3+', kind: 'file' },
-    piano:      { label: 'Piano', by: 'Enigmahack, Lichess', license: 'AGPLv3+', kind: 'file' },
-    futuristic: { label: 'Futuristic', by: 'Enigmahack, Lichess', license: 'AGPLv3+', kind: 'file' },
-    none:       { label: 'Silent', by: '', license: '', kind: 'none' }
-  };
-  const DEFAULT_PICK = { move: 'classic', capture: 'classic', castle: 'classic', check: 'classic', end: 'classic', lowtime: 'classic' };
-
-  const audioCache = {};
-  function fileURL(set, ev) {
-    const S = SOUND_SETS[set];
-    if (S.local) return 'sounds/' + (ev === 'castle' ? 'move' : ev) + '.mp3';
-    return LICHESS + set + '/' + (ev === 'castle' && S.castle ? S.castle : LFILE[ev]) + '.mp3';
-  }
-  // If the CDN refuses a file, load it straight from GitHub instead
-  function loadAudio(url) {
-    const a = new Audio(url); a.preload = 'auto';
-    if (url.startsWith(LICHESS)) a.onerror = () => { a.onerror = null; a.src = url.replace(LICHESS, 'https://raw.githubusercontent.com/lichess-org/lila/master/public/sound/'); a.load(); };
-    return a;
-  }
-  function playFile(url) {
-    let a = audioCache[url];
-    if (!a) a = audioCache[url] = loadAudio(url);
-    try { a.currentTime = 0; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch {}
-  }
-
-  // Tiny synthesizer: tones and filtered noise bursts
-  let actx = null;
-  const ac = () => {
-    if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; actx = new C(); }
-    if (actx.state === 'suspended') actx.resume();
-    return actx;
-  };
-  function tone(c, at, o) {
-    const osc = c.createOscillator(), g = c.createGain(), t = c.currentTime + at, d = o.dur || .08;
-    osc.type = o.type || 'sine';
-    osc.frequency.setValueAtTime(o.f, t);
-    if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t + d);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(o.vol || .3, t + (o.attack || .003));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    osc.connect(g).connect(o.out || c.destination); osc.start(t); osc.stop(t + d + .02);
-  }
-  let noiseBuf = null;
-  function noise(c, at, o) {
-    if (!noiseBuf) {
-      noiseBuf = c.createBuffer(1, c.sampleRate * .4, c.sampleRate);
-      const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
-    }
-    const src = c.createBufferSource(), flt = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + at, d = o.dur || .05;
-    src.buffer = noiseBuf; flt.type = o.filter || 'bandpass'; flt.frequency.value = o.fq || 1200; flt.Q.value = o.Q || 1;
-    g.gain.setValueAtTime(o.vol || .4, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    src.connect(flt).connect(g).connect(o.out || c.destination); src.start(t); src.stop(t + d + .02);
-  }
-  const chime = (c, notes, o = {}) => notes.forEach((f, i) => tone(c, i * (o.gap || .12), { f, type: o.type || 'sine', dur: o.dur || .35, vol: o.vol || .22 }));
-  // Realistic piece-on-board sounds: a short "tap", a few wood resonances and a low
-  // thump from the board, through a little room echo. Made here, not copied from anywhere.
-  let room = null;
-  function roomOut(c) {
-    if (room) return room;
-    const input = c.createGain(), dry = c.createGain(), wet = c.createGain(), conv = c.createConvolver(), comp = c.createDynamicsCompressor();
-    const len = Math.floor(c.sampleRate * .35), ir = c.createBuffer(2, len, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.5); }
-    conv.buffer = ir; wet.gain.value = .18;
-    input.connect(dry).connect(comp); input.connect(conv).connect(wet).connect(comp); comp.connect(c.destination);
-    return room = input;
-  }
-  function knock(c, at, o) {
-    const out = roomOut(c), p = o.pitch || 1, v = o.vol || 1, dec = o.decay || 1;
-    noise(c, at, { fq: 2600 * (o.bright || 1), Q: .8, dur: .012, vol: .55 * v, out });
-    for (const [f, a, d] of [[720, 1, .07], [1340, .55, .05], [2150, .3, .035], [3300, .15, .02]])
-      tone(c, at, { f: f * p, dur: d * dec, vol: .22 * a * v, attack: .001, out });
-    tone(c, at, { f: 150 * p, f2: 95 * p, dur: .07 * dec, vol: .35 * v * (o.body ?? 1), attack: .002, out });
-  }
-  const woodSet = k => {
-    const m = (x) => ({ ...k, ...x, vol: (k.vol || 1) * (x.vol || 1), pitch: (k.pitch || 1) * (x.pitch || 1), bright: (k.bright || 1) * (x.bright || 1) });
-    return {
-      move:    c => knock(c, 0, k),
-      capture: c => { knock(c, 0, m({ vol: 1.25, bright: 1.3, pitch: 1.08 })); knock(c, .028, m({ vol: .7, pitch: 1.25, body: .3 })); },
-      castle:  c => { knock(c, 0, m({ vol: .85 })); knock(c, .13, m({ pitch: .94 })); },
-      check:   c => { knock(c, 0, m({ vol: 1.1 })); knock(c, .085, m({ pitch: 1.35, vol: .8, body: .2 })); },
-      end:     c => { const out = roomOut(c); [[659, 0], [880, .13]].forEach(([f, t]) => { tone(c, t, { f, dur: .6, vol: .12, attack: .004, out }); tone(c, t, { f: f * 2, dur: .3, vol: .04, attack: .004, out }); }); },
-      lowtime: c => { knock(c, 0, m({ pitch: 1.6, vol: .5, body: 0, decay: .6 })); knock(c, .16, m({ pitch: 1.35, vol: .5, body: 0, decay: .6 })); }
-    };
-  };
-  const SYNTH = {
-    classic:    woodSet({}),
-    tournament: woodSet({ pitch: .78, body: 1.5, decay: 1.3, bright: .8, vol: 1.1 }),
-    club:       woodSet({ pitch: 1.2, body: .6, decay: .8, bright: 1.25 }),
-    felt:       woodSet({ pitch: .9, body: .9, decay: .6, bright: .5, vol: .9 })
-  };
-
-  function previewSound(set, ev) {
-    const S = SOUND_SETS[set]; if (!S) return;
-    if (S.kind === 'file') playFile(fileURL(set, ev));
-    else if (S.kind === 'synth') { const c = ac(); if (c) SYNTH[set][ev](c); }
-  }
-  function getSoundPick() {
-    let p = {}; try { p = JSON.parse(localStorage.getItem('soundPick') || '{}') || {}; } catch {}
-    const out = { ...DEFAULT_PICK };
-    for (const ev of SOUND_EVENTS) if (SOUND_SETS[p[ev]]) out[ev] = p[ev];
-    return out;
-  }
-  function setSoundPick(p) { localStorage.setItem('soundPick', JSON.stringify(p)); }
-  // Load the chosen file sounds early so the first move isn't late
-  try { const p = getSoundPick(); for (const ev of SOUND_EVENTS) if (SOUND_SETS[p[ev]].kind === 'file') { const u = fileURL(p[ev], ev); if (!audioCache[u]) audioCache[u] = loadAudio(u); } } catch {}
-
-  const soundOn = () => localStorage.getItem('sound') !== 'off';
-  function playSound(name) {
-    if (!soundOn() || !SOUND_EVENTS.includes(name)) return;
-    previewSound(getSoundPick()[name], name);
-  }
-  // The right sound for a chess.js move: check, then castling, then capture, then a quiet move
-  function playMoveSound(move) {
-    if (!move || window.fastMoves) return;
-    if (/[+#]/.test(move.san)) playSound('check');
-    else if (/^O-O/.test(move.san) || /[kq]/.test(move.flags || '')) playSound('castle');
-    else if (move.captured || /x/.test(move.san)) playSound('capture');
-    else playSound('move');
-  }
-  function setSound(on) { localStorage.setItem('sound', on ? 'on' : 'off'); }
-
   // Icons for the game toolbar (simple line drawings, our own)
   const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const GAME_ICONS = {
@@ -724,6 +590,6 @@
     berserk: ic('<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>'),
     check: ic('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
   };
-  Object.assign(window, { GAME_ICONS, Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT, playSound, playMoveSound, soundOn, setSound, SOUND_SETS, SOUND_EVENTS, previewSound, getSoundPick, setSoundPick,
+  Object.assign(window, { GAME_ICONS, Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT,
     updateCaptures, BOARD_THEMES, PIECE_SETS, PREMOVE_COLORS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars });
 })();
