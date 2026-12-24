@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://tablebase.lichess.org https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
 <title>Practice a position — Chess Is A Vibe</title>
@@ -26,6 +26,7 @@
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="stylesheet" href="pages.css?v=91">
+<link rel="stylesheet" href="practice.css?v=1">
 </head>
 <body>
 
@@ -67,9 +68,16 @@
           <div class="pr-title"><b id="title">Practice position</b><span class="meta" id="subTitle"></span></div>
           <button class="crs-ib" type="button" id="soundBtn" aria-label="Turn sound off"></button>
         </div>
+        <div class="pt-goal" id="goalBox" hidden>
+          <p class="pt-task"><b id="gTask"></b> <span class="meta" id="gCount"></span></p>
+          <p id="gInfo"></p>
+          <p class="pt-hint" id="gHint" hidden></p>
+          <p class="pt-meta"><span>Opponent: <button type="button" id="gBot"></button></span><a id="gMore" hidden></a></p>
+        </div>
         <div class="pr-turn" id="turn"><i class="pr-sw" id="turnSw"></i><b id="turnText">White to move</b></div>
         <div class="pr-eval" id="evalBox" hidden><div class="pr-evalbar"><span id="evalFill"></span></div><b id="evalNum">0.0</b></div>
         <div class="pr-feedback" id="feedback" hidden></div>
+        <div class="pt-result" id="result" hidden aria-live="polite"></div>
         <div class="pr-open" id="opRow" hidden><span id="opName"></span></div>
         <div class="pr-lines" id="engLines" hidden></div>
         <ol class="crs-moves" id="mlist" aria-label="Moves"></ol>
@@ -113,6 +121,7 @@
   <dialog class="crs-dlg" id="plusDlg" aria-labelledby="plusTitle">
     <div class="crs-dlg-head"><h2 id="plusTitle">Practice</h2><button type="button" class="crs-ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="crs-dlg-body pr-menu">
+      <a class="pr-opt" href="training"><span class="pr-opt-ic">🎯</span><span><b>Practice positions</b><small>50 positions with a goal to reach</small></span></a>
       <a class="pr-opt" href="openings"><span class="pr-opt-ic">📖</span><span><b>Openings</b><small>Learn and practise opening lines</small></span></a>
       <a class="pr-opt" href="practice"><span class="pr-opt-ic">♟</span><span><b>From the starting position</b><small>A full game against your opponent</small></span></a>
       <a class="pr-opt" href="puzzles"><span class="pr-opt-ic">🧩</span><span><b>Puzzles</b><small>Find the winning move</small></span></a>
@@ -155,10 +164,12 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=51"></script>
+<script src="auth.js?v=52"></script>
 <script src="board.js?v=35"></script>
 <script src="coach.js?v=19"></script>
 <script src="openings.js?v=2"></script>
+<script src="endjudge.js?v=1"></script>
+<script src="practice-positions.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -167,15 +178,20 @@
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
   // ---------- The position: ?fen= (start) and ?moves= (moves already played from it, shown in the list) ----------
+  // ?p= is one of the Practice positions (practice-positions.js): the same board and opponents, with a goal to reach
+  const P = window.PRACTICE.find(x => x.id === params.get('p')) || null, PP = practiceProgress;
+  if (params.has('p') && !P) location.replace('training');
   let startFen = START;
-  try { if (params.get('fen')) startFen = new Chess(params.get('fen')).fen(); } catch { startFen = START; }
+  if (P) { if (!P.line) startFen = P.fen; }
+  else try { if (params.get('fen')) startFen = new Chess(params.get('fen')).fen(); } catch { startFen = START; }
   const pre = [];
-  { const c = new Chess(startFen); for (const s of (params.get('moves') || '').split('.').filter(Boolean).slice(0, 300)) { try { pre.push(c.move(s).san); } catch { break; } } }
+  { const c = new Chess(startFen); for (const s of (P ? (P.line || '').split(' ') : (params.get('moves') || '').split('.')).filter(Boolean).slice(0, 300)) { try { pre.push(c.move(s).san); } catch { break; } } }
   let chess, base, myColor, redo = [], over = false, flipped = false;
   if (params.get('t')) { $('title').textContent = params.get('t').slice(0, 80); }
   // Back: to the page you came from on this site, otherwise to the openings
   const cameFromSite = (() => { try { return new URL(document.referrer).origin === location.origin; } catch { return false; } })();
-  $('backBtn').onclick = e => { if (cameFromSite && history.length > 1) { e.preventDefault(); history.back(); } };
+  if (P) $('backBtn').href = 'training#' + P.cat;
+  else $('backBtn').onclick = e => { if (cameFromSite && history.length > 1) { e.preventDefault(); history.back(); } };
 
   // ---------- Settings: board look (shared with the rest of the site) and assistance (this page) ----------
   const ASSIST_DEF = { eval: true, feedback: true, suggest: true, threats: false, lines: false };
@@ -184,7 +200,9 @@
 
   // ---------- Opponent: the bot you play most often here (or last picked on Play the computer) ----------
   const use = (() => { try { return JSON.parse(localStorage.getItem('botUse')) || {}; } catch { return {}; } })();
+  const practiceBot = localStorage.getItem('practiceBot');   // the opponent last picked for the Practice positions
   let botId = CHARACTERS[params.get('bot')] ? params.get('bot')
+    : P ? (CHARACTERS[practiceBot] ? practiceBot : ['rosa', 'dex', 'mei'][P.level - 1])
     : Object.keys(use).filter(k => CHARACTERS[k]).sort((a, b) => use[b] - use[a])[0]
     || (CHARACTERS[localStorage.getItem('computerBot')] ? localStorage.getItem('computerBot') : 'rosa');
   const LEVELS = [
@@ -227,6 +245,12 @@
       helper.postMessage(`go depth ${depth} movetime 1500`);
     }));
   }
+  // The best line in a position, worked out once and shared by the evaluation bar, the move ratings and the goal
+  const looks = new Map();
+  function look(fen) {
+    if (!looks.has(fen)) { if (looks.size > 400) looks.clear(); looks.set(fen, analyse(fen, 14)); }
+    return looks.get(fen);
+  }
   const score = ln => ln ? (ln.mate != null ? (ln.mate > 0 ? 1e4 - ln.mate : -1e4 - ln.mate) : ln.cp) : 0;   // one number, mover's view
   const evalCache = new Map();   // fen → best score for the side to move
 
@@ -246,6 +270,7 @@
     board.clearShapes();
     $('feedback').hidden = true;
     use[botId] = (use[botId] || 0) + 1; try { localStorage.setItem('botUse', JSON.stringify(use)); } catch {}
+    if (P) newRun();
     draw(); say('hello');
     botMove();
   }
@@ -256,6 +281,7 @@
     const fenBefore = chess.fen();
     let mv; try { mv = chess.move(m); } catch { return false; }
     redo = []; playMoveSound(mv); board.clearShapes(); draw();
+    if (P) { goalMove(fenBefore, mv); return false; }   // the opponent answers once the move has been checked
     if (assist.feedback || assist.suggest) feedbackFor(fenBefore, mv);
     return !checkOver();
   }
@@ -309,6 +335,7 @@
   function checkOver() {
     const r = gameOverReason(chess);
     if (!r) return false;
+    if (P) { goalGameOver(r); return true; }
     over = true; stopBot(); setTimeout(() => playSound('end'), 250);
     const win = r === 'checkmate' && chess.turn() !== myColor, loss = r === 'checkmate' && chess.turn() === myColor;
     say(win ? 'lose' : loss ? 'win' : 'draw', true);
@@ -322,8 +349,11 @@
   function goBack() {
     if (chess.history().length <= base) return false;
     stopBot(); over = false;
+    if (P) goalTakeBack();
     do { redo.push(chess.undo()); } while (chess.history().length > base && chess.turn() !== myColor);
+    if (P) { run.log.length = chess.history().slice(base).filter((_, i) => i % 2 === 0).length; paintGoal(); }
     if (chess.turn() !== myColor) { draw(); botMove(); return true; }   // the position started with the bot to move
+    if (P) redo = [];
     board.clearShapes(); $('feedback').hidden = true; draw();
     return true;
   }
@@ -360,7 +390,8 @@
     // The opening, if the position is a known one (the latest known along the way)
     let op = null; { const c = new Chess(startFen); op = BOOK.get(posKey(c.fen())) || null; for (const m of verbose) { c.move(m.san); op = BOOK.get(posKey(c.fen())) || op; } }
     $('opRow').hidden = !op; $('opName').textContent = op || '';
-    $('subTitle').textContent = `vs ${CH().name} (${CH().elo})`;
+    $('subTitle').textContent = P ? `${window.PRACTICE_CATS.find(c => c.id === P.cat).name} · ${LEVEL[P.level]}` : `vs ${CH().name} (${CH().elo})`;
+    if (P) $('gBot').textContent = `${CH().name} (${CH().elo})`;
     $('prevBtn').disabled = verbose.length <= base; $('nextBtn').disabled = !redo.length;
     $('hintBtn').disabled = over || chess.turn() !== myColor;
     const sans = verbose.map(m => encodeURIComponent(m.san)).join('.');
@@ -372,24 +403,25 @@
   let assistGen = 0;
   async function assistance() {
     const gen = ++assistGen, fen = chess.fen();
-    $('evalBox').hidden = !assist.eval; $('engLines').hidden = !assist.lines;
+    $('evalBox').hidden = !assist.eval || !!(P && over); $('engLines').hidden = !assist.lines;
     if (!assist.eval && !assist.lines && !assist.threats && !assist.feedback && !assist.suggest) return;
     if (over) return;
-    const r = await analyse(fen, 13, assist.lines ? 3 : 1);
+    const r = assist.lines ? await analyse(fen, 13, 3) : await look(fen);
     if (gen !== assistGen) return;
     if (r.lines[0]) evalCache.set(fen, score(r.lines[0]));
     const white = chess.turn() === 'w' ? 1 : -1, ln = r.lines[0];
+    const side = P && myColor === 'b' ? -1 : 1;   // with a goal, the numbers are from your side, like the goal itself
     if (assist.eval && ln) {
       const cpW = ln.cp != null ? ln.cp * white : null, mW = ln.mate != null ? ln.mate * white : null;
       const pct = mW != null ? (mW > 0 ? 100 : 0) : 50 + 50 * Math.tanh(cpW / 400);
       $('evalFill').style.width = pct.toFixed(1) + '%';
-      $('evalNum').textContent = mW != null ? (mW > 0 ? '+M' : '-M') + Math.abs(mW) : (cpW > 0 ? '+' : '') + (cpW / 100).toFixed(1);
+      $('evalNum').textContent = mW != null ? (mW * side > 0 ? '+M' : '-M') + Math.abs(mW) : (cpW * side > 0 ? '+' : '') + (cpW * side / 100).toFixed(1);
     }
     if (assist.lines) {
       $('engLines').innerHTML = r.lines.map(l => {
         const c = new Chess(fen), sans = [];
         for (const u of l.pv.slice(0, 6)) { try { sans.push(sanHTML(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san)); } catch { break; } }
-        const v = l.mate != null ? 'M' + (l.mate * white) : ((l.cp * white > 0 ? '+' : '') + (l.cp * white / 100).toFixed(1));
+        const v = l.mate != null ? 'M' + (l.mate * white * side) : ((l.cp * white * side > 0 ? '+' : '') + (l.cp * white * side / 100).toFixed(1));
         return `<div><b>${v}</b> ${sans.join(' ')}</div>`;
       }).join('');
     }
@@ -408,10 +440,9 @@
   // Move feedback: how much your move gave away, from the helper's view before and after
   const KINDS = [[15, 'the best move', 'good'], [40, 'an excellent move', 'good'], [90, 'a good move', ''], [180, 'an inaccuracy', 'warn'], [320, 'a mistake', 'bad'], [Infinity, 'a blunder', 'bad']];
   async function feedbackFor(fenBefore, mv) {
-    const gen = assistGen;
-    const b = await analyse(fenBefore, 13);
+    const b = await look(fenBefore);
     const after1 = new Chess(fenBefore); after1.move(mv.san);
-    const a = await analyse(after1.fen(), 12);
+    const a = await look(after1.fen());
     const before = score(b.lines[0]), after = -score(a.lines[0]);
     const uci = mv.from + mv.to + (mv.promotion || '');
     const loss = b.best === uci ? 0 : Math.max(0, before - after);
@@ -431,11 +462,123 @@
     clearTimeout(talkTimer); if (!stay) talkTimer = setTimeout(() => $('botChat').hidden = true, 5000);
   }
 
+  // ---------- Practice positions: a goal, checked after each of your moves ----------
+  // run.log = your moves: { ply, fen (before), san, before, after (scores, your view), best, loss }
+  let run = null, goalGen = 0;
+  const judge = P ? new EndJudge(Chess) : null, LEVEL = ['', 'Beginner', 'Intermediate', 'Advanced'];
+  const WIN = { keep: 100, done: 800, min: 4 }, HOLD = -250, WON = 500;
+  function newRun() {
+    goalGen++;
+    run = { log: [], hints: 0, helped: false, level: CH().level, busy: false };
+    $('result').hidden = true; $('goalBox').hidden = false; $('subTitle').hidden = false;
+    paintGoal();
+  }
+  function paintGoal() {
+    const g = P.goal, n = run.log.length;
+    $('title').textContent = P.name; document.title = P.name + ' — Practice — Chess Is A Vibe';
+    $('gTask').textContent = practiceGoal(g); $('gInfo').textContent = P.info + (g.t === 'stay' ? ' Minus means you are behind; a pawn is about 1.0.' : '');
+    $('gCount').textContent = g.n ? `Move ${Math.min(n + (over ? 0 : 1), g.n)} of ${g.n}` : '';
+    $('gHint').hidden = !run.hints; $('gHint').textContent = P.hint;
+    $('gMore').hidden = !P.more; if (P.more) { $('gMore').href = P.more[0]; $('gMore').textContent = P.more[1]; }
+    $('goalBox').classList.toggle('done', over);
+  }
+  function firstHint() {
+    run.helped = true;
+    if (run.hints) return false;
+    run.hints = 1; paintGoal(); return true;
+  }
+  function goalTakeBack() { goalGen++; run.busy = false; if (run.log.length) run.helped = true; $('result').hidden = true; }
+  // Small endgames are looked up in the tablebase; null when that isn't possible
+  async function tableValue(fen) {
+    if (P.goal.t === 'stay' || fen.split(' ')[0].replace(/[^a-z]/gi, '').length > 7) return null;
+    try { return (await judge.table(judge.key(fen))).value; } catch { return null; }
+  }
+  async function goalMove(fen, mv) {
+    const g = ++goalGen, G = P.goal, end = gameOverReason(chess), afterFen = chess.fen();
+    if (!run.tried) { run.tried = true; PP.set(P.id, r => { r.a = (r.a || 0) + 1; }); }
+    if (assist.lines || assist.threats) run.helped = true;   // these show you moves
+    run.busy = true; $('feedback').hidden = true; $('thinking').textContent = 'Checking your move…';
+    const b = await look(fen), a = end ? null : await look(afterFen), tb = end ? null : await tableValue(afterFen);
+    if (g !== goalGen) return;
+    const uci = mv.from + mv.to + (mv.promotion || ''), before = score(b.lines[0]);
+    const after = end ? (end === 'checkmate' ? 1e4 : 0) : -score(a.lines[0]);
+    run.log.push({ ply: chess.history().length, fen, san: mv.san, before, after, best: b.best, loss: b.best === uci ? 0 : Math.max(0, before - after) });
+    run.busy = false; $('thinking').innerHTML = '&nbsp;';
+    const n = run.log.length;
+    if (end) return goalGameOver(end);
+    paintGoal();
+    if (G.t === 'win') {
+      if (tb ? tb !== 'loss' : after < WIN.keep) return finish(false, `${sanHTML(mv.san)} lets the advantage slip away.`);
+      if (after >= WIN.done && n >= WIN.min) return finish(true, 'The game is decided: you kept the advantage and made it grow.');
+    } else {
+      if (G.t === 'hold' ? (tb ? tb === 'win' : after < HOLD) : after < G.end - 200) return finish(false, G.t === 'hold' ? `${sanHTML(mv.san)} loses the draw.` : `${sanHTML(mv.san)} costs too much. ${after < -9000 ? 'Now you can be checkmated.' : `The position is now ${practiceNum(after)}.`}`);
+      if (after >= WON && !(tb && tb !== 'loss')) return finish(true, 'Better than the goal: now you are winning.');
+      if (n >= G.n) {
+        // The last word goes to a deeper look
+        let end2 = after;
+        if (G.t === 'stay') { $('thinking').textContent = 'Checking the final position…'; run.busy = true; end2 = -score((await analyse(afterFen, 18)).lines[0]); if (g !== goalGen) return; run.busy = false; $('thinking').innerHTML = '&nbsp;'; run.log[n - 1].after = end2; }
+        return G.t === 'hold' ? finish(true, `You held the draw for ${G.n} moves.`)
+          : end2 >= G.end ? finish(true, `After ${G.n} moves the position is ${practiceNum(end2)}.`) : finish(false, `After ${G.n} moves ${end2 < -9000 ? 'you can be checkmated' : 'the position is ' + practiceNum(end2)}. The goal was ${practiceNum(G.end)} or better.`);
+      }
+    }
+    if (assist.feedback || assist.suggest) feedbackFor(fen, mv);
+    botMove();
+  }
+  // The game itself ended: checkmate, or one of the draws
+  function goalGameOver(r) {
+    if (r === 'checkmate') return chess.turn() !== myColor ? finish(true, 'Checkmate!') : finish(false, 'You were checkmated.');
+    const why = REASON_TEXT[r] ? ` (${escapeHTML(REASON_TEXT[r])})` : '';
+    if (P.goal.t === 'win') finish(false, `The game is a draw${why}, and you were winning.`); else finish(true, `The game is a draw${why}. That's a good result here.`);
+  }
+  function finish(ok, text) {
+    goalGen++; over = true; stopBot(); setTimeout(() => playSound('end'), 250);
+    const clean = ok && !run.helped;
+    if (ok) PP.set(P.id, r => { r.l = 1; r.g = (r.g || 0) + 1; if (clean) r.c = 1; r.b = Math.max(r.b || 0, run.level); });
+    say(ok ? 'lose' : 'win', true);
+    $('feedback').hidden = true; paintGoal(); draw(); showResult(ok, text, clean);
+  }
+  function showResult(ok, text, clean) {
+    const L = run.log, good = L.filter(x => x.loss <= 40).length, slips = L.filter(x => x.loss > 180).length;
+    const worst = L.filter(x => x.loss > 90).sort((a, b) => b.loss - a.loss).slice(0, 3).sort((a, b) => a.ply - b.ply), next = PP.next(P.id);
+    const show = x => Math.abs(x) > 9000 ? (x > 0 ? 'mate for you' : 'mate for them') : practiceNum(x);
+    // Your chances through the game: up is better for you
+    const v = [L.length ? L[0].before : P.eval, ...L.map(x => x.after)], y = c => (30 - 28 * Math.tanh(c / 500)).toFixed(1), step = 300 / Math.max(1, v.length - 1);
+    const line = v.map((c, i) => `${(i * step).toFixed(1)},${y(c)}`).join(' ');
+    $('result').innerHTML = `<h2 class="${ok ? 'ok' : 'no'}">${ok ? (clean ? '★ Goal reached' : '✓ Goal reached') : 'Not this time'}</h2>
+      <p>${text}${ok && !clean ? ' <span class="meta">With help. Do it without hints or take-backs to earn a star.</span>' : ''}</p>
+      <div class="pt-stats"><span><b>${L.length}</b>move${L.length === 1 ? '' : 's'}</span><span><b>${good}</b>best or excellent</span><span><b>${slips}</b>mistake${slips === 1 ? '' : 's'}</span></div>
+      <svg class="pt-graph" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="The evaluation from your side: from ${show(v[0])} to ${show(v[v.length - 1])}"><path d="M0 30H300"/><polyline points="${line}"/></svg>
+      <p class="meta pt-ends"><span>Start ${show(v[0])}</span><span>End ${show(v[v.length - 1])}</span></p>
+      ${worst.length ? `<h3>Moments to look at</h3>${worst.map(x => { let s = ''; try { s = new Chess(x.fen).move({ from: x.best.slice(0, 2), to: x.best.slice(2, 4), promotion: x.best[4] }).san; } catch {} return `<button type="button" class="pt-moment" data-i="${L.indexOf(x)}"><b>${sanHTML(x.san)}</b> <span>${show(x.before)} → ${show(x.after)}</span>${s ? `<span>Better: <b>${sanHTML(s)}</b></span>` : ''}</button>`; }).join('')}` : L.length ? '<p class="meta">No clear mistakes. Well played.</p>' : ''}
+      ${P.was ? `<p class="meta">This position is from a real game. There the player chose ${sanHTML(P.was)}, which went wrong.</p>` : ''}
+      <div class="pt-btns"><button type="button" class="btn${ok ? ' ghost' : ''}" id="rAgain">Try again</button>${!ok && L.length ? '<button type="button" class="btn ghost" id="rBack">Take back</button>' : ''}
+        ${next ? `<a class="btn${ok ? '' : ' ghost'}" href="practice?p=${next.id}">Next position</a>` : `<a class="btn${ok ? '' : ' ghost'}" href="training">All positions</a>`}<a class="btn ghost" href="${escapeHTML($('anaBtn').getAttribute('href'))}&o=${myColor}" target="_blank" rel="noopener">Analyze</a></div>`;
+    $('result').hidden = false;
+    $('rAgain').onclick = start; if ($('rBack')) $('rBack').onclick = goBack;
+    if (matchMedia('(max-width:900px)').matches) $('result').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  // On phones the board has scrolled away by then, so it comes back into view
+  // A moment: the position before that move, with your move in red and the better one in green. Again: back to the end
+  $('result').addEventListener('click', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    const on = b.classList.contains('on'); $('result').querySelectorAll('.on').forEach(x => x.classList.remove('on'));
+    if (on) { board.clearShapes(); return draw(); }
+    b.classList.add('on');
+    const x = run.log[+b.dataset.i], c = new Chess(x.fen), m = c.move(x.san); c.undo();
+    board.set(c, null); board.shapes = [{ from: m.from, to: m.to, color: '#e5534b' }, { from: x.best.slice(0, 2), to: x.best.slice(2, 4), color: '#3fae5a' }]; board.drawShapes();
+    if (matchMedia('(max-width:900px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  if (P) {
+    $('gBot').onclick = () => $('botBtn').click();
+    document.body.classList.add('pt-on');
+  }
+
   // ---------- Buttons ----------
   $('hintBtn').onclick = async () => {
     if (over || chess.turn() !== myColor) return;
+    if (P && firstHint()) return;   // Practice positions: an idea first, a move the second time
     const fen = chess.fen(); $('hintBtn').classList.add('busy');
-    const r = await analyse(fen, 15);
+    const r = P ? await look(fen) : await analyse(fen, 15);
     $('hintBtn').classList.remove('busy');
     if (fen !== chess.fen() || !r.best || r.best === '(none)') return;
     board.shapes = [{ from: r.best.slice(0, 2), to: r.best.slice(2, 4), color: '#3fae5a', move: true }]; board.drawShapes();
@@ -461,7 +604,8 @@
   $('botList').addEventListener('click', e => {
     const x = e.target.closest('[data-bot]'); if (!x) return;
     botId = x.dataset.bot; $('botDlg').close();
-    if (!over && chess.turn() !== myColor) botMove();
+    if (P) { try { localStorage.setItem('practiceBot', botId); } catch {} run.level = Math.min(run.log.length ? run.level : 9, CH().level); }
+    if (!over && chess.turn() !== myColor && !(P && run.busy)) botMove();
     use[botId] = (use[botId] || 0) + 1; try { localStorage.setItem('botUse', JSON.stringify(use)); } catch {}
     draw(); say('hello');
   });
@@ -477,7 +621,7 @@
   }
   $('shareBtn').onclick = () => {
     const sans = chess.history().map(encodeURIComponent).join('.');
-    $('shLink').value = `${location.origin}${location.pathname}?${startFen !== START ? 'fen=' + encodeURIComponent(startFen) + '&' : ''}moves=${sans}`;
+    $('shLink').value = P ? `${location.origin}${location.pathname}?p=${P.id}` : `${location.origin}${location.pathname}?${startFen !== START ? 'fen=' + encodeURIComponent(startFen) + '&' : ''}moves=${sans}`;
     $('shFen').value = chess.fen(); $('shPgn').value = pgnText(); $('shNote').textContent = '';
     $('shareDlg').showModal();
   };

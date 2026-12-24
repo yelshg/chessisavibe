@@ -1,0 +1,69 @@
+/* Chess Is A Vibe: the Practice positions (training.html lists them, practice.html?p= plays them) */
+/* The list */
+.pt-next{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:560px;padding:13px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);text-decoration:none}
+.pt-next[hidden]{display:none}
+.pt-next:hover{border-color:var(--accent)}
+.pt-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:18px 0 24px}
+.pt-cats button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--muted);font:inherit;font-size:.88rem;font-weight:600;line-height:1.25;text-align:left;cursor:pointer}
+.pt-cats button:hover{color:var(--text);border-color:var(--line-strong)}
+.pt-cats button[aria-selected="true"]{background:var(--accent-soft);color:var(--text);border-color:var(--accent)}
+.pt-cats small{color:var(--faint);font-weight:600;font-variant-numeric:tabular-nums}
+.pt-cats small.all,.pt-state.ok{color:var(--good)}
+html[data-theme="light"] .pt-cats small.all,html[data-theme="light"] .pt-state.ok{color:color-mix(in srgb,var(--good) 65%,#000)}
+#panel h2{margin:0 0 2px;font-size:1.2rem}
+#panel > .meta{margin:0}
+.pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-top:14px}
+.pt-card{display:flex;gap:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);text-decoration:none;transition:border-color .15s}
+.pt-card:hover{border-color:var(--accent)}
+.pt-mini{display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);flex:none;width:136px;height:136px;border-radius:6px;overflow:hidden}
+.pt-mini i{display:grid;place-items:center;min-width:0;min-height:0}
+.pt-mini .l{background:var(--sq-l,#d6d0c4)}.pt-mini .d{background:var(--sq-d,#8e8574)}
+.pt-mini img{width:100%;height:100%;display:block}
+.pt-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pt-txt .meta{font-size:.8rem}
+.pt-aim{font-size:.84rem;line-height:1.4;color:var(--muted)}
+.pt-state{margin-top:auto;font-size:.8rem;font-weight:650;color:var(--faint)}
+.pt-src{margin:24px 0 0;max-width:74ch;line-height:1.5}
+.pt-src a{color:var(--blue)}
+
+/* Playing one: the goal, and how it went */
+.pt-goal{padding:14px 16px;border-bottom:1px solid var(--line);font-size:.92rem;line-height:1.45}
+.pt-goal[hidden],.pt-result[hidden]{display:none}
+.pt-goal p{margin:0 0 8px}
+.pt-goal .pt-task b{color:var(--accent)}
+html[data-theme="light"] .pt-goal .pt-task b{color:color-mix(in srgb,var(--accent) 72%,#000)}
+.pt-goal .pt-hint{padding:9px 12px;border-radius:10px;background:var(--accent-soft)}
+.pt-goal .pt-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;margin:0;font-size:.84rem;color:var(--muted)}
+.pt-meta button{padding:4px 0;border:0;background:none;color:var(--text);font:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pt-meta a{padding:4px 0;color:var(--accent)}
+.pt-goal.done #gInfo,.pt-goal.done .pt-hint{display:none}
+.pt-on .pr-turn{padding:8px;font-size:1rem}
+.pt-on .pr-sw{width:20px;height:20px}
+.pt-on .pr-panel .crs-moves{min-height:70px}
+.pt-result{padding:14px 16px;border-bottom:1px solid var(--line);font-size:.92rem;line-height:1.45}
+.pt-result h2{margin:0 0 4px;font-size:1.15rem}
+.pt-result h2.ok{color:var(--good)}.pt-result h2.no{color:var(--accent)}
+html[data-theme="light"] .pt-result h2{color:var(--text)}
+.pt-result h3{margin:12px 0 6px;font-size:.9rem}
+.pt-result p{margin:0 0 10px}
+.pt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pt-stats span{padding:8px 4px;border-radius:10px;background:var(--soft);color:var(--muted);font-size:.76rem;text-align:center}
+.pt-stats b{display:block;color:var(--text);font-size:1.1rem}
+.pt-graph{display:block;width:100%;height:60px;margin-top:10px;border-radius:8px;background:var(--soft)}
+.pt-graph path{stroke:var(--line-strong);stroke-width:1;vector-effect:non-scaling-stroke}
+.pt-graph polyline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.pt-result .pt-ends{display:flex;justify-content:space-between;margin:4px 0 10px;font-size:.78rem}
+.pt-moment{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;width:100%;min-height:40px;margin-bottom:6px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:.86rem;text-align:left;cursor:pointer}
+.pt-moment b{color:var(--text)}
+.pt-moment:hover,.pt-moment.on{border-color:var(--accent)}
+.pt-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pt-btns .btn{padding-left:8px;padding-right:8px;text-align:center}
+@media (min-width:901px){.pt-on .pr-panel{overflow-y:auto !important}.pt-on .pr-panel > *{flex-shrink:0}.pt-on .pr-panel .crs-moves{flex:1 0 90px}}
+@media (max-width:900px){.pt-on .pt-goal{order:-2}.pt-on .crs-top{order:-3}.pt-on .pt-result{order:-1}}
+@media (max-width:700px){
+  .pt-cats{display:flex;overflow-x:auto;margin:14px -14px 18px;padding:0 14px;scrollbar-width:none}
+  .pt-cats::-webkit-scrollbar{display:none}
+  .pt-cats button{flex:none;min-height:42px;padding:8px 13px;white-space:nowrap}
+  .pt-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .pt-mini{width:112px;height:112px}
+}

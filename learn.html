@@ -59,6 +59,12 @@
       <span class="muted">Master the final phase of the game. 30 short lessons from basic checkmates to fortresses, with positions to play out.</span>
       <span class="lr-meta lr-due" id="egDue" hidden></span>
     </a>
+    <a class="lr-card" href="training">
+      <span class="lr-ic" aria-hidden="true">🎯</span>
+      <b>Practice</b>
+      <span class="muted">Train real-game situations. 50 positions to play against the computer: convert a win, hold a draw, attack or defend.</span>
+      <span class="lr-meta" id="ptDone" hidden></span>
+    </a>
     <a class="lr-card" href="puzzles">
       <span class="lr-ic" aria-hidden="true">🧩</span>
       <b>Puzzles</b>
@@ -75,7 +81,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=51"></script>
+<script src="auth.js?v=52"></script>
 <script src="courses/london.js?v=9"></script>
 <script src="courses/queens-gambit.js?v=1"></script>
 <script src="courses/italian-game.js?v=1"></script>
@@ -87,6 +93,7 @@
 <script src="courses/kings-gambit.js?v=1"></script>
 <script src="endjudge.js?v=1"></script>
 <script src="endgame-lessons/index.js?v=1"></script>
+<script src="practice-positions.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   // Lines due for review today, across every course
@@ -100,6 +107,8 @@
     n.textContent = `🔁 ${due} line${due === 1 ? '' : 's'} due for review`; n.hidden = !due;
     // Endgame lessons due for review
     const p = endgameProgress.all(), e = window.ENDGAMES.filter(t => endgameProgress.of(t, p).due).length, en = document.getElementById('egDue');
+    const pp = practiceProgress.all(), pd = window.PRACTICE.filter(x => (pp[x.id] || {}).l).length;
+    document.getElementById('ptDone').textContent = `${pd} of ${window.PRACTICE.length} goals reached`; document.getElementById('ptDone').hidden = !pd;
     en.textContent = `🔁 ${e} lesson${e === 1 ? '' : 's'} due for review`; en.hidden = !e;
   }
   drawDue();

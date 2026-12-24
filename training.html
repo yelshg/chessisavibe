@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
+<title>Practice — Chess Is A Vibe</title>
+<meta name="description" content="50 chess positions to play out against the computer, each with a clear goal: convert a win, hold a draw, attack or defend.">
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Practice — Chess Is A Vibe">
+<meta property="og:description" content="50 chess positions to play out against the computer, each with a clear goal: convert a win, hold a draw, attack or defend.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<meta property="og:url" content="https://chessisavibe.com/training">
+<link rel="canonical" href="https://chessisavibe.com/training">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="pages.css?v=91">
+<link rel="stylesheet" href="practice.css?v=1">
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
+    <div class="links">
+      <a href="/#about">About</a>
+      <a href="play">Play</a>
+      <a href="puzzles">Puzzles</a>
+      <a href="learn">Learn</a>
+      <a href="analysis">Analysis</a>
+      <a href="clubs">Clubs</a>
+      <a data-auth-link href="account">Log in</a>
+      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap page">
+  <h1>Practice</h1>
+  <p class="sub">Play real positions against the computer, each with a clear goal. There is no single right move: anything that reaches the goal counts.</p>
+  <a class="pt-next" id="next" hidden></a>
+  <div class="pt-cats" role="tablist" aria-label="Category" id="cats"></div>
+  <section id="panel" role="tabpanel">
+    <h2 id="catName"></h2><p class="meta" id="catSum"></p>
+    <div class="pt-grid" id="list"></div>
+  </section>
+  <p class="meta pt-src">You choose the strength of your opponent: the stronger, the harder the goal. Positions were checked with Stockfish and endgame tablebases. Many come from real games in the <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noopener">Lichess puzzle database</a> (CC0). Want your own position? <a href="editor">Set one up</a> and play it. For study only, never during a live game (<a href="terms#fair-play">fair play</a>).</p>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="auth.js?v=52"></script>
+<script src="board.js?v=35"></script>
+<script src="coach.js?v=19"></script>
+<script src="practice-positions.js?v=1"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id), PP = practiceProgress, CATS = window.PRACTICE_CATS, ALL = window.PRACTICE;
+  const LEVEL = ['', 'Beginner', 'Intermediate', 'Advanced'];
+  let cat = null;
+  // A small picture of the position, from the side you play
+  function mini(fen) {
+    const sq = [];
+    fen.split(' ')[0].split('/').forEach((row, r) => { let f = 0; for (const ch of row) {
+      if (/\d/.test(ch)) for (let i = 0; i < +ch; i++) sq.push([r, f++, '']);
+      else sq.push([r, f++, (ch < 'a' ? 'w' : 'b') + ch.toUpperCase()]);
+    } });
+    if (fen.split(' ')[1] === 'b') sq.reverse();
+    return sq.map(([r, f, p]) => `<i class="${(r + f) % 2 ? 'd' : 'l'}">${p ? pieceImg(p) : ''}</i>`).join('');
+  }
+  function draw() {
+    const p = PP.all(), next = PP.next(), done = c => ALL.filter(x => x.cat === c && (p[x.id] || {}).l).length;
+    if (!cat) cat = CATS.some(c => c.id === location.hash.slice(1)) ? location.hash.slice(1) : (next || ALL[0]).cat;
+    $('next').hidden = !next;
+    if (next) { $('next').href = 'practice?p=' + next.id; $('next').innerHTML = `<span>${(p[next.id] || {}).a ? 'Continue' : 'Start'}: <b>${next.name}</b></span><span class="lr-go">→</span>`; }
+    $('cats').innerHTML = CATS.map(c => { const n = done(c.id); return `<button type="button" role="tab" id="t-${c.id}" aria-controls="panel" data-cat="${c.id}" aria-selected="${c.id === cat}"><span>${c.name}</span><small class="${n === 5 ? 'all' : ''}">${n}/5</small></button>`; }).join('');
+    const C = CATS.find(c => c.id === cat); $('catName').textContent = C.name; $('catSum').textContent = C.sum; $('panel').setAttribute('aria-labelledby', 't-' + cat);
+    $('list').innerHTML = ALL.filter(x => x.cat === cat).map(x => {
+      const r = p[x.id] || {}, bot = r.b && charByLevel(r.b);
+      return `<a class="pt-card" href="practice?p=${x.id}"><span class="pt-mini" aria-hidden="true">${mini(x.fen)}</span><span class="pt-txt">
+        <b>${x.name}</b><span class="meta">${LEVEL[x.level]} · ${x.fen.split(' ')[1] === 'w' ? 'White' : 'Black'}</span>
+        <span class="pt-aim">${practiceShort(x.goal)}</span>
+        <span class="pt-state${r.l ? ' ok' : ''}">${r.l ? `${r.c ? '★' : '✓'} Done${bot ? ' against ' + bot.name : ''}` : r.a ? `Tried ${r.a} time${r.a === 1 ? '' : 's'}` : 'Not tried yet'}</span></span></a>`;
+    }).join('');
+  }
+  $('cats').addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]'); if (!b) return;
+    cat = b.dataset.cat; history.replaceState(null, '', '#' + cat); draw(); document.getElementById('t-' + cat).focus();
+  });
+  window.addEventListener('hashchange', () => { if (CATS.some(c => c.id === location.hash.slice(1))) { cat = location.hash.slice(1); draw(); } });
+  draw();
+  { const b = document.getElementById('t-' + cat), row = $('cats'); row.scrollLeft = b.offsetLeft - row.offsetLeft - 14; }   // phones: bring the chosen category into view
+  window.addEventListener('courseprogress', draw);   // progress from your account arrived
+  window.addEventListener('pageshow', e => { if (e.persisted) draw(); });
+</script>
+</body>
+</html>
