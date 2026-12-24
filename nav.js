@@ -1,0 +1,276 @@
+// Chess Is A Vibe: the site's menu, on every page.
+// One list (MENU and the two lists under it) draws all of its forms: the open side menu, the closed one with its
+// flyouts, the phone's bar and the phone's full menu. To add a feature, add one line to the list, and nothing else:
+//   [key, name, what it is for, address, which pages count as "here"]
+// List only what exists. Every destination belongs in one place. Styles: design.css (Navigation) and nav.css.
+// auth.js tells this file who is signed in (siteNav.account) and how many messages are new (siteNav.badge).
+(function () {
+  const IC = {
+    home: '<path d="M4 11.5 12 4.5l8 7M6.5 10v9.5h11V10"/>',
+    play: '<path d="M9 20h8M10 20l.8-5.5h4.4L16 20M9.5 14.5h7"/><path d="M11 14.5 9.6 10a3.4 3.4 0 1 1 6.8 0L15 14.5"/>',
+    puzzles: '<path d="M5 9h3a2 2 0 1 1 4 0h3v3a2 2 0 1 1 0 4v3H12a2 2 0 1 0-4 0H5v-3a2 2 0 1 0 0-4z"/>',
+    learn: '<path d="M3.5 6.5c2.8-1 5.6-.8 8.500 1v12c-2.900-1.800-5.700-2-8.500-1zM20.500 6.500c-2.800-1-5.600-.8-8.500 1v12c2.900-1.800 5.700-2 8.500-1z"/>',
+    analysis: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.8 12.5l2-2.3 1.7 1.6 2.3-3"/>',
+    clubs: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.8 14.3a4.6 4.6 0 0 1 5.2 4.7"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    board: '<path d="M4 4h16v16H4zM12 4v16M4 12h16"/>',
+    friends: '<circle cx="10" cy="8.5" r="3.4"/><path d="M4 20a6 6 0 0 1 12 0M18.500 8v6M15.500 11h6"/>',
+    messages: '<path d="M4 5.5h16v11H10l-4.500 3.500v-3.500H4z"/>',
+    notifications: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15z"/><path d="M10 20.500a2 2 0 0 0 4 0"/>',
+    user: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+    settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    login: '<path d="M10 4H5.500v16H10M14 16l4-4-4-4M18 12H9"/>',
+    more: '<path d="M4 7h16M4 12h16M4 17h16"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', next: '<path d="m9 5 7 7-7 7"/>',
+    fold: '<path d="M4 4v16M20 12H9M13 7l-5 5 5 5"/>', unfold: '<path d="M4 4v16M9 12h11M16 7l5 5-5 5"/>'
+  };
+  const icon = k => `<svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------- The list ----------
+  // bar: also in the phone's bar, leading to that address. side: opens beside the menu, also when the menu is open
+  const MENU = [
+    { k: 'home', n: 'Home', h: '/', on: /^index$/, bar: '/' },
+    { k: 'play', n: 'Play', bar: 'play', sub: [
+      ['online', 'Play online', 'Get matched or challenge a member', 'play', /^(play|game)$/],
+      ['computer', 'Play the computer', 'Eight opponents, or any level', 'computer', /^computer$/],
+      ['tournaments', 'Tournaments', 'Arenas and knockouts', 'tournaments', /^(tournaments?|events?)$/]
+    ] },
+    { k: 'puzzles', n: 'Puzzles', h: 'puzzles', on: /^puzzles$/, bar: 'puzzles' },
+    { k: 'learn', n: 'Learn', bar: 'learn', sub: [
+      ['learnhome', 'Overview', 'Everything you can study', 'learn', /^learn$/],
+      ['openings', 'Openings', 'Learn lines for White and Black', 'openings', /^(openings|course)$/],
+      ['endgames', 'Endgames', 'Master the final phase of the game', 'endgames', /^endgames?$/],
+      ['practice', 'Practice', 'Train real-game situations', 'training', /^(training|practice)$/],
+      ['review', 'Review your games', 'Learn from your own mistakes', 'saved', /^(saved|review)$/]
+    ] },
+    { k: 'analysis', n: 'Analysis', sub: [
+      ['analysisboard', 'Analysis board', 'Look into any game or position', 'analysis', /^analysis$/],
+      ['explorer', 'Opening Explorer', 'What people play, and how it scores', 'explorer', /^explorer$/],
+      ['editor', 'Board Editor', 'Create and analyze custom positions', 'editor', /^editor$/]
+    ] },
+    { k: 'clubs', n: 'Clubs', h: 'clubs', on: /^clubs?$/ }
+  ];
+  const FIND = { k: 'search', n: 'Search members', act: 'search' }, LOOK = { k: 'board', n: 'Board and pieces', act: 'look' };
+  const SETTINGS = ['settings', 'Settings', 'Board, appearance, profile', 'profile', /^profile$/], SOUNDS = ['sounds', 'Sounds', 'Choose what moves sound like', 'sounds', /^sounds$/];
+  const themeLine = () => ['theme', document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode', 'Change how the site looks', null, null, 'theme'];
+  function tools() {
+    if (!who.in) return [FIND, LOOK,
+      { k: 'settings', n: 'Settings', side: true, sub: [[...SETTINGS.slice(0, 1), 'All settings', ...SETTINGS.slice(2)], SOUNDS, themeLine(), ['about', 'About the club', 'Who we are', '/#about', null]] },
+      { k: 'login', n: 'Log in or sign up', short: 'Log in', h: 'account', on: /^account$/, cls: 'join' }];
+    return [FIND, LOOK,
+      { k: 'inbox', row: [['friends', 'Friends', 'Who is online', 'friends', /^friends$/], ['messages', 'Messages', 'Talk to other members', 'messages', /^messages$/], ['notifications', 'Notifications', 'Challenges, requests and news', 'notifications', /^notifications$/]] },
+      { k: 'account', n: who.name || 'Account', group: 'Account', side: true, sub: [
+        ['me', 'My profile', 'Your games, ratings and progress', who.name ? 'player?u=' + encodeURIComponent(who.name) : 'profile', null],
+        SETTINGS, SOUNDS, themeLine(),
+        ...(who.admin ? [['fairplay', 'Fair play', 'Reports, for club admins', 'fairplay', /^fairplay$/]] : []),
+        ['chesscom', 'Join on Chess.com', 'Our club there, in a new tab', 'https://www.chess.com/club/chessisavibe', null],
+        ['logout', 'Log out', '', null, null, 'logout']] }];
+  }
+
+  // ---------- Where am I ----------
+  // This page's name without ".html" ("play", "index" for the home page). Works for /play, /play.html and /
+  const pageOf = href => (String(href).split(/[?#]/)[0].split('/').pop() || '').toLowerCase().replace(/\.html$/, '') || 'index';
+  const PAGE = pageOf(location.pathname);
+  const myPage = () => PAGE === 'player' && who.name && (new URLSearchParams(location.search).get('u') || who.name).toLowerCase() === who.name.toLowerCase();
+  const isHere = s => s[0] === 'me' ? !!myPage() : !!(s[4] && s[4].test(PAGE));
+  const holdsHere = m => m.sub ? m.sub.some(isHere) : m.row ? m.row.some(isHere) : !!(m.on && m.on.test(PAGE));
+  const exact = h => h && pageOf(h) === PAGE;
+  const CUR = (on, h) => on ? ` aria-current="${exact(h) ? 'page' : 'true'}"` : '';   // "page": this very page; "true": a page inside it
+
+  // ---------- What is remembered ----------
+  const root = document.documentElement, header = document.querySelector('header.site-nav');
+  if (!header) return;
+  const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  // Signed in or not is known before the page draws, from the saved session; auth.js fills in the rest
+  const who = { in: false, name: '', html: '', admin: false }, count = { messages: 0, notifications: 0 };
+  try { who.in = Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k) && localStorage.getItem(k)); } catch {}
+  const narrow = matchMedia('(max-width:1160px)');   // here the open menu lies over the page, for a moment only
+  let wantMini = get('navMini') === '1', peek = false;
+  const mini = () => narrow.matches ? !peek : wantMini;
+  // Which groups are folded out: the member's own choice, and always the one you are in
+  const readGroups = () => new Set((get('navGroups') ?? 'play').split(',').filter(Boolean));
+  let groups = readGroups(); const openNow = new Set(groups);
+  MENU.forEach(m => { if (m.sub && holdsHere(m)) openNow.add(m.k); });
+
+  // ---------- Drawing ----------
+  header.innerHTML = '<a class="cv-skip" href="#content">Skip to the page</a><nav class="cv cv-rail" data-cv="dark" aria-label="Site"></nav><div class="nav-scrim" hidden></div><nav class="cv cv-phone" data-cv="dark" aria-label="Site, phone"></nav>';
+  const rail = header.querySelector('.cv-rail'), phone = header.querySelector('.cv-phone'), scrim = header.querySelector('.nav-scrim');
+  const badge = k => `<span class="nav-badge" data-badge="${k}" hidden></span>`;
+  const ext = h => /^https?:/.test(h || '') ? ' target="_blank" rel="noopener"' : '';
+  const line = (s, big) => {   // one destination inside a group
+    const [k, n, d, h, , act] = s, body = big ? `<span>${esc(n)}${k in count ? badge(k) : ''}${d ? `<small>${esc(d)}</small>` : ''}</span>` : `<span>${esc(n)}</span>`;
+    return act ? `<button type="button" data-act="${act}">${body}</button>` : `<a href="${esc(h)}"${ext(h)}${CUR(isHere(s), h)}>${body}</a>`;
+  };
+  function drawRail() {
+    const m0 = mini(), top = (rail.querySelector('.cv-list') || {}).scrollTop; shut();
+    root.dataset.nav = m0 ? 'mini' : 'open';
+    root.classList.toggle('nav-mini', m0);
+    scrim.hidden = !(narrow.matches && peek);
+    const item = m => {
+      if (m.row) return `<div class="nav-row">${m.row.map(s => `<div class="cv-it${isHere(s) ? ' on' : ''}" data-k="${s[0]}"><a class="go" data-pop="${s[0]}" data-name="${s[1]}" href="${s[3]}" aria-label="${s[1]}" aria-haspopup="dialog" aria-expanded="false"${CUR(isHere(s), s[3])}>${icon(s[0])}${badge(s[0])}</a></div>`).join('')}</div>`;
+      const on = holdsHere(m), face = m.k === 'account' && who.html ? `<span class="nav-face">${who.html}</span>` : icon(m.k === 'account' ? 'user' : m.k);
+      const body = `${face}<span class="t">${esc(m.n)}</span>`, name = ` aria-label="${esc(m.group && m.n !== m.group ? m.group + ', ' + m.n : m.n)}"`;
+      const cls = `cv-it${on ? ' on' : ''}${m.cls ? ' ' + m.cls : ''}`;
+      if (!m.sub) return `<div class="${cls}" data-k="${m.k}">${m.act ? `<button type="button" class="go" data-act="${m.act}"${name}>${body}</button>` : `<a class="go" href="${m.h}"${name}${CUR(on, m.h)}>${body}</a>`}</div>`;
+      const side = m0 || m.side, open = !side && openNow.has(m.k);
+      return `<div class="${cls}" data-k="${m.k}"><button type="button" class="go" data-group="${m.k}" aria-expanded="${open}"${side ? ' aria-haspopup="true"' : ` aria-controls="nav-${m.k}"`}${name}${side && on ? ' aria-current="true"' : ''}>${body}<span class="t nav-ar">${icon('next')}</span></button></div>${side ? '' : `<div class="cv-sub1" id="nav-${m.k}" role="group" aria-label="${esc(m.group || m.n)}"${open ? '' : ' hidden'}>${m.sub.map(s => line(s)).join('')}</div>`}`;
+    };
+    rail.innerHTML = `<a class="cv-mark" href="/" aria-label="Chess Is A Vibe, home"><img src="pieces/boxwood/wN.webp" alt="" width="44" height="44"><span class="t">Chess Is A Vibe</span></a>
+      <div class="cv-list">${MENU.map(item).join('')}</div>
+      <div class="cv-list">${tools().map(item).join('')}<div class="cv-it" data-k="fold"><button type="button" class="go" data-act="fold" aria-expanded="${!m0}" aria-label="${m0 ? 'Expand menu' : 'Collapse menu'}">${icon(m0 ? 'unfold' : 'fold')}<span class="t">Collapse menu</span></button></div></div>`;
+    // Low windows: keep the list where it was, and the current page in sight
+    const list = rail.querySelector('.cv-list'), now = list.querySelector('.cv-sub1 [aria-current]') || list.querySelector('[aria-current]');
+    list.scrollTop = top || 0;
+    if (top == null && now) { const a = now.getBoundingClientRect(), b = list.getBoundingClientRect(); if (a.bottom > b.bottom) list.scrollTop = a.bottom - b.bottom + 8; }
+    showBadges();
+  }
+  function drawPhone() {
+    const bar = MENU.filter(m => m.bar), inBar = bar.some(holdsHere);
+    phone.innerHTML = bar.map(m => `<a href="${m.bar}"${CUR(holdsHere(m), m.bar)}>${icon(m.k)}${m.n}</a>`).join('') +
+      `<button type="button" data-act="menu" aria-haspopup="dialog"${!inBar && PAGE !== 'index' ? ' aria-current="true"' : ''}>${icon('more')}More${badge('all')}</button>`;
+    showBadges();
+  }
+  function showBadges() {
+    const all = count.messages + count.notifications;
+    document.querySelectorAll('[data-badge]').forEach(b => {
+      const n = b.dataset.badge === 'all' ? all : count[b.dataset.badge] || 0, own = b.closest('[data-name]');
+      b.hidden = !n; b.innerHTML = (n > 99 ? '99+' : n) + '<span class="cv-hide"> new</span>';
+      if (own) own.setAttribute('aria-label', own.dataset.name + (n ? ` (${n} new)` : ''));
+    });
+  }
+
+  // ---------- Open and closed ----------
+  const redraw = keep => { const f = keep && rail.contains(document.activeElement) && (document.activeElement.closest('.cv-it') || {}).dataset; drawRail(); if (f) { const b = rail.querySelector(`.cv-it[data-k="${f.k}"] .go`); if (b) b.focus({ focusVisible: false }); } };
+  function setMini(on) {
+    if (narrow.matches) { peek = !on; redraw(true); return; }   // over the page: not a lasting choice
+    wantMini = on; put('navMini', on ? '1' : ''); redraw(true);
+    dispatchEvent(new Event('resize'));                          // boards and panels fit themselves to the new width
+  }
+  const endPeek = () => { if (peek) { peek = false; redraw(true); } };
+  scrim.addEventListener('click', endPeek);
+  narrow.addEventListener('change', () => { peek = false; redraw(); });
+  addEventListener('storage', e => { if (e.key === 'navMini' || e.key === 'navGroups') sync(); });   // changed in another tab
+  function sync() {
+    const was = mini(); wantMini = get('navMini') === '1'; groups = readGroups(); groups.forEach(g => openNow.add(g));
+    redraw(true); if (was !== mini()) dispatchEvent(new Event('resize'));
+  }
+
+  // ---------- Beside the closed menu ----------
+  // A name appears on hover and focus and lets clicks through. Sub-menus open only when pressed, so the pointer passing
+  // by never covers the board
+  let fly = null, tip = null;
+  const place = (el, it) => { const r = it.getBoundingClientRect(); el.style.top = Math.max(8, Math.min(el === tip ? r.top + (r.height - 36) / 2 : r.top - 6, innerHeight - el.offsetHeight - 8)) + 'px'; };
+  const noTip = () => { if (tip) { tip.remove(); tip = null; } };
+  function shut(back) {
+    noTip(); if (!fly) return;
+    const b = fly.parentElement && fly.parentElement.querySelector('.go'); fly.remove(); fly = null;
+    if (b) { b.setAttribute('aria-expanded', 'false'); if (back) b.focus(); }
+  }
+  const find = k => [...MENU, ...tools()].find(m => m.k === k);
+  function showTip(it) {
+    if (tip && tip.parentElement === it) return; noTip();
+    const go = it.querySelector('.go'); if (!go || (fly && fly.parentElement === it) || (!mini() && !it.closest('.nav-row'))) return;
+    tip = document.createElement('div'); tip.className = 'cv-fly tip'; tip.setAttribute('role', 'tooltip');
+    tip.textContent = go.getAttribute('aria-label'); it.append(tip); place(tip, it);
+    if (!mini()) { const r = it.getBoundingClientRect(); tip.style.left = r.left + 'px'; tip.style.top = r.top - 40 + 'px'; }   // open menu: over the three small pictures
+  }
+  function showFly(it, byKey) {
+    const m = find(it.dataset.k), same = fly && fly.parentElement === it; shut(); if (same || !m) return;
+    fly = document.createElement('div'); fly.className = 'cv-fly'; fly.setAttribute('role', 'group'); fly.setAttribute('aria-label', m.group || m.n);
+    fly.innerHTML = `<b class="h">${esc(m.group || m.n)}</b>` + m.sub.map(s => line(s, true)).join('');
+    it.append(fly); it.querySelector('.go').setAttribute('aria-expanded', 'true'); place(fly, it);
+    if (byKey) fly.querySelector('a,button').focus();
+  }
+  rail.addEventListener('pointerover', e => { const it = e.target.closest('.cv-it'); if (it && e.pointerType === 'mouse' && !e.buttons && !e.target.closest('.cv-fly:not(.tip)')) showTip(it); else noTip(); });
+  rail.addEventListener('pointerleave', noTip);
+  rail.addEventListener('focusin', e => { const it = e.target.closest('.cv-it'); if (fly && !fly.contains(e.target) && fly.parentElement !== it) shut(); if (it && e.target.matches('.go:focus-visible')) showTip(it); else noTip(); });
+  rail.addEventListener('focusout', e => { noTip(); if (fly && e.relatedTarget && !rail.contains(e.relatedTarget)) shut(); });
+  rail.addEventListener('scroll', () => shut(), true);
+  document.addEventListener('pointerdown', e => { if (fly && !fly.parentElement.contains(e.target)) shut(); }, true);
+  addEventListener('resize', () => shut());
+  rail.addEventListener('click', e => {
+    const g = e.target.closest('[data-group]'); if (!g) return;
+    const k = g.dataset.group; if (mini() || find(k).side) return showFly(g.closest('.cv-it'), !e.detail);
+    const on = !openNow.has(k); openNow[on ? 'add' : 'delete'](k); groups[on ? 'add' : 'delete'](k); put('navGroups', [...groups].join(','));
+    g.setAttribute('aria-expanded', on); const sub = document.getElementById('nav-' + k); sub.hidden = !on;
+    if (on) sub.scrollIntoView({ block: 'nearest' });
+  });
+  // Up, Down, Home and End walk through the menu. Nothing pressed here reaches the board behind it
+  rail.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { if (fly) { shut(true); e.stopPropagation(); } else if (peek) { endPeek(); e.stopPropagation(); } else noTip(); return; }
+    if (['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.stopPropagation();
+    const box = fly && fly.contains(e.target) ? fly : rail, all = [...box.querySelectorAll('a,button')].filter(x => x.offsetParent !== null || x.getClientRects().length), i = all.indexOf(e.target);
+    const go = { ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: all.length - 1 }[e.key];
+    if (go != null) { e.preventDefault(); all[(go + all.length) % all.length].focus(); return; }
+    const g = e.target.closest('[data-group]');
+    if (e.key === 'ArrowRight' && g && g.getAttribute('aria-expanded') !== 'true') g.click();
+    if (e.key === 'ArrowLeft') { if (fly) shut(true); else if (g && g.getAttribute('aria-expanded') === 'true') g.click(); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && peek) endPeek(); });
+
+  // ---------- Sheets: the phone's full menu, search, board and pieces ----------
+  function sheet(title, html, cls = '') {
+    const d = document.createElement('dialog'); d.className = 'cv cv-sheet ' + cls; d.setAttribute('aria-label', title);
+    d.innerHTML = `<header><h2 class="cv-h3">${title}</h2><button type="button" class="cv-tool" data-close aria-label="Close">${icon('close')}</button></header><div>${html}</div>`;
+    document.body.append(d); d.showModal();
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    d.addEventListener('keydown', e => e.stopPropagation());   // arrow keys belong to the sheet, not to the board behind it
+    d.addEventListener('close', () => d.remove());
+    return d;
+  }
+  function fullMenu() {
+    // The bar's own destinations are left out, unless the bar is hidden (during a game)
+    const noBar = !phone.offsetParent && getComputedStyle(phone).display === 'none', inBar = h => !noBar && MENU.some(m => m.bar === h);
+    const part = (n, rows) => rows ? `<section><h3>${n}</h3>${rows}</section>` : '', T = tools(), one = m => m.act ? [m.k, m.n, '', null, null, m.act] : [m.k, m.n, '', m.h, m.on];
+    const login = T.find(m => m.k === 'login'), inbox = T.find(m => m.row), acc = T.find(m => m.k === 'account' || m.k === 'settings');
+    const d = sheet('Menu', `${login ? `<a class="cv-btn main nav-join" href="account">${login.n}</a>` : ''}<div class="cv-all">` +
+      (inbox ? part('For you', inbox.row.map(s => line(s, true)).join('')) : '') +
+      MENU.filter(m => m.sub).map(m => part(m.n, m.sub.filter(s => !inBar(s[3])).map(s => line(s, true)).join(''))).join('') +
+      part('Club', [...MENU.filter(m => !m.sub && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join('')) +
+      part(acc.group || acc.n, [one(LOOK), ...acc.sub].map(s => line(s, true)).join('')) + '</div>');
+    showBadges(); return d;
+  }
+  function lookSheet() {
+    if (PAGE === 'profile') { location.hash = '#board'; return; }   // the settings page has all of it already
+    if (!window.setBoardPrefs) {                                    // a page without a board: fetch the board's file first
+      const s = document.createElement('script'); s.src = 'board.js?v=35'; s.onload = lookSheet; document.head.append(s); return;
+    }
+    const now = getBoardPrefs(), pic = (k, c) => { const u = pieceSrc(c, k); return `<img src="${u}" alt="" loading="lazy"${u.startsWith('http') ? ' onerror="cbPieceFallback(this)"' : ''}>`; };
+    const d = sheet('Board and pieces', `<h3>Board</h3><div class="cv-swatches" data-g="board">${Object.entries(BOARD_THEMES).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.board}"><span class="s"><i style="background:${t.l}"></i><i style="background:${t.d}"></i></span>${esc(t.label)}</button>`).join('')}</div>
+      <h3>Pieces</h3><div class="cv-swatches" data-g="pieces">${Object.entries(PIECE_SETS).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.pieces}"><span class="s men">${pic(k, 'wN')}${pic(k, 'bQ')}</span>${esc(t.label)}</button>`).join('')}</div>
+      <h3>Show</h3>${[['coords', 'Letters and numbers'], ['legal', 'Dots for possible moves'], ['highlight', 'Last move']].map(([k, n]) => `<label class="cv-switch">${n}<input type="checkbox" data-o="${k}"${now[k] ? ' checked' : ''}></label>`).join('')}`);
+    // Saved like on the settings page: at once, and to the account for members
+    d.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; setBoardPrefs({ [b.parentElement.dataset.g]: b.dataset.v }); b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    d.addEventListener('change', e => { if (e.target.dataset.o) setBoardPrefs({ [e.target.dataset.o]: e.target.checked }); });
+  }
+
+  // ---------- Pressing things ----------
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b || !b.closest('.site-nav,.cv-sheet,[data-nav-more]')) return;
+    const act = b.dataset.act, d = b.closest('dialog'); if (d) d.close();
+    if (act === 'fold') return setMini(!mini());
+    if (act === 'theme') { window.setTheme && setTheme(root.dataset.theme === 'light' ? 'dark' : 'light'); redraw(true); return; }
+    shut(); if (act !== 'menu') endPeek();
+    if (!d) b.focus({ focusVisible: false });   // Safari doesn't focus a pressed button; a closing sheet returns to it
+    if (act === 'menu') fullMenu();
+    if (act === 'look') lookSheet();
+    if (act === 'search' && siteNav.search) siteNav.search(sheet);
+    if (act === 'logout' && siteNav.logout) siteNav.logout();
+  });
+  rail.addEventListener('click', e => {   // friends, messages and notifications open a small panel (auth.js); with Ctrl or Shift, the page
+    const a = e.target.closest('[data-pop]'); if (!a || !siteNav.pop || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault(); noTip(); siteNav.pop(a.dataset.pop, a);
+  });
+  header.querySelector('.cv-skip').addEventListener('click', e => { const m = document.querySelector('main'); if (!m) return; e.preventDefault(); m.tabIndex = -1; m.focus({ preventScroll: false }); m.scrollIntoView(); });
+
+  const siteNav = window.siteNav = {
+    page: PAGE, pageOf, sync,
+    account(next) { const was = JSON.stringify(who); Object.assign(who, next); if (JSON.stringify(who) !== was) { redraw(true); drawPhone(); } },
+    badge(k, n) { count[k] = n || 0; showBadges(); },
+    // During a game on a phone the bar makes way; the game's own buttons then hold a Menu button (menuButton)
+    focus(on) { root.classList.toggle('nav-focus', !!on); },
+    menuButton: `<button class="ib nav-more" type="button" data-nav-more data-act="menu" title="Menu" aria-label="Menu" aria-haspopup="dialog">${icon('more')}</button>`
+  };
+  drawRail(); drawPhone();
+})();

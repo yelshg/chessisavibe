@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1')document.documentElement.classList.add('nav-mini')}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1'||innerWidth<1161)document.documentElement.dataset.nav='mini'}catch(e){}})();</script>
 <title>Learn — Chess Is A Vibe</title>
 <meta name="description" content="Learn chess at Chess Is A Vibe: opening courses with drill mode, endgame lessons, puzzles and game review with a coach.">
 <meta property="og:site_name" content="Chess Is A Vibe">
@@ -23,25 +23,14 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=91">
+<link rel="stylesheet" href="pages.css?v=92">
+<link rel="stylesheet" href="design.css?v=1">
+<link rel="stylesheet" href="nav.css?v=1">
 </head>
 <body>
 
-<header>
-  <nav class="wrap">
-    <a class="logo" href="/" aria-label="Chess Is A Vibe home"><b>Chess<span>Is</span>A<span>Vibe</span></b></a>
-    <div class="links">
-      <a href="/#about">About</a>
-      <a href="play">Play</a>
-      <a href="puzzles">Puzzles</a>
-      <a href="learn" aria-current="page">Learn</a>
-      <a href="analysis">Analysis</a>
-      <a href="clubs">Clubs</a>
-      <a data-auth-link href="account">Log in</a>
-      <a class="btn" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" data-member-only hidden>Join<span class="hide-sm"> on Chess.com</span></a>
-    </div>
-  </nav>
-</header>
+<header class="site-nav"></header>
+<script src="nav.js?v=1"></script>
 
 <main class="wrap page">
   <h1>Learn</h1>
@@ -81,7 +70,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=52"></script>
+<script src="auth.js?v=53"></script>
 <script src="courses/london.js?v=9"></script>
 <script src="courses/queens-gambit.js?v=1"></script>
 <script src="courses/italian-game.js?v=1"></script>

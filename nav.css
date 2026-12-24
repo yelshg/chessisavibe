@@ -1,0 +1,111 @@
+/* The menu on the site's pages (nav.js). Its look comes from design.css; this file fits it around pages that still use pages.css.
+   --navw is the width the menu takes from the page. Board sizes are worked out from it (pages.css) */
+:root{--navw:0px;--navb:0px}
+:root{--cv-rail:232px}
+:root[data-nav="mini"]{--cv-rail:var(--cv-mini)}
+@media (min-width:861px){:root{--navw:var(--cv-rail)}}
+@media (min-width:861px) and (max-width:1160px){:root{--navw:var(--cv-mini)}}   /* the open menu lies over the page here */
+@media (max-width:860px){:root{--navb:calc(var(--cv-bar) + env(safe-area-inset-bottom))}}
+@media (max-height:500px) and (max-width:1000px) and (orientation:landscape){:root{--navw:calc(68px + env(safe-area-inset-left));--navb:0px}}
+body{padding-left:var(--navw);padding-bottom:var(--navb)}
+
+.site-nav .cv-rail{position:fixed;inset:0 auto 0 0;z-index:40;align-items:stretch;justify-content:flex-start;gap:0;height:auto;transition:none}
+.site-nav .cv-phone{z-index:39}
+.nav-scrim{position:fixed;inset:0;z-index:38;background:rgba(6,7,8,.5)}
+.site-nav .cv-list + .cv-list{max-height:62%;overflow:hidden auto}
+.site-nav .go{position:relative;width:100%}
+.site-nav .go .t{overflow:hidden;text-overflow:ellipsis}
+.nav-ar{margin-left:auto;padding-right:16px} .nav-ar .cv-ic{display:block;width:17px !important;height:17px !important;transition:transform var(--cv-fast)}
+.go[aria-expanded="true"] .nav-ar .cv-ic{transform:rotate(90deg)}
+.cv-sub1 button,.cv-fly button{display:flex;align-items:center;width:100%;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.cv-sub1 button{min-height:var(--cv-tap);padding:0 0 0 63px;font:500 var(--cv-t2)/1.2 var(--cv-text)}
+.cv-fly button{min-height:54px;padding:8px 18px;font:600 var(--cv-t3)/1.2 var(--cv-text)}
+.cv-fly button:hover{background:#383c3f;color:#f4eee3}
+.cv-sub1 [aria-current]{box-shadow:inset 4px 0 0 var(--cv-orange)}
+.site-nav :focus-visible{outline:2px solid var(--cv-orange);outline-offset:-3px}
+.site-nav .cv-fly{left:calc(var(--cv-rail) + 6px)}
+.cv-fly{max-height:calc(100vh - 16px);overflow-y:auto} .cv-fly.tip{z-index:42;overflow:visible;white-space:nowrap}
+/* Friends, messages, notifications: three in a row, or under each other in the closed menu */
+.nav-row{display:flex;padding:0 12px} .nav-row .cv-it{flex:1}
+.nav-row .go{justify-content:center !important;padding:0 !important}
+.nav-row .cv-it.on::before{inset:auto 26% 0;width:auto;height:3px}
+html[data-nav="mini"] .nav-row{display:block;padding:0} html[data-nav="mini"] .nav-row .cv-it.on::before{inset:7px auto 7px 0;width:4px;height:auto}
+.nav-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--cv-orange);color:var(--cv-on-orange);font:700 .75rem/1 var(--cv-text);font-variant-numeric:tabular-nums}
+.go .nav-badge{position:absolute;left:calc(50% + 3px);top:4px;box-shadow:0 0 0 2px var(--cv-night)}
+.cv-phone .nav-badge{position:absolute;left:calc(50% + 5px);top:6px;box-shadow:0 0 0 2px var(--cv-night)}
+.cv-all .nav-badge{margin-left:9px;vertical-align:1px}
+.nav-face{display:grid;place-items:center;width:25px;height:25px;flex:none} .nav-face .avatar{border-radius:var(--cv-r)}
+.cv-it.join .go{color:var(--cv-orange)} .cv-it.join .go:hover{background:var(--cv-orange);color:var(--cv-on-orange)}
+/* Low windows: everything a little closer, so the whole menu stays in sight */
+@media (max-height:800px){
+  .site-nav .cv-mark{height:60px} .site-nav .cv-rail .go{min-height:44px} html[data-nav="mini"] .site-nav .cv-rail .go{min-height:44px}
+}
+.cv-skip{position:fixed;left:8px;top:-60px;z-index:60;padding:12px 18px;background:#f4eee3;color:#17191a;font:600 1rem/1 var(--cv-text);text-decoration:none}
+.cv-skip:focus{top:8px}
+main:focus{outline:none}
+
+/* Phones */
+.nav-more{display:none !important}
+@media (max-width:860px){
+  .nav-more{display:grid !important}
+  html:not(.nav-focus) .nav-more{display:none !important}
+  :root.nav-focus{--navb:0px} html.nav-focus .cv-phone{display:none}
+  html.nav-focus .icon-bar a[href="sounds"]{display:none}   /* in the menu too; makes room for the Menu button */
+}
+@media (max-height:500px) and (max-width:1000px) and (orientation:landscape){
+  .nav-more{display:grid !important}
+  html:not(.nav-focus) .nav-more{display:none !important}
+  :root.nav-focus{--navw:0px} html.nav-focus .cv-phone{display:none}
+  html.nav-focus .icon-bar a[href="sounds"]{display:none}
+}
+/* Game review on a phone is one full screen with its own buttons */
+@media (max-width:700px){body.ph-rv{padding:0}}
+
+/* Sheets. pages.css has general rules for fields and labels, undone here */
+.cv-sheet .cv-switch{margin:0;color:inherit;font-size:1rem;font-weight:500}
+.cv-sheet .cv-switch input{padding:0;border:0;box-shadow:none}
+.cv-swatches .men{background:#8d8f8e}
+.cv-all button{display:block;width:100%;min-height:48px;padding:9px 0;border:0;border-bottom:1px solid var(--cv-line);background:none;color:inherit;font:600 1rem/1.3 var(--cv-text);text-align:left;cursor:pointer}
+.cv-all button small{display:block;color:var(--cv-sand);font-weight:400;font-size:var(--cv-t2)}
+.cv-all :is(a,button):hover{color:var(--cv-accent)}
+.nav-join{width:100%;margin:10px 0 4px}
+/* Search members */
+.cv-sheet.find{margin-top:12vh;min-height:300px}
+.cv-find{width:100%;min-height:52px;margin-top:10px;padding:0 14px;border:1px solid var(--cv-dust);border-radius:var(--cv-r);background:var(--cv-ink);color:var(--cv-ivory);font:400 1.05rem/1 var(--cv-text)}
+.cv-find:focus{border-color:var(--cv-accent);background:var(--cv-ink);box-shadow:none;outline:2px solid var(--cv-accent);outline-offset:1px}
+.cv-found{margin-top:10px}
+.cv-found a{display:flex;align-items:center;gap:14px;min-height:56px;padding:6px 10px;border-bottom:1px solid var(--cv-line);font-weight:600;text-decoration:none}
+.cv-found a:hover,.cv-found a.on{background:var(--cv-raised)}
+.cv-found small{display:block;color:var(--cv-sand);font-weight:400;font-size:var(--cv-t2)} .cv-found p{color:var(--cv-sand)}
+@media (max-width:860px){.cv-sheet.find{margin:0 0 auto;border-top:0;border-bottom:4px solid var(--cv-orange)}}
+
+/* The small panels for friends, messages and notifications (auth.js) */
+.ub-pop{position:fixed;z-index:60;display:flex;flex-direction:column;background:#232628;color:#f4eee3;overflow:hidden;font:400 .9rem/1.45 var(--cv-text);box-shadow:0 0 0 1px #383c3f}
+.ub-pop:focus{outline:none}
+.ub-pop a{text-decoration:none;color:inherit}
+.pop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 12px;border-bottom:1px solid #383c3f}
+.pop-head b{font:800 1.15rem/1 var(--cv-display)}
+.pop-head a{display:inline-flex;align-items:center;min-height:32px;color:#b7b4ad;font-weight:600}.pop-head a:hover{color:var(--cv-orange)}
+.pop-list{flex:1;overflow-y:auto;padding:4px 0;min-height:120px;overscroll-behavior:contain}
+.pop-row{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer}
+.pop-row:hover{background:#383c3f}
+.pop-row.unread{box-shadow:inset 4px 0 0 var(--cv-orange)}
+.pop-txt{flex:1;min-width:0}
+.pop-t{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.pop-s{color:#b7b4ad;font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop-meta{display:flex;align-items:center;gap:7px;flex:none;color:#b7b4ad;font-size:.76rem}
+.pop-dot{width:8px;height:8px;border-radius:50%;background:var(--cv-orange)}
+.pop-btn{min-height:34px;padding:0 13px;border:0;border-radius:var(--cv-r);background:var(--cv-orange);color:var(--cv-on-orange);font:700 .82rem/1 var(--cv-text);cursor:pointer}
+.pop-btn:disabled{background:#1d4a43;color:#f4eee3;cursor:default}
+.pop-ic{display:grid;place-items:center;width:34px;height:34px;color:#b7b4ad}.pop-ic:hover{color:var(--cv-orange)}
+.pop-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pop-empty{padding:34px 16px;text-align:center;color:#b7b4ad;line-height:1.6}.pop-empty a,.ub-pop .pop-link{color:var(--cv-orange);font-weight:600}
+.pop-foot{display:flex;align-items:center;justify-content:flex-end;min-height:48px;padding:4px 16px;border-top:1px solid #383c3f}
+.pop-switch{display:inline-flex;align-items:center;gap:10px;margin:0;color:#d6d2ca;font-size:.86rem;font-weight:600;cursor:pointer}
+.pop-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.pop-switch i{position:relative;width:38px;height:22px;border-radius:var(--cv-r);background:#4a4f52}
+.pop-switch i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:2px;background:#d6d2ca;transition:transform .15s}
+.pop-switch input:checked + i{background:var(--cv-orange)}.pop-switch input:checked + i::after{transform:translateX(16px);background:var(--cv-on-orange)}
+.pop-switch input:focus-visible + i{outline:2px solid var(--cv-orange);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.site-nav *,.cv-sheet *,.ub-pop *{transition:none !important}}
+@media print{.site-nav{display:none}body{padding:0}}
