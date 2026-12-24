@@ -2,78 +2,116 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Homepage: preview</title>
 <link rel="stylesheet" href="../design.css">
 <style>
-.hero{--h:max(660px,min(100vh,60vw));position:relative;height:var(--h);overflow:hidden}
-.hero .cv-light{position:absolute;right:0;top:0;width:calc(1.6*var(--h));height:100%;--shape:polygon(66% 0,100% 0,100% 71%,58.5% 100%,52% 100%)}
-.hero .say{position:absolute;left:clamp(20px,4.4vw,72px);bottom:clamp(28px,5vw,64px);max-width:min(52%,760px)}
-.hero .cv-lead{margin:22px 0 28px}
+.hero{--h:max(640px,min(100vh,64vw));--s:calc(var(--h)*2.05);position:relative;height:var(--h);overflow:hidden;background:var(--cv-night)}
+.cam{position:absolute;inset:0;perspective:calc(var(--h)*1.35);perspective-origin:66% 0%;animation:land 1.7s cubic-bezier(.2,.75,.25,1) both}
+@keyframes land{from{transform:translateY(5%) scale(1.14);opacity:0}}
+.world{--rx:64deg;--rz:-30deg;position:absolute;left:48%;top:113%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateZ(var(--rz))}
+.world .cv-board{position:absolute;inset:0}
+.rim{position:absolute;inset:-1.2%;background:#26292b;transform:translateZ(-2px)}
+.dim{--cv-l:color-mix(in srgb,var(--sq-l) 24%,#0d0e0f);--cv-d:color-mix(in srgb,var(--sq-d) 20%,#0d0e0f)}
+/* The window of light. It wanders very slowly, and turns to the beaten king at the end */
+.lit{transform:translateZ(1px);clip-path:polygon(59% 0,100% 0,100% 70%,100% 100%,82% 100%);animation:window 18s ease-in-out infinite alternate;transition:clip-path .9s ease-out}
+@keyframes window{to{clip-path:polygon(66% 0,100% 0,100% 88%,100% 100%,94% 100%)}}
+.won .lit{animation:none;clip-path:polygon(62.5% 0,100% 0,100% 25%,100% 25%,62.5% 25%)}
+.away .lit,.away .me::before{animation-play-state:paused}
+.m{position:absolute;width:12.5%;height:12.5%;padding:0;border:0;background:none;transform-style:preserve-3d;transition:left .5s cubic-bezier(.4,0,.3,1),top .5s cubic-bezier(.4,0,.3,1)}
+.m img{position:absolute;left:-16%;top:-68%;width:132%;height:132%;max-width:none;transform-origin:50% 90%}
+.m .up{transform:rotateZ(calc(-1*var(--rz))) rotateX(calc(-1*var(--rx))) rotateZ(var(--f,0deg))}
+.m .low{transform:translateZ(2px) rotateZ(232deg) scale(.92,1.35);filter:brightness(0);opacity:.6;pointer-events:none}
+.me{cursor:pointer}
+.me::before{content:"";position:absolute;inset:0;border:5px solid var(--cv-orange);transform:translateZ(2px);animation:ask 2.4s ease-in-out infinite}
+@keyframes ask{50%{opacity:.35}}
+.won .me::before{animation:none}
+.me:focus-visible,.to:focus-visible{outline-width:4px;outline-offset:0}
+.hop .up{animation:hop .52s ease-in-out}
+@keyframes hop{45%{translate:0 0 calc(var(--s)*.09)}}
+.king .up{transition:transform .8s cubic-bezier(.5,0,.75,1.2)}
+.won .king{--f:86deg}.won .king .low{transform:translateZ(2px) rotateZ(120deg) scale(.9,1);transition:transform .8s}
+.to{position:absolute;width:12.5%;height:12.5%;padding:0;border:0;background:none;transform:translateZ(3px);cursor:pointer}
+.to::after{content:"";position:absolute;inset:32%;border-radius:50%;background:var(--cv-orange)} .to:hover::after{inset:20%}
+.hero .say{position:absolute;left:clamp(20px,4vw,64px);bottom:clamp(28px,4.6vw,60px);max-width:min(50%,720px)}
+.hero .cv-h1{font-size:clamp(2.75rem,6.3vw,6.4rem)}
+.hero .cv-lead{margin:20px 0 26px;color:#d6d2ca}
 .go{display:flex;flex-wrap:wrap;gap:12px}
-.also{display:flex;flex-wrap:wrap;gap:0 28px;margin-top:18px;font-size:var(--cv-t2)}
+.also{display:flex;flex-wrap:wrap;gap:0 28px;margin-top:14px;font-size:var(--cv-t2)}
+.ask{position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:6px 18px;padding:10px 12px 10px 22px;background:var(--cv-ivory);color:#17191a;font-weight:600}
+.ask .cv-btn{background:#17191a;color:#f4eee3}.ask .cv-btn:hover{background:#383c3f}
 .pad{padding:var(--cv-s8) clamp(20px,4.4vw,72px)}
 .two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,6vw,96px);align-items:center}
-.puz .cv-frame{max-width:640px}
-.puz .cv-h2{font-size:clamp(3rem,7vw,6.5rem)}
-.opp{padding-top:var(--cv-s8)}
-.opp header{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:0 clamp(20px,4.4vw,72px) 36px}
-.train{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
-.train .txt{padding:var(--cv-s7) clamp(20px,5vw,80px)}
-.rev .cv-graph{height:clamp(180px,24vw,340px);margin:36px 0 14px}
+.opp header{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:clamp(56px,7vw,104px) clamp(20px,4.4vw,72px) 34px}
+.learn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(32px,5vw,88px);align-items:start}
+.rmap{position:relative}
+.rmap li{white-space:nowrap;position:absolute;transform:translateY(-50%);line-height:1.2;font-size:var(--cv-t3)}.rmap li b{font-weight:600}.rmap small{display:block;color:var(--cv-sand);font-size:var(--cv-t2)}.rmap .now small{color:var(--cv-accent)}
+.rm-m{fill:var(--cv-sand);font:600 14px var(--cv-text)}
+.puz .cv-frame{max-width:600px}
+.puz .cv-h2{font-size:clamp(3rem,6.6vw,6.2rem)}
+.week{display:flex;gap:6px;margin:0 0 28px}.week li{display:grid;justify-items:center;gap:6px;color:var(--cv-sand);font-size:var(--cv-t1);font-weight:600}
+.week i{display:grid;place-items:center;width:40px;height:40px;border:2px solid var(--cv-line);color:var(--cv-ink)}.week .ok i{background:var(--cv-teal);border-color:var(--cv-teal)}.week .to-day i{border-color:var(--cv-orange);border-width:4px}
+.rev .cv-graph{height:clamp(180px,23vw,320px);margin:44px 0 0}
+.rev .two{margin-top:24px}
 .club{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;background:var(--cv-orange);color:var(--cv-on-orange)}
 .club .cv-rows,.club .cv-row{border-color:rgba(26,14,2,.35)}
 .club .cv-row small,.club a.cv-row:hover b{color:inherit}
 footer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;padding:28px clamp(20px,4.4vw,72px);font-size:var(--cv-t2);color:var(--cv-sand)}
-@media (max-width:860px){
-  .hero{height:auto;overflow:visible}
-  .hero .cv-light{position:relative;width:100%;height:80vw;overflow:hidden;--shape:polygon(58% 0,100% 0,100% 74%,60% 100%,40% 100%)}
-  .hero .cv-light .cv-board{position:absolute;inset:0 0 auto auto;width:128vw}
-  .hero .say{position:static;max-width:none;padding:26px 20px 36px}
-  .hero .cv-lead{margin:14px 0 20px}.go .cv-btn{flex:1}.also{gap:0 20px}
-  .two,.train,.club{grid-template-columns:minmax(0,1fr)}
-  .opp header{display:block}
+@media (max-width:860px) and (orientation:portrait){
+  .hero{--h:112vw;height:auto}
+  .cam{position:relative;height:104vw;overflow:hidden;perspective-origin:60% 0%}.world{left:18%;top:112%;--s:205vw}
+  .hero .say{position:static;max-width:none;padding:24px 20px 34px}.hero .cv-lead{margin:14px 0 20px}
+  .hero .cv-h1{font-size:13vw}
+  .rmap li{font-size:.9375rem;letter-spacing:-.01em}.ask{top:calc(104vw - 62px);bottom:auto;left:0;justify-content:space-between;padding:8px 8px 8px 20px}
+  .go .cv-btn{flex:1}.also{gap:0 20px}
 }
+@media (max-width:860px){.two,.learn,.club{grid-template-columns:minmax(0,1fr)}.opp header{display:block}}
+@media (max-height:500px) and (orientation:landscape){.hero{--h:max(330px,100vh)}.hero .cv-h1{font-size:min(6.4vw,2.9rem)}.hero .cv-lead{margin:10px 0 14px}.hero .also{display:none}.hero .say{bottom:20px}.ask{font-size:var(--cv-t2);top:0;bottom:auto;padding:4px 4px 4px 14px}.two,.club{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 </style>
 </head>
 <body class="cv" data-page="home">
-<div class="cv-shell ">
+<div class="cv-shell">
 <nav class="cv-rail" aria-label="Main menu"></nav>
 <main>
-<section class="hero">
-  <div class="cv-light" data-fen="6rk/6pp/7N/8/8/8/5PPP/6K1 w - - 0 1" data-ranks="87654" id="hero"></div>
+<section class="hero" id="hero" data-cv="dark">
+  <div class="cam"><div class="world" id="world" role="group" aria-label="A chess position you can play"></div></div>
   <div class="say">
     <h1 class="cv-h1">Play with purpose. Learn with every move.</h1>
-    <p class="cv-lead" id="heroSay" aria-live="polite">Your knight. One move ends it.</p>
+    <p class="cv-lead">Games, lessons and good company, in one club.</p>
     <div class="go"><a class="cv-btn main" href="game.html">Play chess</a><a class="cv-btn line" href="course.html">Start training</a></div>
     <div class="also"><a class="cv-link" href="#puzzle">Today's puzzle</a><a class="cv-link" href="analysis.html">Analyze a game</a><a class="cv-link" href="#">Create an account</a></div>
   </div>
+  <div class="ask"><span id="heroSay" aria-live="polite"></span><button type="button" class="cv-btn small" id="heroShow">Show me</button><button type="button" class="cv-btn small" id="heroNext" hidden>Next position</button></div>
 </section>
-
-<section class="pad puz" id="puzzle" data-cv="turn"><div class="two">
-  <div class="cv-frame"><div class="cv-board" data-fen="5q1k/5r2/1p4p1/3pR3/2pB4/6P1/r4P2/5BK1 w - - 0 37" data-last="g8h8"></div></div>
-  <div><h2 class="cv-h2">Today's puzzle</h2><p class="cv-lead" style="margin:20px 0 28px">White to move. Find checkmate in two.</p>
-    <div class="go"><button class="cv-btn" type="button" data-ic="hint">Hint</button><a class="cv-btn line" href="#">More puzzles</a></div></div>
-</div></section>
 
 <section class="opp"><header><h2 class="cv-h2">Who do you want to play?</h2><a class="cv-link" href="opponents.html">Compare all eight</a></header>
-  <div class="cv-rank" data-on="dex"></div></section>
+  <div class="cv-rank"></div></section>
 
-<section class="train">
-  <div class="cv-board" data-fen="r5k1/4qpp1/3p3p/2pP1Q2/1p1p4/1B1P3P/1PP3P1/5RK1 w - - 6 26" data-files="cdefgh" data-ranks="654321" data-plain></div>
-  <div class="txt"><h2 class="cv-h2">Train what games are made of</h2><p class="cv-lead" style="margin:18px 0 30px">On the board: White has an extra bishop. Can you turn it into a win?</p>
-    <div class="cv-rows">
-      <a class="cv-row" href="#"><span><b>Practice</b><small>Positions with a goal to reach</small></span><span class="cv-num cv-sub">50</span></a>
-      <a class="cv-row" href="course.html"><span><b>Openings</b><small>Courses for White and Black</small></span><span class="cv-num cv-sub">9</span></a>
+<section class="pad" data-cv="study"><div class="learn">
+  <div><h2 class="cv-h2">Learn an opening like a map</h2>
+    <p class="cv-lead" style="margin:18px 0 28px">Every branch is a reply you will meet. Learned lines turn teal, and you always know what comes next.</p>
+    <a class="cv-btn main" href="course.html">Continue the Italian Game</a>
+    <div class="cv-rows" style="margin-top:44px">
+      <a class="cv-row" href="course.html"><span><b>Openings</b><small>Courses for White and Black</small></span></a>
       <a class="cv-row" href="#"><span><b>Endgames</b><small>The positions every player meets</small></span></a>
+      <a class="cv-row" href="#"><span><b>Practice</b><small>Positions with a goal to reach</small></span></a>
     </div></div>
-</section>
+  <div class="rmap" id="map"></div>
+</div></section>
+
+<section class="pad puz" id="puzzle" data-cv="turn"><div class="two">
+  <div><h2 class="cv-h2">Today's puzzle</h2><p class="cv-lead" style="margin:20px 0 26px" id="ph" aria-live="polite">White to move. Find checkmate in two.</p>
+    <ol class="week" aria-label="This week: four solved, Friday is waiting"><li class="ok"><i data-ic="tick"></i>Mon</li><li class="ok"><i data-ic="tick"></i>Tue</li><li class="ok"><i data-ic="tick"></i>Wed</li><li class="ok"><i data-ic="tick"></i>Thu</li><li class="to-day"><i></i>Fri</li><li><i></i>Sat</li><li><i></i>Sun</li></ol>
+    <div class="go"><button class="cv-btn" type="button" data-ic="hint" id="hint">Hint</button><a class="cv-btn line" href="#">More puzzles</a></div></div>
+  <div class="cv-frame"><div class="cv-board" data-fen="5q1k/5r2/1p4p1/3pR3/2pB4/6P1/r4P2/5BK1" data-last="g8h8"></div></div>
+</div></section>
 
 <section class="pad rev"><h2 class="cv-h2">See where a game turned</h2>
-  <svg class="cv-graph" role="img" aria-label="Evaluation of the Opera Game, move by move: level at first, then White takes over"></svg>
-  <div class="two" style="align-items:start"><p class="cv-small cv-sub">Paul Morphy's Opera Game, Paris 1858, evaluated by Stockfish. The more ivory, the better for White.</p>
-  <div class="go"><a class="cv-btn" href="analysis.html">Open this game</a><a class="cv-link" href="#">Explore openings</a></div></div>
+  <div class="cv-graph" id="graph" role="img" aria-label="Evaluation of the Opera Game, move by move: level at first, then White takes over"></div>
+  <div class="cv-axis"><span>Move 1</span><span>Above the line, White is better</span><span>Move 17</span></div>
+  <div class="two" style="align-items:start"><p class="cv-sub">Paul Morphy's Opera Game, Paris 1858. Three brilliant moves, all of them gifts.</p>
+  <div class="go"><a class="cv-btn main" href="analysis.html">Open this game</a><a class="cv-btn line" href="#">Explore openings</a></div></div>
 </section>
 
 <section class="pad club"><h2 class="cv-h2">Chess is better with company</h2>
@@ -83,22 +121,16 @@ footer{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;padding:28px 
 </main>
 </div>
 <nav class="cv-phone" aria-label="Main menu"></nav>
-<script>if (location.hash === '#light') document.documentElement.dataset.theme = 'light';</script>
+<script>if (location.hash.includes('light')) document.documentElement.dataset.theme = 'light';</script>
+<script src="../board.js"></script>
+<script src="opera.js"></script>
+<script src="lines.js"></script>
 <script src="preview.js"></script>
+<script src="hero.js"></script>
 <script>
-// The first screen can really be played: the knight moves, and Nf7 is checkmate
-(() => {
-  const el = document.getElementById('hero'), say = document.getElementById('heroSay'), ok = ['f7', 'g4', 'f5', 'g8']; let on = false;
-  el.style.cursor = 'pointer';
-  el.addEventListener('click', e => {
-    const s = e.target.closest('[data-s]')?.dataset.s; if (!s) return;
-    el.querySelectorAll('.cv-dot').forEach(x => x.classList.remove('cv-dot'));
-    if (s === 'h6' && !on) { on = true; ok.forEach(q => el.querySelector(`.men [data-s="${q}"]`).classList.add('cv-dot')); return; }
-    if (on && s === 'f7') { el.dataset.fen = '6rk/5Npp/8/8/8/8/5PPP/6K1 b - - 1 1'; paint(el); say.textContent = 'Checkmate. Welcome to the club.'; }
-    else if (on && ok.includes(s)) say.textContent = 'Not yet. Look for a check he cannot run from.';
-    on = false;
-  });
-})();
+routeMap(document.getElementById('map'));
+graph(document.getElementById('graph'), 0);
+document.getElementById('hint').addEventListener('click', () => document.getElementById('ph').textContent = 'Look at what the rook on e5 is hiding.');
 </script>
 </body>
 </html>

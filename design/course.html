@@ -2,53 +2,111 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Learning course: preview</title>
 <link rel="stylesheet" href="../design.css">
 <style>
-.top{display:grid;grid-template-columns:minmax(0,1fr) min(46vw,620px);overflow:hidden}
-.top .txt{align-self:end;padding:40px clamp(20px,4.4vw,72px) 48px;z-index:1}
+.pad{padding-left:clamp(20px,4.4vw,72px);padding-right:clamp(20px,4.4vw,72px)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) min(42vw,560px);overflow:hidden}
+.top .txt{align-self:end;padding-top:40px;padding-bottom:40px;z-index:1}
 .top .cv-h1{margin-right:-1.2em}
-.top .cv-lead{margin:20px 0 28px}
+.top .cv-lead{margin:18px 0 24px}
 .top .cv-light{--shape:polygon(20% 0,78% 0,56% 100%,0 100%,0 66%)}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
-.body{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:clamp(32px,6vw,96px);padding:56px clamp(20px,4.4vw,72px) 96px}
-.pg{display:grid;gap:8px;justify-items:end;width:clamp(90px,17vw,230px)}.pg .cv-steps{width:100%}
-.ch.open{border-bottom:1px solid var(--cv-line)}.ch.open>.cv-row{border-bottom:0}.ch.open>.cv-row b{font:800 var(--cv-t5)/1.05 var(--cv-display);letter-spacing:-.01em}
-.ln{padding:0 0 22px}
-.ln a{display:grid;grid-template-columns:minmax(0,1fr) 110px 90px;align-items:center;gap:12px;min-height:46px;padding:0 14px 0 18px;border-left:4px solid var(--cv-line);text-decoration:none}
-.ln a:hover{background:var(--cv-panel)}.ln small{color:var(--cv-sand)}.ln em{font-style:normal;font-size:var(--cv-t2);font-weight:600;text-align:right}
-.ln .mastered a{border-color:var(--cv-brass)}.ln .mastered em{color:var(--cv-brass)}.ln .learned a{border-color:var(--cv-teal)}.ln .learned em{color:var(--cv-teal)}
-.ln .next a{border-color:var(--cv-orange);background:var(--cv-panel);font-weight:600}.ln .next em{color:var(--cv-accent)}.ln .more{color:var(--cv-sand)}
-aside{display:grid;gap:36px;align-content:start}
-.key{display:grid;gap:8px;font-size:var(--cv-t2);color:var(--cv-sand)}
-.key span::before{content:"";display:inline-block;width:12px;height:8px;margin-right:10px;background:var(--c)}
-@media (max-width:860px){
-  .top{display:flex;flex-direction:column-reverse}.top .cv-light{width:100%;height:62vw;overflow:hidden}.top .txt{padding:22px 20px 32px;align-self:auto}.top .cv-h1{margin:0}
-  .body{grid-template-columns:minmax(0,1fr);padding:16px 20px 48px}.ln a{grid-template-columns:minmax(0,1fr) 74px;min-height:52px;padding-left:12px}.ln small{display:none}
+/* Progress: one long bar for the whole course, one part for each variation */
+.prog{padding-top:22px;padding-bottom:24px;border-top:1px solid var(--cv-line)}
+.prog p{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:baseline;margin-bottom:12px}.prog b{font:800 var(--cv-t5)/1 var(--cv-display);color:var(--cv-teal);font-variant-numeric:tabular-nums}
+.prog .ms{color:var(--cv-brass);font-weight:600}
+.whole{display:flex;gap:4px;height:14px}.whole span{background:var(--cv-line)}.whole i{display:block;float:left;height:100%;background:var(--cv-teal)}.whole i.m{background:var(--cv-brass)}
+.jump{position:sticky;top:0;z-index:4;background:var(--cv-ink)}.jump .cv-tabs{gap:28px}
+section[id]{scroll-margin-top:60px}
+.sec{padding-top:clamp(48px,6vw,84px)}
+.sec>.cv-h2{font-size:clamp(1.9rem,3.2vw,2.9rem);margin-bottom:8px}.sec>.cv-sub{max-width:60ch}
+.idea{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:28px clamp(28px,4vw,64px);margin-top:28px}
+.idea h3{font-size:var(--cv-t4);font-weight:600;margin-bottom:10px}.idea li{position:relative;padding:0 0 12px 22px;line-height:1.5;color:var(--cv-sand)}.idea li::before{content:"";position:absolute;left:0;top:9px;width:9px;height:9px;background:var(--c)}
+.mv{display:flex;flex-wrap:wrap;gap:2px 16px;font:800 var(--cv-t5)/1.35 var(--cv-display);font-variant-numeric:tabular-nums}.mv i{color:var(--cv-dust);font-style:normal}
+/* Main variations: grouped by Black's third move */
+.grp{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:4px clamp(20px,4vw,64px);padding:26px 0 0}
+.grp h3{font:800 var(--cv-t5)/1.05 var(--cv-display)}.grp h3 small{display:block;margin-top:8px;color:var(--cv-sand);font:400 var(--cv-t2)/1.45 var(--cv-text)}
+.var{display:grid;grid-template-columns:minmax(0,1fr) clamp(90px,14vw,190px) 78px;align-items:center;gap:4px 20px;width:100%;min-height:62px;padding:8px 14px 8px 16px;border:0;border-bottom:1px solid var(--cv-line);border-left:4px solid transparent;background:none;color:inherit;font:400 var(--cv-t3)/1.35 var(--cv-text);text-align:left;cursor:pointer;transition:background var(--cv-fast)}
+.var:hover{background:var(--cv-panel)}.var b{display:block;font-size:1.1rem;font-weight:600}.var small{color:var(--cv-sand);font-size:var(--cv-t2)}
+.var[aria-pressed="true"]{border-left-color:var(--cv-orange);background:var(--cv-panel)}
+.var .c{color:var(--cv-sand);font-size:var(--cv-t2);text-align:right;font-variant-numeric:tabular-nums}.var .c.ok{color:var(--cv-teal);font-weight:600}
+.order{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(28px,5vw,88px);margin-top:24px;align-items:start}
+.about p{margin-bottom:14px;line-height:1.6;max-width:58ch}.about h3{margin:20px 0 6px;font-size:var(--cv-t3);font-weight:600}.about li{padding:3px 0;color:var(--cv-sand)}
+.ex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(24px,4vw,64px);margin-top:24px}
+.ex>div{display:grid;align-content:start;justify-items:start;gap:8px;padding:20px 0 0;border-top:4px solid var(--cv-teal)}.ex p{color:var(--cv-sand);line-height:1.5;margin-bottom:10px}.ex .big{font:800 var(--cv-t5)/1.1 var(--cv-display)}
+.prac{margin-top:clamp(56px,7vw,96px);padding-top:clamp(44px,5vw,72px);padding-bottom:clamp(56px,6vw,88px)}
+@media (max-width:1000px){.idea{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.idea>:first-child{grid-column:1/-1}}
+@media (max-width:860px) and (orientation:portrait){
+  .top{display:flex;flex-direction:column-reverse}.top .cv-light{width:100%;height:58vw;overflow:hidden}.top .txt{padding-top:20px;padding-bottom:28px;align-self:auto}.top .cv-h1{margin:0}
+  .whole{gap:2px}
+  .jump .cv-tabs{justify-content:space-between;gap:12px}
+  .idea,.grp,.order,.ex{grid-template-columns:minmax(0,1fr)}.grp h3 small{margin-top:4px}.ex>div{margin-bottom:22px}
+  .var{grid-template-columns:minmax(0,1fr) auto;padding-left:12px;padding-right:0}.var .cv-bar{grid-column:1/-1;grid-row:2;height:5px;margin-bottom:6px}
 }
+@media (max-height:500px) and (orientation:landscape){.top{grid-template-columns:minmax(0,1fr) 40vw}.top .txt{padding-top:20px;padding-bottom:20px}.top .cv-h1{font-size:2.8rem}.top .cv-lead{font-size:1rem;margin:10px 0 14px}}
 </style>
 </head>
-<body class="cv" data-page="learn">
-<div class="cv-shell ">
+<body class="cv" data-page="learn" data-sub="openings">
+<div class="cv-shell">
 <nav class="cv-rail" aria-label="Main menu"></nav>
 <main>
 <section class="top">
-  <div class="txt"><h1 class="cv-h1">Italian Game</h1><p class="cv-lead">Quick development and an early look at f7. From the calm Pianissimo to the Evans Gambit and the Fried Liver.</p>
-    <div class="go"><a class="cv-btn main" href="#">Continue: Knight to f4</a><a class="cv-link" href="#">Drill 4 lines due today</a></div></div>
-  <div class="cv-light" data-fen="r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5" data-files="bcdefg" data-ranks="876543"></div>
+  <div class="txt pad"><h1 class="cv-h1">Italian Game</h1><p class="cv-lead">Quick development and an early look at f7. From the calm Pianissimo to the Evans Gambit and the Fried Liver.</p>
+    <div class="go"><a class="cv-btn main" href="#">Continue: Knight to f4</a><a class="cv-link" href="#practice">4 lines due today</a></div></div>
+  <div class="cv-light" data-fen="r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R" data-files="bcdefg" data-ranks="876543"></div>
 </section>
-<div class="body">
-  <div><h2 class="cv-hide">Chapters</h2><ol class="cv-rows" style="border-top:0"><li class="ch"><a class="cv-row" href="#"><span><b>Giuoco Piano</b><small>3...Bc5 4.c3 and 5.d4</small></span><span class="pg"><span class="cv-num cv-small cv-sub">15 of 15</span><span class="cv-steps" aria-hidden="true"><i class="star"></i><i class="star"></i><i class="star"></i><i class="star"></i><i class="star"></i><i class="star"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></span></a></li><li class="ch open"><a class="cv-row" href="#"><span><b>Giuoco Pianissimo</b><small>3...Bc5 with d3</small></span><span class="pg"><span class="cv-num cv-small cv-sub">8 of 25</span><span class="cv-steps" aria-hidden="true"><i class="star"></i><i class="star"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span></span></a><ol class="ln"><li class="mastered"><a href="#"><span>Main Plan with a4 and b4</span><small>Beginner</small><em>Mastered</em></a></li><li class="mastered"><a href="#"><span>The Knight Tour to g3</span><small>Beginner</small><em>Mastered</em></a></li><li class="learned"><a href="#"><span>Black's Knight Goes to g6</span><small>Intermediate</small><em>Learned</em></a></li><li class="learned"><a href="#"><span>Trading Bishops with ...Be6</span><small>Beginner</small><em>Learned</em></a></li><li class="next"><a href="#"><span>Knight to f4 with ...Nh5</span><small>Intermediate</small><em>Next</em></a></li><li class=""><a href="#"><span>Punishing a Slow Knight Tour</span><small>Intermediate</small><em></em></a></li><li class=""><a href="#"><span>Early ...g5 Pawn Storm</span><small>Advanced</small><em></em></a></li><li class="more"><a href="#"><span>18 more lines</span></a></li></ol></li><li class="ch"><a class="cv-row" href="#"><span><b>Evans Gambit Accepted</b><small>4.b4 Bxb4</small></span><span class="pg"><span class="cv-num cv-small cv-sub">0 of 10</span><span class="cv-steps" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span></span></a></li><li class="ch"><a class="cv-row" href="#"><span><b>Evans Gambit Declined</b><small>4.b4 Bb6</small></span><span class="pg"><span class="cv-num cv-small cv-sub">0 of 5</span><span class="cv-steps" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span></span></a></li><li class="ch"><a class="cv-row" href="#"><span><b>Two Knights: 4.Ng5 and the Fried Liver</b><small>3...Nf6 4.Ng5</small></span><span class="pg"><span class="cv-num cv-small cv-sub">3 of 20</span><span class="cv-steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span></span></a></li><li class="ch"><a class="cv-row" href="#"><span><b>Two Knights: Modern 4.d3</b><small>3...Nf6 4.d3</small></span><span class="pg"><span class="cv-num cv-small cv-sub">0 of 13</span><span class="cv-steps" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span></span></a></li><li class="ch"><a class="cv-row" href="#"><span><b>Two Knights: 4.d4 and the Scotch Gambit</b><small>3...Nf6 4.d4</small></span><span class="pg"><span class="cv-num cv-small cv-sub">0 of 10</span><span class="cv-steps" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span></span></a></li><li class="ch"><a class="cv-row" href="#"><span><b>Hungarian Defence</b><small>3...Be7</small></span><span class="pg"><span class="cv-num cv-small cv-sub">0 of 5</span><span class="cv-steps" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span></span></a></li><li class="ch"><a class="cv-row" href="#"><span><b>Blackburne Shilling Gambit</b><small>3...Nd4</small></span><span class="pg"><span class="cv-num cv-small cv-sub">0 of 5</span><span class="cv-steps" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span></span></a></li><li class="ch"><a class="cv-row" href="#"><span><b>Sidelines and Rare Replies</b><small>other moves</small></span><span class="pg"><span class="cv-num cv-small cv-sub">0 of 11</span><span class="cv-steps" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span></span></a></li></ol></div>
-  <aside><div class="cv-stat cv-num"><b>26</b><span>of 119 lines learned</span></div><div class="cv-stat cv-num"><b style="color:var(--cv-brass)">8</b><span>mastered</span></div>
-    <div class="key"><span style="--c:var(--cv-brass)">Mastered</span><span style="--c:var(--cv-teal)">Learned</span></div>
-    <div class="cv-note learn"><p class="cv-h4">Just browsing?</p><p class="cv-small cv-sub" style="margin:4px 0 6px">See what people play in this opening, and how it scores.</p><a class="cv-link cv-small" href="#">Open in the explorer</a></div></aside>
-</div>
+<div class="prog pad"><p><span><b>26</b> of 119 lines learned</span><span class="ms">8 of them mastered</span></p><div class="whole" id="whole" role="img" aria-label="26 of 119 lines learned, 8 mastered"></div></div>
+<nav class="jump pad" aria-label="On this page"><div class="cv-tabs"><a href="#overview" aria-current="true">Overview</a><a href="#variations">Variations</a><a href="#order">Learning order</a><a href="#practice">Practice</a></div></nav>
+
+<section class="sec pad" id="overview"><h2 class="cv-h2">The idea</h2>
+  <div class="idea">
+    <div><p class="mv"><span><i>1.</i>e4 e5</span><span><i>2.</i>Nf3 Nc6</span><span><i>3.</i>Bc4</span></p><p style="margin-top:12px;line-height:1.6">The bishop looks at f7, the weakest point in Black's position, and White is ready to castle. Black's third move decides what kind of game it will be.</p></div>
+    <div><h3>What White wants</h3><ul style="--c:var(--cv-ivory)"><li>Castle quickly and keep the c4 bishop safe</li><li>Build a centre with c3 and d4</li><li>Punish slow play on f7</li></ul></div>
+    <div><h3>What Black wants</h3><ul style="--c:var(--cv-dust)"><li>Develop and castle before the centre opens</li><li>Hit back with ...d5 at the right moment</li><li>Trade or chase the c4 bishop</li></ul></div>
+  </div></section>
+
+<section class="sec pad" id="variations"><h2 class="cv-h2">Main variations</h2><p class="cv-sub">Ten branches, grouped by Black's answer. Choose one to see its learning order.</p><div id="vars"></div></section>
+
+<section class="sec pad" id="order"><h2 class="cv-h2" id="on" tabindex="-1">Giuoco Pianissimo</h2><p class="cv-sub">Learn these lines in order. Each one builds on the one before.</p>
+  <div class="order"><ol class="cv-path" id="path"></ol><div class="about" id="about"></div></div></section>
+
+<section class="prac pad" id="practice" data-cv="study"><h2 class="cv-h2">Practice what you learned</h2>
+  <div class="ex">
+    <div><p class="big" style="color:var(--cv-ivory);margin:0">4 lines are due</p><p>Drill brings a line back just before you would forget it.</p><a class="cv-btn main" href="#">Start the drill</a></div>
+    <div><p class="big" style="color:var(--cv-ivory);margin:0">From memory</p><p>Play any learned line without help. Hints come only when you are stuck.</p><a class="cv-btn line" href="#">Choose a line</a></div>
+    <div><p class="big" style="color:var(--cv-ivory);margin:0">Against the computer</p><p>Start from this opening and play the game to the end.</p><a class="cv-btn line" href="opponents.html">Choose an opponent</a></div>
+  </div></section>
 </main>
 </div>
 <nav class="cv-phone" aria-label="Main menu"></nav>
-<script>if (location.hash === '#light') document.documentElement.dataset.theme = 'light';</script>
+<script>if (location.hash.includes('light')) document.documentElement.dataset.theme = 'light';</script>
+<script src="../board.js"></script>
+<script src="lines.js"></script>
 <script src="preview.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+$('whole').innerHTML = FAM.map(f => `<span style="flex:${f.t}"><i class="m" style="width:${f.s / f.t * 100}%"></i><i style="width:${(f.d - f.s) / f.t * 100}%"></i></span>`).join('');
+const ANS = { '3...Bc5': 'The bishop comes out. Quiet building, or a gambit.', '3...Nf6': 'Black attacks e4 at once. The sharpest games start here.', 'Other': 'Less common answers, and what to do about them.' };
+$('vars').innerHTML = Object.keys(ANS).map(r => `<div class="grp"><h3>${r === 'Other' ? 'Other moves' : r}<small>${ANS[r]}</small></h3><div>${FAM.filter(f => f.r === r).map(f => `<button type="button" class="var" data-n="${f.n}" aria-pressed="${!!f.now}"><span><b>${f.n}</b><small>${f.m}</small></span><span class="cv-bar" aria-hidden="true"><i style="width:${f.d / f.t * 100}%"></i></span><span class="c${f.d === f.t ? ' ok' : ''}">${f.d === f.t ? 'Learned' : f.d + ' of ' + f.t}</span></button>`).join('')}</div></div>`).join('');
+// Learning order of the Pianissimo: the course's real lines. The other branches show their numbers only in this preview
+const PS = [['Main Plan with a4 and b4', 'Beginner', 'star'], ['The Knight Tour to g3', 'Beginner', 'star'], ["Black's Knight Goes to g6", 'Intermediate', 'ok'], ['Trading Bishops with ...Be6', 'Beginner', 'ok'], ['Knight to f4 with ...Nh5', 'Intermediate', 'next'], ['Punishing a Slow Knight Tour', 'Intermediate', ''], ['Early ...g5 Pawn Storm', 'Advanced', '']];
+const SAY = { star: 'Mastered', ok: 'Learned', next: 'Next' }, tick = icon('tick');
+function order(f) {
+  $('on').textContent = f.n;
+  const own = f.now, rows = own ? PS : Array.from({ length: Math.min(6, f.t) }, (_, i) => [`Line ${i + 1}`, 'Sample row in this preview', i < f.s ? 'star' : i < f.d ? 'ok' : i === f.d ? 'next' : '']);
+  $('path').innerHTML = rows.map(([n, l, s], i) => `<li class="${s === 'star' ? 'ok star' : s}"><span class="n">${s === 'ok' || s === 'star' ? tick : i + 1}</span><a href="#"><span><b>${n}</b><br><small>${l}</small></span>${s === 'next' ? '<span class="cv-btn main small">Learn</span>' : `<small${s === 'star' ? ' style="color:var(--cv-brass)"' : s ? ' style="color:var(--cv-teal)"' : ''}>${SAY[s] || ''}</small>`}</a></li>`).join('') + (f.t > rows.length ? `<li><span class="n">+</span><a href="#"><span class="cv-sub">${f.t - rows.length} more lines</span></a></li>` : '');
+  $('about').innerHTML = own ? `<p>The slow and modern way to play the Italian. White supports e4 with d3, keeps the tension and builds up before opening the centre.</p><h3>Plans for White</h3><ul><li>Take the knight on a tour: Nbd2, Re1, Nf1, then g3 or e3</li><li>Prepare d4 and play it when the pieces are ready</li></ul><h3>Plans for Black</h3><ul><li>Tuck the bishop away on a7</li><li>Look for ...d5, especially while White is slow</li></ul><h3>Watch out</h3><ul><li>White: starting the knight tour before castling</li><li>Black: allowing Nd5 while the f6 knight is pinned</li></ul>` : `<p>${f.t} lines, starting with ${f.m}. The finished page shows this variation's own text here, as the course does today.</p>`;
+}
+order(FAM[1]);
+$('vars').addEventListener('click', e => { const b = e.target.closest('.var'); if (!b) return; $$('.var').forEach(x => x.setAttribute('aria-pressed', x === b)); order(FAM.find(f => f.n === b.dataset.n)); $('order').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); $('on').focus({ preventScroll: true }); });
+// Which part of the page is on screen
+const tabs = $$('.jump a'), secs = tabs.map(a => $(a.getAttribute('href').slice(1)));
+const spy = () => { let k = 0; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .35) k = i; }); tabs.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
+addEventListener('scroll', spy, { passive: true });
+$$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const t = $(a.getAttribute('href').slice(1)); if (t) { e.preventDefault(); t.scrollIntoView(); } }));
+</script>
 </body>
 </html>

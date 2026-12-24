@@ -2,52 +2,116 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Analysis board: preview</title>
 <link rel="stylesheet" href="../design.css">
 <style>
-.w{--b:min(calc(100vh - 32px),calc(100vw - var(--cv-rail) - 470px));display:grid;grid-template-columns:22px var(--b) minmax(360px,1fr);padding:16px 28px 16px 16px}
+.w{--max:min(calc(100vh - 32px),calc(100vw - var(--cv-rail) - 36px - 24px - 372px - 32px));--b:var(--bw,var(--max));display:grid;grid-template-columns:36px var(--b) 24px minmax(340px,640px);padding:16px 16px 16px 16px}
+@media (max-width:1160px){.w{--max:min(calc(100vh - 32px),calc(100vw - var(--cv-mini) - 36px - 24px - 340px - 32px))}}
 .cv-eval{height:var(--b)}
-.pn{display:flex;flex-direction:column;height:var(--b);max-width:560px;padding-left:clamp(24px,3vw,52px)}
-.pn h1{margin-bottom:2px}
-.eng a{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--cv-line);text-decoration:none;font-size:var(--cv-t2)}
-.eng b{font:800 var(--cv-t4)/1 var(--cv-display);font-variant-numeric:tabular-nums}
-.eng span{color:var(--cv-sand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.eng a:first-child{grid-template-columns:auto minmax(0,1fr)}.eng a:first-child b{font-size:var(--cv-t6);letter-spacing:-.01em}.eng a:first-child span{color:var(--cv-ivory);white-space:normal}
-.scr{position:relative;flex:1;min-height:0;overflow:auto;margin-top:12px}
-.pn .cv-graph{height:76px;margin-top:14px;flex:none}
-.nv{display:flex;justify-content:space-between;padding-top:10px}.nv .cv-tool{min-width:52px}
-@media (max-width:860px){
-  .w{grid-template-columns:14px minmax(0,1fr);padding:0}.cv-eval{width:14px;height:auto}.cv-eval span{display:none}
-  .pn{grid-column:1/-1;height:auto;padding:14px 16px 0;max-width:none}.scr{flex:none;height:196px}.pn .cv-graph{height:52px}.eng a:nth-child(3){display:none}
-  .nv{position:sticky;bottom:var(--cv-bar);background:var(--cv-ink);padding:6px 0}
-  .pn .cv-h3{font-size:var(--cv-t4)}
+/* Drag this to give the board or the panel more room */
+.split{position:relative;border:0;padding:0;background:none;cursor:col-resize;touch-action:none}
+.split::before{content:"";position:absolute;left:11px;top:calc(var(--b)/2 - 32px);width:4px;height:64px;background:var(--cv-line);transition:background var(--cv-fast)}
+.split:hover::before,.split:focus-visible::before,.split.on::before{background:var(--cv-orange)}
+.pn{display:flex;flex-direction:column;height:calc(100vh - 32px);min-width:0;padding-left:8px}
+.hd{display:flex;align-items:start;justify-content:space-between;gap:16px}
+.hd .cv-pick{flex:none}.hd .cv-pick button{min-height:var(--cv-tap);font-size:var(--cv-t2)}
+.pn .cv-tabs{flex:none;margin:2px 0 0}
+.vd{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:2px 12px;flex:none;padding:12px 0 10px}
+.vd .cv-mark1{width:34px;height:34px;font-size:16px}.vd b{font-size:1.1rem;font-weight:600;line-height:1.25}.vd small{display:block;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.4}
+.vd .sc{font:800 var(--cv-t6)/1 var(--cv-display);font-variant-numeric:tabular-nums}
+.ln{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;align-items:start;padding:7px 0;border-top:1px solid var(--cv-line)}.ln:first-child{border:0;padding-top:2px}
+.ln .ev{display:grid;place-items:center;height:28px;background:#f4eee3;color:#0d0e0f;font-weight:700;font-size:var(--cv-t2);font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px var(--cv-dust)}.ln .ev.b{background:#3d4144;color:#fff}
+.ln p{line-height:1.55;font-size:var(--cv-t3);color:var(--cv-sand);overflow-wrap:anywhere}.ln p b{color:var(--cv-ivory);font-weight:700}.ln p i{color:var(--cv-dust);font-style:normal;font-size:var(--cv-t2)}
+.ln p span{white-space:nowrap}
+.simple .deep{display:none}
+.cv-fold{flex:none}.mvf{display:flex;flex-direction:column}.mvf[open]{flex:1 1 180px;min-height:44px}
+.mvf::details-content{flex:1;min-height:0;overflow:auto}
+.scr{height:100%;overflow:auto;position:relative}
+.gr{height:84px;margin:2px 2px 0}#moves button{min-height:37px}.simple .gr{height:150px}
+.nv{display:flex;justify-content:space-between;margin-top:auto;padding-top:8px;flex:none;border-top:1px solid var(--cv-line)}.nv .cv-tool{min-width:52px;min-height:48px;color:var(--cv-ivory)}
+.nv .cv-tool .cv-ic{width:26px;height:26px}
+.leg{display:flex;flex-wrap:wrap;gap:8px 16px;padding:18px 0 12px;color:var(--cv-sand);font-size:var(--cv-t2)}.leg span{display:inline-flex;align-items:center;gap:7px}
+@media (max-width:860px) and (orientation:portrait){
+  .w{display:block;padding:0}.split{display:none}.cv-eval{height:26px}
+  .pn{height:auto;padding:0 16px}.hd{order:-1;padding:14px 0 4px}.pn .cv-tabs{order:-1}
+  .nv{order:-2;position:sticky;top:0;z-index:3;margin:0 -16px;padding:4px 10px;background:var(--cv-panel);border:0}
+  .vd{order:-1}.mvf[open]{flex:none}.mvf .scr{height:290px}.gr{height:120px}.pn{padding-bottom:20px}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .w{--b:calc(100vh - 8px);grid-template-columns:22px var(--b) minmax(0,1fr);padding:4px 0 4px 4px}.split{display:none}.cv-eval{width:22px}.cv-eval span{font-size:9px}
+  .pn{height:100vh;margin:-4px 0;padding:0 12px;overflow:auto}.pn>*{flex:none!important}.nv{order:-3;position:sticky;top:0;z-index:3;background:var(--cv-panel);margin:0 -12px;padding:0 6px;border:0}.hd h1,.hd p{display:none}.hd{padding-top:8px}
+  .mvf .scr{max-height:none}
 }
 </style>
 </head>
-<body class="cv" data-page="analysis">
-<div class="cv-shell ">
+<body class="cv" data-page="analysis" data-sub="analysis">
+<div class="cv-shell">
 <nav class="cv-rail" aria-label="Main menu"></nav>
 <main>
-<div class="w">
-  <div class="cv-eval" role="img" aria-label="Evaluation: White is better by 4.6"><i style="height:87%"></i><span>4.6</span></div>
-  <div class="cv-frame"><div class="cv-board" data-fen="rn2kb1r/p3qppp/2p2n2/1N2p1B1/2B1P3/1Q6/PPP2PPP/R3K2R b KQkq - 0 10" data-last="c3b5"></div></div>
-  <div class="pn"><h1 class="cv-h3">The Opera Game</h1><p class="cv-small cv-sub">Morphy against two amateurs, Paris 1858</p>
-    <div class="cv-tabs" role="tablist" style="margin:12px 0 6px"><button role="tab" aria-selected="true">Moves</button><button role="tab" aria-selected="false">Explorer</button><button role="tab" aria-selected="false">Setup</button><button role="tab" aria-selected="false">Share</button></div>
-    <div class="eng"><a href="#"><b>+4.6</b><span>10...Qb4+ 11.Qxb4 Bxb4+ 12.c3 cxb5 13.Bxb5+ Ke7 14.cxb4</span></a><a href="#"><b>+4.8</b><span>10...Na6 11.O-O-O Nc5 12.Qg3 Ncxe4 13.Qf3 Qb7 14.Bxf6</span></a><a href="#"><b>+6.6</b><span>10...a6 11.Bxf6 Qb4+ 12.c3 Qxb3 13.axb3 cxb5 14.Bxb5+</span></a></div>
-    <div class="scr" tabindex="0" aria-label="Moves"><div class="cv-moves" data-opera="18"></div></div>
-    <svg class="cv-graph" data-now="19" role="img" aria-label="Evaluation through the game"></svg>
-    <div class="nv"><button class="cv-tool" data-ic="first" aria-label="First move"></button><button class="cv-tool" data-ic="prev" aria-label="Previous move"></button><button class="cv-tool" data-ic="next" aria-label="Next move"></button><button class="cv-tool" data-ic="last" aria-label="Last move"></button><button class="cv-tool" data-ic="flip" aria-label="Flip board"></button><button class="cv-tool" data-ic="save" aria-label="Save"></button></div>
+<div class="w" id="w">
+  <div class="cv-eval" id="eval" role="img"><i></i><span></span></div>
+  <div class="cv-frame"><div class="cv-board" id="board" data-fen="8/8/8/8/8/8/8/8"></div></div>
+  <button type="button" class="split" id="split" role="separator" aria-orientation="vertical" aria-label="Board size. Use the left and right arrow keys, or double-click for the largest board" title="Drag to resize"></button>
+  <div class="pn" id="pn">
+    <div class="hd"><div><h1 class="cv-h4">The Opera Game</h1><p class="cv-small cv-sub">Morphy, Paris 1858</p></div>
+      <div class="cv-pick" role="group" aria-label="How much to show" id="how"><button aria-pressed="false">Simple</button><button aria-pressed="true">Detailed</button></div></div>
+    <div class="cv-tabs" role="tablist"><button role="tab" aria-selected="true">Moves</button><button role="tab" aria-selected="false">Explorer</button><button role="tab" aria-selected="false">Setup</button><button role="tab" aria-selected="false">Share</button></div>
+    <div class="vd" id="vd" aria-live="polite"></div>
+    <details class="cv-fold deep" open><summary>Engine lines<span id="dep"></span></summary><div id="lines"></div></details>
+    <details class="cv-fold mvf" open><summary>Moves<span>33 moves, White won</span></summary><div class="scr" id="scr"><div class="cv-moves" id="moves"></div><div class="leg" id="leg" aria-label="What the marks mean"></div></div></details>
+    <details class="cv-fold" open><summary>Evaluation graph<span id="gs"></span></summary><div class="cv-graph gr" id="graph"></div><div class="cv-axis"><span>1</span><span>5</span><span>9</span><span>13</span><span>17</span></div></details>
+    <div class="nv"><button class="cv-tool" data-ic="first" data-go="first" aria-label="First move"></button><button class="cv-tool" data-ic="prev" data-go="prev" aria-label="Previous move"></button><button class="cv-tool" data-ic="next" data-go="next" aria-label="Next move"></button><button class="cv-tool" data-ic="last" data-go="last" aria-label="Last move"></button><button class="cv-tool" data-ic="flip" data-go="flip" aria-label="Flip board"></button><button class="cv-tool" data-ic="save" aria-label="Save"></button></div>
   </div>
 </div>
 </main>
 </div>
 <nav class="cv-phone" aria-label="Main menu"></nav>
-<script>if (location.hash === '#light') document.documentElement.dataset.theme = 'light';</script>
+<script>if (location.hash.includes('light')) document.documentElement.dataset.theme = 'light';</script>
+<script src="../board.js"></script>
+<script src="opera.js"></script>
 <script src="preview.js"></script>
 <script>
-const s = document.querySelector('.scr'); s.scrollTop = document.querySelector('.cur').offsetTop - 70;
+const $ = id => document.getElementById(id), N = GAME.length - 1; let at = 19, flipped = false;
+// "+4.6" in words, for people who do not read engine numbers
+const words = c => { const a = Math.abs(c), s = c > 0 ? 'White' : 'Black'; return a > 9000 ? `${s} has a forced checkmate` : a < 50 ? 'The game is level' : a < 150 ? `${s} is a little better` : a < 350 ? `${s} is clearly better` : `${s} is winning`; };
+const sc = i => i === N ? '1-0' : fmt(GAME[i].c);
+function line(v, i) {   // engine moves with their numbers; the move to play now stands out
+  let k = i; return v.split(' ').map((m, j) => { const no = k % 2 === 0 ? `${k / 2 + 1}.` : j ? '' : `${(k + 1) / 2}...`; k++; return `<span>${no ? `<i>${no}</i>` : ''}${j ? m : `<b>${m}</b>`}</span>`; }).join(' ');
+}
+const KEY = { 18: 'Morphy gives a knight to open lines while Black\'s king is still in the middle.', 24: 'A rook for a knight. Every black piece is now tied down.', 30: 'The queen goes too, and the last defender has to take it.' };
+$('moves').innerHTML = Array.from({ length: Math.ceil(N / 2) }, (_, r) => `<i>${r + 1}</i>` + [r * 2 + 1, r * 2 + 2].map(i => GAME[i] ? `<button type="button" data-i="${i}">${GAME[i].s}${LOUD.includes(GAME[i].k) ? mark(GAME[i].k) + `<span class="cv-hide">${KINDS[GAME[i].k][0]}</span>` : ''}</button>` : '<b></b>').join('') + (KEY[r * 2] ? `<p>${KEY[r * 2]}</p>` : '')).join('');
+$('leg').innerHTML = Object.keys(KINDS).map(k => `<span>${mark(k)}${KINDS[k][0]}</span>`).join('');
+function go(i, scroll = true) {
+  at = Math.max(0, Math.min(N, i)); const g = GAME[at], b = $('board');
+  b.dataset.fen = g.f; b.dataset.last = g.l || ''; b.dataset.files = flipped ? 'hgfedcba' : 'abcdefgh'; b.dataset.ranks = flipped ? '12345678' : '87654321'; paint(b);
+  if (g.l) b.querySelector(`[data-s="${g.l.slice(2)}"]`).insertAdjacentHTML('beforeend', mark(g.k, 'mk'));
+  const e = $('eval'); e.style.setProperty('--e', (at === N ? 100 : share(g.c)) + '%'); e.classList.toggle('neg', g.c < 0); e.querySelector('span').textContent = sc(at).replace('+', ''); e.setAttribute('aria-label', 'Evaluation: ' + words(g.c) + ', ' + sc(at));
+  $('vd').innerHTML = `${g.k ? mark(g.k) : '<span></span>'}<span><b>${at ? moveNo(at) + ' ' + g.s + ', ' + KINDS[g.k][0].toLowerCase() : 'Start position'}</b><small>${at === N ? 'Checkmate. White won' : words(g.c)}${at < N && g.v[0] ? '. Best now: ' + g.v[0][1].split(' ')[0] : ''}</small></span><span class="sc">${sc(at)}</span>`;
+  $('dep').textContent = g.v[0] ? 'Depth ' + g.v[0][2] : '';
+  $('lines').innerHTML = g.v.map(([c, v]) => `<div class="ln"><span class="ev${c < 0 ? ' b' : ''}">${fmt(c)}</span><p>${line(v, at)}</p></div>`).join('') || '<div class="ln" style="display:block"><p>The game is over.</p></div>';
+  $$('#moves .cur').forEach(x => { x.classList.remove('cur'); x.removeAttribute('aria-current'); });
+  const c = $('moves').querySelector(`[data-i="${at}"]`); if (c) { c.classList.add('cur'); c.setAttribute('aria-current', 'true'); }
+  if (scroll) { const s = $('scr'); s.scrollTop = c ? c.offsetTop - s.clientHeight / 2 + 20 : 0; }
+  $('gs').textContent = at ? moveNo(at) + g.s : ''; graph($('graph'), at, go);
+}
+$('moves').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i, false); });
+const act = { first: () => go(0), prev: () => go(at - 1), next: () => go(at + 1), last: () => go(N), flip: () => { flipped = !flipped; go(at); } };
+document.querySelector('.nv').addEventListener('click', e => act[e.target.closest('[data-go]')?.dataset.go]?.());
+addEventListener('keydown', e => { if (e.target.matches('input,#split') || document.querySelector('dialog[open]')) return; const k = { ArrowLeft: 'prev', ArrowRight: 'next', Home: 'first', End: 'last' }[e.key]; if (k) { e.preventDefault(); act[k](); } });
+$('how').addEventListener('click', e => { if (!e.target.matches('button')) return; $$('button', $('how')).forEach(b => b.setAttribute('aria-pressed', b === e.target)); $('pn').classList.toggle('simple', e.target.textContent === 'Simple'); go(at); });
+$$('.pn .cv-tabs button').forEach(t => t.addEventListener('click', () => $$('.pn .cv-tabs button').forEach(x => x.setAttribute('aria-selected', x === t))));
+document.addEventListener('cv-look', () => go(at));
+// Resize
+const sp = $('split'), W = $('w'), width = () => $('board').getBoundingClientRect().width;
+const size = px => { W.style.removeProperty('--bw'); const m = width(); if (px && px < m - 3) W.style.setProperty('--bw', Math.max(400, Math.round(px)) + 'px'); };
+sp.addEventListener('pointerdown', e => { e.preventDefault(); sp.setPointerCapture(e.pointerId); sp.classList.add('on'); const x = e.clientX, w = width(); sp.onpointermove = v => size(w + v.clientX - x); });
+sp.addEventListener('lostpointercapture', () => { sp.onpointermove = null; sp.classList.remove('on'); });
+sp.addEventListener('dblclick', () => size(0));
+sp.addEventListener('keydown', e => { const d = { ArrowLeft: -24, ArrowRight: 24 }[e.key]; if (d) { e.preventDefault(); size(width() + d); } });
+addEventListener('resize', () => { const v = parseInt(W.style.getPropertyValue('--bw')); size(v || 0); });
+go(19); document.fonts.ready.then(() => go(at));
 </script>
 </body>
 </html>

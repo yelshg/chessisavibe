@@ -2,35 +2,53 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Choosing an opponent: preview</title>
 <link rel="stylesheet" href="../design.css">
 <style>
 .o{display:flex;flex-direction:column;min-height:100vh}
-.stage{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,440px);gap:40px;min-height:470px;padding:0 clamp(20px,4.4vw,72px);overflow:hidden}
+.stage{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,clamp(300px,27vw,430px));gap:32px;min-height:480px;padding:0 clamp(20px,4.4vw,72px);overflow:hidden}
 .who{position:relative;align-self:stretch}
-.who .big{position:absolute;left:0;top:clamp(20px,4vh,44px);font:800 clamp(7rem,19vw,17.5rem)/.8 var(--cv-display);letter-spacing:-.025em;white-space:nowrap}
-.who img{position:absolute;right:2%;bottom:0;width:auto;height:min(82%,440px)}
-.who .txt{position:absolute;left:0;bottom:36px;width:min(34%,280px)}
-.set{align-self:center;display:grid;gap:22px;padding:28px 0}
+.who .big{position:absolute;left:0;top:clamp(20px,4vh,44px);font:800 clamp(7rem,17.5vw,17.5rem)/.8 var(--cv-display);letter-spacing:-.025em;white-space:nowrap}
+.who img{position:absolute;right:-3%;bottom:0;width:auto;height:min(84%,470px)}
+.who .txt{position:absolute;left:0;bottom:34px;width:min(29%,240px)}
+.rate{display:flex;align-items:baseline;gap:10px}.rate b{font:800 var(--cv-t6)/1 var(--cv-display);font-variant-numeric:tabular-nums}.rate span{color:var(--cv-sand);font-size:var(--cv-t2)}
+/* Where this player stands among the eight */
+.stage .big{z-index:0}.scale{display:flex;gap:4px;margin:12px 0 16px}.scale i{flex:1;height:8px;background:var(--cv-line);transition:background .25s}.scale .on{background:var(--cv-orange)}
+.who .cv-h4{margin-bottom:4px}.who .b{color:var(--cv-sand);line-height:1.45}
+/* A new choice: the name and the player come in from the side, once */
+.in .big{animation:cin .3s ease-out}.in img{animation:pin .34s ease-out}.in .txt{animation:cin .34s ease-out}
+@keyframes cin{from{transform:translateX(-18px);opacity:0}}@keyframes pin{from{transform:translateX(34px);opacity:0}}
+.set{align-self:center;display:grid;gap:20px;padding:28px 0}
 .set p{margin-bottom:8px;font-weight:600;font-size:var(--cv-t2)}
-@media (max-width:860px){
-  .o{min-height:0}
-  .stage{display:block;min-height:0;padding:0}
-  .who{height:300px;padding:0 20px}.who .big{left:20px;top:22px;font-size:min(30vw,150px)}.who img{height:230px;right:0}.who .txt{left:20px;bottom:20px;width:46%}
-  .set{padding:20px;gap:16px}.cv-rank{order:-1}
+@media (max-width:860px) and (orientation:portrait){
+  .o{min-height:0;display:grid}
+  .stage{display:contents}
+  .who{order:1;padding:66vw 20px 16px;overflow:hidden}
+  .who .big{left:18px;top:18px;font-size:min(23vw,170px)}
+  .who img{right:-3vw;top:auto;bottom:auto;top:9vw;height:57vw}
+  .who .txt{position:static;width:auto;padding-top:12px}
+  .rate{position:absolute;left:20px;top:38vw}.rate b{font-size:min(11.5vw,4.5rem)}.rate span{display:none}
+  .scale{position:absolute;left:20px;top:calc(38vw + min(11.5vw,4.5rem) + 8px);width:34vw;margin:0}.scale i{height:7px}
+  .cv-rank{order:2}.set{order:3;padding:22px 20px 84px}
+  .set .main{position:fixed;left:0;right:0;bottom:calc(var(--cv-bar) + env(safe-area-inset-bottom));z-index:8;border-radius:0;min-height:56px}
+}
+@media (max-height:500px) and (orientation:landscape){
+  .o{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0}.stage{display:contents}
+  .who{position:sticky;top:0;height:100vh;overflow:hidden;padding:0 18px}.who .big{left:18px;top:14px;font-size:12vw}.who img{height:70%;right:-34px}.who .txt{left:18px;bottom:14px;width:33%}.rate span{display:none}.rate b{font-size:1.8rem}.scale{margin:6px 0 8px}.who .b{display:none}
+  .cv-rank{order:2;grid-column:2;grid-template-columns:repeat(4,minmax(0,1fr))}.set{order:3;grid-column:2;padding:16px}.who{grid-row:1/span 2}
 }
 </style>
 </head>
-<body class="cv" data-page="play">
-<div class="cv-shell ">
+<body class="cv" data-page="play" data-sub="computer">
+<div class="cv-shell">
 <nav class="cv-rail" aria-label="Main menu"></nav>
 <main>
 <div class="o">
   <div class="stage"><h1 class="cv-hide">Choose your opponent</h1>
-    <div class="who" aria-live="polite"><div class="big" id="n">Dex</div><img id="p" src="../avatars/dex.webp" alt="">
-      <div class="txt"><p class="cv-h3 cv-num" id="e">1300</p><p class="cv-h4" id="t" style="margin:6px 0 8px">Hype attacker</p><p class="cv-sub" id="b">All gas, no brakes. Goes for your king every game.</p></div></div>
+    <div class="who" id="who" aria-live="polite"><div class="big" id="n">Dex</div><img id="p" src="../avatars/dex.webp" alt="">
+      <div class="txt"><p class="rate"><b id="e">1300</b><span>rating</span></p><div class="scale" id="sc" aria-hidden="true"></div><p class="cv-h4" id="t">Hype attacker</p><p class="b" id="b">All gas, no brakes. Goes for your king every game.</p></div></div>
     <div class="set">
       <div><p>Your colour</p><div class="cv-pick" role="group" aria-label="Your colour"><button aria-pressed="true">White</button><button aria-pressed="false">Random</button><button aria-pressed="false">Black</button></div></div>
       <div><p>Time</p><div class="cv-pick" role="group" aria-label="Time"><button aria-pressed="false">No clock</button><button aria-pressed="false">5 + 3</button><button aria-pressed="true">15 + 10</button><button aria-pressed="false">Other</button></div></div>
@@ -38,21 +56,28 @@
       <button class="cv-btn main" id="go">Play Dex</button>
     </div>
   </div>
-  <div class="cv-rank" data-on="dex"></div>
+  <div class="cv-rank" data-on="dex" role="radiogroup" aria-label="Opponents, from easiest to strongest"></div>
 </div>
 </main>
 </div>
 <nav class="cv-phone" aria-label="Main menu"></nav>
-<script>if (location.hash === '#light') document.documentElement.dataset.theme = 'light';</script>
+<script>if (location.hash.includes('light')) document.documentElement.dataset.theme = 'light';</script>
+<script src="../board.js"></script>
 <script src="preview.js"></script>
 <script>
-document.querySelector('.cv-rank').addEventListener('click', e => {
-  const s = e.target.closest('.cv-seat'); if (!s) return;
-  document.querySelectorAll('.cv-seat').forEach(x => x.setAttribute('aria-pressed', x === s));
-  const [id, n, el, t, b] = BOTS.find(x => x[0] === s.dataset.bot), set = (i, v) => document.getElementById(i).textContent = v;
-  set('n', n); set('e', el); set('t', t); set('b', b); set('go', 'Play ' + n); document.getElementById('p').src = `../avatars/${id}.webp`;
-});
-document.querySelectorAll('.cv-pick').forEach(p => p.addEventListener('click', e => { if (e.target.matches('button')) p.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); }));
+const rank = document.querySelector('.cv-rank'), seats = $$('.cv-seat'), who = document.getElementById('who');
+const scale = i => document.getElementById('sc').innerHTML = BOTS.map((x, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+function choose(s) {
+  seats.forEach(x => { x.setAttribute('aria-checked', x === s); x.tabIndex = x === s ? 0 : -1; });
+  const i = seats.indexOf(s), [id, n, el, t, b] = BOTS[i], set = (k, v) => document.getElementById(k).textContent = v;
+  set('n', n); set('e', el); set('t', t); set('b', b); set('go', 'Play ' + n); document.getElementById('p').src = `../avatars/${id}.webp`; scale(i);
+  who.classList.remove('in'); void who.offsetWidth; who.classList.add('in');
+}
+scale(3);
+BOTS.forEach(b => { new Image().src = `../avatars/${b[0]}.webp`; });
+rank.addEventListener('click', e => { const s = e.target.closest('.cv-seat'); if (s) choose(s); });
+rank.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const s = seats[(seats.indexOf(document.activeElement) + d + seats.length) % seats.length]; s.focus(); choose(s); });
+$$('.cv-pick').forEach(p => p.addEventListener('click', e => { if (e.target.matches('button')) $$('button', p).forEach(b => b.setAttribute('aria-pressed', b === e.target)); }));
 </script>
 </body>
 </html>

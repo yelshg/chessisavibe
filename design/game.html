@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Playing a member: preview</title>
 <link rel="stylesheet" href="../design.css">
@@ -12,7 +12,7 @@
 .side .cv-turn .cv-clock{margin:14px 0 0}
 .mid{display:flex;flex-direction:column;justify-content:center;min-height:0;padding:20px 0 20px 24px}
 .mid .cv-moves{overflow:auto;max-height:100%}
-.ctl{display:flex;gap:4px;padding:18px 0 0 14px}
+.ctl .cv-tool{min-width:56px;min-height:52px;font-size:.8125rem;font-weight:600}.ctl{display:flex;gap:4px;padding:18px 0 0 14px}
 .meta{padding:0 0 14px}
 .mid .cv-moves{border-top:1px solid var(--cv-line)}
 @media (max-width:860px) and (orientation:portrait){
@@ -22,16 +22,18 @@
   .cv-turn{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
   .cv-player .cv-taken{grid-column:2;justify-self:start}
   .side .cv-turn .cv-clock{margin:0;font-size:3.1rem}
-  .mid .cv-moves{display:flex;overflow-x:auto;white-space:nowrap}.mid .cv-moves>*{border:0;padding:9px 7px}.mid .meta{display:none}
+  .mid .cv-moves{scrollbar-width:none;display:flex;overflow-x:auto;white-space:nowrap}.mid .cv-moves>*{border:0;padding:9px 7px}.mid .meta{display:none}
 }
 @media (max-height:480px) and (orientation:landscape){
   .cv-shell{display:block}.cv-rail{display:none}
   .g{--b:calc(100vh - 12px);display:grid;grid-template-columns:var(--b) minmax(0,1fr);gap:16px;padding:6px 12px 6px 6px;min-height:0}
   .side{display:grid}.cv-turn{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}.them,.me{padding:4px 0 4px 10px}.side .cv-turn .cv-clock{margin:0;font-size:2.6rem}.cv-player .av{width:36px;height:36px}.g .cv-taken{display:none}.mid{padding:0 0 0 14px}.mid .meta{display:none}.ctl{padding:4px 0;border:0}
 }
+@media (max-width:1160px){.g{--b:min(calc(100vh - 32px),calc(100vw - var(--cv-mini) - 400px))}}
+@media (max-height:480px) and (orientation:landscape){.g{--b:calc(100vh - 12px)}}
 </style>
 </head>
-<body class="cv" data-page="play">
+<body class="cv" data-page="play" data-sub="online">
 <div class="cv-shell play">
 <nav class="cv-rail" aria-label="Main menu"></nav>
 <main>
@@ -39,18 +41,19 @@
 <div class="g">
   <div class="board cv-frame"><div class="cv-board" data-fen="r1b2rk1/pp2nppp/1qp5/3n4/P1BP4/1Q3N2/1P1N1PPP/R3R1K1 w - - 1 14" data-last="d8b6"></div></div>
   <div class="side">
-    <div class="them cv-turn"><div class="cv-player"><span class="av">B</span><span><b>ben</b><br><small class="cv-num">1512</small></span><span class="cv-taken"><img src="../pieces/boxwood/wP.webp" alt=""><img src="../pieces/boxwood/wP.webp" alt=""><img src="../pieces/boxwood/wB.webp" alt=""></span></div>
+    <div class="them cv-turn"><div class="cv-player"><span class="av">B</span><span><b>ben</b><br><small class="cv-num">1512</small></span><span class="cv-taken" data-men="PPB"></span></div>
       <div class="cv-clock">7:48</div></div>
     <div class="mid"><p class="meta cv-small cv-sub">Rapid, 10 minutes, rated. Italian Game</p><div class="cv-moves" tabindex="0" aria-label="Moves"><i>1</i><b>e4</b><b class="">e5</b><i>2</i><b>Nf3</b><b class="">Nc6</b><i>3</i><b>Bc4</b><b class="">Bc5</b><i>4</i><b>c3</b><b class="">Nf6</b><i>5</i><b>d4</b><b class="">exd4</b><i>6</i><b>cxd4</b><b class="">Bb4+</b><i>7</i><b>Bd2</b><b class="">Bxd2+</b><i>8</i><b>Nbxd2</b><b class="">d5</b><i>9</i><b>exd5</b><b class="">Nxd5</b><i>10</i><b>Qb3</b><b class="">Nce7</b><i>11</i><b>O-O</b><b class="">O-O</b><i>12</i><b>Rfe1</b><b class="">c6</b><i>13</i><b>a4</b><b class="cur">Qb6</b></div></div>
-    <div class="me cv-turn on"><div class="cv-player"><span class="av">A</span><span><b>anna</b><br><small class="cv-num">1498</small></span><span class="cv-taken"><img src="../pieces/boxwood/bP.webp" alt=""><img src="../pieces/boxwood/bP.webp" alt=""><img src="../pieces/boxwood/bB.webp" alt=""></span></div>
+    <div class="me cv-turn on"><div class="cv-player"><span class="av">A</span><span><b>anna</b><br><small class="cv-num">1498</small></span><span class="cv-taken" data-men="ppb"></span></div>
       <div class="cv-clock on" role="timer">8:21</div></div>
-    <div class="ctl"><button class="cv-tool" data-ic="draw">Draw</button><button class="cv-tool" data-ic="resign">Resign</button><button class="cv-tool" data-ic="flip">Flip</button><button class="cv-tool" data-ic="chat">Chat</button><button class="cv-tool" data-ic="sound">Sound</button></div>
+    <div class="ctl"><button class="cv-tool" data-ic="draw">Draw</button><button class="cv-tool" data-ic="resign">Resign</button><button class="cv-tool" data-ic="flip">Flip</button><button class="cv-tool" data-ic="chat">Chat</button><button class="cv-tool" data-ic="more" data-act="menu">Menu</button></div>
   </div>
 </div>
 </main>
 </div>
 
-<script>if (location.hash === '#light') document.documentElement.dataset.theme = 'light';</script>
+<script>if (location.hash.includes('light')) document.documentElement.dataset.theme = 'light';</script>
+<script src="../board.js"></script>
 <script src="preview.js"></script>
 <script>
 const m = document.querySelector(".cv-moves"); const end = () => { m.scrollTop = m.scrollHeight; m.scrollLeft = m.scrollWidth; }; end(); addEventListener("load", end);
