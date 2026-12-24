@@ -7,6 +7,7 @@
 -- Safe to run again. Changes no table data by itself.
 
 begin;
+set local lock_timeout = '5s';   -- give up, changing nothing, rather than make players wait
 
 -- Stop if the database isn't the version this was written for (nothing is changed then)
 do $$
@@ -66,7 +67,7 @@ begin
   select * into g from public.games where id = p_game for update;
   if g.id is null or g.status <> 'active' then return; end if;   -- already over
   -- Both players' rows, always in the same order, so two games ending together can't block each other
-  perform 1 from public.profiles where id in (g.white, g.black) order by id for update;
+  perform 1 from public.profiles where id in (g.white, g.black) order by id for no key update;
   wg := public.player_games(g.white, g.time_class);
   bg := public.player_games(g.black, g.time_class);
   if g.rated then
