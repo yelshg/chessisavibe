@@ -1,4 +1,5 @@
 # GitHub Pages: files that must never be part of the website, even if they are committed one day
 exclude:
   - ROADMAP.md
+  - UI-ROADMAP.md
   - CLAUDE.md
