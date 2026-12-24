@@ -257,14 +257,14 @@ function wirePop(el) {
   });
   el.querySelectorAll('[data-ch-accept]').forEach(b => b.onclick = async () => {
     b.disabled = true; const { error } = await sb.rpc('respond_challenge', { p_game: +b.dataset.chAccept, p_accept: true });
-    if (!error) location.href = 'game?id=' + b.dataset.chAccept; else b.textContent = 'Expired';
+    if (!error) location.href = 'game?id=' + b.dataset.chAccept; else { b.textContent = 'Not started'; showToast('<div><p>' + escapeHTML(error.message) + '</p></div>'); }
   });
 }
 document.addEventListener('click', e => { if (popEl && !popEl.contains(e.target) && !(popBtn && popBtn.contains(e.target))) closePop(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && popEl) { const b = popBtn; closePop(); b && b.focus(); } });
 addEventListener('resize', placePop);
 siteNav.pop = togglePop;
-siteNav.logout = async () => { await sb.auth.signOut(); location.replace('/'); };
+siteNav.logout = () => logOut();
 
 const setBadge = siteNav.badge;
 
@@ -751,7 +751,8 @@ async function onNewNotification(n) {
         b.disabled = true;
         const { error } = await sb.rpc('respond_challenge', { p_game: g.id, p_accept: b.dataset.a === 'yes' });
         t.remove();
-        if (!error && b.dataset.a === 'yes') location.href = 'game?id=' + g.id;
+        if (error) showToast('<div><p>' + escapeHTML(error.message) + '</p></div>');
+        else if (b.dataset.a === 'yes') location.href = 'game?id=' + g.id;
         refreshBadges();
       });
     });
@@ -814,8 +815,75 @@ setTimeout(touchLastSeen, 1500);
   document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest(HOLD)) e.preventDefault(); });
 })();
 
+// ---------- Signed in or not ----------
+// The page always shows the truth: if this device's session ends (logged out in another tab, "Sign out everywhere"
+// on another device, or expired), or someone else signs in here, the page starts again as it should look now.
+const WAS_IN = 'wasSignedIn';   // set while signed in, removed when the member logs out here: if it's still there without a session, tell them
+let authUser, leaving = false, lastCheck = 0;   // authUser: member id, null when signed out, undefined until known
+const authStore = (area, k, v) => { try { v === undefined ? 0 : v === null ? area.removeItem(k) : area.setItem(k, v); return area.getItem(k); } catch { return null; } };
+
+function authIs(id) {
+  const was = authUser; authUser = id;
+  if (leaving) return;
+  if (id) authStore(localStorage, WAS_IN, '1');
+  if (was === undefined) { if (!id && authStore(localStorage, WAS_IN)) signedOutNotice(); return; }
+  if (was !== id && (was || PAGE_NAME !== 'account')) { leaving = true; location.reload(); }
+}
+function signedOutNotice() {
+  authStore(localStorage, WAS_IN, null);
+  if (PAGE_NAME === 'account') return;   // already where they can log in
+  const show = () => showToast('<div><p><b>You\'ve been signed out</b></p><p>Log in again to carry on.</p><div class="t-acts"><a class="t-btn" href="account">Log in</a></div></div>', t => {
+    t.querySelector('a').onclick = () => authStore(sessionStorage, 'afterLogin', JSON.stringify({ to: location.pathname + location.search, at: Date.now() }));
+  });
+  if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+}
+// After logging in from that notice: back to the page they were on (only ever a page of this site)
+function afterLogin() {
+  let n = null; try { n = JSON.parse(authStore(sessionStorage, 'afterLogin')); } catch {}
+  authStore(sessionStorage, 'afterLogin', null);
+  if (!n || typeof n.to !== 'string' || Date.now() - n.at > 30 * 60e3) return null;
+  try { const u = new URL(n.to, location.origin); return u.origin === location.origin && !/^\/(account|profile)(\.html)?$/.test(u.pathname) ? u.pathname + u.search : null; } catch { return null; }
+}
+// Remove the session from this device even if the server can't be reached
+async function forgetSession() {
+  const { error } = await sb.auth.signOut({ scope: 'local' }).catch(error => ({ error }));
+  if (error) authStore(localStorage, sb.auth.storageKey, null);
+}
+// Log out on this device only; the member's other devices stay signed in
+async function logOut(to) {
+  leaving = true; authStore(localStorage, WAS_IN, null);
+  await forgetSession();
+  location.replace(to || '/');
+}
+// Sign out on every device. Nothing changes if the server can't do it.
+async function signOutEverywhere() {
+  leaving = true;
+  const { error } = await sb.auth.signOut({ scope: 'global' }).catch(error => ({ error }));
+  if (error) { leaving = false; return { error }; }
+  authStore(localStorage, WAS_IN, null); location.replace('/'); return { error: null };
+}
+// Ask the server whether this session still counts: when a page opens, on coming back to it (at most once a minute),
+// and when a move is refused. A bad connection never signs anyone out.
+async function checkSession(now) {
+  const { data: { session } } = await sb.auth.getSession();
+  const id = session ? session.user.id : null;
+  if (leaving || authUser === undefined) return;
+  if (id !== authUser) return authIs(id);
+  if (!id || (!now && Date.now() - lastCheck < 60000)) return;
+  lastCheck = Date.now();
+  const refused = e => e && (e.name === 'AuthSessionMissingError' || (e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429));
+  if (!refused((await sb.auth.getUser()).error)) return;
+  // Perhaps only the short-lived pass is out of date: try to renew it before giving up
+  if (!refused((await sb.auth.refreshSession()).error)) return;
+  await forgetSession(); authIs(null);
+}
+Object.assign(window, { logOut, signOutEverywhere, checkSession, afterLogin });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSession(); });
+addEventListener('pageshow', e => { if (e.persisted) checkSession(); });
+setTimeout(checkSession, 1200);
+
 // Run Supabase calls outside the auth callback to avoid blocking it
-sb.auth.onAuthStateChange(() => setTimeout(updateAuthLink, 0));
+sb.auth.onAuthStateChange((event, session) => { setTimeout(() => { authIs(session ? session.user.id : null); if (!leaving) updateAuthLink(); }, 0); });
 updateAuthLink();
 // Check for new messages and notifications every minute while the page is open
 setInterval(() => { if (!document.hidden) refreshBadges(); }, 60000);

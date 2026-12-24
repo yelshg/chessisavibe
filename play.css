@@ -47,7 +47,7 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 .pg-nav{display:flex;gap:4px;padding-top:8px}
 .pg-nav .ib{display:grid;place-items:center;flex:1;min-width:0;height:44px;padding:0;border:0;border-radius:var(--cv-r);background:none;color:var(--cv-sand);cursor:pointer} .pg-nav .ib:hover{background:var(--cv-raised);color:var(--cv-ivory)} .pg-nav .ib:disabled{opacity:.35;pointer-events:none}
 .pg-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.pg-mid .msg{margin-top:8px;border-radius:0;font-size:var(--cv-t2)}
+.pg-mid .msg{margin-top:8px;border-radius:0;font-size:var(--cv-t2)} .pg-mid .msg.show{position:sticky;bottom:0;z-index:3;padding:12px 14px;background:var(--cv-panel);color:var(--cv-ivory)}
 .pg-pre{display:flex;align-items:center;gap:9px;padding-top:8px;color:var(--cv-sand);font-size:var(--cv-t2)} .pg-pre::before{content:"";width:14px;height:14px;background:var(--pre)} .pg-pre b{color:var(--cv-ivory)}
 
 /* Tools */
@@ -194,3 +194,5 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 .pl-page .pl-switch input:checked + i{background:var(--cv-orange)}
 
 @media (prefers-reduced-motion:reduce){.pg *,.op *{animation:none !important;transition:none !important}}
+/* Countdown for the first move, beside the name of the player who has to move */
+.pg-first{font-weight:700;color:var(--text)}.pg-first[hidden]{display:none}.pg-first.hurry{background:#a3231b;color:#fff;padding:1px 6px}
