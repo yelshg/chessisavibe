@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1'||innerWidth<1161)document.documentElement.dataset.nav='mini'}catch(e){}})();</script>
@@ -27,90 +27,71 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="stylesheet" href="pages.css?v=92">
 <link rel="stylesheet" href="design.css?v=1">
-<link rel="stylesheet" href="nav.css?v=2">
+<link rel="stylesheet" href="nav.css?v=3">
+<link rel="stylesheet" href="play.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=2"></script>
+<script src="nav.js?v=3"></script>
 
-<main class="wrap page">
-  <div class="game gx is-bot" id="gameView">
-    <div class="gx-rail">
-      <div class="gx-p top" id="pBot">
-        <div class="gx-id"><div class="gx-av" id="botAv"></div>
-          <div class="gx-who"><div class="gx-name"><span class="gx-dot" id="botDot"></span><b id="botName">Rosa</b></div>
-            <div class="gx-sub"><span id="botLevel"></span></div></div>
-          <div class="caps" id="botCaps"></div></div>
-        <div class="bot-chat" id="botChat" hidden aria-live="polite"><div class="coach-say" id="botSays"></div></div>
-        <div class="gx-clk"><div class="clock" id="botClock">0:00</div><div id="botRes"></div></div>
-      </div>
-      <div class="gx-p bot" id="pMe">
-        <div class="gx-id"><div class="gx-av" id="meAvatar"><span class="avatar bot" style="font-size:24px">♟</span></div>
-          <div class="gx-who"><div class="gx-name"><span class="gx-dot" id="meDot"></span><b id="meName">You</b></div>
-            <div class="gx-sub" id="meColor"></div></div>
-          <div class="caps" id="meCaps"></div></div>
-        <div class="gx-clk"><div class="clock" id="meClock">0:00</div><div id="meRes"></div></div>
+<main class="cv pg-main">
+  <!-- Choosing an opponent -->
+  <div class="op" id="setup">
+    <div class="op-stage"><h1 class="cv-hide">Play the computer: choose your opponent</h1>
+      <div class="op-who" id="who"><div class="op-big" id="wName" aria-hidden="true"></div><img id="wPic" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="">
+        <div class="op-txt" aria-live="polite"><p class="cv-hide" id="wSay"></p><p class="op-rate"><b id="wElo"></b><span>rating</span></p><div class="op-scale" id="wScale" aria-hidden="true"></div><p class="cv-h4" id="wTitle"></p><p class="b" id="wBlurb"></p></div></div>
+      <div class="op-set">
+        <div id="resumeBox" hidden></div>
+        <div><p class="lab" id="lColor">Your colour</p><div class="cv-pick" id="colors" role="group" aria-labelledby="lColor"><button type="button" data-color="white">White</button><button type="button" data-color="random">Random</button><button type="button" data-color="black">Black</button></div></div>
+        <div><p class="lab" id="lTime">Time</p><div class="cv-pick" id="tcs" role="group" aria-labelledby="lTime"></div><div class="op-tcs" id="tcAll" hidden></div></div>
+        <div id="togs"></div>
+        <details class="cv-fold" id="optList"><summary>More options<span id="optSum"></span></summary><div><div id="togs2"></div>
+          <div class="op-fen"><p class="lab" id="lStart">Starting position</p><div class="cv-pick" id="varList" role="group" aria-labelledby="lStart"><button type="button" data-var="standard">Standard</button><button type="button" data-var="custom">Custom</button></div>
+          <div class="cv-field" id="fenBox" style="margin-top:10px" hidden><input id="fenIn" type="text" placeholder="Paste a position (FEN)" aria-label="Position (FEN)" autocomplete="off" spellcheck="false"><small id="fenNote" role="status"></small></div></div></div></details>
+        <button class="cv-btn main op-go" id="newGame" type="button">Play</button>
       </div>
     </div>
-    <div class="gx-board"><div class="gx-eval" id="evalBar" hidden role="img" aria-label="Evaluation"><i id="evalFill"></i><span id="evalNum"></span></div><div id="board"></div></div>
+    <div class="cv-rank" id="levels" role="radiogroup" aria-label="Opponents, from easiest to strongest"></div>
+  </div>
 
-    <div class="side">
-      <div class="banner" id="over" hidden></div>
-      <section class="panel setup-only bp">
-        <div class="bp-talk"><div id="talkAv"></div><div><div class="bp-say" id="talkSay" aria-live="polite"></div><div class="bp-who" id="charInfo"></div></div></div>
-        <div id="resumeBox" hidden></div>
-        <div class="bp-scroll" id="levels" role="group" aria-label="Choose your opponent"></div>
-        <div class="bp-row">
-          <button type="button" class="bp-optbtn" id="optBtn" aria-expanded="false" aria-controls="optList"><b>Options</b><span class="meta" id="optSum"></span><svg class="bp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <div class="bp-colors" id="colors" role="group" aria-label="Your color">
-            <button type="button" class="w" data-color="white" title="Play White" aria-label="Play White"></button>
-            <button type="button" class="r" data-color="random" title="Random color" aria-label="Random color">?</button>
-            <button type="button" class="b" data-color="black" title="Play Black" aria-label="Play Black"></button>
-          </div>
-        </div>
-        <div class="bp-scroll bp-opts" id="optList" hidden>
-          <div id="tcs" role="group" aria-label="Time control"></div>
-          <button type="button" class="bp-var" id="varBtn" aria-expanded="false" aria-controls="varList"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path fill="currentColor" stroke="none" d="M4 4h5.3v5.3H4zM14.7 4H20v5.3h-5.3zM9.3 9.3h5.4v5.4H9.3zM4 14.7h5.3V20H4zM14.7 14.7H20V20h-5.3z"/></svg><b id="varName">Standard</b><svg class="bp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <div class="bp-vars" id="varList" hidden>
-            <button type="button" data-var="standard"><b>Standard</b><small>The normal starting position</small></button>
-            <button type="button" data-var="custom"><b>Custom position</b><small>Start from any position you paste in</small></button>
-          </div>
-          <div class="bp-fen" id="fenBox" hidden><input id="fenIn" type="text" placeholder="Paste a position (FEN)" aria-label="Position (FEN)" autocomplete="off" spellcheck="false"><small id="fenNote" role="status"></small></div>
-          <div id="togs"></div>
-        </div>
-        <div class="bp-foot"><button class="btn" id="newGame">Play</button></div>
-      </section>
-      <section class="panel gx-panel in-game">
-        <div class="panel-head"><h2>Moves</h2><span class="meta" id="status"></span></div>
-        <div class="pr-lines" id="engLines" hidden></div>
+  <!-- The game -->
+  <div class="pg" id="gameView" hidden>
+    <div class="pg-board"><div class="cv-eval" id="evalBar" hidden role="img" aria-label="Evaluation"><i id="evalFill"></i><span id="evalNum"></span></div><div id="board"></div></div>
+    <div class="pg-side">
+      <div class="pg-p cv-turn top" id="pBot">
+        <div class="cv-player"><div class="pg-av" id="botAv"></div><div class="pg-id"><b id="botName">Rosa</b><small><span id="botLevel"></span></small></div><span id="botRes"></span><div class="cv-taken" id="botCaps" aria-label="Pieces your opponent has taken"></div></div>
+        <div class="cv-clock cv-num" id="botClock" role="timer" aria-label="Your opponent's clock"></div>
+      </div>
+      <div class="pg-mid">
+        <div id="over" hidden></div>
+        <div class="pg-say" id="botChat" hidden aria-live="polite"><span id="botSays"></span></div>
         <div class="pr-feedback" id="feedback" role="status" hidden></div>
-        <ol class="moves" id="moves"></ol>
+        <div class="pr-lines" id="engLines" hidden></div>
+        <div class="pg-moves"><p class="pg-meta"><span id="gameTitle"></span><b id="status" role="status"></b></p>
+          <ol class="moves" id="moves" aria-label="Moves"></ol>
+          <div class="pg-nav" id="nav"></div></div>
+        <div class="pg-pre" id="preNote" role="status" hidden></div>
         <div class="msg" id="msg" role="status"></div>
-        <div class="icon-bar gx-nav" id="nav"></div>
-        <div class="icon-bar" id="tools">
-          <button class="ib" type="button" id="resign" title="Resign" aria-label="Resign"></button>
-          <button class="ib" type="button" id="draw" title="Offer a draw" aria-label="Offer a draw"></button>
-          <button class="ib" type="button" id="undo" title="Take back" aria-label="Take back"></button>
-          <button class="ib" type="button" id="flip" title="Flip the board" aria-label="Flip the board"></button>
-          <button class="ib" type="button" id="soundBtn" title="Sound" aria-label="Turn sound off"></button>
-          <a class="ib" href="sounds" id="soundsLink" title="Choose sounds" aria-label="Choose sounds"></a>
-          <button class="ib nav-more" type="button" data-nav-more data-act="menu" title="Menu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-        </div>
-      </section>
-      <p class="source">The club's bots think with <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser, each at its own strength and style.</p>
+      </div>
+      <div class="pg-p cv-turn bot" id="pMe">
+        <div class="cv-player"><div class="pg-av" id="meAvatar"><span class="avatar avatar-letter">Y</span></div><div class="pg-id"><b id="meName">You</b><small><span id="meColor"></span></small></div><span id="meRes"></span><div class="cv-taken" id="meCaps" aria-label="Pieces you have taken"></div></div>
+        <div class="cv-clock cv-num" id="meClock" role="timer" aria-label="Your clock"></div>
+      </div>
+      <div class="pg-ctl" id="tools" role="group" aria-label="Game controls"></div>
     </div>
   </div>
 </main>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a><br>The club's bots think with <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser, each at its own strength and style.</div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=54"></script>
-<script src="board.js?v=35"></script>
-<script src="playview.js?v=5"></script>
+<script src="board.js?v=36"></script>
+<script src="playview.js?v=6"></script>
 <script src="coach.js?v=19"></script>
 <script src="gamecheck.js?v=1"></script>
+<script src="playui.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   // Practising a position has its own page now; old links (computer?fen=…) go there
@@ -133,7 +114,7 @@
   let chess = new Chess(), level = 3, myColor = 'w', pickColor = 'random', over = false, thinking = false, searchId = 0;
   // Two views: picking an opponent (setup), then the game, where the side panel is just the moves and tools
   let setup = false;
-  const setMode = s => { setup = s; $('gameView').classList.toggle('is-setup', s); siteNav.focus(!s); };
+  const setMode = s => { setup = s; $('setup').hidden = !s; $('gameView').hidden = s; siteNav.focus(!s); };
   // The opponent: one of the club's characters (coach.js). Each plays at its own level and in its own style.
   let botId = 'rosa';
   const CH = () => CHARACTERS[botId];
@@ -202,6 +183,7 @@
         play({ from: pickMove.slice(0, 2), to: pickMove.slice(2, 4), promotion: pickMove[4] });
         const last = chess.history({ verbose: true }).pop();
         if (!over && last && /\+$/.test(last.san) && Math.random() < .35) say('check');
+        const mine = !over && board.takePremove(); if (mine) myMove(mine);   // chosen while the bot was thinking: played at once
       }, Math.max(0, Math.min(wait, left / 25) - (Date.now() - started)));
     };
     searching = true;
@@ -265,10 +247,18 @@
   }
 
   // ---------- Board ----------
+  function myMove(m) { if (over) return board.render(); const before = chess.fen(); play(m); judge(before); engineMove(); }
   const board = new Board($('board'), {
+    keys: true,
     canMove: color => !setup && pv.live && !over && !thinking && color === myColor && chess.turn() === myColor,
+    canPremove: color => !setup && pv.live && !over && color === myColor && chess.turn() !== myColor,
     legal: sq => chess.moves({ square: sq, verbose: true }),
-    onMove: m => { if (over) return board.render(); const before = chess.fen(); play(m); judge(before); engineMove(); }
+    onMove: myMove,
+    onPremove: (m, why) => {
+      $('preNote').hidden = !m;
+      if (m) $('preNote').innerHTML = `<span>Premove <b>${m.from} to ${m.to}</b>. Press the board to cancel.</span>`;
+      if (why === 'illegal') note('Premove cancelled: it isn\'t possible any more.');
+    }
   });
   const pv = new PlayView({ Chess, board, moves: $('moves'), nav: $('nav') });
 
@@ -281,13 +271,11 @@
     return Math.max(0, ms);
   }
   function tick() {
-    if (setup || !tc) return;
+    if (setup) return;
     const turn = chess.turn(), bot = myColor === 'w' ? 'b' : 'w';
+    if (!tc) { for (const [id, color] of [['meClock', myColor], ['botClock', bot]]) PlayUI.clock($(id), null, !over && turn === color, $(id).closest('.pg-p')); return; }
     for (const [id, color] of [['meClock', myColor], ['botClock', bot]]) {
-      const ms = timeLeft(color), el = $(id);
-      el.textContent = formatClock(ms);
-      el.classList.toggle('on', !over && times.length > 0 && turn === color);
-      el.classList.toggle('low', ms < 20000);
+      PlayUI.clock($(id), timeLeft(color), !over && turn === color, $(id).closest('.pg-p'));
     }
     if (over) return;
     const mine = timeLeft(myColor);
@@ -321,16 +309,16 @@
   const checker = new GameCheck.Background(Chess);
 
   function refresh() {
-    $('gameView').classList.toggle('no-timer', !tc);
+    if (setup) return;
+    $('gameView').classList.toggle('done', over); $('gameTitle').textContent = tc ? tcText(tc.base / 60, tc.inc) : 'No clock';
     pv.set(chess, tc ? times : []);
     if (!over) { $('meRes').innerHTML = ''; $('botRes').innerHTML = ''; }
-    $('meDot').className = 'gx-dot ' + myColor; $('botDot').className = 'gx-dot ' + (myColor === 'w' ? 'b' : 'w');
     $('meCaps').dataset.caps = myColor === 'w' ? 'white' : 'black';
     $('botCaps').dataset.caps = myColor === 'w' ? 'black' : 'white';
     updateCaptures(chess);
-    $('botLevel').textContent = `Bot · ${CH().elo}`;
+    $('botLevel').textContent = `Bot, ${CH().elo}`;
     $('botName').textContent = CH().name;
-    $('botAv').innerHTML = charAvatar(botId, 92);
+    $('botAv').innerHTML = charAvatar(botId, 52);
     $('meColor').textContent = 'Playing ' + (myColor === 'w' ? 'White' : 'Black');
     const reason = gameOverReason(chess);
     if (reason) finish(reason === 'checkmate' ? (chess.turn() === myColor ? 'loss' : 'win') : 'draw', reason);
@@ -356,13 +344,16 @@
     return { url: 'review?local=1', guest: !session };
   }
 
+  let reviewURL = '';
   function finish(outcome, reason) {
-    over = true; endAt = Date.now(); cancelSearch(); clearHelp(); siteNav.focus(false);
-    $('meRes').innerHTML = resultTag(outcome === 'win' ? 'won' : outcome === 'loss' ? 'lost' : 'draw');
-    $('botRes').innerHTML = resultTag(outcome === 'win' ? 'lost' : outcome === 'loss' ? 'won' : 'draw');
+    if (over) return;   // once per game
+    over = true; endAt = Date.now(); cancelSearch(); clearHelp(); siteNav.focus(false); board.clearPremove('over'); drawTools();
+    $('gameView').classList.add('done');
+    $('meRes').innerHTML = PlayUI.tag(outcome === 'win' ? 'won' : outcome === 'loss' ? 'lost' : 'draw');
+    $('botRes').innerHTML = PlayUI.tag(outcome === 'win' ? 'lost' : outcome === 'loss' ? 'won' : 'draw');
     tick();
     setTimeout(() => playSound('end'), 250);
-    const title = outcome === 'win' ? 'You won! 🎉' : outcome === 'loss' ? `${CH().name} won` : 'Draw';
+    const title = outcome === 'win' ? 'You won' : outcome === 'loss' ? `${CH().name} won` : 'Draw';
     say(outcome === 'win' ? 'lose' : outcome === 'loss' ? 'win' : 'draw', true);
     // Keep the finished game so it can be reviewed
     const canReview = !practiceFen && chess.history().length >= 2;   // Game Review needs games from the normal start
@@ -377,15 +368,16 @@
       localStorage.setItem('reviewGame', JSON.stringify(rec));
       // Members: saved in their account. Visitors: not kept, so suggest an account
       saveBotGame(rec).then(({ url, guest }) => {
-        const a = document.getElementById('reviewLink'); if (a && url) a.href = url + '&start=1';
+        reviewURL = url; const a = document.getElementById('reviewLink'); if (a && url) a.href = url + '&start=1';
         if (guest && !$('over').hidden && !$('over').querySelector('.over-guest'))
-          $('over').insertAdjacentHTML('beforeend', '<p class="over-guest muted">This game isn\'t saved. <a href="account">Create a free account</a> to keep your games and see your progress.</p>');
+          $('over').insertAdjacentHTML('beforeend', '<p class="over-guest pg-note">This game isn\'t saved. <a href="account">Create a free account</a> to keep your games and see your progress.</p>');
       });
     }
-    $('over').hidden = false;
-    const back = practiceFen ? `<a class="btn small ghost" href="analysis?fen=${encodeURIComponent(practiceFen)}">Back to analysis</a><a class="btn small ghost" href="computer?bot=${botId}">Normal game</a>` : '';
-    $('over').innerHTML = `<h3>${title}</h3><p>${REASON_TEXT[reason] ? (outcome === 'draw' ? 'Draw ' : 'Game over ') + REASON_TEXT[reason] : ''}</p>
-      <div class="row">${canReview ? '<a class="btn small" id="reviewLink" href="review?local=1&start=1">★ Review with a coach</a>' : ''}<button class="btn small ${canReview ? 'ghost' : ''}" id="again">${practiceFen ? 'Try the position again' : 'Rematch'}</button>${outcome === 'win' && level < 8 ? '<button class="btn small ghost" id="harder">Play ' + charByLevel(level + 1).name + ' (' + charByLevel(level + 1).elo + ')</button>' : ''}<button class="btn small ghost" id="otherBot">New opponent</button>${back}</div>`;
+    $('over').hidden = false; $('over').className = 'pg-over';
+    const why = `${outcome === 'draw' ? '½–½' : (outcome === 'win') === (myColor === 'w') ? '1–0' : '0–1'}, ${outcome === 'draw' ? 'draw ' : ''}${REASON_TEXT[reason] || ''}`;
+    $('over').innerHTML = PlayUI.over({ title, why,
+      main: `<button class="cv-btn main" id="again">Rematch</button>${canReview ? '<a class="cv-btn" id="reviewLink" href="review?local=1&start=1">Game review</a>' : ''}`,
+      more: `${outcome === 'win' && level < 8 ? `<button class="cv-link" id="harder">Play ${charByLevel(level + 1).name}, ${charByLevel(level + 1).elo}</button>` : ''}<button class="cv-link" id="otherBot">New game</button><a class="cv-link" href="/">Home</a>` });
     $('again').onclick = newGame;
     $('otherBot').onclick = showSetup;
     if ($('harder')) $('harder').onclick = () => { pickBot(charByLevel(level + 1).id); newGame(); };
@@ -395,28 +387,23 @@
 
   // Choose an opponent and colour: the board waits at the start, the side panel shows the characters
   function showSetup() {
-    cancelSearch(); over = false; setMode(true); clearHelp();
+    board.clearPremove('new'); cancelSearch(); over = false; setMode(true); clearHelp();
     chess = new Chess(); times = []; tc = null;
-    $('botChat').hidden = true;
-    myColor = pickColor === 'black' ? 'b' : 'w';
-    orient(myColor === 'w' ? 'white' : 'black');
-    $('over').hidden = true;
-    refresh();
-    $('meColor').innerHTML = '&nbsp;';
+    $('botChat').hidden = true; $('over').hidden = true;
     // An unfinished game from before: offer to carry on with it (starting a new game replaces it)
     const s = loadSaved(), rb = $('resumeBox');
     rb.hidden = !s;
     if (s) {
       const C = CHARACTERS[s.botId] || charByLevel(s.level);
-      rb.innerHTML = `<button class="btn ghost" type="button" id="resumeBtn" style="width:100%">Continue your game vs ${C.name} · move ${Math.max(1, Math.ceil(s.plies / 2))}</button>`;
+      rb.innerHTML = `<button class="cv-btn line" type="button" id="resumeBtn" style="width:100%">Continue against ${C.name}, move ${Math.max(1, Math.ceil(s.plies / 2))}</button>`;
       $('resumeBtn').onclick = () => resumeSaved(s);
     }
     renderLevels();
-    scrollTo({ top: 0, behavior: 'smooth' });
+    scrollTo(0, 0);
   }
 
   function newGame() {
-    cancelSearch(); over = false; setMode(false); clearHelp();
+    board.clearPremove('new'); board.sel = null; cancelSearch(); over = false; setMode(false); clearHelp(); drawTools(); scrollTo(0, 0);
     tc = opt.tc; lowSaid = false;
     chess = practiceFen ? new Chess(practiceFen) : new Chess();
     myColor = practiceFen ? chess.turn() : pickColor === 'random' ? (Math.random() < .5 ? 'w' : 'b') : pickColor[0];
@@ -446,78 +433,72 @@
     localStorage.setItem('computerBot', id);
     renderLevels();
   }
-  // Opponents by level: one group open at a time, the others folded to a single row
-  const TIERS = [['Beginner', 1, 3], ['Intermediate', 4, 6], ['Advanced', 7, 8]];
-  let openTier = -1, hello = '';
-  function renderLevels(keepTier) {
-    if (!keepTier) openTier = TIERS.findIndex(t => level >= t[1] && level <= t[2]);
-    $('levels').innerHTML = TIERS.map(([name, lo, hi], i) => {
-      const bots = Object.values(CHARACTERS).filter(c => c.level >= lo && c.level <= hi), open = i === openTier;
-      return `<div class="bp-tier${open ? ' open' : ''}"><button type="button" class="bp-thead" data-tier="${i}" aria-expanded="${open}">${open ? '' : charAvatar((bots.find(b => b.id === botId) || bots[0]).id, 46)}<b>${name}</b><span class="meta">${bots.length} bots</span></button>${open ? `<div class="bp-grid">${bots.map(c =>
-        `<button class="bp-bot" type="button" data-bot="${c.id}" aria-pressed="${c.id === botId}" title="${c.name}: ${c.title}">${charAvatar(c.id, 80)}<b>${c.name}</b><small>${c.elo}</small></button>`).join('')}</div>` : ''}</div>`;
-    }).join('');
-    const C = CH();
-    if (hello !== botId) { hello = botId; $('talkSay').textContent = botSay(botId, 'hello'); }
-    $('talkAv').innerHTML = charAvatar(botId, 84);
-    $('charInfo').innerHTML = `<b>${C.name}</b> <span class="meta">${C.elo}</span> · ${C.title}`;
+  // One row of eight, from easiest to strongest, standing on the squares of your own board
+  const TICK = '<span class="tick" aria-hidden="true"><svg class="cv-ic" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg></span>', BOTS = Object.values(CHARACTERS).sort((a, b) => a.level - b.level);
+  $('levels').innerHTML = BOTS.map(c => `<button type="button" class="cv-seat" role="radio" data-bot="${c.id}" aria-label="${c.name}, rating ${c.elo}. ${c.title}">${TICK}<span class="face"><img src="avatars/${c.id}.webp?v=1" alt=""></span><span class="plate"><b>${c.name}</b><span>${c.elo}</span></span></button>`).join('');
+  let shown = '';
+  function renderLevels() {
+    const C = CH(), k = BOTS.indexOf(C);
+    $('levels').querySelectorAll('.cv-seat').forEach(s => { const on = s.dataset.bot === botId; s.setAttribute('aria-checked', on); s.tabIndex = on ? 0 : -1; });
+    $('wName').textContent = C.name; $('wElo').textContent = C.elo; $('wTitle').textContent = C.title; $('wBlurb').textContent = C.blurb; $('wSay').textContent = C.name;
+    $('wPic').src = `avatars/${C.id}.webp?v=1`; $('newGame').textContent = 'Play ' + C.name;
+    $('wScale').innerHTML = BOTS.map((x, i) => `<i class="${i <= k ? 'on' : ''}"></i>`).join('');
+    const chatName = $('togs').querySelector('[data-name]'); if (chatName) chatName.textContent = `Remarks from ${C.name}`;
+    if (shown && shown !== botId) { const w = $('who'); w.classList.remove('op-in'); void w.offsetWidth; w.classList.add('op-in'); }
+    shown = botId;
   }
-  $('levels').addEventListener('click', e => {
-    const t = e.target.closest('[data-tier]');
-    if (t) { openTier = openTier === +t.dataset.tier ? -1 : +t.dataset.tier; renderLevels(true); const b = $('levels').querySelector(`[data-tier="${t.dataset.tier}"]`); b.focus({ preventScroll: true }); b.parentElement.scrollIntoView({ block: 'nearest' }); return; }
-    const b = e.target.closest('[data-bot]'); if (!b) return;
-    pickBot(b.dataset.bot); refresh(); $('meColor').innerHTML = '&nbsp;';
-    $('levels').querySelector(`[data-bot="${botId}"]`).focus({ preventScroll: true });
+  $('levels').addEventListener('click', e => { const b = e.target.closest('[data-bot]'); if (b) pickBot(b.dataset.bot); });
+  $('levels').addEventListener('keydown', e => {
+    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault();
+    pickBot(BOTS[(BOTS.indexOf(CH()) + d + BOTS.length) % BOTS.length].id); $('levels').querySelector('[aria-checked="true"]').focus();
   });
 
   // Your colour
-  for (const s of ['white', 'black']) $('colors').querySelector(`[data-color="${s}"]`).innerHTML = `<img src="${PIECES[s === 'white' ? 'wK' : 'bK']}" alt="">`;
   const showColor = () => $('colors').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.color === pickColor));
   $('colors').addEventListener('click', e => {
     const b = e.target.closest('[data-color]'); if (!b) return;
     pickColor = b.dataset.color; saveOpt(); showColor();
-    myColor = pickColor === 'black' ? 'b' : 'w'; orient(myColor === 'w' ? 'white' : 'black'); refresh(); $('meColor').innerHTML = '&nbsp;';
   });
 
   // Options: clock, starting position, chat and engine help
-  const TC_GROUPS = [
-    ['Bullet', '<path d="M9 7.5h5.5a4.5 4.5 0 0 1 0 9H9z"/><path d="M9 7.5v9M2.5 9.5h3.5M1.5 12h4.5M2.5 14.5h3.5"/>', [[1, 0], [1, 1], [2, 1]]],
-    ['Blitz', '<path d="M13.5 2.5 4.5 13.5h6.5l-1 8 9-11h-6.5z"/>', [[3, 2], [5, 0], [5, 5]]],
-    ['Rapid', '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/>', [[10, 0], [15, 10], [30, 0], [10, 5], [20, 0], [60, 0]]]
-  ];
-  const TOGS = [['chat', 'Bot chat'], ['eval', 'Evaluation bar'], ['threats', 'Threat arrows'], ['suggest', 'Suggestion arrows'], ['feedback', 'Move feedback'], ['engine', 'Engine']];
+  const TC_GROUPS = [['Bullet', [[1, 0], [1, 1], [2, 1]]], ['Blitz', [[3, 2], [5, 0], [5, 5]]], ['Rapid', [[10, 0], [15, 10], [30, 0], [10, 5], [20, 0], [60, 0]]]];
+  // [option, name, what it does]: the first two in sight, the rest under "More options"
+  const TOGS = [['chat', 'Remarks from Rosa', 'Short comments while you play'], ['feedback', 'Move feedback', 'How good each of your moves was'], ['eval', 'Evaluation bar', 'Who stands better'], ['threats', 'Threat arrows', 'What your opponent could do next'], ['suggest', 'Suggestion arrows', 'A good move for you'], ['engine', 'Engine lines', 'What Stockfish would play']];
   const tcText = (m, inc) => inc ? `${m} + ${inc}` : `${m} min`;
+  const QUICK = [null, [5, 0], [15, 10]];
+  let tcOpen = false;
   function renderTc() {
-    const on = (m, i) => m == null ? !opt.tc : !!opt.tc && opt.tc.base === m * 60 && opt.tc.inc === i;
-    const btn = (m, i) => `<button type="button" class="bp-tc" data-m="${m == null ? '' : m}" data-i="${i || 0}" aria-pressed="${on(m, i)}">${m == null ? 'No timer' : tcText(m, i)}</button>`;
-    $('tcs').innerHTML = btn(null) + TC_GROUPS.map(([n, ic, list]) => `<div class="bp-tch"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${n}</div><div class="bp-tcg">${list.map(x => btn(...x)).join('')}</div>`).join('');
-    $('optSum').textContent = opt.tc ? tcText(opt.tc.base / 60, opt.tc.inc) : 'No timer';
+    const on = t => t ? !!opt.tc && opt.tc.base === t[0] * 60 && opt.tc.inc === t[1] : !opt.tc, other = !QUICK.some(on);
+    const btn = t => `<button type="button" data-m="${t ? t[0] : ''}" data-i="${t ? t[1] : 0}" aria-pressed="${on(t)}">${t ? tcText(...t) : 'No clock'}</button>`;
+    $('tcs').innerHTML = QUICK.map(btn).join('') + `<button type="button" data-more aria-pressed="${other}" aria-expanded="${tcOpen}" aria-controls="tcAll">${other ? tcText(opt.tc.base / 60, opt.tc.inc) : 'Other'}</button>`;
+    $('tcAll').hidden = !tcOpen;
+    const rows = [TC_GROUPS[0], TC_GROUPS[1], ['Rapid', TC_GROUPS[2][1].slice(0, 3)], ['', TC_GROUPS[2][1].slice(3)]];
+    $('tcAll').innerHTML = rows.map(([n, l]) => `${n ? `<p>${n}</p>` : ''}<div class="cv-pick" role="group" aria-label="${n || 'Rapid'}">${l.map(btn).join('')}</div>`).join('');
   }
-  $('tcs').addEventListener('click', e => {
-    const b = e.target.closest('.bp-tc'); if (!b) return;
-    opt.tc = b.dataset.m ? { base: b.dataset.m * 60, inc: +b.dataset.i } : null;
-    saveOpt(); renderTc(); $('tcs').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  for (const id of ['tcs', 'tcAll']) $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if ('more' in b.dataset) { tcOpen = !tcOpen; renderTc(); return $('tcs').querySelector('[data-more]').focus({ preventScroll: true }); }
+    opt.tc = b.dataset.m ? { base: b.dataset.m * 60, inc: +b.dataset.i } : null; if (id === 'tcs') tcOpen = false;
+    saveOpt(); renderTc(); const now = $(id).querySelector(`[data-m="${b.dataset.m}"][data-i="${b.dataset.i}"]`); if (now) now.focus({ preventScroll: true });
   });
-  $('togs').innerHTML = TOGS.map(([k, t]) => `<label class="bp-tog"><span>${t}</span><input type="checkbox" class="pr-tog" data-opt="${k}"${opt[k] ? ' checked' : ''}></label>`).join('');
-  $('togs').addEventListener('change', e => { opt[e.target.dataset.opt] = e.target.checked; saveOpt(); });
-  function openOptions(open) { $('optBtn').setAttribute('aria-expanded', open); $('optList').hidden = !open; $('levels').hidden = open; }
-  $('optBtn').onclick = () => openOptions($('optList').hidden);
+  const tog = ([k, t, d]) => `<label class="cv-switch"><span><b${k === 'chat' ? ' data-name' : ''}>${t}</b><small>${d}</small></span><input type="checkbox" data-opt="${k}"${opt[k] ? ' checked' : ''}></label>`;
+  const optSum = () => { const n = TOGS.slice(2).filter(t => opt[t[0]]).length; $('optSum').textContent = n ? n + ' on' : ''; };
+  $('togs').innerHTML = TOGS.slice(0, 2).map(tog).join(''); $('togs2').innerHTML = TOGS.slice(2).map(tog).join(''); optSum();
+  $('setup').addEventListener('change', e => { const k = e.target.dataset.opt; if (!k) return; opt[k] = e.target.checked; saveOpt(); optSum(); });
 
   // Standard start, or a position you paste in (that opens on the practice page, which has its own tools)
   let variant = 'standard';
   function setVariant(v) {
-    variant = v; $('varName').textContent = v === 'custom' ? 'Custom position' : 'Standard';
-    $('varList').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.var === v));
+    variant = v; $('varList').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.var === v));
     $('fenBox').hidden = v !== 'custom'; fenNote();
   }
-  const fenNote = err => { $('fenNote').textContent = err || 'Opens on the practice page, without a clock.'; $('fenNote').classList.toggle('pr-err', !!err); };
-  const openVars = o => { $('varList').hidden = !o; $('varBtn').setAttribute('aria-expanded', o); };
-  $('varBtn').onclick = () => openVars($('varList').hidden);
-  $('varList').addEventListener('click', e => { const b = e.target.closest('[data-var]'); if (!b) return; setVariant(b.dataset.var); openVars(false); if (variant === 'custom') $('fenIn').focus(); });
+  const fenNote = err => { $('fenNote').textContent = err || 'Opens on the practice page, without a clock.'; $('fenNote').classList.toggle('err', !!err); };
+  $('varList').addEventListener('click', e => { const b = e.target.closest('[data-var]'); if (!b) return; setVariant(b.dataset.var); if (variant === 'custom') $('fenIn').focus(); });
   $('fenIn').addEventListener('input', () => fenNote());
   $('fenIn').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
   function startGame() {
     if (variant !== 'custom') return newGame();
-    let fen; try { fen = new Chess($('fenIn').value.trim()).fen(); } catch { openOptions(true); fenNote('That position isn\'t valid. Check the FEN and try again.'); $('fenIn').focus(); return; }
+    let fen; try { fen = new Chess($('fenIn').value.trim()).fen(); } catch { $('optList').open = true; fenNote('That position isn\'t valid. Check the FEN and try again.'); $('fenIn').focus(); return; }
     const col = pickColor === 'random' ? (Math.random() < .5 ? 'white' : 'black') : pickColor;
     location.href = `practice?fen=${encodeURIComponent(fen)}&bot=${botId}&color=${col}`;
   }
@@ -557,8 +538,8 @@
   function clearHelp() {
     helpGame++; arrows = { fen: '', list: [] }; helpKeep.clear();
     $('feedback').hidden = true; $('engLines').innerHTML = '';
-    $('evalBar').hidden = setup || !opt.eval; $('engLines').hidden = !opt.engine;
-    if (!over) { $('evalFill').style.height = '50%'; $('evalNum').textContent = '0.0'; }
+    $('evalBar').hidden = setup || !opt.eval; $('gameView').classList.toggle('evals', opt.eval); $('engLines').hidden = !opt.engine;
+    if (!over) { $('evalBar').style.setProperty('--e', '50%'); $('evalNum').textContent = '0.0'; $('evalBar').classList.remove('neg'); }
     showArrows();
   }
   // Our arrows sit on the latest position only; arrows you draw yourself stay
@@ -577,8 +558,8 @@
     const white = chess.turn() === 'w' ? 1 : -1, ln = r.lines[0];
     if (ln && opt.eval) {
       const pct = ln.mate != null ? (ln.mate * white > 0 ? 100 : 0) : 50 + 50 * Math.tanh(ln.cp * white / 400);
-      $('evalFill').style.height = pct.toFixed(1) + '%'; $('evalNum').textContent = scoreText(ln, white).replace(/^[+-]/, '');
-      $('evalNum').className = pct >= 50 ? 'w' : 'b'; $('evalBar').setAttribute('aria-label', 'Evaluation ' + scoreText(ln, white));
+      $('evalBar').style.setProperty('--e', pct.toFixed(1) + '%'); $('evalNum').textContent = scoreText(ln, white).replace(/^[+-]/, '');
+      $('evalBar').classList.toggle('neg', pct < 50); $('evalBar').setAttribute('aria-label', 'Evaluation ' + scoreText(ln, white));
     }
     if (opt.engine) $('engLines').innerHTML = r.lines.map(l => {
       const g = new Chess(fen), sans = [];
@@ -618,57 +599,46 @@
   }
 
   $('newGame').onclick = startGame;
-  $('flip').onclick = () => orient(board.orientation === 'white' ? 'black' : 'white');
-  const RESIGN_TIP = 'Resign';
-  $('resign').innerHTML = GAME_ICONS.resign; $('draw').innerHTML = GAME_ICONS.draw; $('undo').innerHTML = GAME_ICONS.undo;
-  $('flip').innerHTML = GAME_ICONS.flip; $('soundsLink').innerHTML = GAME_ICONS.sounds;
-  const showSound = () => {
-    const on = soundOn(), b = $('soundBtn'), t = on ? 'Turn sound off' : 'Turn sound on';
-    b.innerHTML = on ? GAME_ICONS.soundOn : GAME_ICONS.soundOff; b.setAttribute('aria-label', t); b.title = t;
-  };
-  $('soundBtn').onclick = () => { setSound(!soundOn()); showSound(); };
-  showSound();
-  $('undo').onclick = () => {
-    cancelSearch(); clearHelp(); lowSaid = false;
-    if (over) { over = false; $('over').hidden = true; siteNav.focus(true); }
+  function takeBack() {
+    board.clearPremove('new'); cancelSearch(); clearHelp(); lowSaid = false;
+    if (over) { over = false; $('over').hidden = true; siteNav.focus(true); drawTools(); }
     // Take back to the last position where it's your move
     chess.undo();
     while (chess.turn() !== myColor && chess.history().length) chess.undo();
     times.length = Math.min(times.length, chess.history().length); moveAt = Date.now();
     if (chess.turn() !== myColor) { refresh(); return engineMove(); }
     refresh(); save();
-  };
+  }
   const note = text => { const m = $('msg'); m.textContent = text; m.className = 'msg show'; clearTimeout(note.t); note.t = setTimeout(() => m.className = 'msg', 4000); };
-  let confirmResign = false;
-  $('resign').onclick = () => {
+  let asking = null;
+  function drawTools() {
+    if (asking) { asking(); asking = null; }
+    const T = PlayUI.tool;
+    $('tools').innerHTML = (over ? '' : T('draw', 'draw', 'Draw', 'Offer a draw') + T('resign', 'resign', 'Resign')) + T('undo', 'undo', 'Undo', 'Take back your last move') + T('flip', 'flip', 'Flip', 'Flip the board') + T('menuBtn', 'more', 'Menu', 'Game menu: sound, board, premoves', 'aria-haspopup="dialog"');
+    $('undo').onclick = takeBack; $('flip').onclick = () => orient(board.orientation === 'white' ? 'black' : 'white');
+    $('menuBtn').onclick = () => PlayUI.menu([['chat', 'Remarks from ' + CH().name, opt.chat, on => { opt.chat = on; saveOpt(); if (!on) $('botChat').hidden = true; }]]);
     if (over) return;
-    const b = $('resign');
-    const reset = () => { confirmResign = false; b.innerHTML = GAME_ICONS.resign; b.classList.remove('danger'); b.title = RESIGN_TIP; b.setAttribute('aria-label', RESIGN_TIP); };
-    if (!confirmResign) {
-      // First click asks: the button turns red with a tick, a second click resigns
-      confirmResign = true; b.innerHTML = GAME_ICONS.check; b.classList.add('danger');
-      b.title = 'Click again to resign'; b.setAttribute('aria-label', 'Confirm: resign');
-      note('Click the red button again to resign.');
-      setTimeout(() => { if (confirmResign) reset(); }, 4000);
-      return;
-    }
-    reset(); $('msg').className = 'msg';
-    finish('loss', 'resignation');
-  };
+    $('draw').onclick = offerDraw;
+    $('resign').onclick = () => {
+      const give = () => { asking = null; finish('loss', 'resignation'); };
+      if (getBoardPrefs().confirmResign === false) return give();
+      asking = PlayUI.ask($('tools'), 'Resign this game?', 'Resign', give, () => { asking = null; drawTools(); });
+    };
+  }
 
   // Offer a draw: Stockfish takes a look and accepts only if it isn't better
-  $('draw').onclick = () => {
+  function offerDraw() {
     if (over || thinking) return;
     if (chess.history().length < 10) return note('Play a few more moves before offering a draw.');
     cancelSearch();
     const id = ++searchId;
-    thinking = true; $('draw').disabled = true; $('status').textContent = 'Thinking about your draw offer…';
+    thinking = true; const off = on => { const b = $('draw'); if (b) b.disabled = on; }; off(true); $('status').textContent = 'Thinking about your draw offer…';
     engine.postMessage('setoption name Skill Level value 20');
     engine.postMessage('position fen ' + chess.fen());
     lastScore = null;
     onBest = () => {
       if (id !== searchId) return;
-      thinking = false; $('draw').disabled = false; $('status').textContent = '';
+      thinking = false; off(false); $('status').textContent = '';
       // Score is from the side to move's point of view; turn it into Stockfish's point of view
       let s = lastScore == null ? 0 : lastScore;
       if (chess.turn() === myColor) s = -s;
@@ -677,13 +647,13 @@
     };
     searching = true;
     engine.postMessage('go depth 12 movetime 1200');
-  };
+  }
 
   // Show the player's own name and picture if they're logged in
   getMyProfile().then(({ profile }) => {
     if (!profile) return;
     $('meName').textContent = profile.username;
-    $('meAvatar').innerHTML = avatarHTML(profile, 92);
+    $('meAvatar').innerHTML = avatarHTML(profile, 52);
   });
 
   // Start: settings from the link, or resume a saved game
@@ -709,7 +679,7 @@
     return s.plies ? s : null;
   }
   function resumeSaved(s) {
-    cancelSearch(); over = false; setMode(false);
+    board.clearPremove('new'); cancelSearch(); over = false; setMode(false); drawTools(); scrollTo(0, 0);
     chess = new Chess();
     try { chess.loadPgn(s.pgn); myColor = s.myColor; } catch { chess = new Chess(); }
     tc = s.tc && s.tc.base > 0 ? s.tc : null; lowSaid = false; clearHelp();

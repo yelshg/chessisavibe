@@ -1,7 +1,7 @@
 // The homepage: the position in the first screen, today's puzzle, the course map, and what belongs to a signed-in member.
 // Nothing here is made up: every number comes from the member's account, this browser, or the site's own courses.
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
-import { answer, daily, dayOf, moveOf, readSeen, readStats, score } from './puzzle.js?v=1';
+import { answer, daily, dayOf, moveOf, readSeen, readStats, score } from './puzzle.js?v=2';
 
 const $ = id => document.getElementById(id), root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -128,6 +128,7 @@ const puzzle = (() => {
   function count(win) {
     if (counted) return ''; counted = true;
     const stats = readStats(), d = score(stats, readSeen(), p, win); if (window.showMine) showMine();
+    if (d === null) return 'You have tried this one before, so your puzzle rating stays the same.';
     return `Your puzzle rating: ${stats.r} (${d < 0 ? '−' : '+'}${Math.abs(d)}).`;
   }
   function play({ from, to, promotion }) {

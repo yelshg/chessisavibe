@@ -240,9 +240,11 @@
   // During a game a sheet leaves the board in sight and playable: beside the menu on computers, under or next to the board
   // on phones. Pressing anywhere else closes it, and that press still counts, so a move can be made straight away
   function beside(d, board) {
-    const back = document.activeElement, b = board.getBoundingClientRect(), wide = rail.offsetWidth, low = Math.max(b.bottom, ...[...document.querySelectorAll('main .clock,main .pbar')].map(x => x.getBoundingClientRect().bottom)) + 6; d.classList.add('aside');
+    const back = document.activeElement, b = board.getBoundingClientRect(), wide = rail.offsetWidth, low = Math.max(b.bottom, ...[...document.querySelectorAll('main .clock,main .pbar,main .pg-p')].map(x => x.getBoundingClientRect().bottom)) + 6; d.classList.add('aside');
     if (wide) { room(340); Object.assign(d.style, { left: '0', top: '0', bottom: '0', width: '340px' }); }
-    else if (innerWidth > innerHeight) Object.assign(d.style, { left: Math.min(b.right + 8, innerWidth - 240) + 'px', right: '0', top: '0', bottom: '0', width: 'auto' });
+    else if (innerWidth > innerHeight && document.querySelector('.pg-mid')) {   // between the two clocks
+      const m = document.querySelector('.pg-mid').getBoundingClientRect(); Object.assign(d.style, { left: b.right + 8 + 'px', right: '0', top: m.top + 'px', height: m.height + 'px', width: 'auto' });
+    } else if (innerWidth > innerHeight) Object.assign(d.style, { left: Math.min(b.right + 8, innerWidth - 240) + 'px', right: '0', top: '0', bottom: '0', width: 'auto' });
     else Object.assign(d.style, { left: '0', right: '0', bottom: '0', width: 'auto', top: Math.min(Math.max(low, innerHeight * .4), innerHeight - 220) + 'px' });
     d.show();
     const off = e => { if (!d.contains(e.target)) soon(() => d.close()); }, esc = e => { if (e.key === 'Escape') d.close(); };
@@ -264,12 +266,14 @@
   function lookSheet() {
     if (PAGE === 'profile') { location.hash = '#board'; return; }   // the settings page has all of it already
     if (!window.setBoardPrefs) {                                    // a page without a board: fetch the board's file first
-      const s = document.createElement('script'); s.src = 'board.js?v=35'; s.onload = lookSheet; document.head.append(s); return;
+      const s = document.createElement('script'); s.src = 'board.js?v=36'; s.onload = lookSheet; document.head.append(s); return;
     }
     const now = getBoardPrefs(), pic = (k, c) => { const u = pieceSrc(c, k); return `<img src="${u}" alt="" loading="lazy"${u.startsWith('http') ? ' onerror="cbPieceFallback(this)"' : ''}>`; };
     const d = sheet('Board and pieces', `<h3>Board</h3><div class="cv-swatches" data-g="board">${Object.entries(BOARD_THEMES).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.board}"><span class="s"><i style="background:${t.l}"></i><i style="background:${t.d}"></i></span>${esc(t.label)}</button>`).join('')}</div>
       <h3>Pieces</h3><div class="cv-swatches" data-g="pieces">${Object.entries(PIECE_SETS).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.pieces}"><span class="s men">${pic(k, 'wN')}${pic(k, 'bQ')}</span>${esc(t.label)}</button>`).join('')}</div>
-      <h3>Show</h3>${[['coords', 'Letters and numbers'], ['legal', 'Dots for possible moves'], ['highlight', 'Last move']].map(([k, n]) => `<label class="cv-switch">${n}<input type="checkbox" data-o="${k}"${now[k] ? ' checked' : ''}></label>`).join('')}`);
+      <h3>Show</h3>${[['coords', 'Letters and numbers'], ['legal', 'Dots for possible moves'], ['highlight', 'Last move']].map(([k, n]) => `<label class="cv-switch">${n}<input type="checkbox" data-o="${k}"${now[k] ? ' checked' : ''}></label>`).join('')}
+      <h3>Playing</h3>${[['premove', 'Premoves: choose your next move while your opponent is thinking'], ['autoQueen', 'Always promote to a queen'], ['confirmResign', 'Ask before resigning']].map(([k, n]) => `<label class="cv-switch">${n}<input type="checkbox" data-o="${k}"${now[k] ? ' checked' : ''}></label>`).join('')}
+      <h3>Premove colour</h3><div class="cv-swatches pre" data-g="premoveColor">${Object.entries(PREMOVE_COLORS).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.premoveColor}"><span class="s"><i style="background:${t.c}"></i><i style="background:${t.c}"></i></span>${t.label}</button>`).join('')}</div>`);
     // Saved like on the settings page: at once, and to the account for members
     d.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; setBoardPrefs({ [b.parentElement.dataset.g]: b.dataset.v }); b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     d.addEventListener('change', e => { if (e.target.dataset.o) setBoardPrefs({ [e.target.dataset.o]: e.target.checked }); });
@@ -295,7 +299,7 @@
   header.querySelector('.cv-skip').addEventListener('click', e => { const m = document.querySelector('main'); if (!m) return; e.preventDefault(); m.tabIndex = -1; m.focus({ preventScroll: false }); m.scrollIntoView(); });
 
   const siteNav = window.siteNav = {
-    page: PAGE, pageOf, sync,
+    page: PAGE, pageOf, sync, sheet,
     account(next) { const was = JSON.stringify(who); Object.assign(who, next); if (JSON.stringify(who) !== was) { redraw(true); drawPhone(); } },
     badge(k, n) { count[k] = n || 0; showBadges(); },
     // During a game on a phone the bar makes way; the game's own buttons then hold a Menu button (menuButton)

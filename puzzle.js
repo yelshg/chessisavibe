@@ -16,8 +16,16 @@ export function saveStats(stats, seen) {
   clearTimeout(timer);
   timer = setTimeout(() => { if (window.saveSettingsToAccount) saveSettingsToAccount(); }, 1500);
 }
-// The first try at a puzzle: changes stats and seen, saves them, and says how much the puzzle rating moved
+// The first try at a puzzle: changes stats and seen, saves them, and says how much the puzzle rating moved.
+// Every puzzle moves the rating once only. What is saved is read again right here, because another tab, another page or another
+// device may have counted this puzzle since the page opened. Counted before: null, and the rating stays as it is
 export function score(stats, seen, p, win) {
+  const saved = readStats(); if (saved.n >= stats.n) Object.assign(stats, saved);
+  readSeen().forEach(id => seen.add(id));
+  if (seen.has(p[0])) {
+    if (win && stats.failed.includes(p[0])) { stats.failed = stats.failed.filter(id => id !== p[0]); saveStats(stats, seen); }   // solved after all
+    return null;
+  }
   seen.add(p[0]);
   const exp = 1 / (1 + Math.pow(10, (p[3] - stats.r) / 400));
   const k = stats.n < 20 ? 40 : stats.n < 60 ? 24 : 16;

@@ -63,12 +63,15 @@
     shapes:     { label: 'Shapes', by: 'flugsio', license: 'CC BY-SA 4.0' },
     letter:     { label: 'Letters', by: 'usolando', license: 'AGPLv3+' }
   };
-  const DEFAULT_PREFS = { board: 'sand', pieces: 'cburnett', coords: true, legal: true, highlight: true, autoQueen: false, confirmResign: true };
+  const DEFAULT_PREFS = { board: 'sand', pieces: 'cburnett', coords: true, legal: true, highlight: true, autoQueen: false, confirmResign: true, premove: true, premoveColor: 'blue' };
+  // The two squares of a premove: a colour of their own, so they never look like the last move
+  const PREMOVE_COLORS = { blue: { label: 'Blue', c: '#2f7de0' }, violet: { label: 'Violet', c: '#8a55dc' }, pink: { label: 'Pink', c: '#d9488f' }, green: { label: 'Green', c: '#3c9a3f' }, grey: { label: 'Grey', c: '#59636f' } };
   function getBoardPrefs() {
     let p = {}; try { p = JSON.parse(localStorage.getItem('boardPrefs') || '{}') || {}; } catch {}
     const out = { ...DEFAULT_PREFS, ...p };
     if (!BOARD_THEMES[out.board]) out.board = DEFAULT_PREFS.board;
     if (!PIECE_SETS[out.pieces]) out.pieces = DEFAULT_PREFS.pieces;
+    if (!PREMOVE_COLORS[out.premoveColor]) out.premoveColor = DEFAULT_PREFS.premoveColor;
     return out;
   }
   function pieceSrc(code, set) {
@@ -93,10 +96,11 @@
     p = p || getBoardPrefs();
     const root = document.documentElement, vars = themeVars(BOARD_THEMES[p.board]);
     for (const k in vars) root.style.setProperty(k, vars[k]);
+    root.style.setProperty('--pre', PREMOVE_COLORS[p.premoveColor].c);
     root.classList.toggle('cb-no-coords', !p.coords);
     root.classList.toggle('cb-no-legal', !p.legal);
     root.classList.toggle('cb-no-highlight', !p.highlight);
-    ALL_BOARDS.forEach(b => { if (b.el.isConnected) b.render(); else ALL_BOARDS.delete(b); });
+    ALL_BOARDS.forEach(b => { if (!p.premove) b.clearPremove('off'); if (b.el.isConnected) b.render(); else ALL_BOARDS.delete(b); });
   }
   function setBoardPrefs(p) { localStorage.setItem('boardPrefs', JSON.stringify({ ...getBoardPrefs(), ...p })); applyBoardPrefs(); }
   applyBoardPrefs();
@@ -117,7 +121,7 @@
     btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11V5h6M19 13v6h-6M5 5l5 5M19 19l-5-5"/></svg>';
     // The button hangs off a box that is exactly the size of the board
     let box = boardEl.parentElement;
-    if (!box.matches('.gx-board, .rv-board')) { box = document.createElement('div'); boardEl.replaceWith(box); box.appendChild(boardEl); }
+    if (!box.matches('.gx-board, .rv-board, .pg-board')) { box = document.createElement('div'); boardEl.replaceWith(box); box.appendChild(boardEl); }
     box.classList.add('cb-box'); box.appendChild(btn);
     const width = () => boardEl.getBoundingClientRect().width;
     // The biggest board that fits this window
@@ -153,24 +157,86 @@
   }
   class Board {
     // opts: { orientation, canMove(color) -> bool, legal(square) -> verbose moves, onMove({from,to,promotion}), pieces (set, for previews) }
+    // Game pages also give: canPremove(color) -> bool (the opponent is thinking), onPremove(premove or null, why), keys (play with the keyboard)
     constructor(el, opts) {
       this.el = el; this.opts = opts;
       this.orientation = opts.orientation || 'white';
       this.sel = null; this.last = null; this.drag = null; this.chess = null;
       this.shapes = []; this.draw = null;   // right-click arrows and circles
+      this.pre = null;                      // the premove waiting for the opponent, one at most: { from, to, promotion, color, ply }
       el.classList.add('cb');
       ALL_BOARDS.add(this);
-      if (el.id === 'board' && el.closest('.game')) addResize(el);
+      if (el.id === 'board' && el.closest('.game, .pg')) addResize(el);
       el.addEventListener('pointerdown', e => this.down(e));
       window.addEventListener('pointermove', e => this.move(e));
       window.addEventListener('pointerup', e => this.up(e));
+      window.addEventListener('pointercancel', () => { const d = this.drag; this.drag = null; if (d && d.ghost) { d.ghost.remove(); this.render(); } });
       el.addEventListener('contextmenu', e => e.preventDefault());
+      if (opts.canPremove) document.addEventListener('keydown', e => { if (e.key === 'Escape') this.clearPremove('cancelled'); });
+      if (opts.keys) this.useKeys();
     }
     set(chess, last) {
       // A new move clears the drawn arrows (like the big chess sites)
       const key = l => l ? l.from + l.to : '';
       if (key(last) !== key(this.last) || (chess && this.chess && chess.fen() !== this.chess.fen())) this.shapes = [];
-      this.chess = chess; this.last = last || null; this.sel = null; this.render();
+      // While you are choosing a premove the opponent may move: the piece you hold and an open promotion choice stay as they are
+      const was = this.opts.canPremove && this.sel, p = was && chess.get(was), box = this.opts.canPremove && this.el.querySelector('.cb-promo');
+      this.chess = chess; this.last = last || null; this.sel = p && this.usable(p.color) ? was : null; this.render();
+      if (box && this.usable(box.dataset.color)) this.el.appendChild(box);
+    }
+
+    // ---------- Premoves: a move chosen while the opponent is thinking, played the moment it is your turn if it is legal then ----------
+    premovable(color) { return !!this.opts.canPremove && getBoardPrefs().premove && !!this.opts.canPremove(color); }
+    usable(color) { return !!(this.opts.canMove && this.opts.canMove(color)) || this.premovable(color); }
+    // Where the piece on this square can go: legal moves on your turn, otherwise every square a premove may aim at
+    targets(sq) { const p = this.chess.get(sq); return p && this.premovable(p.color) ? this.preTargets(sq) : this.legal(sq); }
+    // How the piece moves, whatever stands in the way now: the opponent's move may open the line. A square with a piece of your own
+    // counts only if the opponent can take there (you are taking back)
+    preTargets(sq) {
+      const c = this.chess, p = c.get(sq); if (!p) return [];
+      const f = FILES.indexOf(sq[0]), r = +sq[1], up = p.color === 'w' ? 1 : -1, out = [];
+      const taken = new Set(c.moves({ verbose: true }).filter(m => m.captured).map(m => m.to));
+      const own = to => { const q = c.get(to); return !!q && q.color === p.color; };
+      const add = (x, y, push) => {
+        if (x < 0 || x > 7 || y < 1 || y > 8) return; const to = FILES[x] + y;
+        if (!own(to) || (taken.has(to) && !push)) out.push({ from: sq, to, color: p.color, ...(p.type === 'p' && (y === 1 || y === 8) ? { promotion: 'q' } : {}) });
+      };
+      const line = dirs => { for (const [x, y] of dirs) for (let n = 1; n < 8; n++) add(f + x * n, r + y * n); };
+      const straight = [[1, 0], [-1, 0], [0, 1], [0, -1]], slant = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+      if (p.type === 'p') {
+        add(f, r + up, true); if (r === (up > 0 ? 2 : 7) && !own(FILES[f] + (r + up))) add(f, r + 2 * up, true);
+        add(f - 1, r + up); add(f + 1, r + up);
+      } else if (p.type === 'n') for (const [x, y] of [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]]) add(f + x, r + y);
+      else if (p.type === 'k') {
+        for (const [x, y] of [...straight, ...slant]) add(f + x, r + y);
+        const can = c.fen().split(' ')[2], free = files => ![...files].some(x => own(x + r));
+        if (sq === (up > 0 ? 'e1' : 'e8')) { if (can.includes(up > 0 ? 'K' : 'k') && free('fg')) add(6, r); if (can.includes(up > 0 ? 'Q' : 'q') && free('bcd')) add(2, r); }
+      }
+      if ('rq'.includes(p.type)) line(straight);
+      if ('bq'.includes(p.type)) line(slant);
+      return out;
+    }
+    setPremove(m, color) {
+      this.pre = { from: m.from, to: m.to, promotion: m.promotion, color, ply: this.chess.history().length - (this.chess.turn() === color ? 1 : 0) };   // your turn already: your last move is still being saved
+      this.sel = null; this.render();
+      if (this.opts.onPremove) this.opts.onPremove(this.pre);
+    }
+    clearPremove(why) {
+      if (!this.pre) return; this.pre = null; this.render();
+      if (this.opts.onPremove) this.opts.onPremove(null, why);
+    }
+    // For the page, right after the opponent's move: the premove if it is legal now, otherwise null. It is forgotten before
+    // it is handed over, so it can't be played twice, however often the page asks
+    takePremove() {
+      const m = this.pre; if (!m) return null;
+      const n = this.chess.history().length; if (n === m.ply) return null;   // still waiting
+      this.pre = null;
+      const p = this.chess.get(m.from);
+      const ok = n === m.ply + 1 && p && p.color === m.color && this.opts.canMove(m.color) &&
+        this.legal(m.from).some(x => x.to === m.to && (x.promotion || '') === (m.promotion || ''));
+      if (!ok) this.render();
+      if (this.opts.onPremove) this.opts.onPremove(null, ok ? 'played' : 'illegal');
+      return ok ? { from: m.from, to: m.to, promotion: m.promotion } : null;
     }
     clearShapes() { this.shapes = []; this.drawShapes(); }
     setOrientation(o) { this.orientation = o; this.render(); }
@@ -195,7 +261,9 @@
     render() {
       if (!this.chess) return;
       const b = this.chess.board();
-      const targets = this.sel ? this.legal(this.sel) : [];
+      const targets = this.sel ? this.targets(this.sel) : [];
+      const pre = this.pre && this.premovable(this.pre.color) ? this.pre : null;
+      const ahead = this.sel && this.opts.canPremove && targets.length && this.premovable(targets[0].color) ? ' ahead' : '';   // choosing a premove
       const check = this.kingInCheck();
       const flip = this.orientation === 'black';
       let html = '';
@@ -205,9 +273,11 @@
         const t = targets.find(m => m.to === sq);
         let cls = 'cb-sq ' + ((row + col) % 2 ? 'd' : 'l');
         if (this.last && (this.last.from === sq || this.last.to === sq)) cls += ' lm';
-        if (this.sel === sq) cls += ' sel';
+        if (this.sel === sq) cls += ' sel' + ahead;
+        if (pre && (pre.from === sq || pre.to === sq)) cls += ' pre';
+        if (this.cursor === sq) cls += ' at';
         if (check === sq) cls += ' chk';
-        if (t) cls += p ? ' cap' : ' mv';
+        if (t) cls += (p ? ' cap' : ' mv') + ahead;
         let coords = '';
         if (i === 7) coords += `<span class="cb-file">${FILES[col]}</span>`;
         if (j === 0) coords += `<span class="cb-rank">${8 - row}</span>`;
@@ -216,6 +286,7 @@
       }
       this.el.innerHTML = html;
       this.drawShapes();
+      if (this.drag && this.drag.ghost) { const img = this.el.querySelector(`[data-sq="${this.drag.from}"] .cb-pc`); if (img) img.style.opacity = '.3'; }
       if (this.anim) this.slide(this.anim);
     }
 
@@ -223,7 +294,10 @@
     // A castling move also glides the rook.
     slide(a) {
       this.anim = null;
+      const here = this.dropped === a.from + a.to; this.dropped = '';
+      if (here) return;               // you put the piece there yourself: it is already in place
       if (window.fastMoves) return;   // running through the moves (auth.js)
+      if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const cell = sq => { let f = FILES.indexOf(sq[0]), r = 8 - +sq[1]; return this.orientation === 'black' ? [7 - f, 7 - r] : [f, r]; };
       const glide = (from, to) => {
         const img = this.el.querySelector(`[data-sq="${to}"] .cb-pc`);
@@ -313,6 +387,7 @@
     down(e) {
       if (e.button === 2) {   // start drawing
         const sq = this.squareAt(e.clientX, e.clientY);
+        if (this.pre) { e.preventDefault(); return this.clearPremove('cancelled'); }
         if (sq) { e.preventDefault(); this.draw = { from: sq, to: sq, color: this.shapeColor(e) }; this.drawShapes(); }
         return;
       }
@@ -321,11 +396,14 @@
       const sq = this.squareAt(e.clientX, e.clientY);
       if (!sq) return;
       e.preventDefault();
-      if (this.sel && this.legal(this.sel).some(m => m.to === sq)) return this.tryMove(this.sel, sq);
+      if (this.drag) return;                   // a second finger
+      this.dropped = '';
+      this.clearPremove('cancelled');          // pressing the board takes a premove back; the same press can start another one
+      if (this.sel && this.targets(this.sel).some(m => m.to === sq)) return this.tryMove(this.sel, sq);
       const p = this.chess.get(sq);
-      if (p && this.opts.canMove && this.opts.canMove(p.color) && this.legal(sq).length) {
+      if (p && this.usable(p.color) && this.targets(sq).length) {
         this.sel = sq; this.render();
-        this.drag = { from: sq, x: e.clientX, y: e.clientY, ghost: null };
+        this.drag = { from: sq, x: e.clientX, y: e.clientY, ghost: null, color: p.color };
       } else if (this.sel) { this.sel = null; this.render(); }
     }
 
@@ -344,13 +422,12 @@
         const size = this.el.getBoundingClientRect().width / 8;
         d.ghost = img.cloneNode();
         d.ghost.className = 'cb-ghost';
-        d.ghost.style.width = d.ghost.style.height = size + 'px';
+        d.ghost.style.cssText = `left:0;top:0;width:${size}px;height:${size}px;will-change:transform`;
         document.body.appendChild(d.ghost);
         img.style.opacity = '.3';
         d.size = size;
       }
-      d.ghost.style.left = (e.clientX - d.size / 2) + 'px';
-      d.ghost.style.top = (e.clientY - d.size / 2) + 'px';
+      d.ghost.style.transform = `translate(${e.clientX - d.size / 2}px,${e.clientY - d.size / 2}px)`;
     }
 
     up(e) {
@@ -369,19 +446,28 @@
       if (!d.ghost) return;
       d.ghost.remove();
       const sq = this.squareAt(e.clientX, e.clientY);
-      if (sq && sq !== d.from && this.legal(d.from).some(m => m.to === sq)) this.tryMove(d.from, sq);
+      const p = this.chess.get(d.from);        // it may have been taken while you were holding it
+      if (sq && sq !== d.from && p && p.color === d.color && this.targets(d.from).some(m => m.to === sq)) { this.dropped = d.from + sq; this.tryMove(d.from, sq); }
       else this.render();
     }
 
     tryMove(from, to) {
-      const moves = this.legal(from).filter(m => m.to === to);
+      const moves = this.targets(from).filter(m => m.to === to);
       if (!moves.length) return;
       this.sel = null;
       if (moves.some(m => m.promotion)) {
-        if (getBoardPrefs().autoQueen) return this.opts.onMove({ from, to, promotion: 'q' });
+        if (getBoardPrefs().autoQueen) return this.give({ from, to, promotion: 'q' }, moves[0].color);
         return this.askPromotion(from, to, moves[0].color);
       }
-      this.opts.onMove({ from, to });
+      this.give({ from, to }, moves[0].color);
+    }
+    // The move goes to the page, or waits as a premove. A promotion may be chosen after the opponent has moved: what counts is now
+    give(m, color) {
+      if (!this.opts.canPremove) return this.opts.onMove(m);
+      const fits = l => l.some(x => x.to === m.to);
+      if (this.opts.canMove(color)) { if (fits(this.legal(m.from))) return this.opts.onMove(m); }
+      else if (this.premovable(color) && fits(this.preTargets(m.from))) return this.setPremove(m, color);
+      this.render();
     }
 
     askPromotion(from, to, color) {
@@ -392,7 +478,7 @@
       const box = document.createElement('div');
       box.className = 'cb-promo';
       box.setAttribute('role', 'dialog');
-      box.setAttribute('aria-label', 'Promote to');
+      box.setAttribute('aria-label', 'Promote to'); box.dataset.color = color;
       box.innerHTML = `<div class="cb-promo-col ${row === 0 ? 'down' : 'up'}" style="left:${c * 12.5}%">` + ['q', 'n', 'r', 'b'].map(t =>
         `<button type="button" data-p="${t}" title="${{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[t]}" aria-label="${{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[t]}">${pieceImg(color + t.toUpperCase(), '', this.opts.pieces)}</button>`).join('') +
         '<button type="button" class="cb-promo-x" aria-label="Cancel">×</button></div>';
@@ -402,10 +488,38 @@
       box.addEventListener('click', e => {
         const b = e.target.closest('button[data-p]');
         box.remove();
-        if (b) this.opts.onMove({ from, to, promotion: b.dataset.p });
+        if (b) this.give({ from, to, promotion: b.dataset.p }, color);
         else this.render();
       });
       this.el.appendChild(box);
+    }
+
+    // ---------- The keyboard: Tab to the board, arrows between squares, Enter picks up and puts down ----------
+    // Only once the board has the keyboard's focus; everywhere else the arrow keys step through the moves
+    useKeys() {
+      const el = this.el, say = document.createElement('div'); say.className = 'cv-hide'; say.setAttribute('aria-live', 'polite'); el.after(say);
+      el.tabIndex = 0; el.setAttribute('role', 'application');
+      el.setAttribute('aria-label', 'Chessboard. Arrow keys go from square to square, Enter picks up a piece and puts it down, Escape lets go');
+      const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+      el.addEventListener('blur', () => { if (this.cursor) { this.cursor = null; this.render(); } });
+      el.addEventListener('keydown', e => {
+        if (e.target !== el || !this.chess || !el.matches(':focus-visible') || e.ctrlKey || e.metaKey || e.altKey) return;
+        const d = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key], black = this.orientation === 'black';
+        if (d) {
+          let f = this.cursor ? FILES.indexOf(this.cursor[0]) : black ? 3 : 4, r = this.cursor ? +this.cursor[1] : black ? 7 : 2;
+          if (this.cursor) { f = Math.max(0, Math.min(7, f + d[0] * (black ? -1 : 1))); r = Math.max(1, Math.min(8, r + d[1] * (black ? -1 : 1))); }
+          this.cursor = FILES[f] + r;
+        } else if ((e.key === 'Enter' || e.key === ' ') && this.cursor) {
+          const sq = this.cursor, p = this.chess.get(sq);
+          if (this.sel && this.targets(this.sel).some(m => m.to === sq)) { this.tryMove(this.sel, sq); say.textContent = this.pre ? 'Premove set' : 'Played'; e.preventDefault(); e.stopPropagation(); return; }
+          this.clearPremove('cancelled');
+          this.sel = p && this.sel !== sq && this.usable(p.color) && this.targets(sq).length ? sq : null;
+        } else if (e.key === 'Escape' && this.sel) this.sel = null;
+        else return;
+        e.preventDefault(); e.stopPropagation(); this.render();
+        const p = this.chess.get(this.cursor || 'a1');
+        say.textContent = this.sel && this.sel === this.cursor ? `${this.cursor}, picked up. Can go to ${this.targets(this.sel).map(m => m.to).join(', ')}` : `${this.cursor}, ${p ? (p.color === 'w' ? 'white ' : 'black ') + NAMES[p.type] : 'empty'}`;
+      });
     }
   }
 
@@ -425,7 +539,7 @@
       for (const t of ['p', 'n', 'b', 'r', 'q']) {
         // Pieces of theirs that are gone (a promoted pawn can make this negative: show none)
         const gone = Math.max(0, START[t] - count[them][t]);
-        if (gone) html += `<span class="cap-grp">${pieceImg(them + t.toUpperCase(), 'cap-pc cap-' + them).repeat(gone)}</span>`;
+        if (gone) html += `<span class="cap-grp" data-n="${gone}">${pieceImg(them + t.toUpperCase(), 'cap-pc cap-' + them).repeat(gone)}</span>`;
       }
       const mine = me === 'w' ? lead : -lead;
       if (mine > 0) html += `<span class="cap-lead">+${mine}</span>`;
@@ -611,5 +725,5 @@
     check: ic('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
   };
   Object.assign(window, { GAME_ICONS, Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT, playSound, playMoveSound, soundOn, setSound, SOUND_SETS, SOUND_EVENTS, previewSound, getSoundPick, setSoundPick,
-    updateCaptures, BOARD_THEMES, PIECE_SETS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars });
+    updateCaptures, BOARD_THEMES, PIECE_SETS, PREMOVE_COLORS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars });
 })();

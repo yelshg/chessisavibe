@@ -1,0 +1,196 @@
+/* Playing: the board, players and clocks (game.html, computer.html), choosing an opponent (computer.html) and the Play page (play.html).
+   Colours, type, buttons, clocks and rows come from design.css. pages.css is still loaded for the parts all pages share */
+.pg-main{display:block;min-width:0;padding:0}
+.pg-load,.pg-miss{padding:40px clamp(20px,4.4vw,72px)}
+.pg-main ~ footer{margin-top:0}
+
+/* ---------- Board left, everything else in one column beside it, as tall as the board ---------- */
+.pg{--h:100vh;--gap:clamp(24px,3.2vw,52px);--bar:0px;--b:max(300px,min(var(--bsize,9999px),calc(var(--h) - 32px),calc(100vw - var(--navw,0px) - var(--bar) - var(--gap) - 40px - 330px)));
+  display:grid;grid-template-columns:var(--b) minmax(0,470px);gap:var(--gap);padding:16px 24px 16px calc(16px + var(--bar))}
+@supports (height:100dvh){.pg{--h:100dvh}}
+.pg.evals{--bar:28px}
+.pg-board{position:relative;min-width:0;height:var(--b)}
+.pg .cb{border-radius:0}
+.pg .cb-resize{border-radius:0}
+.pg-side{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;min-width:0;height:max(var(--b),min(600px,calc(var(--h) - 32px)))}
+
+/* Players */
+.pg-p{position:relative;min-width:0;transition:border-color var(--cv-fast)}
+.pg .cv-player{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 14px}
+.pg-av{width:52px;height:52px;line-height:0;overflow:hidden;background:var(--cv-raised)}
+.pg-av :is(.avatar,.char-av){width:52px !important;height:52px !important;border-radius:0;box-shadow:none} .pg-av .av-on::after{display:none}
+.pg-av .avatar-letter{display:grid;place-items:center;background:var(--cv-raised);color:var(--cv-ivory);font:800 1.3rem/1 var(--cv-display) !important}
+.pg-id{min-width:0} .pg-id :is(a,b){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--cv-t4);font-weight:600;line-height:1.25;text-decoration:none} .pg-id a:hover{color:var(--cv-accent)}
+.pg-id small{display:flex;align-items:center;gap:7px;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pg-id .up{color:var(--cv-good)} .pg-id .down,.pg-id .gone{color:var(--cv-bad)}
+.pg-id .flag{border-radius:0 !important}
+.pg-tag{align-self:center;padding:7px 11px;background:var(--cv-raised);font-size:var(--cv-t2);font-weight:700;line-height:1} .pg-tag.won{background:var(--cv-good);color:var(--cv-ink)}
+.pg .cv-clock{margin-top:12px;font-size:clamp(3rem,min(6vw,11vh),5.6rem);white-space:nowrap} .pg .cv-clock.long{font-size:clamp(2.4rem,min(4.4vw,8vh),4rem)}
+.pg .cv-clock:empty{display:none}
+.pg .cv-taken{grid-column:2/-1;justify-self:start;height:26px;margin-top:5px;padding:0 6px 0 2px;overflow:hidden} .pg .cv-taken:empty{background:none}
+.cv-taken .cap-grp{display:inline-flex;margin:0 3px 0 0} .cv-taken .cap-pc{width:23px;height:23px;margin-right:-11px} .cv-taken .cap-pc:last-child{margin-right:0}
+html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} html:not([data-theme="light"]) .cv-taken .cap-grp .cap-b:last-child{margin-right:0} .cv-taken .cap-lead{margin-left:3px;color:#0d0e0f;font:700 var(--cv-t2)/1 var(--cv-text)}
+
+/* Between them: messages, moves, or the end of the game */
+.pg-mid{position:relative;display:flex;flex-direction:column;min-height:0;padding:16px 0 16px 24px}
+.pg-mid > *{flex:none}
+.pg-net,.pg-offer{margin-bottom:12px;padding:10px 14px;border-left:4px solid var(--cv-bad);background:var(--cv-panel);font-size:var(--cv-t2);font-weight:600}
+.pg-offer{border-color:var(--cv-orange);font-size:var(--cv-t3)} .pg-offer .row{display:flex;gap:8px;margin-top:10px}
+.pg-moves{display:flex;flex:1 1 0;flex-direction:column;min-height:0}
+.pg-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding-bottom:10px;border-bottom:1px solid var(--cv-line);color:var(--cv-sand);font-size:var(--cv-t2)} .pg-meta b{color:var(--cv-ivory);font-weight:600}
+.pg .moves{position:relative;flex:1 1 0;min-height:44px;max-height:none;padding:0;font-size:var(--cv-t3)}
+.pg .moves li,.pg .moves li:nth-child(odd){display:grid;grid-template-columns:2.4em 1fr 1fr 62px;align-items:center;min-height:38px;padding:0;border-bottom:1px solid var(--cv-line);background:none}
+.pg .moves .mn{color:var(--cv-dust)}
+.pg .gx-mv{justify-self:stretch;min-height:37px;margin:0;padding:0 8px;border-radius:0;color:var(--cv-ivory);font:500 var(--cv-t3)/1 var(--cv-text);text-align:left} .pg .gx-mv:hover{background:var(--cv-raised)}
+.pg .gx-mv.on{background:var(--cv-orange);color:var(--cv-on-orange);font-weight:700}
+.pg .gx-times{color:var(--cv-dust);padding-left:8px;font-size:.7rem} .pg .gx-t i{border-radius:0}
+.pg-nav{display:flex;gap:4px;padding-top:8px}
+.pg-nav .ib{display:grid;place-items:center;flex:1;min-width:0;height:44px;padding:0;border:0;border-radius:var(--cv-r);background:none;color:var(--cv-sand);cursor:pointer} .pg-nav .ib:hover{background:var(--cv-raised);color:var(--cv-ivory)} .pg-nav .ib:disabled{opacity:.35;pointer-events:none}
+.pg-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pg-mid .msg{margin-top:8px;border-radius:0;font-size:var(--cv-t2)}
+.pg-pre{display:flex;align-items:center;gap:9px;padding-top:8px;color:var(--cv-sand);font-size:var(--cv-t2)} .pg-pre::before{content:"";width:14px;height:14px;background:var(--pre)} .pg-pre b{color:var(--cv-ivory)}
+
+/* Tools */
+.pg-ctl{display:flex;gap:4px;min-height:74px;padding:16px 0 0 14px}
+.pg-ctl .cv-tool{flex:0 1 auto;min-width:56px;min-height:58px;font-size:.8125rem;font-weight:600} .pg-ctl .cv-tool:disabled{opacity:.45;pointer-events:none}
+.pg-ctl .cv-tool{position:relative} .pg-ctl .nav-badge{position:absolute;left:calc(50% + 6px);top:3px}
+.pg-ask{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%} .pg-ask p{flex:1 1 100%;font-weight:600}
+.cv-btn.bad{background:var(--cv-bad);color:var(--cv-ink)} .cv-btn.bad:hover{background:var(--cv-ivory)}
+.pg-more{margin-top:10px;border-top:1px solid var(--cv-line)}
+
+/* The end of a game */
+.pg-over{display:flex;flex-direction:column;gap:14px;animation:pg-in .35s ease-out}
+@keyframes pg-in{from{opacity:0;transform:translateY(10px)}}
+.pg-res{display:flex;align-items:flex-end;justify-content:space-between;gap:16px} .pg-res .cv-h3{font-size:clamp(1.9rem,3vw,2.75rem);line-height:1;letter-spacing:-.015em} .pg-res p{margin-top:6px;color:var(--cv-sand)}
+.pg-res .pg-rate{display:flex;align-items:baseline;gap:9px;margin:0;color:var(--cv-ivory);font-variant-numeric:tabular-nums} .pg-rate b{font:800 1.75rem/1 var(--cv-display)} .pg-rate span{font-weight:700} .pg-rate .up{color:var(--cv-good)} .pg-rate .down{color:var(--cv-bad)}
+.pg-note{color:var(--cv-sand);font-size:var(--cv-t2)}
+.pg-acts{display:flex;flex-wrap:wrap;gap:10px} .pg-acts > *{flex:1 1 auto} .pg-acts #rmBox{display:flex;flex:1 1 auto;flex-wrap:wrap;align-items:center;gap:8px} #rmBox .cv-btn{flex:1 1 auto} #rmBox b{flex:1 1 100%} .rm-note{color:var(--cv-sand);font-size:var(--cv-t2)}
+.pg-links{display:flex;flex-wrap:wrap;gap:0 24px;font-size:var(--cv-t2)} .pg-links button{padding:0;border:0;background:none;color:inherit;font-family:inherit;font-size:inherit;cursor:pointer}
+.pg.done .pg-moves{margin-top:18px}
+.pg.done .pg-p{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px} .pg.done .cv-clock{margin:0;font-size:1.6rem}
+.pg-over .report-form{display:grid;gap:10px;margin-top:4px} .pg-over textarea{border-radius:var(--cv-r);border-color:var(--cv-dust);background:var(--cv-ink);color:var(--cv-ivory)} .pg-over .row{display:flex;gap:8px} .pg-over .meta{color:var(--cv-sand);font-size:var(--cv-t2)} .pg-over label{margin:0;color:var(--cv-ivory)}
+
+/* Messages with the opponent */
+.pg-chat{display:flex;flex:1 1 0;flex-direction:column;min-height:0} .cv-sheet .pg-chat{min-height:200px}
+.pg-chat header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--cv-line);font-weight:600} .cv-sheet .pg-chat header{display:none}
+.pg-chat ul{flex:1 1 0;min-height:90px;padding:8px 0;overflow-y:auto;overscroll-behavior:contain} .pg-chat li{width:fit-content;max-width:88%;margin:0 0 6px;padding:7px 11px;background:var(--cv-raised);font-size:var(--cv-t2);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap} .pg-chat .mine{margin-left:auto;background:var(--cv-done)} .pg-chat .none{background:none;padding:7px 0;color:var(--cv-sand)}
+.pg-chat form{display:flex;gap:8px} .pg-chat input{min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--cv-dust);border-radius:var(--cv-r);background:var(--cv-ink);color:var(--cv-ivory)}
+
+/* The bots talk; coaching and engine help */
+.pg-say{margin-bottom:12px;padding:10px 14px;background:var(--cv-ivory);color:var(--cv-ink);font-size:var(--cv-t2);line-height:1.4;animation:pg-in .2s ease-out}
+.pg .pr-feedback{margin:0 0 12px;border-radius:0;background:var(--cv-panel);color:var(--cv-ivory);font-size:var(--cv-t2);box-shadow:inset 4px 0 0 var(--cv-dust)} .pg .pr-feedback b{color:inherit} .pg .pr-feedback.good{box-shadow:inset 4px 0 0 var(--cv-good)} .pg .pr-feedback.warn{box-shadow:inset 4px 0 0 var(--cv-brass)} .pg .pr-feedback.bad{box-shadow:inset 4px 0 0 var(--cv-bad)}
+.pg .pr-lines{margin:0 0 12px;font-size:var(--cv-t2)} .pg .pr-lines div{border-radius:0;background:none;padding:4px 0;border-bottom:1px solid var(--cv-line)}
+.pg .cv-eval{position:absolute;right:calc(100% + 8px);top:0;bottom:0;width:20px} .pg .cv-eval span{font-size:10px;inset:auto -4px 6px} .pg .cv-eval.neg span{inset:6px -4px auto}
+.pg .cv-eval.flipped i{inset:0 0 auto} .pg .cv-eval.flipped span{inset:6px -4px auto} .pg .cv-eval.flipped.neg span{inset:auto -4px 6px}
+
+/* ---------- Marks on the board: each one looks different, whatever board and pieces are set ---------- */
+.pg .cb-sq.lm{background-image:linear-gradient(var(--cv-last),var(--cv-last)),var(--sq-img,none)} .cb-no-highlight .pg .cb-sq.lm{background-image:var(--sq-img,none)}
+.pg .cb-sq.sel{background-image:linear-gradient(rgba(38,150,120,.62),rgba(38,150,120,.62)),var(--sq-img,none);box-shadow:none}
+.pg .cb-sq.chk{background-image:linear-gradient(rgba(214,46,36,.5),rgba(214,46,36,.5)),var(--sq-img,none);box-shadow:inset 0 0 0 4px #c8231a}
+.pg .cb-sq:is(.pre,.sel.ahead){background-image:linear-gradient(color-mix(in srgb,var(--pre) 62%,transparent),color-mix(in srgb,var(--pre) 62%,transparent)),var(--sq-img,none);box-shadow:inset 0 0 0 3px var(--pre)}
+.pg .cb-sq.mv::after{width:28%;height:28%;background:rgba(12,12,12,.42);box-shadow:0 0 0 1.5px rgba(255,255,255,.42)}
+.pg .cb-sq.cap::after{border-radius:0;box-shadow:inset 0 0 0 4px rgba(12,12,12,.5),inset 0 0 0 5.5px rgba(255,255,255,.45)}
+.pg .cb-sq.mv.ahead::after{background:var(--pre)} .pg .cb-sq.cap.ahead::after{box-shadow:inset 0 0 0 4px var(--pre)}
+.pg .cb-sq.at{outline:4px solid var(--cv-orange);outline-offset:-4px;z-index:3} .pg .cb:focus-visible{outline-offset:1px}
+@media (hover:hover){.pg .cb-sq:is(.mv,.cap):hover{background-image:linear-gradient(rgba(12,12,12,.2),rgba(12,12,12,.2)),var(--sq-img,none)}}
+
+/* Much to show (coaching, the end of a game): it scrolls between the players, or the column grows once the game is over */
+@media (min-width:861px){.pg-mid{overflow:hidden auto} .pg-moves,.pg-chat{flex:1 0 170px} .pg.done .pg-side{height:auto;min-height:max(var(--b),min(600px,calc(var(--h) - 32px)));grid-template-rows:auto minmax(min-content,1fr) auto auto} .pg.done .pg-mid{overflow:visible}}
+/* Low windows: name and clock on one line */
+@media (min-width:861px) and (max-height:640px){.pg-p{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px} .pg .cv-clock{margin:0;font-size:2.8rem}}
+/* Menu open during a game (nav.js): the board gives up a little */
+@media (min-width:861px){html.nav-room .pg{--gap:24px;--b:max(280px,min(var(--bsize,9999px),calc(var(--h) - 32px),calc(100vw - var(--navw) - var(--bar) - 324px)));grid-template-columns:var(--b) minmax(0,470px)} html.nav-room .pg-mid{padding-left:16px} html.nav-room .pg .cv-turn{padding-left:14px} html.nav-room .pg-ctl{gap:0;padding-left:4px} html.nav-room .pg-ctl .cv-tool{flex:1 1 0;min-width:0;padding:6px 2px}}
+@media (min-width:861px) and (max-width:1100px){.pg{--gap:20px;--b:max(300px,min(var(--bsize,9999px),calc(var(--h) - 32px),calc(100vw - var(--navw,0px) - var(--bar) - 324px)))} .pg-mid{padding-left:16px} .pg .cv-turn{padding-left:14px} .pg-ctl{padding-left:4px} .pg-ctl .cv-tool{min-width:48px;padding:6px 4px}}
+
+/* ---------- Phones and tablets, upright: opponent, board, you, moves, tools. All in one screen ---------- */
+@media (max-width:860px){
+  .pg{--p:64px;--b:min(100vw,calc(var(--h) - var(--navb,0px) - 2*var(--p) - 112px));display:grid;grid-template:var(--p) var(--b) var(--p) minmax(0,1fr) auto/minmax(0,1fr);gap:0;padding:0;height:calc(var(--h) - var(--navb,0px))}
+  .pg.evals{--bar:0px;--b:min(100vw,calc(var(--h) - var(--navb,0px) - 2*var(--p) - 122px));grid-template-rows:var(--p) calc(var(--b) + 10px) var(--p) minmax(0,1fr) auto}
+  .pg-side{display:contents} .pg-board{grid-row:2;width:var(--b);margin:0 auto} .pg-p.top{grid-row:1} .pg-p.bot{grid-row:3} .pg-mid{grid-row:4} .pg-ctl{grid-row:5}
+  .pg .cb-resize{display:none}
+  .pg .pg-p{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:0 12px 0 8px}
+  .pg-av,.pg-av :is(.avatar,.char-av){width:44px !important;height:44px !important} .pg .cv-player{gap:0 10px}
+  .pg-id{display:flex;flex-wrap:wrap;gap:0 8px} .pg-id :is(a,b){flex:1 0 100%;font-size:var(--cv-t3)} .pg-id .flag{display:none}
+  .pg .cv-taken{grid-column:auto;height:20px;margin:0;padding:0 4px 0 1px} .cv-taken .cap-pc{width:18px;height:18px} .cv-taken .cap-pc:nth-child(n+2){display:none} .cv-taken .cap-grp{align-items:center;margin-right:2px} .cv-taken .cap-grp:not([data-n="1"])::after{content:attr(data-n);font-size:.75rem} html:not([data-theme="light"]) .cv-taken .cap-grp .cap-b,.cv-taken .cap-grp .cap-pc{margin-right:0}
+  .pg .cv-clock,.pg.done .cv-clock{margin:0;font-size:3rem} .pg .cv-clock.long{font-size:2rem}
+  .pg-mid{padding:0 12px;overflow-y:auto}
+  .pg-moves{display:grid;flex:none;grid-template-columns:44px minmax(0,1fr) 44px;order:1} .pg-meta{display:none} .pg-nav{display:contents} .pg-nav [data-nav="prev"]{order:1} .pg .moves{order:2} .pg-nav [data-nav="next"]{order:3} .pg-nav :is([data-nav="first"],[data-nav="play"],[data-nav="last"]){display:none}
+  .pg .moves{display:flex;overflow:auto hidden;scrollbar-width:none;border-bottom:1px solid var(--cv-line)} .pg .moves li,.pg .moves li:nth-child(odd){display:flex;flex:none;gap:2px;min-height:44px;border:0} .pg .moves .mn{padding-left:8px} .pg .gx-times{display:none} .pg .gx-mv{min-height:44px}
+  .pg-mid > :is(.pg-net,.pg-offer,.pg-over){order:0} .pg-mid > *{order:2} .pg-net,.pg-offer{margin:6px 0} .pg-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 4px 12px} .pg-offer .row{margin:0} .pg-offer .cv-btn{padding:0 12px}
+  .pg-pre{min-height:44px;padding:4px 2px} .pg-mid .msg.show{position:absolute;left:0;right:0;bottom:0;z-index:3;margin:0;padding:12px 14px;background:var(--cv-panel);color:var(--cv-ivory)}
+  .pg-say{position:absolute;left:12px;right:12px;top:4px;z-index:2;margin:0;padding:8px 12px;pointer-events:none} .pg .pr-feedback,.pg .pr-lines{margin:8px 0 0}
+  .pg-ctl{justify-content:space-between;min-height:68px;padding:4px 8px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--cv-line)} .pg-ctl .cv-tool{flex:1 1 0;min-width:44px} .pg-ask{flex-wrap:nowrap} .pg-ask p{flex:1 1 0;line-height:1.25}
+  .pg .cv-eval,.pg .cv-eval.flipped{inset:100% 0 auto;width:auto;height:10px} .pg .cv-eval i,.pg .cv-eval.flipped i{inset:0 auto 0 0;width:var(--e,50%);height:auto} .pg .cv-eval span{display:none} .pg .cv-eval::after{left:calc(50% - 1px);right:auto;top:0;bottom:0;width:2px;height:auto}
+  html.nav-focus .pg-main ~ footer{display:none}
+  .pg.done .cv-taken{display:none}
+  /* After the game the names get smaller and the result takes their room */
+  .pg.done{--p:46px;--b:min(100vw,calc(var(--h) - var(--navb,0px) - 92px - 236px));height:auto;min-height:calc(var(--h) - var(--navb,0px));grid-template-rows:var(--p) var(--b) var(--p) auto auto} .pg.done .pg-av,.pg.done .pg-av :is(.avatar,.char-av){width:34px !important;height:34px !important} .pg.done .cv-clock{font-size:1.5rem}
+  .pg.done .pg-id{flex-wrap:nowrap;align-items:center} .pg.done .pg-id :is(a,b){flex:0 1 auto}
+  .pg-over{gap:10px;padding:12px 4px 4px} .pg.done .pg-moves{margin:0} .pg.done .pg-mid{overflow:visible} .pg-res .cv-h3{font-size:1.75rem} .pg-res p{margin-top:3px}
+}
+@media (max-width:600px) and (min-height:780px){.pg:not(.done){--p:76px} .pg:not(.done) .cv-clock{font-size:3.5rem} .pg:not(.done) .cv-clock.long{font-size:2.3rem}}
+@media (max-width:860px) and (max-height:620px){.pg{--p:54px;--b:min(100vw,calc(var(--h) - var(--navb,0px) - 2*var(--p) - 108px))} .pg .cv-clock{font-size:2.5rem}}
+@media (min-width:600px) and (max-width:860px){.pg .pg-p{padding:0 20px 0 16px} .pg-mid{padding:0 20px} .pg-ctl{padding-left:20px;padding-right:20px}}
+
+/* ---------- A phone on its side: the board as tall as the screen, everything else beside it, nothing to scroll ---------- */
+@media (max-height:500px) and (max-width:1000px) and (orientation:landscape){
+  .pg,.pg.evals,.pg.done{--p:auto;--bar:0px;--b:calc(var(--h) - 8px);display:grid;grid-template:minmax(0,1fr)/var(--b) minmax(0,1fr);gap:12px;height:var(--h);min-height:0;padding:4px max(8px,env(safe-area-inset-right)) 4px max(4px,env(safe-area-inset-left))}
+  .pg.evals{--bar:14px;padding-left:18px}
+  .pg-side{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:var(--b)} .pg-board,.pg-p.top,.pg-p.bot,.pg-mid,.pg-ctl{grid-row:auto} .pg-board{margin:0} .pg .cb-resize{display:none}
+  .pg .pg-p,.pg.done .pg-p{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:50px;padding:0 0 0 8px}
+  .pg-av,.pg-av :is(.avatar,.char-av){width:34px !important;height:34px !important} .pg .cv-player{gap:0 8px} .pg-id :is(a,b){font-size:var(--cv-t3)} .pg-id .flag{display:none} .pg .cv-taken{display:none}
+  .pg .cv-clock,.pg.done .cv-clock{margin:0;font-size:2.4rem} .pg .cv-clock.long{font-size:1.6rem} .pg.done .cv-clock{font-size:1.4rem}
+  .pg-mid{padding:0 0 0 8px;overflow-y:auto} .pg.done .pg-mid{overflow-y:auto} .pg.done .pg-p{min-height:38px}
+  .pg-moves{display:grid;flex:none;grid-template-columns:44px minmax(0,1fr) 44px} .pg-meta{display:none} .pg-nav{display:contents} .pg-nav [data-nav="prev"]{order:1} .pg .moves{order:2} .pg-nav [data-nav="next"]{order:3} .pg-nav :is([data-nav="first"],[data-nav="play"],[data-nav="last"]){display:none}
+  .pg .moves{display:flex;overflow:auto hidden;scrollbar-width:none;border-bottom:1px solid var(--cv-line)} .pg .moves li,.pg .moves li:nth-child(odd){display:flex;flex:none;gap:2px;min-height:44px;border:0} .pg .moves .mn{padding-left:8px} .pg .gx-times{display:none} .pg .gx-mv{min-height:44px}
+  .pg-ctl{justify-content:space-between;min-height:52px;padding:0;border:0} .pg-ctl .cv-tool{flex:1 1 0;min-width:44px;min-height:50px;padding:4px 2px} .pg-ask{flex-wrap:nowrap} .pg-ask p{flex:1 1 0;font-size:var(--cv-t2);line-height:1.2} .pg-ask .cv-btn{padding:0 10px}
+  .pg-pre{min-height:40px;padding:2px 0} .pg-net,.pg-offer{margin:4px 0;padding:6px 10px} .pg-over{gap:8px;padding:4px 0} .pg-over .cv-btn{min-height:44px;padding:0 12px;font-size:var(--cv-t2)} .pg-res .cv-h3{font-size:1.5rem} .pg-res p{margin-top:2px;font-size:var(--cv-t2)}
+  .pg .cv-eval,.pg .cv-eval.flipped{inset:0 calc(100% + 3px) 0 auto;width:11px;height:auto} .pg .cv-eval i{inset:auto 0 0;width:auto;height:var(--e,50%)} .pg .cv-eval.flipped i{inset:0 0 auto;width:auto;height:var(--e,50%)} .pg .cv-eval::after{left:0;right:0;top:calc(50% - 1px);bottom:auto;width:auto;height:2px} .pg .cv-eval span{display:none}
+  .pg-say{position:static;margin:0 0 4px;padding:6px 10px} html.nav-focus .pg-main ~ footer{display:none}
+}
+
+/* ---------- Choosing an opponent ---------- */
+.op{display:flex;flex-direction:column;min-height:100vh}
+.op-stage{position:relative;flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,clamp(300px,27vw,430px));gap:32px;min-height:500px;padding:0 clamp(20px,4.4vw,72px);overflow:hidden}
+.op-who{--w:calc(100vw - var(--navw,0px));position:relative;align-self:stretch}
+.op-big{position:absolute;z-index:0;left:0;top:clamp(20px,4vh,44px);font:800 clamp(6rem,calc(var(--w)*.19),17.5rem)/.8 var(--cv-display);letter-spacing:-.025em;white-space:nowrap}
+.op-who img{position:absolute;right:-3%;bottom:0;width:auto;height:min(84%,470px);max-width:none}
+.op-txt{position:absolute;left:0;bottom:34px;width:min(31%,250px)}
+.op-rate{display:flex;align-items:baseline;gap:10px} .op-rate b{font:800 var(--cv-t6)/1 var(--cv-display);font-variant-numeric:tabular-nums} .op-rate span{color:var(--cv-sand);font-size:var(--cv-t2)}
+.op-scale{display:flex;gap:4px;margin:12px 0 16px} .op-scale i{flex:1;height:8px;background:var(--cv-line);transition:background .25s} .op-scale .on{background:var(--cv-orange)}
+.op-txt .cv-h4{margin-bottom:4px} .op-txt .b{color:var(--cv-sand);line-height:1.45}
+/* A new choice: the name and the player come in from the side, once */
+.op-in .op-big{animation:op-l .3s ease-out} .op-in img{animation:op-r .34s ease-out} .op-in .op-txt{animation:op-l .34s ease-out}
+@keyframes op-l{from{transform:translateX(-18px);opacity:0}} @keyframes op-r{from{transform:translateX(34px);opacity:0}}
+.op-set{align-self:center;display:grid;gap:18px;min-width:0;padding:28px 0} .op-set .lab{margin-bottom:8px;font-weight:600;font-size:var(--cv-t2)}
+.op-set .cv-switch{margin:0;color:var(--cv-ivory);font-size:var(--cv-t3);font-weight:400} .op-set .cv-switch b{font-weight:600} .op-set .cv-switch small{display:block;color:var(--cv-sand);font-size:var(--cv-t2)} .op-set .cv-switch input{flex:none;padding:0;border:0;box-shadow:none}
+.op-set .cv-pick button{padding:0 8px}
+.op-tcs{display:grid;gap:6px;margin-top:10px} .op-tcs p{color:var(--cv-sand);font-size:var(--cv-t2)} .op-tcs .cv-pick button{min-height:44px;font-size:var(--cv-t2)}
+.op-set .cv-fold > div{padding:2px 0 12px} .op-fen{margin-top:8px} .op-fen .err{color:var(--cv-bad)}
+@media (min-width:861px) and (max-height:760px){.op-stage{min-height:430px} .op .cv-seat .face{aspect-ratio:1/.8} .op-set{gap:12px;padding:16px 0}}
+@media (max-width:860px){
+  .op{display:grid;min-height:0} .op-stage{display:contents}
+  .op-who{order:1;padding:min(66vw,400px) 20px 16px;overflow:hidden} .op-big{left:18px;top:18px;font-size:min(23vw,170px)} .op-who img{right:-3vw;bottom:auto;top:9vw;height:min(57vw,350px)} .op-txt{position:static;width:auto;padding-top:12px}
+  .op-rate{position:absolute;left:20px;top:min(38vw,240px)} .op-rate b{font-size:min(11.5vw,4.5rem)} .op-rate span{display:none}
+  .op-scale{position:absolute;left:20px;top:calc(min(38vw,240px) + min(11.5vw,4.5rem) + 8px);width:34vw;margin:0} .op-scale i{height:7px}
+  .op .cv-rank{order:2} .op-set{order:3;padding:22px 20px 84px}
+  .op-go{position:fixed;left:0;right:0;bottom:var(--navb,0px);z-index:8;border-radius:0;min-height:56px}
+}
+@media (max-height:500px) and (max-width:1000px) and (orientation:landscape){
+  .op{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0} .op-stage{display:contents}
+  .op-who{position:sticky;top:0;grid-row:1/span 2;height:100vh;padding:0 18px;overflow:hidden} .op-big{left:18px;top:14px;font-size:calc(var(--w)*.13)} .op-who img{top:auto;bottom:0;height:70%;right:-34px}
+  .op-txt{position:absolute;left:18px;bottom:14px;width:36%;padding:0} .op-rate,.op-scale{position:static} .op-rate b{font-size:1.8rem} .op-scale{width:auto;margin:6px 0 8px} .op-txt .b{display:none}
+  .op .cv-rank{order:2;grid-column:2;grid-template-columns:repeat(4,minmax(0,1fr))} .op-set{order:3;grid-column:2;padding:16px 16px 72px} .op-go{left:auto;bottom:0;width:calc(var(--w)/2)}
+}
+
+/* ---------- The Play page: its panel in the club's colours ---------- */
+.pl-page{--panel:var(--cv-panel);--soft:var(--cv-raised);--soft2:var(--cv-line);--line:var(--cv-line);--line-strong:var(--cv-dust);--text:var(--cv-ivory);--muted:var(--cv-sand);--faint:var(--cv-dust);--accent:var(--cv-accent);--accent-soft:var(--cv-raised);--grad:var(--cv-orange);--accent-ink:var(--cv-on-orange);--radius:0px;--radius-sm:3px;--shadow:none;--display:var(--cv-text);--font:var(--cv-text)}
+.pl-page :is(.panel,.pl-tc,.pl-tcmenu,.pl-row,.pl-tcb,.pl-seek,.pl-urgent,.pl-opp,.btn,.pl-ico,.choice,.seg,.avatar,.pl-back button){border-radius:var(--cv-r)} .pl-page .panel{border:0;border-top:4px solid var(--cv-orange)} .pl-page .cb{border-radius:0}
+.pl-page .btn{min-height:44px;box-shadow:none} .pl-page .btn:not(.ghost){background:var(--cv-orange);color:var(--cv-on-orange)} .pl-page .pl-start{min-height:56px}
+.pl-page .pl-tabs button{border-radius:0} .pl-page .pl-tabs button[aria-selected="true"]::after{border-radius:0;background:var(--cv-orange)} .pl-page .pl-row{border-width:0 0 1px;border-radius:0;padding:14px 4px} .pl-page .pl-list{gap:0} .pl-page .pl-ico{background:none}
+.pl-page .pl-tcb{min-height:44px} .pl-page .pl-tcb[aria-pressed="true"]{border-color:transparent;box-shadow:inset 0 -4px 0 var(--cv-orange)}
+.pl-page .pbar .clock{min-width:0;padding:0;background:none;color:var(--cv-dust);font:800 2.2rem/1 var(--cv-display)} .pl-page .pbar .who b{font-size:var(--cv-t4);font-weight:600}
+.pl-page .pl-switch :is(i,i::after){border-radius:var(--cv-r)}
+.pl-page .pl-switch input:checked + i{background:var(--cv-orange)}
+
+@media (prefers-reduced-motion:reduce){.pg *,.op *{animation:none !important;transition:none !important}}

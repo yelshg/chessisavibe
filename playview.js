@@ -62,7 +62,11 @@
       // Skip identical redraws, so a background refresh doesn't drop the piece you've picked up
       const key = pos.fen() + (last ? last.from + last.to : '') + this.live;
       if (key !== this.drawn || (this.live && this.board.chess !== this.chess)) {
-        this.drawn = key;
+        // One move on or back: the piece glides there. Quick, and the board can be used meanwhile
+        const back = this.hist[at];
+        if (key !== this.drawn && this.at === at - 1) this.board.anim = { from: last.from, to: last.to, ms: 170 };
+        else if (this.at === at + 1 && back) this.board.anim = { from: back.to, to: back.from, ms: 170 };
+        this.drawn = key; this.at = at;
         this.board.set(pos, last ? { from: last.from, to: last.to } : null);
       }
       this.moves.querySelectorAll('.on').forEach(b => b.classList.remove('on'));
@@ -70,6 +74,9 @@
       if (cur) {
         cur.classList.add('on');
         const li = cur.parentElement, box = this.moves;
+        if (box.scrollWidth > box.clientWidth + 2) {   // one line of moves (phones)
+          const a = box.getBoundingClientRect(), b = cur.getBoundingClientRect(); box.scrollLeft += b.left - a.left - (box.clientWidth - b.width) / 2;
+        }
         const top = li.offsetTop - box.offsetTop;
         if (this.live) box.scrollTop = box.scrollHeight;
         else if (top < box.scrollTop || top + li.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top - box.clientHeight / 2;
