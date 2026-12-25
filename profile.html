@@ -101,6 +101,13 @@
     .bp-right{order:-1;max-width:420px}
     .st-main{padding:18px 16px}
   }
+  /* Not enough room for the list next to the preview: put the preview on top */
+  .st-main{container-type:inline-size}
+  .st-actions{flex-wrap:wrap}
+  @container (max-width:640px){
+    .bp{grid-template-columns:minmax(0,1fr)}
+    .bp-right{order:-1;max-width:420px}
+  }
   .st-agree{align-items:flex-start;line-height:1.5;margin:0}
   .st-agree input{margin-top:4px;flex:none}
   .st-agree[hidden]{display:none}
