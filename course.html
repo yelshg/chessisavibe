@@ -534,7 +534,7 @@
     // Variations
     $('hVarText').textContent = `${groups.length} variations. Open one to see its lines in the order to learn them, and what they are about. Working from top to bottom is a good way through the course.`;
     $('hTools').innerHTML = (fams ? `<div class="cv-pick" role="group" aria-label="Level">${[['all', 'All levels'], ...Object.entries(LEVELS)].map(([k, n]) => `<button type="button" data-level="${k}" aria-pressed="${k === level}">${n}<small>${lines.filter(l => k === 'all' || l.level === k).length}</small></button>`).join('')}</div>` : '')
-      + `<div class="cv-pick" role="group" aria-label="Show the lines"><button type="button" data-view="names" aria-pressed="${view === 'names'}">By name</button><button type="button" data-view="tree" aria-pressed="${view === 'tree'}">Move tree</button></div>`;
+      + `<div class="cv-pick" role="group" aria-label="Show the lines"><button type="button" data-view="names" aria-pressed="${view === 'names'}">By name</button><button type="button" data-view="tree" aria-pressed="${view === 'tree'}">Move tree</button></div><label class="lu-keys"><input type="checkbox" id="keysOn"${settings.keys ? ' checked' : ''}> Choose with the arrow keys</label>`;
     $('hList').innerHTML = view === 'tree' ? drawTree() : groups.map((g, gi) => {
       const ix = lines.map((l, i) => i).filter(i => groupOf(i) === gi && shown(i)); if (!ix.length) return '';
       const t = tally(ix.map(i => lines[i])), open = openGroups.has(gi), all = t.star === t.total ? 'star' : t.done === t.total ? 'ok' : '';
@@ -574,6 +574,7 @@
     else if ((x = hit('node'))) { flip(openNodes, x.dataset.node); drawHome(); const n = [...$('hList').querySelectorAll('[data-node]')].find(q => q.dataset.node === x.dataset.node); if (n) n.focus({ preventScroll: true }); }
     else if ((x = hit('line'))) { const i = +x.dataset.line; if (e.target.closest('.cv-btn')) return startLine(i, 'learn'); sel = sel === i ? -1 : i; redraw(`[data-line="${i}"]`); }
   });
+  $('home').addEventListener('change', e => { if (e.target.id === 'keysOn') { settings.keys = e.target.checked; saveSettings(); } });
   function extra() { const k = lines.filter(l => stateOf(l)).sort((x, y) => (prog[x.id].last ?? 0) - (prog[y.id].last ?? 0)); if (k.length) startLine(lines.indexOf(k[0]), 'drill'); }   // the one reviewed longest ago
   const mark = LU.spy([...document.querySelectorAll('.lu-jump a[href^="#"]')]);
   document.querySelectorAll('.lu-jump a[href^="#"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); $(a.getAttribute('href').slice(1)).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }));
@@ -656,12 +657,27 @@
     step();
     return true;
   }
+  // The list of variations with the arrow keys: ↑ ↓ move, → opens, ← closes or goes back up, Enter presses.
+  // Always while the keyboard is in the list; with the option on also from anywhere else on the overview
+  function listKey(e) {
+    if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(e.key)) return false;
+    const B = [...$('hList').querySelectorAll('[data-group], [data-node], [data-line]')], at = B.indexOf(e.target.closest('[data-group], [data-node], [data-line]'));
+    if (at < 0 && (!settings.keys || $('hList').contains(e.target))) return false;
+    const go = k => { if (!B[k]) return at >= 0; B[k].focus({ preventScroll: true }); B[k].scrollIntoView({ block: 'center' }); return true; };
+    if (at < 0) { const k = B.findIndex(b => +b.dataset.line === sel); return e.key === 'ArrowDown' || e.key === 'ArrowUp' ? go(k < 0 ? 0 : k) : false; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') return go(at + (e.key === 'ArrowDown' ? 1 : -1));
+    const open = B[at].getAttribute('aria-expanded') === 'true', deep = b => b.dataset.group ? -1 : b.dataset.line && !b.style.getPropertyValue('--in') ? 99 : +(b.style.getPropertyValue('--in') || 0);
+    if (open !== (e.key === 'ArrowRight')) B[at].click();
+    else if (open) go(at + 1);
+    else for (let k = at - 1; k >= 0; k--) if (deep(B[k]) < deep(B[at])) { go(k); break; }
+    return true;
+  }
   $('nextBtn').onclick = goForward;
   $('prevBtn').onclick = goBack;
   document.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || $('setDlg').open || $('guideDlg').open) return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
-    if (mode === 'home') return;
+    if (mode === 'home') { if (listKey(e)) e.preventDefault(); return; }
     if (e.key === 'ArrowRight' && goForward()) e.preventDefault();
     else if (e.key === 'ArrowLeft' && goBack()) e.preventDefault();
   });

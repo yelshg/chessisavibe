@@ -1,0 +1,17 @@
+# Fails (and GitHub sends an email) when a prepared learning list no longer matches the lessons
+name: Learning lists
+on:
+  push:
+    branches: [main]
+    paths: ['courses/**', 'endgame-lessons/**', 'practice-positions.js', 'course.html', 'design/check-lists*']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock --ignore-scripts chess.js@1.4.0
+      - run: node design/check-lists.mjs

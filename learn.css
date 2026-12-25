@@ -151,6 +151,7 @@ button.lu-lk{padding:0;border:0;background:none;color:inherit;font:600 var(--cv-
   .lu-top{display:flex;flex-direction:column-reverse} .lu-top .cv-light{width:100%;height:56vw;overflow:hidden} .lu-top .txt{align-self:auto;padding-top:20px;padding-bottom:26px} .lu-top .cv-h1{margin:0}
   .lu-idea{grid-template-columns:minmax(0,1fr)}
 }
+.lu-keys{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--cv-sand);font-size:var(--cv-t2);cursor:pointer} .lu-keys input{width:20px;height:20px;margin:0;accent-color:var(--cv-orange)} @media (hover:none){.lu-keys{display:none}}
 @media (max-width:350px){.lu-tools .cv-pick button{font-size:.75rem}}
 @media (max-width:480px){.lu-tools .cv-pick small{display:none} .lu-go .cv-btn.main{flex:1 1 100%;white-space:normal;line-height:1.2} .lu-tools .cv-pick{width:100%} .lu-tools .cv-pick button{padding:0 4px} .lu-line{grid-template-columns:104px minmax(0,1fr);gap:6px 14px} .lu-next .lu-go{grid-column:1/-1}}
 /* A lesson on a phone, upright: where you are, the board, the text, and the controls always within reach of the thumb */
@@ -218,3 +219,5 @@ button.lu-lk{padding:0;border:0;background:none;color:inherit;font:600 var(--cv-
 .lu-in :is(.panel,.rv-acc,.rv-accbox,.coach-say,.char-av,.avatar,.rv-progress){border-radius:0} .lu-in .panel{border:0;box-shadow:none} .lu-in .btn{border-radius:var(--cv-r);box-shadow:none} .lu-in .rv-start{background:var(--cv-orange);color:var(--cv-on-orange)} .lu-in h2{font-family:var(--cv-text)}
 .rv-learn{margin:4px 0 18px} .rv-lh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:6px} .rv-lh h3{font-size:var(--cv-t4);font-weight:600} .rv-lh .cv-pick button{min-height:44px;max-width:9em;padding:0 12px;overflow:hidden;font-size:var(--cv-t2);text-overflow:ellipsis;white-space:nowrap} .rv-lh .cv-pick button{flex:none} .lu-in .rv-more{min-height:44px;font-size:var(--cv-t2)} @media (min-width:701px){.lu-in .rv-start{position:sticky;bottom:12px;z-index:3}} .rv-learn .rv-ico{display:block}
 .rv-find{display:flex;flex:none;align-items:center;gap:4px;min-height:52px;padding:2px 12px;border-top:1px solid var(--cv-line);font-size:var(--cv-t2);font-weight:600} .rv-find[hidden]{display:none} .rv-find .cv-tool:disabled{opacity:.35} .rv-find .cv-btn{margin-left:auto}
+/* The narrowest phones: seven steps side by side, each still 44 px wide */
+@media (max-width:350px){.ls-steps{padding:0 0 6px} .ls-steps button,.ls-steps button:not(.wide){flex:1 1 44px;min-width:44px;padding:0;font-size:.7rem;letter-spacing:-.01em}}

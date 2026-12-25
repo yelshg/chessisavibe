@@ -102,23 +102,28 @@
   }
 
   // ---------- The move list: the main line in two columns, side lines under the move they replace ----------
-  // Nodes: { san, ply (half-moves played, this one included), parent, kids }. o: next(n), fig(san, black), mark(n) → html, extra
+  // Nodes: { san, ply (half-moves played, this one included), parent, kids }. o: next(n), fig(san, black), mark(n) → html. A node's note (see readPGN) is shown with it
   // → { html, list }: a button's data-n is its place in list
   function moveList(root, cur, o) {
     const list = [], next = o.next || (n => n.kids[0]), num = n => Math.floor(n.parent.ply / 2) + 1, black = n => n.parent.ply % 2;
-    const btn = n => `<button type="button" data-n="${list.push(n) - 1}"${n === cur ? ' class="cur" aria-current="true"' : ''}><span>${o.fig(n.san, black(n))}</span>${o.mark ? o.mark(n) : ''}</button>`;
+    const btn = n => `<button type="button" data-n="${list.push(n) - 1}"${n === cur ? ' class="cur" aria-current="true"' : ''}><span>${o.fig(n.san, black(n))}${n.note && n.note.g ? `<u class="st-sym">${esc(symbols(n.note))}</u>` : ''}</span>${o.mark ? o.mark(n) : ''}</button>`;
+    const said = (n, k) => n.note ? spoken(n.note[k]) : '';
     const side = n => {
       let h = '', dots = true;
       for (let first = true; n; n = next(n), first = false) {
+        if (said(n, 'b')) { h += `<em>${esc(said(n, 'b'))}</em>`; dots = true; }
         if (!black(n)) h += `<i>${num(n)}.</i>`; else if (dots) h += `<i>${num(n)}…</i>`;
-        dots = false; h += btn(n);
+        dots = false; h += btn(n); if (said(n, 'c')) { h += `<em>${esc(said(n, 'c'))}</em>`; dots = true; }
         const alt = first ? [] : n.parent.kids.filter(k => k !== n); if (alt.length) { h += alt.map(v => `<span class="alt">(${side(v)})</span>`).join(''); dots = true; }
       }
       return h;
     };
-    let h = '', half = false;
+    const row = t => { if (!t) return; if (half) h += '<b></b>'; half = false; h += `<p class="st-cm">${esc(t)}</p>`; };
+    let h = '', half = false; row(said(root, 'c'));
     for (let n = next(root); n; n = next(n)) {
+      row(said(n, 'b'));
       if (!black(n)) { h += `<i>${num(n)}</i>${btn(n)}`; half = true; } else { h += (half ? '' : `<i>${num(n)}</i><b>…</b>`) + btn(n); half = false; }
+      row(said(n, 'c'));
       const alt = n.parent.kids.filter(k => k !== n);
       if (alt.length) { if (half) h += next(n) ? '<b>…</b>' : '<b></b>'; half = false; h += `<div class="st-var">${alt.map(v => `<div>${side(v)}</div>`).join('')}</div>`; }
     }
@@ -170,43 +175,69 @@
     const rights = [...f.castle].filter(k => { const [a, x, b, y] = ok[k]; return p[a] === x && p[b] === y; }).join('') || '-';
     try { return { fen: new Chess(`${fen.trim().split(/\s+/)[0]} ${f.turn} ${rights} ${f.ep} ${f.clock}`).fen() }; } catch { return { error: "This position isn't legal." }; }
   }
-  // ---------- Reading a PGN, side lines included ----------
-  // → { fen, white, black, result, tree } or { error }. tree: a list of [san, ...what can follow], the played move first
+  // ---------- Reading a PGN: side lines, comments, symbols and header lines included ----------
+  // → { fen, white, black, result, tree, note, tags, warn } or { error }
+  // tree: a list of [san, note?, ...what can follow], the played move first. note: { b, c, g } = the words before and after
+  // the move, and its symbols as PGN numbers ($1 = !). It is left out when there is none, so older saved analyses look the same.
+  // tags: the header lines as they were. warn: what could not be kept, in plain words
+  const NAG = { '!': 1, '?': 2, '!!': 3, '??': 4, '!?': 5, '?!': 6, '=': 10, '∞': 13, '+=': 14, '=+': 15, '+/=': 14, '=/+': 15, '+/-': 16, '±': 16, '-/+': 17, '∓': 17, '+-': 18, '-+': 19, 'N': 146 };
+  const SYMBOL = { 1: '!', 2: '?', 3: '!!', 4: '??', 5: '!?', 6: '?!', 7: '□', 10: '=', 13: '∞', 14: '⩲', 15: '⩱', 16: '±', 17: '∓', 18: '+−', 19: '−+', 22: '⨀', 23: '⨀', 32: '⟳', 33: '⟳', 36: '→', 37: '→', 40: '↑', 41: '↑', 132: '⇆', 133: '⇆', 146: 'N' };
+  const symbols = n => n && n.g ? n.g.map(x => SYMBOL[x] || '$' + x).join(' ') : '';
+  // Comments can hold commands for programs, such as [%clk 0:05:00]. They are kept, but not shown
+  const spoken = t => String(t || '').replace(/\[%[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+  const kidsOf = a => a.slice(1).filter(Array.isArray), noteOf = a => a[1] && !Array.isArray(a[1]) && typeof a[1] === 'object' ? a[1] : null;
   function readPGN(src, Chess) {
-    const H = {}, head = /\s*\[\s*(\w+)\s+"((?:\\.|[^"\\])*)"\s*\]/y; let m;
+    const H = {}, tags = [], head = /\s*\[\s*(\w+)\s+"((?:\\.|[^"\\])*)"\s*\]/y; let m;
     src = src.replace(/^\uFEFF/, '').replace(/^%.*$/gm, '');
-    while ((m = head.exec(src))) { H[m[1]] = m[2].replace(/\\(.)/g, '$1'); src = src.slice(head.lastIndex); head.lastIndex = 0; }
+    while ((m = head.exec(src))) { H[m[1]] = m[2].replace(/\\(.)/g, '$1'); if (tags.length < 60 && !/^(FEN|SetUp|Result)$/.test(m[1])) tags.push([m[1].slice(0, 40), H[m[1]].slice(0, 300)]); src = src.slice(head.lastIndex); head.lastIndex = 0; }
     let fen = START; if (H.FEN) { const r = readFen(H.FEN, Chess); if (r.error) return r; fen = r.fen; }
-    const root = { fen, out: [] }; let cur = root, stack = [], skip = 0, count = 0, result = '';
+    const root = { fen, out: [], note: {} }; let cur = root, stack = [], skip = 0, count = 0, result = '', before = '', lost = 0, more = false, long = false;
     const num = f => { const p = f.split(' '); return p[5] + (p[1] === 'w' ? '.' : '...'); };
-    for (const t of src.match(/\{[^}]*\}?|;[^\n]*|\$\d+|[()]|1-0|0-1|1\/2-1\/2|\*|\d+\.+|[^\s(){};]+/g) || []) {
-      if (/^[{;$]/.test(t) || /^\d+\.*$/.test(t)) continue;
-      if (t === '(') { if (skip) skip++; else if (!cur.up) skip = 1; else { stack.push(cur); cur = cur.up; } continue; }
-      if (t === ')') { if (skip) { if (!--skip && stack.length && stack[stack.length - 1].bad) cur = stack.pop().bad; } else if (stack.length) cur = stack.pop(); continue; }
+    const add = (n, k, t) => { if (t) n[k] = n[k] ? n[k] + ' ' + t : t; };
+    const symbol = g => { if (cur !== root && !(cur.note.g || (cur.note.g = [])).includes(g) && cur.note.g.length < 8) cur.note.g.push(g); };
+    const T = /\{[^}]*\}?|;[^\n]*|\$\d+|[()]|1-0|0-1|1\/2-1\/2|\*|\d+\.+|[^\s(){};]+/g;
+    while ((m = T.exec(src))) {
+      const t = m[0];
+      if (/^\d+\.*$/.test(t)) continue;
+      if (/^[{;]/.test(t)) {
+        if (skip) continue; const say = t.replace(/^[{;]|\}$/g, '').replace(/\}/g, ')').replace(/\s+/g, ' ').trim();
+        if (stack.length && cur.fresh === stack.length) before = (before + ' ' + say).trim(); else add(cur.note, 'c', say);   // the first words of a side line stand before its first move
+        continue;
+      }
+      if (t[0] === '$') { if (!skip) symbol(Math.min(255, +t.slice(1))); continue; }
+      if (t === '(') { if (skip) skip++; else if (!cur.up) skip = 1; else { stack.push({ back: cur }); cur = { ...cur.up, fresh: stack.length }; before = ''; } continue; }
+      if (t === ')') { if (skip) { if (!--skip && stack.length && stack[stack.length - 1].bad) { cur = stack.pop().back; before = ''; } } else if (stack.length) { cur = stack.pop().back; before = ''; } continue; }
       if (skip) continue;
-      if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)) { if (stack.length) continue; result = t; break; }
-      const san = t.replace(/[!?]+$/, '').replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O'); if (!san || /^(e\.p\.|\+[-=]|[-=]\+|=|N)$/.test(san)) continue;
-      if (/^\[/.test(san)) break;   // the next game in the same text
-      if (++count > 5000) break;
+      if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)) { if (stack.length) continue; result = t; more = /(^|\s)\[\s*\w+\s+"|(^|\s)1\.\s*[a-hNBRQKO]/.test(src.slice(T.lastIndex).replace(/\{[^}]*\}/g, '')); break; }
+      if (NAG[t]) { symbol(NAG[t]); continue; }
+      const end = (t.match(/[!?]+$/) || [''])[0], san = t.replace(/[!?]+$/, '').replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O'); if (!san || /^e\.?p\.?$/.test(san)) continue;
+      if (/^\[/.test(san)) { more = true; break; }   // the next game in the same text
+      if (++count > 5000) { long = true; break; }
       const c = new Chess(cur.fen); let mv = null; try { mv = c.move(san); } catch {}
       if (!mv) {
         if (!stack.length) return { error: cur === root ? "That doesn't look like a PGN or a FEN." : `The move after ${num(cur.up.fen)} ${cur.out[0]} can't be played: ${san.slice(0, 12)}` };
-        const back = stack.pop(); stack.push({ bad: back }); skip = 1; continue;   // the rest of a damaged side line is left out
+        stack[stack.length - 1].bad = true; skip = 1; lost++; continue;   // the rest of a side line that can't be played is left out
       }
-      const had = cur.out.slice(cur.up ? 1 : 0).find(k => k[0] === mv.san), arr = had || [mv.san];
+      const had = (cur.up ? kidsOf(cur.out) : cur.out).find(k => k[0] === mv.san), arr = had || [mv.san, {}];
       if (!had) cur.out.push(arr);
-      cur = { fen: c.fen(), out: arr, up: cur };
+      cur = { fen: c.fen(), out: arr, up: cur, note: arr[1] }; add(cur.note, 'b', before); before = '';
+      if (end) symbol(NAG[end] || NAG[end.slice(0, 2)] || 1);
     }
     if (!root.out.length && !H.FEN) return { error: "That doesn't look like a PGN or a FEN." };
+    (function tidy(L) { for (const a of L) { if (!Object.keys(a[1]).length) a.splice(1, 1); tidy(kidsOf(a)); } })(root.out);
     const nm = x => x && x !== '?' ? x : ''; if (!/^(1-0|0-1|1\/2-1\/2)$/.test(result)) result = /^(1-0|0-1|1\/2-1\/2)$/.test(H.Result) ? H.Result : '';
-    return { fen, white: nm(H.White), black: nm(H.Black), result, tree: root.out };
+    const warn = [];
+    if (more) warn.push('The text holds more than one game. Only the first one was opened.');
+    if (lost) warn.push(lost === 1 ? 'One side line has a move that can\'t be played. It was left out from there on.' : `${lost} side lines have a move that can't be played. They were left out from there on.`);
+    if (long) warn.push('This game has more than 5,000 moves with its side lines. The rest was left out.');
+    return { fen, white: nm(H.White), black: nm(H.Black), result, tree: root.out, note: root.note.c ? { c: root.note.c } : null, tags, warn };
   }
   function read(text, Chess) {
     text = String(text || '').trim(); if (!text) return { error: 'Paste a PGN or a FEN first.' };
     if (!/^[1-8pnbrqk]+(\/[1-8pnbrqk]+){3,}(\s|$)/i.test(text)) return readPGN(text, Chess);
     const p = text.split(/\s+/), r = readFen([p[0], p[1] || 'w', p[2] || '-', p[3] || '-', p[4] || '0', p[5] || '1'].join(' '), Chess);
-    return r.error ? r : { fen: r.fen, white: '', black: '', result: '', tree: [] };
+    return r.error ? r : { fen: r.fen, white: '', black: '', result: '', tree: [], tags: [], warn: [] };
   }
 
-  window.StudyUI = { START, esc, KINDS, LOUD, icon, iconBody, disc, glyphText: (t, s, c = INK) => text(t, s)(c), mark, badgeAt, legend, winPct, fmt, words, evalBar, Graph, moveList, follow, folds, split, readFen, readPGN, read };
+  window.StudyUI = { START, esc, KINDS, LOUD, icon, iconBody, disc, glyphText: (t, s, c = INK) => text(t, s)(c), mark, badgeAt, legend, winPct, fmt, words, evalBar, Graph, moveList, follow, folds, split, readFen, readPGN, read, kidsOf, noteOf };
 })();

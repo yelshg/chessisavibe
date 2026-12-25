@@ -541,7 +541,10 @@
     const away = Date.now() - awayStart; awayStart = 0;
     if (away >= 300) sb.rpc('log_focus_loss', { p_game: gameId, p_ply: awayPly, p_away_ms: Math.min(away, 3600000) }).then(() => {}, () => {});
   }
-  document.addEventListener('visibilitychange', () => document.hidden ? goneAway() : cameBack());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return goneAway();
+    cameBack(); if (g && ['pending', 'active'].includes(g.status)) reload();   // a sleeping tab may have missed moves
+  });
   window.addEventListener('blur', goneAway);
   window.addEventListener('focus', cameBack);
 
