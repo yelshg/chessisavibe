@@ -133,7 +133,7 @@
   let tc = null;   // the clock of the game being played
 
   // ---------- Stockfish, in a background worker ----------
-  const engine = makeStockfish('opponent');
+  const engine = makeStockfish();
   let onBest = null, searching = false, ignoreBest = 0, lastScore = null;
   let cands = {};   // the engine's top moves this search: multipv number → { move, cp } (side to move's view)
   engine.onmessage = e => {
@@ -269,11 +269,22 @@
   function timeLeft(color) {
     let ms = tc.base * 1000;
     times.forEach((t, i) => { if (i && (i % 2 ? 'b' : 'w') === color) ms += tc.inc * 1000 - t; });
-    if (times.length && chess.turn() === color) ms -= (over ? endAt : Date.now()) - moveAt;
+    if (times.length && chess.turn() === color) ms -= (over ? endAt : clockNow()) - moveAt;
     return Math.max(0, ms);
   }
+  // A live game against a member pauses this one (guard.js): both clocks stand still, the bot stops thinking, and
+  // everything goes on from the same position afterwards
+  let heldAt = 0;
+  const clockNow = () => heldAt ? Math.max(heldAt, moveAt) : Date.now();
+  function hold() {
+    if (FairPlay.held === !!heldAt) return;
+    if (FairPlay.held) { heldAt = Date.now(); cancelSearch(); return; }
+    moveAt += Date.now() - clockNow(); heldAt = 0;
+    if (!setup && !over && chess.turn() !== myColor) engineMove();
+  }
+  document.addEventListener('fairplay', hold); hold();
   function tick() {
-    if (setup) return;
+    if (setup || heldAt) return;
     const turn = chess.turn(), bot = myColor === 'w' ? 'b' : 'w';
     if (!tc) { for (const [id, color] of [['meClock', myColor], ['botClock', bot]]) PlayUI.clock($(id), null, !over && turn === color, $(id).closest('.pg-p')); return; }
     for (const [id, color] of [['meClock', myColor], ['botClock', bot]]) {
@@ -301,7 +312,7 @@
     let move;
     try { move = chess.move(m); } catch { return; }
     if (!move) return;
-    times.push(times.length ? Date.now() - moveAt : 0); moveAt = Date.now();
+    times.push(times.length ? clockNow() - moveAt : 0); moveAt = Date.now();
     playMoveSound(move, { mine: move.color === myColor, premove });
     refresh();
     save();
@@ -511,7 +522,7 @@
   let helper = null, helpQueue = Promise.resolve(), helpGame = 0, arrows = { fen: '', list: [] };
   const helpCache = new Map();        // position → promise of its analysis
   const helpKeep = new Set();         // positions still needed after the game has moved on (move feedback)
-  const helpOn = () => !FairPlay.on && (opt.eval || opt.threats || opt.suggest || opt.feedback || opt.engine);
+  const helpOn = () => opt.eval || opt.threats || opt.suggest || opt.feedback || opt.engine;
   function analyse(fen, wanted) {
     const key = fen;
     if (helpCache.has(key)) return helpCache.get(key);
@@ -541,7 +552,7 @@
   function clearHelp() {
     helpGame++; arrows = { fen: '', list: [] }; helpKeep.clear();
     $('feedback').hidden = true; $('engLines').innerHTML = '';
-    $('evalBar').hidden = setup || !opt.eval || FairPlay.on; $('gameView').classList.toggle('evals', opt.eval && !FairPlay.on); $('engLines').hidden = !opt.engine || FairPlay.on;
+    $('evalBar').hidden = setup || !opt.eval; $('gameView').classList.toggle('evals', opt.eval); $('engLines').hidden = !opt.engine;
     if (!over) { $('evalBar').style.setProperty('--e', '50%'); $('evalNum').textContent = '0.0'; $('evalBar').classList.remove('neg'); }
     showArrows();
   }
@@ -553,8 +564,6 @@
     board.shapes = board.shapes.filter(s => !s.help).concat(mine); board.drawShapes();
   }
   pv.onDraw = showArrows;
-  // A live game against a member began or ended (guard.js): this game goes on, only its help stops and comes back
-  document.addEventListener('fairplay', () => { if (!setup) { clearHelp(); assist(); } });
   async function assist() {
     if (setup || over || !helpOn()) return;
     const fen = chess.fen(), game = helpGame, now = () => game === helpGame && !over && chess.fen() === fen;
@@ -586,7 +595,7 @@
   // Move feedback: how much your move gave away, compared with the best one
   const KINDS = [[15, 'the best move', 'good'], [40, 'an excellent move', 'good'], [90, 'a good move', ''], [180, 'an inaccuracy', 'warn'], [320, 'a mistake', 'bad'], [Infinity, 'a blunder', 'bad']];
   async function judge(before) {
-    if (!opt.feedback || over || FairPlay.on) return;
+    if (!opt.feedback || over) return;
     const after = chess.fen(), last = chess.history({ verbose: true }).pop(), game = helpGame;
     if (!last || after === before) return;
     helpKeep.clear(); helpKeep.add(before); helpKeep.add(after);

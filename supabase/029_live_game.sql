@@ -41,18 +41,10 @@ language sql stable security definer set search_path = '' as $$
    order by g.started_at desc nulls last, g.id desc limit 1;
 $$;
 
--- For the website: your own only. { "game": 123, "left_ms": 60000 } or { "game": null }.
--- left_ms: the game can't last longer than this without news (both clocks together). It is used only while the
--- member's connection is down
+-- For the website: your own only. { "game": 123 } or { "game": null }
 create or replace function public.my_live_game() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select coalesce(
-    (select jsonb_build_object('game', g.id, 'left_ms',
-        greatest(0, extract(epoch from (public.live_until(g) - now())) * 1000)::bigint
-        + case when coalesce(array_length(g.moves, 1), 0) < 2 then coalesce(g.white_ms, 0) + coalesce(g.black_ms, 0)
-               when array_length(g.moves, 1) % 2 = 0 then coalesce(g.black_ms, 0) else coalesce(g.white_ms, 0) end)
-       from public.games g where g.id = public.live_game_of(auth.uid())),
-    jsonb_build_object('game', null));
+  select jsonb_build_object('game', public.live_game_of(auth.uid()));
 $$;
 
 revoke all on function public.live_until(public.games) from public, anon, authenticated;

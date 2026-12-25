@@ -566,7 +566,7 @@ siteNav.search = sheet => {
 // The .js file runs as a worker and loads the .wasm file next to it.
 const STOCKFISH_URL = 'engine/stockfish-19-lite-single.js';
 // During a live game against a member it waits until the game is over (guard.js), unless `use` is allowed there:
-// 'opponent' for the computer opponent's own moves, 'admin' for the club admins' check of finished games.
+// 'admin' for the club admins' check of finished games.
 const rawStockfish = () => typeof WebAssembly === 'object' ? new Worker(STOCKFISH_URL) : makeStockfishOld();
 function makeStockfish(use) { return FairPlay.engine(use, rawStockfish); }
 // Fallback for browsers without WebAssembly: the older Stockfish 10 (plain JavaScript).
