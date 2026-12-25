@@ -120,11 +120,11 @@
         <input id="search" type="search" placeholder="Search settings" aria-label="Search settings">
       </div>
       <nav class="st-nav" id="nav">
-        <a href="#board" data-sec="board" data-words="board pieces colours colors theme sounds piece set"><span class="ic">♟</span>Board &amp; Pieces</a>
-        <a href="#appearance" data-sec="appearance" data-words="appearance theme light dark mode night colours colors device system"><span class="ic">◐</span>Appearance</a>
-        <a href="#gameplay" data-sec="gameplay" data-words="gameplay queen promote promotion legal moves dots highlight last move coordinates resign confirm sound"><span class="ic">⚡</span>Gameplay</a>
-        <a href="#profile" data-sec="profile" data-words="profile username display name status country chess.com picture"><span class="ic">👤</span>Profile</a>
-        <a href="#account" data-sec="account" data-words="account email password log out sign out delete remove close account"><span class="ic">🔑</span>Account</a>
+        <a href="#board" data-sec="board" data-words="board pieces colours colors theme sounds piece set"><span class="ic" data-ic="board"></span>Board &amp; Pieces</a>
+        <a href="#appearance" data-sec="appearance" data-words="appearance theme light dark mode night colours colors device system"><span class="ic" data-ic="half"></span>Appearance</a>
+        <a href="#gameplay" data-sec="gameplay" data-words="gameplay queen promote promotion legal moves dots highlight last move coordinates resign confirm sound"><span class="ic" data-ic="settings"></span>Gameplay</a>
+        <a href="#profile" data-sec="profile" data-words="profile username display name status country chess.com picture"><span class="ic" data-ic="user"></span>Profile</a>
+        <a href="#account" data-sec="account" data-words="account email password log out sign out delete remove close account"><span class="ic" data-ic="key"></span>Account</a>
       </nav>
     </aside>
 
@@ -200,7 +200,7 @@
           <h3>Chess.com account <span class="meta">(optional)</span></h3>
           <p class="help">Link your Chess.com account to show your Chess.com ratings and games on your profile. To keep people from adding someone else's account, we'll open Chess.com in a new tab so you can prove it's yours.</p>
           <div id="ccLinked" hidden>
-            <div class="cc-row"><span class="cc-ok">✓ Verified</span><a id="ccName" target="_blank" rel="noopener"></a>
+            <div class="cc-row"><span class="cc-ok"><span data-ic="check"></span> Verified</span><a id="ccName" target="_blank" rel="noopener"></a>
               <button class="btn ghost small" type="button" id="ccUnlink">Unlink</button></div>
           </div>
           <form id="ccStart" class="cc-row" novalidate hidden>
@@ -333,7 +333,7 @@
     const p = PIECE_SETS[pending.pieces], snd = SOUND_SETS[soundPack()];
     $('current').innerHTML = `<div class="bp-cur"><span class="tile on">${swatch(t)}</span><div><b>${t.label}</b><span>Board</span></div></div>
       <div class="bp-cur"><span class="tile on">${pieceImg('wN', '', pending.pieces)}</span><div><b>${p.label}</b><span>Pieces by ${escapeHTML(p.by)}</span></div></div>
-      <div class="bp-cur"><span class="tile on" style="display:flex;align-items:center;justify-content:center;font-size:1.3rem">♪</span><div><b>${!soundOn() ? 'Off' : snd ? snd.label : 'Your own mix'}</b><span>Sounds</span></div></div>`;
+      <div class="bp-cur"><span class="tile on" style="display:flex;align-items:center;justify-content:center;font-size:1.3rem">${siteNav.sign('note')}</span><div><b>${!soundOn() ? 'Off' : snd ? snd.label : 'Your own mix'}</b><span>Sounds</span></div></div>`;
   }
   const previewChess = new Chess();
   ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'].forEach(m => previewChess.move(m));

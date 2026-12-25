@@ -95,7 +95,7 @@
 
       <aside class="p-side">
         <section class="panel">
-          <div class="side-item"><span class="side-ico">♞</span><div><div class="big">Club member</div><div class="sub2" id="sideJoined"></div></div></div>
+          <div class="side-item"><span class="side-ico" data-ic="clubs"></span><div><div class="big">Club member</div><div class="sub2" id="sideJoined"></div></div></div>
           <div class="side-item" id="sideChesscom" hidden></div>
         </section>
         <section class="panel">
@@ -126,7 +126,7 @@
   const $ = id => document.getElementById(id);
   const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
   const fmtDate = d => new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-  const CLUB_ICON = '<span class="side-ico" style="width:40px;height:40px;font-size:20px">♞</span>';
+  const CLUB_ICON = '<span class="side-ico" style="width:40px;height:40px;font-size:20px">' + siteNav.sign('clubs') + '</span>';
   // Small line icons (drawn for this site)
   const IC = {
     cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -256,11 +256,11 @@
     $('pName').innerHTML = escapeHTML(p.username) + ' ' + flagHTML(p.country, 22);
     if (p.display_name && p.display_name !== p.username) { $('pDisplay').hidden = false; $('pDisplay').textContent = p.display_name; }
     if (p.status) { $('pStatus').hidden = false; $('pStatus').textContent = '“' + p.status + '”'; }
-    else if (p.id === me) { $('pStatus').hidden = false; $('pStatus').innerHTML = '<a href="profile" style="color:var(--muted)">Add a status ✎</a>'; }
+    else if (p.id === me) { $('pStatus').hidden = false; $('pStatus').innerHTML = `<a href="profile" style="color:var(--muted)">Add a status ${siteNav.sign('pencil')}</a>`; }
     $('sideJoined').textContent = 'Chess Is A Vibe · since ' + fmtDate(p.created_at);
     if (p.chesscom_username) {
       $('sideChesscom').hidden = false;
-      $('sideChesscom').innerHTML = `<span class="side-ico alt">♟</span><div><div class="big">On Chess.com</div><div class="sub2"><a href="https://www.chess.com/member/${encodeURIComponent(p.chesscom_username)}" target="_blank" rel="noopener" style="color:var(--accent-text)">${escapeHTML(p.chesscom_username)}</a></div></div>`;
+      $('sideChesscom').innerHTML = `<span class="side-ico alt">${siteNav.sign('play')}</span><div><div class="big">On Chess.com</div><div class="sub2"><a href="https://www.chess.com/member/${encodeURIComponent(p.chesscom_username)}" target="_blank" rel="noopener" style="color:var(--accent-text)">${escapeHTML(p.chesscom_username)}</a></div></div>`;
     }
     renderStats(null);
   }
@@ -287,7 +287,8 @@
 
   // ---------- Theme: the board and pieces this player uses (from their saved Settings) ----------
   async function loadTheme() {
-    const { data } = await sb.from('profiles').select('board:settings->board').eq('id', player.id).maybeSingle();
+    let { data, error } = await sb.from('profiles').select('board:settings->board').eq('id', player.id).maybeSingle();
+    if (error) { const r = await sb.rpc('player_board', { p_player: player.id }); data = { board: r.data }; }   // once settings are private (030): only the two choices shown here
     const prefs = (data && data.board && typeof data.board === 'object') ? data.board : {};
     const boardId = BOARD_THEMES[prefs.board] ? prefs.board : 'sand';
     const set = PIECE_SETS[prefs.pieces] ? prefs.pieces : 'cburnett';
@@ -326,7 +327,7 @@
     if (!relation) friend = '<button class="btn" data-act="add">Add friend</button>';
     else if (relation.status === 'accepted') friend = confirmRemove
       ? '<button class="btn danger" data-act="remove">Remove friend?</button>'
-      : '<button class="btn ghost" data-act="ask-remove">✓ Friends</button>';
+      : `<button class="btn ghost" data-act="ask-remove">${siteNav.sign('check')} Friends</button>`;
     else if (relation.requester === me) friend = '<button class="btn ghost" data-act="remove">Cancel request</button>';
     else friend = '<button class="btn" data-act="accept">Accept request</button><button class="btn ghost" data-act="remove">Decline</button>';
     box.innerHTML = watch + friend + message;

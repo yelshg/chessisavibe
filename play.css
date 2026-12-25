@@ -62,7 +62,7 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 .pg-over{display:flex;flex-direction:column;gap:14px;animation:pg-in .35s ease-out}
 @keyframes pg-in{from{opacity:0;transform:translateY(10px)}}
 .pg-res{display:flex;align-items:flex-end;justify-content:space-between;gap:16px} .pg-res .cv-h3{font-size:clamp(1.9rem,3vw,2.75rem);line-height:1;letter-spacing:-.015em} .pg-res p{margin-top:6px;color:var(--cv-sand)}
-.pg-res .pg-rate{display:flex;align-items:baseline;gap:9px;margin:0;color:var(--cv-ivory);font-variant-numeric:tabular-nums} .pg-rate b{font:800 1.75rem/1 var(--cv-display)} .pg-rate span{font-weight:700} .pg-rate .up{color:var(--cv-good)} .pg-rate .down{color:var(--cv-bad)}
+.pg-res .pg-rate{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 9px;margin:0;color:var(--cv-ivory);font-variant-numeric:tabular-nums} .pg-rate b{font:800 min(1.75rem,max(28px,4vw))/1 var(--cv-display)} .pg-rate span{font-weight:700} .pg-rate .up{color:var(--cv-good)} .pg-rate .down{color:var(--cv-bad)}
 .pg-note{color:var(--cv-sand);font-size:var(--cv-t2)}
 .pg-acts{display:flex;flex-wrap:wrap;gap:10px} .pg-acts > *{flex:1 1 auto} .pg-acts #rmBox{display:flex;flex:1 1 auto;flex-wrap:wrap;align-items:center;gap:8px} #rmBox .cv-btn{flex:1 1 auto} #rmBox b{flex:1 1 100%} .rm-note{color:var(--cv-sand);font-size:var(--cv-t2)}
 .pg-links{display:flex;flex-wrap:wrap;gap:0 24px;font-size:var(--cv-t2)} .pg-links button{padding:0;border:0;background:none;color:inherit;font-family:inherit;font-size:inherit;cursor:pointer}

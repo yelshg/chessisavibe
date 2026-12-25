@@ -325,7 +325,7 @@
     $('hero').innerHTML = `${clubBadge(club, 96)}
       <div class="club-hero-main">
         <h1>${escapeHTML(club.name)}</h1>
-        <div class="club-facts"><span>📍 ${escapeHTML(club.location || 'Online')}</span><span>👥 ${club.member_count} member${club.member_count === 1 ? '' : 's'}</span><span>🔑 ${policyText[club.join_policy]}${hasCode ? ' · entry code' : ''}</span><span>Since ${new Date(club.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span></div>
+        <div class="club-facts"><span>${siteNav.sign('place')} ${escapeHTML(club.location || 'Online')}</span><span>${siteNav.sign('clubs')} ${club.member_count} member${club.member_count === 1 ? '' : 's'}</span><span>${siteNav.sign('key')} ${policyText[club.join_policy]}${hasCode ? ' · entry code' : ''}</span><span>Since ${new Date(club.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span></div>
         ${reqs.length ? `<div class="meta">Requirements: ${reqs.join(' · ')}</div>` : ''}
       </div>
       <div class="club-hero-act">${action}</div>`;
@@ -355,7 +355,7 @@
     const posts = data || [];
     await loadPeople(posts.map(p => p.author));
     $('posts').innerHTML = posts.length ? posts.map(p => `<article class="club-post">
-        <div class="club-post-head">${avatarHTML(people[p.author] || {}, 32)}<div><b>${escapeHTML(p.title)}</b>${p.pinned ? ' <span class="club-pin">📌 Pinned</span>' : ''}
+        <div class="club-post-head">${avatarHTML(people[p.author] || {}, 32)}<div><b>${escapeHTML(p.title)}</b>${p.pinned ? ` <span class="club-pin">${siteNav.sign('pin')} Pinned</span>` : ''}
           <span class="sub2">${nameLink(people[p.author])} · ${timeAgo(p.created_at)}</span></div>
           ${isAdmin() ? `<span class="club-post-acts"><button class="linkbtn" data-pin="${p.id}" data-on="${!p.pinned}">${p.pinned ? 'Unpin' : 'Pin'}</button><button class="linkbtn" data-del="${p.id}">Delete</button></span>` : ''}</div>
         <div class="club-post-body">${paras(p.body)}</div></article>`).join('')
@@ -403,7 +403,7 @@
     const right = e.status === 'registration'
       ? `<span>${e.starts_at ? 'Starts ' + whenText(new Date(e.starts_at)) : 'Registration open'}</span><span class="sub2">${n} / ${e.max_players} players</span>`
       : e.status === 'running' ? `<span class="ar-live">● In progress</span><span class="sub2">${n} players</span>`
-      : `<span>🏆 ${escapeHTML((people[e.champion] || {}).username || '—')}</span><span class="sub2">Finished ${timeAgo(e.finished_at)}</span>`;
+      : `<span>${siteNav.sign('trophy')} ${escapeHTML((people[e.champion] || {}).username || '—')}</span><span class="sub2">Finished ${timeAgo(e.finished_at)}</span>`;
     return `<a class="ar-row" href="event?id=${e.id}"><span class="ar-ico">${e.format === 'double' ? '⧉' : '⊢'}</span>
       <span class="ar-main"><b>${escapeHTML(e.name)}</b><span class="sub2">Knockout · ${e.format === 'double' ? 'Double' : 'Single'} elimination · ${clockLabel(e.base_seconds)}+${e.increment_seconds} ${e.time_class}</span></span>
       <span class="ar-when">${right}</span></a>`;
@@ -412,7 +412,7 @@
     const now = Date.now(), s = new Date(t.starts_at), en = new Date(t.ends_at), n = arenaCounts[t.id] || 0;
     const right = now < s ? `<span>Starts ${whenText(s)}</span><span class="sub2">${n} joined</span>`
       : now < en ? `<span class="ar-live">● Live</span><span class="sub2">${n} playing</span>` : `<span>Finished</span><span class="sub2">${timeAgo(t.ends_at)}</span>`;
-    return `<a class="ar-row" href="tournament?id=${t.id}"><span class="ar-ico">⚡</span>
+    return `<a class="ar-row" href="tournament?id=${t.id}"><span class="ar-ico">${siteNav.sign('bolt')}</span>
       <span class="ar-main"><b>${escapeHTML(t.name)}</b><span class="sub2">Arena · ${clockLabel(t.base_seconds)}+${t.increment_seconds} ${t.time_class} · ${t.minutes} min</span></span>
       <span class="ar-when">${right}</span></a>`;
   };

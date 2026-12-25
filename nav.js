@@ -21,9 +21,20 @@
     settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     login: '<path d="M10 4H5.500v16H10M14 16l4-4-4-4M18 12H9"/>',
     more: '<path d="M4 7h16M4 12h16M4 17h16"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', next: '<path d="m9 5 7 7-7 7"/>',
-    fold: '<path d="M4 4v16M20 12H9M13 7l-5 5 5 5"/>', unfold: '<path d="M4 4v16M9 12h11M16 7l5 5-5 5"/>'
+    fold: '<path d="M4 4v16M20 12H9M13 7l-5 5 5 5"/>', unfold: '<path d="M4 4v16M9 12h11M16 7l5 5-5 5"/>',
+    // Small signs used on the pages: siteNav.sign('trophy'), or <span data-ic="trophy"></span> in the page itself
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.500H4.500a3.500 3.500 0 0 0 3.700 4M16 5.500h3.500a3.500 3.500 0 0 1-3.700 4M12 13v4M8 20h8M9.500 17h5"/>',
+    bolt: '<path d="M13 3 5.500 13.500H12L11 21l7.500-10.500H12z"/>', flame: '<path d="M12 3c.8 3.600 5.500 5.600 5.500 10.500a5.500 5.500 0 0 1-11 0c0-2 .9-3.400 2-4.500.4 1.600 1.200 2.300 2 2.500C10.200 8.300 10.500 5.500 12 3z"/>',
+    lock: '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>', key: '<circle cx="8" cy="15.500" r="4"/><path d="m11 12.500 8.500-8.500M16 7.500l3 3"/>',
+    place: '<path d="M12 21s-6.500-6.200-6.500-11a6.500 6.500 0 0 1 13 0C18.500 14.800 12 21 12 21z"/><circle cx="12" cy="10" r="2.300"/>',
+    pin: '<path d="M9 4h6M10 4v6l-3 4h10l-3-4V4M12 14v6"/>', flag: '<path d="M6 21V4M6 5h12l-2.500 4L18 13H6"/>', pause: '<path d="M9 5.500v13M15 5.500v13"/>',
+    check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', pencil: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', note: '<path d="M10 17.500V5l8-1.500V16"/><circle cx="7.500" cy="17.500" r="2.500"/><circle cx="15.500" cy="16" r="2.500"/>',
+    half: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'
   };
   const icon = k => `<svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+  const sign = k => icon(k).replace('cv-ic', 'cv-ic sign');
+  const signs = () => document.querySelectorAll('[data-ic]:empty').forEach(e => { e.innerHTML = sign(e.dataset.ic); });
+  signs(); document.addEventListener('DOMContentLoaded', signs);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- The list ----------
@@ -309,6 +320,7 @@
   header.querySelector('.cv-skip').addEventListener('click', e => { const m = document.querySelector('main'); if (!m) return; e.preventDefault(); m.tabIndex = -1; m.focus({ preventScroll: false }); m.scrollIntoView(); });
 
   const siteNav = window.siteNav = {
+    sign,
     page: PAGE, pageOf, sync, sheet, look: lookSheet,
     account(next) { const was = JSON.stringify(who); Object.assign(who, next); if (JSON.stringify(who) !== was) { redraw(true); drawPhone(); } },
     lock(pages) { off = pages; redraw(true); drawPhone(); },

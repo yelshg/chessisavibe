@@ -69,6 +69,7 @@
   const result = ['1-0', '0-1', '1/2-1/2'].includes(P.get('r')) ? P.get('r') : '*';
   const theme = window.BOARD_THEMES[P.get('board')] || window.BOARD_THEMES.sand;
   const set = window.PIECE_SETS[P.get('pieces')] ? P.get('pieces') : 'cburnett';
+  const co = coordColors(theme);
   const coords = P.get('coords') !== '0', flip = P.get('o') === 'b';
 
   // Replay the moves to get every position
@@ -97,8 +98,8 @@
       const light = (file + rank) % 2 === 1, p = b[7 - rank][file];
       const isLm = lm && (lm.from === sqName || lm.to === sqName);
       html += `<div class="sq${isLm ? ' lm' : ''}" style="background:${light ? theme.l : theme.d}">`
-        + (coords && f === 0 ? `<span class="co r" style="color:${light ? theme.d : theme.l}">${rank + 1}</span>` : '')
-        + (coords && r === 7 ? `<span class="co f" style="color:${light ? theme.d : theme.l}">${files[file]}</span>` : '')
+        + (coords && f === 0 ? `<span class="co r" style="color:${isLm ? '#17191a' : light ? co.l : co.d}">${rank + 1}</span>` : '')
+        + (coords && r === 7 ? `<span class="co f" style="color:${isLm ? '#17191a' : light ? co.l : co.d}">${files[file]}</span>` : '')
         + (p ? window.pieceImg(p.color + p.type.toUpperCase(), '', set) : '') + '</div>';   // falls back to GitHub if the CDN refuses
     }
     $('board').innerHTML = html;

@@ -253,7 +253,7 @@ async function popNotifications(me) {
 function wirePop(el) {
   el.querySelectorAll('.pop-row').forEach(r => r.onclick = e => { if (!e.target.closest('a,button')) location.href = r.dataset.url; });
   el.querySelectorAll('[data-fr-accept]').forEach(b => b.onclick = async () => {
-    b.disabled = true; await sb.from('friendships').update({ status: 'accepted' }).eq('id', b.dataset.frAccept); b.textContent = 'Friends ✓';
+    b.disabled = true; await sb.from('friendships').update({ status: 'accepted' }).eq('id', b.dataset.frAccept); b.innerHTML = siteNav.sign('check') + ' Friends';
   });
   el.querySelectorAll('[data-ch-accept]').forEach(b => b.onclick = async () => {
     b.disabled = true; const { error } = await sb.rpc('respond_challenge', { p_game: +b.dataset.chAccept, p_accept: true });

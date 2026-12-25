@@ -102,7 +102,8 @@ function drawBoard(ctx, size, fen, o) {
     if (p) { const img = o.pieces[p.color + p.type.toUpperCase()]; if (img) ctx.drawImage(img, f * sq, r * sq, sq, sq); }
     if (o.coords) {
       ctx.font = `700 ${Math.round(sq * .2)}px system-ui, sans-serif`;
-      ctx.fillStyle = light ? o.theme.d : o.theme.l;
+      const co = window.coordColors(o.theme), marked = o.lastMove && (o.lastMove.from === name || o.lastMove.to === name);
+      ctx.fillStyle = marked ? '#17191a' : light ? co.l : co.d;
       if (f === 0) { ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(rank + 1, f * sq + sq * .06, r * sq + sq * .05); }
       if (r === 7) { ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(files[file], f * sq + sq * .95, r * sq + sq * .97); }
     }

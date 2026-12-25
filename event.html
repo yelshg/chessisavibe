@@ -212,7 +212,7 @@
     $('eBy').innerHTML = `Organized by <a href="${playerURL((people[ev.created_by] || {}).username || '')}" style="color:var(--text)">${nm(ev.created_by)}</a>` +
       (ev.starts_at && ev.status === 'registration' ? ` · Planned start ${new Date(ev.starts_at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '');
     $('stLabel').textContent = ev.status === 'registration' ? 'Registration' : ev.status === 'running' ? 'In progress' : 'Champion';
-    $('stValue').innerHTML = ev.status === 'registration' ? `${players.length}/${ev.max_players}` : ev.status === 'running' ? `${matches.filter(m => ['done', 'bye'].includes(m.status)).length}/${matches.filter(m => m.status !== 'void').length}` : `🏆 ${nm(ev.champion)}`;
+    $('stValue').innerHTML = ev.status === 'registration' ? `${players.length}/${ev.max_players}` : ev.status === 'running' ? `${matches.filter(m => ['done', 'bye'].includes(m.status)).length}/${matches.filter(m => m.status !== 'void').length}` : `${siteNav.sign('trophy')} ${nm(ev.champion)}`;
     $('stValue').classList.toggle('live', ev.status === 'running');
     $('stValue').title = ev.status === 'running' ? 'Matches decided' : '';
   }
@@ -226,7 +226,7 @@
       <li><span>Seeding</span><b>${ev.seeding === 'rating' ? `By ${ev.time_class} rating` : 'Random draw'}</b></li>
       <li><span>Matches</span><b>${ev.match_minutes}-minute arenas, ${clockLabel(ev.base_seconds)}+${ev.increment_seconds}</b></li>
       <li><span>Going through</span><b>Higher arena score, then more wins, then the last decisive game</b></li>
-      <li><span>Who can join</span><b>${club ? `Members of ${escapeHTML(club.name)}` : 'Any member'}${hasCode ? ' · 🔒 entry code' : ''} · up to ${ev.max_players}</b></li></ul>`);
+      <li><span>Who can join</span><b>${club ? `Members of ${escapeHTML(club.name)}` : 'Any member'}${hasCode ? ` · ${siteNav.sign('lock')} entry code` : ''} · up to ${ev.max_players}</b></li></ul>`);
     $('about').innerHTML = items.join('');
   }
 
@@ -237,7 +237,7 @@
     if (ev.status === 'registration') {
       const n = players.length;
       if (!me) html = `<div class="ar-cta"><div><b>Registration is open</b><div class="meta">Log in to join this event.</div></div><a class="btn" href="account">Log in</a></div>`;
-      else if (mine) html = `<div class="ar-cta"><div><b>You're registered ✓</b><div class="meta">The bracket appears here when the organizer starts the event. You'll get a notification.</div></div>
+      else if (mine) html = `<div class="ar-cta"><div><b>You're registered</b><div class="meta">The bracket appears here when the organizer starts the event. You'll get a notification.</div></div>
         <div class="row"><button class="btn ghost" id="leaveBtn" type="button">Leave</button></div></div>`;
       else if (club && !inClub) html = `<div class="ar-cta"><div><b>This event is for members of ${escapeHTML(club.name)}</b><div class="meta">Join the club first, then come back to register.</div></div><a class="btn" href="${clubURL(club)}">Open club</a></div>`;
       else if (n >= ev.max_players) html = `<div class="ar-cta"><div><b>This event is full</b><div class="meta">${n} of ${ev.max_players} places taken.</div></div></div>`;
@@ -304,7 +304,7 @@
   // Final places: 1st, 2nd, 3rd (third-place match or losers' final), then by the round you went out
   function placeOf(id) {
     if (!id || ev.status !== 'finished') return null;
-    if (id === ev.champion) return '1st 🏆';
+    if (id === ev.champion) return '1st '+siteNav.sign('trophy');
     const final = finalMatch();
     if (final && (final.p1 === id || final.p2 === id)) return '2nd';
     const p3 = matches.find(m => m.bracket === 'P3' && m.status === 'done');
@@ -325,7 +325,7 @@
     const p3 = matches.find(m => m.bracket === 'P3' && m.status === 'done');
     if (p3) third = p3.winner;
     else if (ev.format === 'double') { const lf = lastLosersMatch(); if (lf && lf.status === 'done') third = lf.winner === lf.p1 ? lf.p2 : lf.p1; }
-    const card = (id, i) => id ? `<div class="ar-pod p${i + 1}"><div class="ar-medal">${['🥇', '🥈', '🥉'][i]}</div>${avatarHTML(people[id] || { username: '?' }, i ? 44 : 56)}
+    const card = (id, i) => id ? `<div class="ar-pod p${i + 1}"><div class="ar-medal">${['1st', '2nd', '3rd'][i]}</div>${avatarHTML(people[id] || { username: '?' }, i ? 44 : 56)}
       <a href="${playerURL((people[id] || {}).username || '')}">${nm(id)}</a><span class="meta">Seed ${seedOf(id) || '—'}</span></div>` : '';
     $('podium').innerHTML = `<section class="panel" style="margin-bottom:20px"><div class="panel-head"><h2>Winners</h2></div><div class="ar-podium">${card(ev.champion, 0)}${card(second, 1)}${card(third, 2)}</div></section>`;
   }
@@ -342,7 +342,7 @@
       let status = '';
       if (!reg) {
         const l = lossesOf(p.player);
-        status = ev.champion === p.player ? '<b style="color:var(--accent-text)">🏆 Champion</b>' : l >= out ? '<span class="muted">Out</span>'
+        status = ev.champion === p.player ? `<b style="color:var(--accent-text)">${siteNav.sign('trophy')} Champion</b>` : l >= out ? '<span class="muted">Out</span>'
           : ev.status === 'finished' ? '' : l === 1 ? '<span class="muted">Losers\' bracket</span>' : '<span style="color:var(--good)">Still in</span>';
       } else if (isOrg() && p.player !== me) status = `<button class="linkbtn" data-remove="${p.player}" type="button">Remove</button>`;
       return `<tr class="${p.player === me ? 'ar-me' : ''}"><td class="ar-rank">${reg ? i + 1 : p.seed || ''}</td>

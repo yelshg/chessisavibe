@@ -140,11 +140,11 @@
 <script src="coach.js?v=19"></script>
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
-<script src="gamecheck.js?v=1"></script>
+<script src="gamecheck.js?v=2"></script>
 <script src="studyui.js?v=2"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
-  import { openShare } from './share.js?v=1';
+  import { openShare } from './share.js?v=2';
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
@@ -478,9 +478,9 @@
   // Each engine is its own background worker. This one handles explored positions and best lines;
   // checking the whole game uses several others at once (one per spare processor core).
   const makeEngine = GameCheck.makeEngine;
-  const engine = makeEngine();
+  let spare = null;   // started the first time it's needed
   // Evaluate one position: score in centipawns from White's side, the best move and Stockfish's best line (pv)
-  const analyse = (fen, go, eng, fresh) => GameCheck.evaluate(Chess, eng || engine, fen, go, fresh);
+  const analyse = (fen, go, eng, fresh) => GameCheck.evaluate(Chess, eng || (spare ||= makeEngine()), fen, go, fresh);
 
   // Whole-game check, in two steps:
   // 1. A quick look at every position (depth 12), good enough to open the review within seconds.
@@ -499,9 +499,9 @@
     try { const c = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(c) && c.length > 1 && c.every(e => e && e.v === EVAL_V) ? c : null; } catch { return null; }
   }
   // The engines take a moment to start: do that while the game itself is still being fetched
-  const pool = [], cores = navigator.hardwareConcurrency || 2;
-  const fillPool = n => { while (pool.length < n) { const h = makeEngine(); h.w.postMessage('setoption name Hash value 32'); pool.push(h); } };
-  if (!savedCheck('review:' + (params.get('id') ? 'game:' + +params.get('id') : 'bot:' + +params.get('bot')))) fillPool(Math.max(1, Math.min(8, cores - 1)));
+  const pool = [];
+  const fillPool = n => { while (pool.length < n) pool.push(makeEngine(GameCheck.HASH)); };
+  if (!savedCheck('review:' + (params.get('id') ? 'game:' + +params.get('id') : 'bot:' + +params.get('bot')))) fillPool(GameCheck.many());
 
   // Keep finished checks in this browser, the newest 40 games
   function keepCheck(key, E) {
@@ -518,15 +518,16 @@
   async function analyseAll() {
     const cached = savedCheck(game.key);
     if (cached && cached.length === fens.length) { pool.forEach(h => h.w.terminate()); evals = cached; return finishAnalysis(true); }
-    // One engine per spare processor core (each engine uses one core), up to 8
-    const n = Math.max(1, Math.min(8, cores - 1, Math.ceil(fens.length / 6)));
+    // As many engines as this device can carry (gamecheck.js): the ratings are the same with one or with four
+    const n = Math.max(1, Math.min(GameCheck.many(), Math.ceil(fens.length / 6)));
     fillPool(n);
     pool.splice(n).forEach(h => h.w.terminate());
     const pre = GameCheck.loadPre();
+    GameCheck.start();
     evals = await checkGame(pool, pre, true);   // almost instant when the game was already checked while it was played
     finishAnalysis(false);
     evals = await checkGame(pool, pre, false);
-    pool.forEach(h => h.w.terminate());
+    pool.forEach(h => h.w.terminate()); GameCheck.stop();
     keepCheck(game.key, evals); GameCheck.clearPre();
     finishAnalysis(true);
   }
@@ -538,8 +539,7 @@
     const kept = new Set();   // engines that may use what they remember about earlier positions
     const look = async (fen, eng) => {
       if (pre[fen]) return pre[fen];
-      const fresh = !quick && !kept.has(eng); kept.add(eng);
-      return analyse(fen, posGo, eng, fresh);
+      return analyse(fen, posGo, eng, !quick);
     };
     const altFen = i => i < sans.length && E[i] ? GameCheck.altFen(Chess, fens[i], E[i].best, ucis[i]) : null;   // the position after Stockfish's choice
     const needsAlt = i => !!altFen(i) && (!E[i + 1] || GameCheck.mayHaveLost(E[i], E[i + 1], i % 2 === 0));
@@ -554,9 +554,8 @@
     };
     // Each engine works through a run of consecutive positions (in the quick look, what it learned about one
     // makes the next one much quicker). An engine that finishes early takes the second half of the biggest run still left.
-    // The full check goes by fixed groups of eight instead: whatever engine takes a group starts it with an empty memory,
-    // so the same game gets the same ratings on every device
-    const GROUP = 8;
+    // The full check goes by fixed groups instead (gamecheck.js), so the same game gets the same ratings on every device.
+    // Every finished group is kept: a page that is closed or reloaded half-way carries on from there
     const runs = helpers.map((_, k) => ({ next: Math.floor(k * fens.length / n), end: Math.floor((k + 1) * fens.length / n) }));
     const altDone = new Set();
     const doAlt = async (i, eng) => {
@@ -567,16 +566,13 @@
       E[i].alt = { cp: a.cp, mate: a.mate };
       tick(i);
     };
-    let group = 0;
+    let one = 0;
     if (!quick) await Promise.all(helpers.map(async eng => {
-      for (let g; (g = group++) * GROUP < fens.length;) {
-        const end = Math.min(fens.length, (g + 1) * GROUP);
-        for (let i = g * GROUP; i < end; i++) {
-          E[i] = { ...await look(fens[i], eng), v: EVAL_V };
-          tick(i);
-          if (i > g * GROUP) await doAlt(i - 1, eng);
-        }
-        kept.delete(eng);
+      for (let g; (g = one++) * GameCheck.GROUP < fens.length;) {
+        const from = g * GameCheck.GROUP, end = Math.min(fens.length, from + GameCheck.GROUP), had = fens.slice(from, end).every(f => pre[f]);
+        if (!had) { Object.assign(pre, await GameCheck.checkGroup(Chess, eng, fens, ucis, g, tick)); GameCheck.savePre(pre); }
+        for (let i = from; i < end; i++) { E[i] = { ...pre[fens[i]], v: EVAL_V }; if (had) tick(i); }
+        for (let i = from; i < end - 1; i++) await doAlt(i, eng);   // already known: checked inside the group
       }
     }));
     else await Promise.all(helpers.map(async (eng, k) => {
@@ -598,7 +594,7 @@
     // The last position of each run: its next position was checked by another engine
     let next = 0;
     const left = fens.map((f, i) => i).filter(i => !altDone.has(i));
-    await Promise.all(helpers.map(async eng => { while (next < left.length) { kept.delete(eng); await doAlt(left[next++], eng); } }));
+    await Promise.all(helpers.map(async eng => { while (next < left.length) await doAlt(left[next++], eng); }));
     let R = rate(E);
     if (!quick) {
       // Second look, much deeper, at every move that wasn't excellent (good, inaccuracy, mistake, miss, blunder):
@@ -645,6 +641,11 @@
     }
     // "Great" and "brilliant" moves: where the player found Stockfish's move at a sharp moment or gave something
     // up, check the best of all the OTHER moves. Great: every other move was much worse.
+    // Looking for sacrifices takes a while on a phone: in small steps, so the page can be used meanwhile
+    for (let i = 0, t0 = performance.now(); i < R.length; i++) {
+      if (R[i] && !R[i].forced && R[i].kind === 'best') sacOf(i);
+      if (performance.now() - t0 > 24) { await new Promise(ok => setTimeout(ok)); t0 = performance.now(); }
+    }
     const seconds = R.map((r, i) => {
       if (!r || r.forced || r.kind !== 'best') return -1;
       if (sacOf(i) && r.top >= 60) return i;

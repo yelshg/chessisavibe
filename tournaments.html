@@ -199,8 +199,8 @@
       <p>Join any time while the arena runs. As soon as you finish a game you're paired again with someone near you in the standings. Play as many games as you can before the clock runs out.</p>
       <ul>
         <li><b>Points:</b> win 2, draw 1, loss 0.</li>
-        <li><b>Streaks 🔥:</b> after two wins in a row, each win is worth 4 and each draw 2, until you don't win a game.</li>
-        <li><b>Berserk ⚡:</b> before your first move, halve your clock and give up the increment. Win and you get an extra point (if you played at least 7 moves).</li>
+        <li><b>Streaks <span data-ic="flame"></span>:</b> after two wins in a row, each win is worth 4 and each draw 2, until you don't win a game.</li>
+        <li><b>Berserk <span data-ic="bolt"></span>:</b> before your first move, halve your clock and give up the increment. Win and you get an extra point (if you played at least 7 moves).</li>
         <li><b>Draws:</b> no draw offers before move 30. After a draw, a second draw in a row only scores if it lasted more than 30 moves.</li>
         <li><b>Stay on the page:</b> you're only paired while the arena page is open. Make your first move within 30 seconds or the game is cancelled and you're paused.</li>
         <li><b>The end:</b> games still going when the arena ends don't count. Ties are broken by performance rating.</li>
@@ -395,14 +395,14 @@
         status = !t.start ? '<span class="tz-soon">Registration open</span>'
           : t.start - now < 3600e3 ? `<span class="tz-soon">${ICO_CLOCK}Starts in ${Math.max(1, Math.round((t.start - now) / 60000))} min</span>`
           : `<span class="tz-muted">${ICO_CLOCK}Starts ${timeFmt(t.start)}</span>`;
-      } else status = t.winner ? `<span class="tz-win">🏆 ${escapeHTML(t.winner)}</span>` : '<span class="tz-muted">Finished</span>';
+      } else status = t.winner ? `<span class="tz-win">${siteNav.sign('trophy')} ${escapeHTML(t.winner)}</span>` : '<span class="tz-muted">Finished</span>';
 
       const ico = t.club ? clubBadge(t.club, 38) : `<span class="tz-ico" style="--tint:${TC_TINT[t.tc] || '#fb8b1e'}">${t.kind === 'ko' ? TC_IC.ko : TC_IC[t.tc] || TC_IC.blitz}</span>`;
       const fmt = t.kind === 'ko' ? 'Knockout' : 'Arena';
       // Running tournaments: anyone can watch; arenas can also be joined while they run
       const watch = t.state === 'live' ? `<span class="btn ghost small tz-act tz-watch" data-go="${t.url}${t.kind === 'arena' ? '#watch' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>Watch</span>` : '';
       const action = t.state === 'done' ? '<span class="btn ghost small tz-act">Results</span>'
-        : t.joined ? `${watch}<span class="btn ghost small tz-act tz-in">✓ Joined</span>`
+        : t.joined ? `${watch}<span class="btn ghost small tz-act tz-in">${siteNav.sign('check')} Joined</span>`
         : t.state === 'live' && t.kind === 'ko' ? watch.replace('btn ghost', 'btn')
         : `${watch}<span class="btn small tz-act${t.state === 'live' ? '' : ' ghost'}">${t.kind === 'ko' ? 'Register' : 'Join'}</span>`;
       html += `<a class="tz-row s-${t.state}" href="${t.url}">

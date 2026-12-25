@@ -208,14 +208,14 @@
   function renderHead() {
     $('tName').textContent = t.name;
     $('tInfo').innerHTML = `<b>${clockLabel(t.base_seconds)}+${t.increment_seconds}</b> ${t.time_class} · ${t.rated ? 'Rated' : 'Casual'} · ${t.minutes} minute arena` +
-      `${t.berserkable ? ' · ⚡ Berserk' : ''}${t.streaks ? ' · 🔥 Streaks' : ''}`;
+      `${t.berserkable ? ` · ${siteNav.sign('bolt')} Berserk` : ''}${t.streaks ? ` · ${siteNav.sign('flame')} Streaks` : ''}`;
     $('tBy').innerHTML = `Created by <span id="byName">…</span> · ${new Date(t.starts_at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
   }
   function tickClock() {
     if (!t) return;
     const n = Date.now() + offset, p = phase();
     $('clockLabel').textContent = p === 'soon' ? 'Starts in' : p === 'live' ? 'Ends in' : 'Finished';
-    $('clockTime').textContent = p === 'soon' ? countdown(new Date(t.starts_at) - n) : p === 'live' ? countdown(new Date(t.ends_at) - n) : '🏁';
+    if (p === 'done') { if (tickClock.last !== p) $('clockTime').innerHTML = siteNav.sign('flag'); } else $('clockTime').textContent = countdown(new Date(p === 'soon' ? t.starts_at : t.ends_at) - n);
     $('clockTime').classList.toggle('live', p === 'live');
     // Redraw the buttons when the arena starts or ends
     if (tickClock.last !== p) { tickClock.last = p; if (players) renderMine(); renderPodium(); if (p === 'done' && t.event_id) setTimeout(syncEvent, 1500); }
@@ -225,7 +225,7 @@
     const items = [];
     if (t.description) items.push(`<p style="white-space:pre-wrap;margin:0 0 12px">${escapeHTML(t.description)}</p>`);
     const conds = [];
-    if (hasCode) conds.push('🔒 Entry code needed');
+    if (hasCode) conds.push(siteNav.sign('lock') + ' Entry code needed');
     if (t.allowed_usernames) conds.push('Invited players only');
     if (t.min_rated_games) conds.push(`${t.min_rated_games}+ rated ${t.time_class} games`);
     if (t.min_rating) conds.push(`${t.time_class} rating ${t.min_rating}+`);
@@ -324,7 +324,7 @@
   };
   function sheetHTML(p) {
     // Lichess-style score sheet: points per game, doubled (on fire) in orange, berserk underlined
-    return (p.sheet || []).map(s => `<span class="ar-s ${s.f ? 'fire' : ''} ${s.r}" title="${s.r === 'w' ? 'Win' : s.r === 'd' ? 'Draw' : 'Loss'}${s.f ? ' on a streak' : ''}${s.b ? ', berserk' : ''}">${s.p}${s.b ? '<i>⚡</i>' : ''}</span>`).join('');
+    return (p.sheet || []).map(s => `<span class="ar-s ${s.f ? 'fire' : ''} ${s.r}" title="${s.r === 'w' ? 'Win' : s.r === 'd' ? 'Draw' : 'Loss'}${s.f ? ' on a streak' : ''}${s.b ? ', berserk' : ''}">${s.p}${s.b ? `<i>${siteNav.sign('bolt')}</i>` : ''}</span>`).join('');
   }
   function renderStandings() {
     const live = phase() === 'live';
@@ -336,10 +336,10 @@
       return `<tr class="${p.player === me ? 'ar-me' : ''} ${away ? 'ar-away' : ''}">
         <td class="ar-rank">${i + 1}</td>
         <td><div class="ar-player">${avatarHTML(pr, 26)}<div style="min-width:0"><a href="${playerURL(pr.username)}">${escapeHTML(pr.username)}</a>
-          <span class="meta">${ratingOf(pr)}</span>${!p.active && live ? ' <span class="meta" title="Paused">⏸</span>' : ''}
+          <span class="meta">${ratingOf(pr)}</span>${!p.active && live ? ` <span class="meta" title="Paused">${siteNav.sign('pause')}<span class="sr-only">Paused</span></span>` : ''}
           <div class="ar-sheet">${sheetHTML(p)}</div></div></div></td>
         <td class="hide-sm muted">${p.games}</td>
-        <td style="text-align:right"><b class="ar-score ${fire ? 'fire' : ''}">${fire ? '🔥 ' : ''}${p.score}</b></td>
+        <td style="text-align:right"><b class="ar-score ${fire ? 'fire' : ''}">${fire ? siteNav.sign('flame') + ' ' : ''}${p.score}</b></td>
         <td class="hide-sm muted" style="text-align:right">${p.games ? p.perf : ''}</td></tr>`;
     }).join('') : `<tr><td colspan="5"><div class="empty" style="padding:20px">No players yet. Be the first to join!</div></td></tr>`;
   }
@@ -348,7 +348,7 @@
     const show = phase() === 'done' && players.length && players[0].games;
     $('podiumPanel').hidden = !show;
     if (!show) return;
-    const medal = ['🥇', '🥈', '🥉'];
+    const medal = ['1st', '2nd', '3rd'];
     $('podium').innerHTML = players.slice(0, 3).filter(p => p.games).map((p, i) => {
       const pr = people[p.player] || { username: 'Player' };
       return `<div class="ar-pod p${i + 1}"><div class="ar-medal">${medal[i]}</div>${avatarHTML(pr, i ? 44 : 56)}
@@ -390,9 +390,9 @@
         <div class="row"><button class="btn" id="joinBtn" type="button">Resume</button>${endBtn}</div></div>`;
     } else {
       const waiting = p === 'live';
-      box.innerHTML = `<div class="ar-cta"><div><b>${waiting ? '<span class="qm-spin" aria-hidden="true" style="display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px"></span>Waiting for your next opponent…' : 'You\'re in! ✓'}</b>
+      box.innerHTML = `<div class="ar-cta"><div><b>${waiting ? '<span class="qm-spin" aria-hidden="true" style="display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px"></span>Waiting for your next opponent…' : 'You\'re in!'}</b>
         <div class="meta">${waiting ? 'You\'ll be paired automatically. Keep this page open.' : 'Keep this page open when the arena starts: games begin automatically.'}</div></div>
-        <div class="row"><button class="btn ghost" id="pauseBtn" type="button">${p === 'soon' ? 'Withdraw' : '⏸ Pause'}</button>${endBtn}</div></div>`;
+        <div class="row"><button class="btn ghost" id="pauseBtn" type="button">${p === 'soon' ? 'Withdraw' : siteNav.sign('pause') + ' Pause'}</button>${endBtn}</div></div>`;
     }
     if ($('joinBtn')) $('joinBtn').onclick = join;
     if ($('pauseBtn')) $('pauseBtn').onclick = async () => {

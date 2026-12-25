@@ -125,10 +125,12 @@
   // ---------- The engine ----------
   // Looks like the Worker it stands for. While paused, its Worker is gone and what was asked is kept; afterwards a new
   // Worker gets the same settings and the searches that were not finished, so pages simply wait and carry on
-  const engines = new Set();
+  // A page that is left gives its memory back at once: browsers keep it for a quick way back, engines included
+  const engines = new Set(); let away = false;
+  for (const [e, v] of [['pagehide', true], ['pageshow', false]]) addEventListener(e, () => { if (away !== v) { away = v; engines.forEach(x => x.sync()); } });
   class Engine {
     constructor(make, free) { this.make = make; this.free = free; this.w = null; this.onmessage = null; this.set = new Map(); this.log = []; engines.add(this); this.sync(); }
-    get go() { return this.free || may(); }
+    get go() { return !away && (this.free || may()); }
     sync() {
       if (!this.go) { if (this.w) { this.w.onmessage = null; this.w.terminate(); this.w = null; } return; }
       if (this.w || (!this.set.size && !this.log.length)) return;

@@ -157,7 +157,7 @@
     $('results').innerHTML = (data && data.length) ? data.map(p => {
       const r = byOther[p.id];
       const act = !r ? `<button class="btn small" data-add="${p.id}">Add friend</button>`
-        : r.status === 'accepted' ? '<span class="meta">✓ Friends</span>'
+        : r.status === 'accepted' ? `<span class="meta">${siteNav.sign('check')} Friends</span>`
         : r.requester === me ? '<span class="meta">Request sent</span>'
         : `<button class="btn small" data-accept="${r.id}">Accept</button>`;
       return personRow(p, act);

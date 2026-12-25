@@ -7,21 +7,41 @@
   // The same check Game Review does for every position. The limit is a number of positions looked at, not a time: with an
   // empty memory (see evaluate) every device then gets the same answer. The time only stops a very slow device from hanging
   const FULL_GO = 'go depth 18 nodes 600000 movetime 8000';
-  const PRE_KEY = 'reviewPre', PRE_V = 1;          // checked positions waiting for the review: { v, e: { fen: result } }
+  const PRE_KEY = 'reviewPre', PRE_V = 2;          // checked positions waiting for the review: { v, e: { fen: result } }
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances
 
+  // ---------- How many engines this device can carry ----------
+  // Every engine is a whole Stockfish with its own memory, so more engines are quicker but cost a lot. The number never
+  // changes a rating (see evaluate). Phones and tablets get at most two; so do computers with little memory.
+  // If the last check ended with a closed or crashed page, one engine tries again
+  const UA = navigator.userAgent, handheld = /Android|iPhone|iPad|iPod|Mobi/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  const RUN = 'reviewRun', mark = on => { try { on ? localStorage.setItem(RUN, Date.now()) : localStorage.removeItem(RUN); } catch {} };
+  let hurt = false, running = 0;
+  try { hurt = Date.now() - localStorage.getItem(RUN) < 864e5; } catch {}
+  function many() {
+    const cores = navigator.hardwareConcurrency || 2, mem = navigator.deviceMemory || (handheld ? 4 : 8);   // Safari and Firefox don't tell the memory
+    if (hurt || cores < 4 || mem <= 2) return 1;
+    return handheld || mem <= 4 ? 2 : Math.min(4, cores - 1);
+  }
+  const start = () => { if (!running++) mark(!document.hidden); }, stop = () => { if (!--running) mark(false); };
+  addEventListener('pagehide', () => mark(false));
+  document.addEventListener('visibilitychange', () => { if (running) mark(!document.hidden); });
+  // On a phone or tablet nothing new is calculated while the page is out of sight: that saves the battery
+  const seen = () => handheld && document.hidden ? new Promise(ok => document.addEventListener('visibilitychange', function f() { if (!document.hidden) { document.removeEventListener('visibilitychange', f); ok(); } })) : null;
+
   // ---------- One engine, one job at a time ----------
-  function makeEngine() {
+  function makeEngine(hash) {   // hash: MB of memory for what it has seen, 16 if not said
     const w = makeStockfish();
     const eng = { w, onLine: null, queue: Promise.resolve() };
     w.onmessage = e => { if (eng.onLine && typeof e.data === 'string') eng.onLine(e.data); };
-    w.postMessage('uci');
+    w.postMessage('uci'); if (hash) w.postMessage('setoption name Hash value ' + hash);
     return eng;
   }
   // Score in centipawns from White's side, the best move and Stockfish's best line (pv)
   function evaluate(Chess, eng, fen, go, fresh) {
-    const job = () => {
+    const job = async () => {
+      await seen();
       const c = new Chess(fen);
       if (c.isCheckmate()) return { cp: c.turn() === 'w' ? -10000 : 10000, mate: 0, best: null };
       if (c.isDraw() || c.isStalemate()) return { cp: 0, mate: null, best: null };
@@ -64,6 +84,22 @@
   // It only matters when the move might have lost something: comparing with the position before overstates
   // the loss, so if even that is under 1% the move is fine
   const mayHaveLost = (before, after, white) => (white ? 1 : -1) * (winPct(before.cp) - winPct(after.cp)) >= 1;
+
+  // The full check goes by fixed groups of eight positions. One engine takes a group, starts with an empty memory and keeps
+  // what it learns inside the group: clearly better than judging every position alone, and still the same on every device,
+  // with one engine or four, during the game or later. Gives back { fen: result }, also for the engine's choices inside the group
+  const GROUP = 8, HASH = 32;
+  async function checkGroup(Chess, eng, fens, ucis, g, tick) {
+    const from = g * GROUP, end = Math.min(fens.length, from + GROUP), out = {}; let fresh = true;
+    const look = async f => { if (!out[f]) { out[f] = await evaluate(Chess, eng, f, FULL_GO, fresh); fresh = false; } return out[f]; };
+    for (let i = from; i < end; i++) {
+      const r = await look(fens[i]); if (tick) tick(i);
+      if (i === from) continue;
+      const b = out[fens[i - 1]], a = altFen(Chess, fens[i - 1], b.best, ucis[i - 1]);
+      if (a && mayHaveLost(b, r, i % 2 === 1)) { await look(a); if (tick) tick(i - 1); }
+    }
+    return out;
+  }
 
   // ---------- Did the move give something up? ----------
   // What the side to move wins by taking on this square, when both sides take back with their cheapest piece
@@ -120,42 +156,46 @@
       try { for (const s of moves) { const m = c.move(s); this.ucis.push(m.from + m.to + (m.promotion || '')); this.fens.push(c.fen()); } } catch {}
     }
     follow(moves) {
-      // Leave the bot (and small devices) enough room: one engine, and only with processor cores to spare
+      // Leave the bot (and small devices) enough room: one engine, and only on a computer with processor cores to spare
       this.setGame(moves); this.over = false;
-      this.run((navigator.hardwareConcurrency || 2) >= 4 ? 1 : 0);
+      this.run(!handheld && (navigator.hardwareConcurrency || 2) >= 4 ? 1 : 0);
     }
     finish(moves) {
       this.setGame(moves); this.over = true;
-      this.run(Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1, Math.ceil(this.fens.length / 6))));
+      this.run(Math.max(1, Math.min(many(), Math.ceil(this.fens.length / 6))));
     }
     run(n) {
       this.wanted = n;
-      while (this.engines.length < n) { const eng = makeEngine(); eng.w.postMessage('setoption name Hash value 32'); this.engines.push(eng); }
+      while (this.engines.length < n) this.engines.push(makeEngine(HASH));
       this.engines.forEach((eng, k) => { if (k < n && !eng.working) this.work(eng, k); });
     }
-    // The next position to check. Each engine starts in its own part of the game, so its memory helps with the next one.
-    next(k) {
-      const n = this.fens.length, start = this.over ? Math.floor(k * n / this.wanted) : 0;
-      const free = f => f && !this.known.has(f) && !this.busy.has(f);
-      for (let j = 0; j < n; j++) { const f = this.fens[(start + j) % n]; if (free(f)) return f; }
-      for (let i = 0; i < this.ucis.length; i++) {
+    // The next piece of work: a group of positions (during the game only when it's complete), then, once the game is over,
+    // the engine's choice at the end of each group. key: the same work is never done twice
+    next() {
+      const n = this.fens.length, free = k => !this.busy.has(k);
+      for (let g = 0; g * GROUP < n; g++) {
+        const from = g * GROUP, end = Math.min(n, from + GROUP); if (!this.over && end - from < GROUP) break;
+        const key = this.fens[from] + '|' + this.fens[end - 1];
+        if (free(key) && this.fens.slice(from, end).some(f => !this.known.has(f))) return { key, go: eng => checkGroup(this.Chess, eng, this.fens, this.ucis, g) };
+      }
+      if (this.over) for (let i = GROUP - 1; i < this.ucis.length; i += GROUP) {
         const b = this.known.get(this.fens[i]), a = this.known.get(this.fens[i + 1]);
         if (!b || !a || !b.best || b.best === this.ucis[i] || !mayHaveLost(b, a, i % 2 === 0)) continue;
         const f = altFen(this.Chess, this.fens[i], b.best, this.ucis[i]);
-        if (free(f)) return f;
+        if (f && !this.known.has(f) && free(f)) return { key: f, go: async eng => ({ [f]: await evaluate(this.Chess, eng, f, FULL_GO, true) }) };
       }
       return null;
     }
     async work(eng, k) {
       eng.working = true;
-      for (let f; k < this.wanted && (f = this.next(k));) {
-        this.busy.add(f);
-        const r = await evaluate(this.Chess, eng, f, FULL_GO, true);
-        this.busy.delete(f); this.known.set(f, r);
-        if (++this.unsaved >= 6) this.save();
+      for (let w; k < this.wanted && (w = this.next());) {
+        this.busy.add(w.key);
+        const out = await w.go(eng);
+        this.busy.delete(w.key); for (const f in out) this.known.set(f, out[f]);
+        this.unsaved++; this.save();
       }
       eng.working = false;
-      if (this.over) { this.save(); if (!this.next(k)) { eng.w.terminate(); this.engines = this.engines.filter(x => x !== eng); } }
+      if (this.over) { this.save(); if (!this.next()) { eng.w.terminate(); this.engines = this.engines.filter(x => x !== eng); } }
     }
     save() {
       if (!this.unsaved) return;
@@ -173,5 +213,5 @@
     reset() { this.engines.forEach(e => e.w.terminate()); this.engines = []; this.known.clear(); this.busy.clear(); this.fens = []; this.ucis = []; this.unsaved = 0; }
   }
 
-  window.GameCheck = { FULL_GO, winPct, makeEngine, evaluate, altFen, mayHaveLost, sacrifice, isBrilliant, loadPre, clearPre, Background };
+  window.GameCheck = { FULL_GO, GROUP, HASH, checkGroup, handheld, many, start, stop, winPct, makeEngine, evaluate, altFen, mayHaveLost, sacrifice, isBrilliant, loadPre, savePre, clearPre, Background };
 })();

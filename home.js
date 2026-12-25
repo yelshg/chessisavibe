@@ -34,7 +34,7 @@ if (new URLSearchParams(location.search).has('deleted')) { $('deletedMsg').class
   function look() {
     const own = localStorage.getItem('boardPrefs'), p = getBoardPrefs(), wood = BOARD_THEMES.walnut;
     pieces = own ? p.pieces : 'boxwood'; drawn = p.board + p.pieces + !!own;
-    hero.style.cssText = own ? '' : `--sq-l:${wood.l};--sq-d:${wood.d}`;
+    hero.style.cssText = own ? '' : `--sq-l:${wood.l};--sq-d:${wood.d};--co-l:${coordColors(wood).l};--co-d:${coordColors(wood).d}`;
   }
   function draw() {
     look(); chess = new Chess(SPOTS[i].fen + ' w - - 0 1'); at = null; busy = over = false; clearTimeout(timer); world.classList.remove('won');

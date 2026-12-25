@@ -111,7 +111,7 @@
       const right = e.status === 'registration'
         ? `<span>${e.starts_at ? 'Starts ' + whenText(new Date(e.starts_at)) : 'Registration open'}</span><span class="sub2">${n} / ${e.max_players} players</span>`
         : e.status === 'running' ? `<span class="ar-live">● In progress</span><span class="sub2">${n} players</span>`
-        : `<span>🏆 ${escapeHTML(names[e.champion] || '—')}</span><span class="sub2">Finished ${timeAgo(e.finished_at)}</span>`;
+        : `<span>${siteNav.sign('trophy')} ${escapeHTML(names[e.champion] || '—')}</span><span class="sub2">Finished ${timeAgo(e.finished_at)}</span>`;
       return `<a class="ar-row" href="event?id=${e.id}">
         ${clubs[e.club_id] ? clubBadge(clubs[e.club_id], 34) : `<span class="ar-ico">${e.format === 'double' ? '⧉' : '⊢'}</span>`}
         <span class="ar-main"><b>${escapeHTML(e.name)}</b><span class="sub2">${e.format === 'double' ? 'Double' : 'Single'} elimination · ${clockLabel(e.base_seconds)}+${e.increment_seconds} ${e.time_class} · ${clubs[e.club_id] ? escapeHTML(clubs[e.club_id].name) : 'by ' + escapeHTML(names[e.created_by] || 'a member')}</span></span>

@@ -87,9 +87,24 @@
     return `<img${cls ? ` class="${cls}"` : ''} src="${src}" alt="" draggable="false"${src.startsWith(PIECE_CDN) ? ' onerror="cbPieceFallback(this)"' : ''}>`;
   }
   // Square colours as CSS variables; on/off settings as classes on <html>
+  // The letters and numbers at the edge: the other square's colour, made lighter or darker until it can be read (5 to 1)
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const apart = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  function coordColor(square, other) {
+    const s = rgb(square), o = rgb(other);
+    for (let k = 0; k <= 100; k += 4) for (const end of lum(o) > lum(s) ? [255, 0] : [0, 255]) {
+      const c = o.map(v => Math.round(v + (end - v) * k / 100)); if (apart(c, s) >= 5) return `rgb(${c})`;
+    }
+    return lum(s) > .18 ? '#000' : '#fff';
+  }
+  const COORDS = {};
+  const coordColors = t => COORDS[t.l + t.d] ||= { l: coordColor(t.l, t.d), d: coordColor(t.d, t.l) };
+  window.coordColors = coordColors;
   function themeVars(t) {
     const grain = c => `repeating-linear-gradient(100deg, rgba(0,0,0,.05) 0 2px, transparent 2px 7px), linear-gradient(160deg, rgba(255,255,255,.08), rgba(0,0,0,.08))`;
-    return { '--sq-l': t.l, '--sq-d': t.d, '--sq-img': t.grain ? grain() : 'none' };
+    const co = coordColors(t);
+    return { '--sq-l': t.l, '--sq-d': t.d, '--co-l': co.l, '--co-d': co.d, '--sq-img': t.grain ? grain() : 'none' };
   }
   const ALL_BOARDS = new Set();
   function applyBoardPrefs(p) {
