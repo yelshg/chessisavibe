@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="nav.css?v=4">
 <link rel="stylesheet" href="learn.css?v=1">
 <link rel="stylesheet" href="study.css?v=2">
-<link rel="stylesheet" href="review.css?v=1">
+<link rel="stylesheet" href="review.css?v=2">
 </head>
 <body>
 
@@ -1078,7 +1078,7 @@
     const pic = p.char ? charAvatar(p.char, 40) : p.bot ? botPic(40) : avatarHTML(p, 40);
     const name = p.bot ? `<b>${escapeHTML(p.username)}</b>` : `<a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>`;
     const acc = game.acc ? `<span class="rv-pill">${game.acc[color].toFixed(1)}%</span>` : '';
-    return `${pic}<div class="who">${name} ${rating ? `<span class="meta">(${rating})</span>` : ''}<div class="sub2">${color === 'white' ? 'White' : 'Black'}</div><div class="caps" data-caps="${color}"></div></div>${acc}`;
+    return `${pic}<div class="who">${name}<div class="sub2">${color === 'white' ? 'White' : 'Black'}${rating ? ', ' + rating : ''}</div><div class="caps" data-caps="${color}"></div></div>${acc}`;
   }
 
   // The same line as on the analysis board: the grade, what it means, and the evaluation of the position on the board
