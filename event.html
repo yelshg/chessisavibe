@@ -242,7 +242,7 @@
       else if (club && !inClub) html = `<div class="ar-cta"><div><b>This event is for members of ${escapeHTML(club.name)}</b><div class="meta">Join the club first, then come back to register.</div></div><a class="btn" href="${clubURL(club)}">Open club</a></div>`;
       else if (n >= ev.max_players) html = `<div class="ar-cta"><div><b>This event is full</b><div class="meta">${n} of ${ev.max_players} places taken.</div></div></div>`;
       else html = `<div class="ar-cta"><div><b>Registration is open</b><div class="meta">${ev.max_players - n} place${ev.max_players - n === 1 ? '' : 's'} left.</div></div>
-        <div class="row" style="flex-wrap:nowrap">${hasCode && !isOrg() ? '<input id="joinCode" placeholder="Entry code" autocomplete="off" style="max-width:160px">' : ''}<button class="btn" id="joinBtn" type="button">Join event</button></div></div>`;
+        <div class="row" style="flex-wrap:nowrap">${hasCode && !isOrg() ? '<input id="joinCode" aria-label="Entry code" placeholder="Entry code" autocomplete="off" style="max-width:160px">' : ''}<button class="btn" id="joinBtn" type="button">Join event</button></div></div>`;
       if (isOrg()) {
         const size = n >= 2 ? 1 << Math.ceil(Math.log2(n)) : 0, byes = size - n;
         const can = n >= (ev.format === 'double' ? 3 : 2);

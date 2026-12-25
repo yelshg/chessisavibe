@@ -136,6 +136,8 @@ button.lu-lk{padding:0;border:0;background:none;color:inherit;font:600 var(--cv-
 .lu :is(select,input[type=text],input[type=number],textarea){min-height:44px;border:1px solid var(--cv-dust);border-radius:var(--cv-r);background:var(--cv-ink);color:var(--cv-ivory);box-shadow:none} .lu select{width:auto;padding:0 12px}
 
 /* ---------- Tablets and phones ---------- */
+/* Beside a list of groups there is less room: the state goes under the text */
+@media (min-width:1181px) and (max-width:1560px){.lu-end .lu-row:not(.plain){grid-template-columns:112px minmax(0,1fr) auto} .lu-end .lu-row:not(.plain) .lu-side{grid-column:2;grid-row:2} .lu-end .lu-row:not(.plain) .lu-act{grid-row:1/span 2;grid-column:-2/-1} .lu-end .lu-row:not(.plain) .lu-bd:first-child{grid-row:1/span 2}}
 @media (max-width:1180px){.lu-row{grid-template-columns:96px minmax(0,1fr) auto} .lu-row.plain{grid-template-columns:minmax(0,1fr) auto} .lu-side{grid-column:2;grid-row:2} .plain .lu-side{grid-column:1} .lu-act{grid-row:1/span 2;grid-column:-2/-1} .lu-bd:first-child{grid-row:1/span 2} .lu-mods .lu-row{grid-template-columns:150px minmax(0,1fr) auto}}
 @media (max-width:1000px){.lu-idea{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .lu-idea > :first-child{grid-column:1/-1} .lu-open{grid-template-columns:minmax(0,1fr)} .lu-about{order:-1}}
 @media (max-width:860px){

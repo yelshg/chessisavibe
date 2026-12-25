@@ -104,7 +104,7 @@
           <div class="panel-head"><h2>Chat</h2></div>
           <div class="ar-chat" id="chat"></div>
           <form id="chatForm" class="ar-chat-form" novalidate hidden>
-            <input id="chatInput" maxlength="300" placeholder="Say something nice" autocomplete="off">
+            <input id="chatInput" maxlength="300" aria-label="Say something nice" placeholder="Say something nice" autocomplete="off">
           </form>
           <p class="meta" id="chatNote" style="margin:0;padding:10px 14px" hidden></p>
         </section>
@@ -379,7 +379,7 @@
       return;
     }
     if (!m) {
-      const codeField = hasCode && !creator ? '<input id="joinCode" placeholder="Entry code" autocomplete="off" style="max-width:160px">' : '';
+      const codeField = hasCode && !creator ? '<input id="joinCode" aria-label="Entry code" placeholder="Entry code" autocomplete="off" style="max-width:160px">' : '';
       box.innerHTML = blockReason
         ? `<div class="ar-cta"><div><b>You can't join this arena</b><div class="meta">${escapeHTML(blockReason)}.</div></div>${endBtn}</div>`
         : `<div class="ar-cta"><div><b>${p === 'soon' ? 'Join now and you\'ll be paired as soon as it starts' : 'The arena is running: join and get paired right away'}</b>

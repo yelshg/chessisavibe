@@ -146,7 +146,7 @@
         <div class="panel-head"><h2>Invite players</h2></div>
         <div class="panel-body">
           <form id="inviteForm" class="row" novalidate>
-            <input id="inviteName" placeholder="Username" autocomplete="off" style="flex:1;min-width:180px">
+            <input id="inviteName" aria-label="Username to invite" placeholder="Username" autocomplete="off" style="flex:1;min-width:180px">
             <button class="btn" type="submit">Send invite</button>
             <button class="btn ghost" type="button" id="copyLink">Copy club link</button>
           </form>
@@ -181,7 +181,7 @@
         <div class="panel-head"><h2>Members chat</h2><span class="meta" id="chatNote"></span></div>
         <div class="ar-chat club-chat" id="chatLog"></div>
         <form class="ar-chat-form" id="chatForm" novalidate>
-          <div class="row"><input id="chatInput" maxlength="300" placeholder="Say something to the club" autocomplete="off" style="flex:1"><button class="btn" type="submit">Send</button></div>
+          <div class="row"><input id="chatInput" maxlength="300" aria-label="Say something to the club" placeholder="Say something to the club" autocomplete="off" style="flex:1"><button class="btn" type="submit">Send</button></div>
         </form>
         <div class="empty" id="chatLocked" hidden></div>
       </section>
@@ -317,8 +317,8 @@
     else if (requested) action = `<span class="club-role">Request sent</span><button class="btn ghost small" id="cancelReq">Cancel request</button>`;
     else if (club.join_policy === 'invite' && !invited) action = `<span class="club-role">Invite only</span>`;
     else {
-      const codeBox = hasCode && !invited ? `<input id="joinCode" placeholder="Entry code" autocomplete="off" class="club-code">` : '';
-      const note = club.join_policy === 'request' && !invited ? `<textarea id="joinNote" maxlength="300" rows="2" placeholder="Message to the admins (optional)"></textarea>` : '';
+      const codeBox = hasCode && !invited ? `<input id="joinCode" aria-label="Entry code" placeholder="Entry code" autocomplete="off" class="club-code">` : '';
+      const note = club.join_policy === 'request' && !invited ? `<textarea id="joinNote" maxlength="300" rows="2" aria-label="Message to the admins (optional)" placeholder="Message to the admins (optional)"></textarea>` : '';
       action = `<div class="club-join">${note}<div class="row">${codeBox}<button class="btn" id="joinBtn">${invited ? 'Accept invite' : club.join_policy === 'request' ? 'Ask to join' : 'Join club'}</button></div></div>`;
     }
     $('hero').style.setProperty('--cc', club.color);
