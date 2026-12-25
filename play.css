@@ -38,8 +38,8 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 .pg-offer{border-color:var(--cv-orange);font-size:var(--cv-t3)} .pg-offer .row{display:flex;gap:8px;margin-top:10px}
 .pg-moves{display:flex;flex:1 1 0;flex-direction:column;min-height:0}
 .pg-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding-bottom:10px;border-bottom:1px solid var(--cv-line);color:var(--cv-sand);font-size:var(--cv-t2)} .pg-meta b{color:var(--cv-ivory);font-weight:600}
-.pg .moves{position:relative;flex:1 1 0;min-height:44px;max-height:none;padding:0;font-size:var(--cv-t3)}
-.pg .moves li,.pg .moves li:nth-child(odd){display:grid;grid-template-columns:2.4em 1fr 1fr 62px;align-items:center;min-height:38px;padding:0;border-bottom:1px solid var(--cv-line);background:none}
+.pg .moves{position:relative;flex:1 1 0;overflow:hidden auto;min-height:44px;max-height:none;padding:0;font-size:var(--cv-t3)}
+.pg .moves li,.pg .moves li:nth-child(odd){display:grid;grid-template-columns:2.4em minmax(0,1fr) minmax(0,1fr) 72px;align-items:center;min-height:38px;padding:0;border-bottom:1px solid var(--cv-line);background:none}
 .pg .moves .mn{color:var(--cv-dust)}
 .pg .gx-mv{justify-self:stretch;min-height:37px;margin:0;padding:0 8px;border-radius:0;color:var(--cv-ivory);font:500 var(--cv-t3)/1 var(--cv-text);text-align:left} .pg .gx-mv:hover{background:var(--cv-raised)}
 .pg .gx-mv.on{background:var(--cv-orange);color:var(--cv-on-orange);font-weight:700}
@@ -68,6 +68,7 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 .pg-links{display:flex;flex-wrap:wrap;gap:0 24px;font-size:var(--cv-t2)} .pg-links button{padding:0;border:0;background:none;color:inherit;font-family:inherit;font-size:inherit;cursor:pointer}
 .pg.done .pg-moves{margin-top:18px}
 .pg.done .pg-p{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px} .pg.done .cv-clock{margin:0;font-size:1.6rem}
+@media (min-width:861px) and (max-width:1400px){.pg.done .cv-player{grid-template-columns:auto minmax(0,1fr)} .pg.done .pg-tag{grid-column:2;justify-self:start} .pg.done .pg-id :is(a,b){font-size:1.05rem}}
 .pg-over .report-form{display:grid;gap:10px;margin-top:4px} .pg-over textarea{border-radius:var(--cv-r);border-color:var(--cv-dust);background:var(--cv-ink);color:var(--cv-ivory)} .pg-over .row{display:flex;gap:8px} .pg-over .meta{color:var(--cv-sand);font-size:var(--cv-t2)} .pg-over label{margin:0;color:var(--cv-ivory)}
 
 /* Messages with the opponent */
