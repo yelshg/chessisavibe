@@ -5,8 +5,8 @@
 // 2. sacrifice(): did a move give something up? Used to find brilliant moves.
 (function () {
   // The same check Game Review does for every position. The limit is a number of positions looked at, not a time: with an
-  // empty memory (see evaluate) every device then gets the same answer. The time only stops a very slow device from hanging
-  const FULL_GO = 'go depth 18 nodes 600000 movetime 8000';
+  // empty memory (see evaluate) every device then gets the same answer. The time is only a last resort: at 8 seconds a slow phone was cut short and gave other grades
+  const FULL_GO = 'go depth 18 nodes 600000 movetime 90000';
   const PRE_KEY = 'reviewPre', PRE_V = 2;          // checked positions waiting for the review: { v, e: { fen: result } }
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances

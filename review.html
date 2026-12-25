@@ -140,7 +140,7 @@
 <script src="coach.js?v=19"></script>
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
-<script src="gamecheck.js?v=2"></script>
+<script src="gamecheck.js?v=3"></script>
 <script src="studyui.js?v=2"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -492,8 +492,8 @@
   // Comparing with the position before the move made every move look a bit worse, more so at low depth.
   const QUICK_GO = 'go depth 12 movetime 400';
   const GAME_GO = GameCheck.FULL_GO;
-  const DEEP_GO = 'go depth 21 nodes 1600000 movetime 15000';
-  const SECOND_GO = 'go depth 18 nodes 600000 movetime 8000';
+  const DEEP_GO = 'go depth 21 nodes 1600000 movetime 240000';
+  const SECOND_GO = 'go depth 18 nodes 600000 movetime 90000';
   const EVAL_V = 7;   // checks saved with an older engine (or older rules) are redone
   function savedCheck(key) {
     try { const c = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(c) && c.length > 1 && c.every(e => e && e.v === EVAL_V) ? c : null; } catch { return null; }
