@@ -165,7 +165,7 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 @keyframes op-l{from{transform:translateX(-18px);opacity:0}} @keyframes op-r{from{transform:translateX(34px);opacity:0}}
 .op-set{align-self:center;display:grid;gap:18px;min-width:0;padding:28px 0} .op-set .lab{margin-bottom:8px;font-weight:600;font-size:var(--cv-t2)}
 .op-set .cv-switch{margin:0;color:var(--cv-ivory);font-size:var(--cv-t3);font-weight:400} .op-set .cv-switch b{font-weight:600} .op-set .cv-switch small{display:block;color:var(--cv-sand);font-size:var(--cv-t2)} .op-set .cv-switch input{flex:none;padding:0;border:0;box-shadow:none}
-.op-set .cv-pick button{padding:0 8px}
+.op-set{grid-template-columns:minmax(0,1fr)} .op-set .cv-pick{flex-wrap:wrap} .op-set .cv-pick button{padding:0 8px}
 .op-tcs{display:grid;gap:6px;margin-top:10px} .op-tcs p{color:var(--cv-sand);font-size:var(--cv-t2)} .op-tcs .cv-pick button{min-height:44px;font-size:var(--cv-t2)}
 .op-set .cv-fold > div{padding:2px 0 12px} .op-fen{margin-top:8px} .op-fen .err{color:var(--cv-bad)}
 @media (min-width:861px) and (max-height:760px){.op-stage{min-height:430px} .op .cv-seat .face{aspect-ratio:1/.8} .op-set{gap:12px;padding:16px 0}}

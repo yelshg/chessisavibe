@@ -25,7 +25,7 @@
 .ed-msg.ok{border-color:var(--cv-good);color:var(--cv-ivory)} .ed-msg.err{border-color:var(--cv-bad);color:var(--cv-bad)} .ed-msg.todo{border-color:var(--cv-orange);color:var(--cv-ivory)}
 
 /* The Board Editor page */
-.ed-foot{display:grid;gap:8px;margin-top:auto;padding:16px 0 8px} .ed-foot .cv-btn{width:100%;padding:0 12px} .ed-foot > .cv-btn:not(.main),.ed-two .cv-btn{min-height:48px;font-size:var(--cv-t2)}
+.ed-foot{display:grid;gap:8px;margin-top:auto;padding:16px 0 8px} .ed-foot .cv-btn{width:100%;padding:0 12px;line-height:1.2;text-align:center;white-space:normal} .ed-foot > .cv-btn:not(.main),.ed-two .cv-btn{min-height:48px;font-size:var(--cv-t2)}
 .ed-two{display:grid;grid-template-columns:1fr 1fr;gap:8px} .ed-two select{min-height:48px;margin:0}
 .ed-foot [aria-disabled="true"]{opacity:.45;pointer-events:none}
 .ed-foot p{color:var(--cv-sand);font-size:var(--cv-t2);text-align:center} .ed-foot a:not(.cv-btn){color:var(--cv-ivory)}
