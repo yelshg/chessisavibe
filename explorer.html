@@ -25,44 +25,41 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=93">
+<link rel="stylesheet" href="pages.css?v=94">
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
-<link rel="stylesheet" href="explorer.css?v=2">
+<link rel="stylesheet" href="explorer.css?v=3">
+<link rel="stylesheet" href="study.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
 <script src="nav.js?v=5"></script>
 
-<main class="wrap page">
-  <div class="game">
-    <div class="board-col">
-      <div id="board"></div>
-    </div>
-
-    <div class="side">
-      <section class="panel xp-panel">
-        <div class="xp-phead">
-          <h1>Opening Explorer</h1>
-          <button type="button" class="crs-ib" id="newBtn" title="Back to the starting position" aria-label="Back to the starting position"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg></button>
-          <button type="button" class="crs-ib" id="loadBtn" title="Load a PGN or FEN" aria-label="Load a PGN or FEN" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></button>
-          <a class="crs-ib" id="anaBtn" href="analysis" title="Open in the analysis board" aria-label="Open in the analysis board"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8.5 11h5M11 8.5v5"/></svg></a>
+<main class="cv st-main">
+  <div class="st noev">
+    <div class="st-board"><div id="board"></div></div>
+    <button class="st-split" id="split"></button>
+    <div class="st-pn">
+      <div class="st-hd wide">
+        <div><h1 class="cv-h4">Opening Explorer</h1><p id="title"></p></div>
+        <div class="r">
+          <button type="button" class="cv-tool" id="newBtn" data-ic="again" title="Back to the starting position" aria-label="Back to the starting position"></button>
+          <button type="button" class="cv-tool" id="loadBtn" data-ic="plus" title="Open a PGN or FEN" aria-label="Open a PGN or FEN" aria-expanded="false"></button>
+          <a class="cv-tool" id="setBtn" href="editor" data-ic="edit" title="Set up a position" aria-label="Set up a position"></a>
+          <a class="cv-tool" id="anaBtn" href="analysis" data-ic="analysis" title="Open on the analysis board" aria-label="Open on the analysis board"></a>
         </div>
-        <form class="xp-load" id="loadBox" hidden><textarea id="text" placeholder="Paste a PGN or FEN…" aria-label="Paste a PGN or FEN" spellcheck="false"></textarea><p id="loadErr" role="alert"></p><button class="btn small" type="submit">Load</button></form>
-        <div class="xp-moves" id="moves" aria-label="Moves"></div>
-        <div class="xp-scroll" id="scroll"><div id="xp"></div></div>
-        <div class="xp-foot">
-          <div class="xp-ctl">
-            <button class="rv-ib" type="button" id="first" title="Start (↑)" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-8 7 8 7"/></svg></button>
-            <button class="rv-ib" type="button" id="prev" title="Back (←)" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-            <button class="rv-ib" type="button" id="next" title="Forward (→)" aria-label="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-            <button class="rv-ib" type="button" id="last" title="End (↓)" aria-label="End"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l8 7-8 7"/></svg></button>
-            <button class="rv-ib" type="button" id="flip" title="Flip the board (F)" aria-label="Flip the board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button>
-          </div>
-          <p class="xp-under">For study only, never during a live game (<a href="terms#fair-play">fair play</a>).</p>
-        </div>
-      </section>
+      </div>
+      <form class="st-form" id="loadBox" hidden><textarea id="text" placeholder="Paste a PGN or a FEN" aria-label="Paste a PGN or a FEN" spellcheck="false"></textarea><p class="st-err" id="loadErr" role="alert"></p><div class="row"><button class="cv-btn main small" type="submit">Open</button></div></form>
+      <div class="st-line" id="moves" aria-label="Moves"></div>
+      <div class="st-pane fill" id="scroll"><div id="xp"></div><p class="xp-foot">For study only, never during a live game (<a href="terms#fair-play">fair play</a>).</p></div>
+      <div class="st-nav" role="group" aria-label="Go through the moves">
+        <button class="cv-tool" type="button" id="first" data-ic="first" title="Start (↑)" aria-label="Start"></button>
+        <button class="cv-tool" type="button" id="prev" data-ic="prev" title="Back (←)" aria-label="Back"></button>
+        <button class="cv-tool" type="button" id="next" data-ic="next" title="Forward (→)" aria-label="Forward"></button>
+        <button class="cv-tool" type="button" id="last" data-ic="last" title="End (↓)" aria-label="End"></button>
+        <button class="cv-tool" type="button" id="flip" data-ic="flip" title="Flip the board (F)" aria-label="Flip the board"></button>
+      </div>
     </div>
   </div>
 </main>
@@ -73,12 +70,16 @@
 <script src="auth.js?v=56"></script>
 <script src="sound.js?v=1"></script>
 <script src="board.js?v=37"></script>
-<script src="explorer.js?v=2"></script>
+<script src="explorer.js?v=3"></script>
+<script src="editor.js?v=3"></script>
+<script src="learnui.js?v=1"></script>
+<script src="studyui.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
-  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const S = StudyUI, START = S.START;
+  document.querySelectorAll('[data-ic]').forEach(b => { b.innerHTML = LearnUI.icon(b.dataset.ic); });
 
   // ---------- The moves: a small tree, so another move from an earlier position becomes a variation ----------
   let root, cur, title = '';
@@ -101,6 +102,7 @@
     legal: sq => new Chess(cur.fen).moves({ square: sq, verbose: true }),
     onMove: m => { const n = addMove(m); if (n) playMoveSound(n.mv); render(); }
   });
+  S.split($('split'), $('board').parentElement);
   function play(m) { const n = addMove(m); if (!n) return; board.anim = { from: n.mv.from, to: n.mv.to }; playMoveSound(n.mv); render(); }
   function go(n, dir) {
     if (!n) return;
@@ -114,20 +116,20 @@
     Chess, engine: true, onMove: play,
     onHover: uci => { board.shapes = uci ? [{ from: uci.slice(0, 2), to: uci.slice(2, 4), color: '#3b7dd8' }] : []; board.drawShapes(); },
     onGame: (pgn, ply) => {
-      if (!load(pgn)) return;
+      if (load(pgn)) return;
       for (let i = 0; i < ply && next(cur); i++) cur = next(cur);
       render(); scrollUp();
     },
     onOpen: ({ start, moves }) => { reset(start); for (const s of moves) if (!addMove(s)) break; render(); scrollUp(); }
   });
-  const scrollUp = () => { $('scroll').scrollTop = 0; if (matchMedia('(max-width:900px)').matches) $('board').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  const scrollUp = () => { $('scroll').scrollTop = 0; if (matchMedia('(max-width:860px)').matches) $('board').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
 
   function render() {
     board.set(new Chess(cur.fen), cur.mv || null);
     const path = pathTo(cur), sans = path.map(n => n.san), at = sans.length;
     xp.update({ start: root.fen, path });
     // The line on the board; other moves tried from the same position follow in brackets
-    let html = title ? `<div><b>${escapeHTML(title)}</b></div>` : '', first = true;
+    let html = '', first = true;
     const list = [];
     for (let n = root; next(n); n = next(n)) {
       const k = next(n), white = n.ply % 2 === 0;
@@ -137,47 +139,44 @@
       const alts = n.kids.filter(x => x !== k);
       if (alts.length) { html += `<span class="alt">(${alts.map(x => `<button type="button" class="alt" data-n="${list.push(x) - 1}" title="Go to this variation">${xp.fig(x.san)}</button>`).join('')})</span>`; }
     }
-    $('moves').innerHTML = html + (root.kids.length ? '' : '<div class="none">Play a move on the board, or choose one from the list below.</div>');
+    $('title').textContent = title; $('title').hidden = !title;
+    $('moves').innerHTML = html.replace(/<span class="mn">(.*?)<\/span>/g, '<i>$1</i>') + (root.kids.length ? '' : '<div class="none">Play a move on the board, or choose one from the list.</div>');
     $('moves').onclick = e => { const b = e.target.closest('[data-n]'); if (b) go(list[+b.dataset.n]); };
-    const c = $('moves').querySelector('.cur'); if (c) { const t = c.offsetTop - $('moves').offsetTop; if (t < $('moves').scrollTop || t > $('moves').scrollTop + $('moves').clientHeight - 26) $('moves').scrollTop = t - 30; }
+    S.follow($('moves'));
     $('first').disabled = $('prev').disabled = !cur.parent; $('next').disabled = $('last').disabled = !next(cur);
     // Links that keep the line: this page's address, and the analysis board
     const all = [...sans]; for (let n = next(cur); n; n = next(n)) all.push(n.san);
     const from = root.fen === START ? '' : 'from=' + encodeURIComponent(root.fen), enc = l => l.length ? 'moves=' + l.map(encodeURIComponent).join('.') : '';
     history.replaceState(null, '', ['explorer', [from, enc(sans)].filter(Boolean).join('&')].filter(Boolean).join('?'));
     $('anaBtn').href = ['analysis', [from, enc(all), all.length ? 'ply=' + at : ''].filter(Boolean).join('&')].filter(Boolean).join('?');
+    $('setBtn').href = 'editor?fen=' + encodeURIComponent(cur.fen);
   }
   $('first').onclick = () => go(root);
   $('prev').onclick = () => cur.parent && go(cur.parent, 'back');
   $('next').onclick = () => go(next(cur), 'fwd');
   $('last').onclick = () => { let n = cur; while (next(n)) n = next(n); go(n); };
-  $('flip').onclick = () => { board.flip(); };
+  $('flip').onclick = () => { board.flip(); render(); };
   $('newBtn').onclick = () => { reset(START); render(); };
   addEventListener('keydown', e => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest('input,textarea,select')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || e.target.closest('input,textarea,select,[role="separator"],dialog[open]')) return;
     const id = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last', f: 'flip', F: 'flip' }[e.key];
     if (id) { e.preventDefault(); if (!$(id).disabled) $(id).click(); }
   });
 
-  // ---------- Loading a PGN or a FEN ----------
+  // ---------- Opening a PGN or a FEN ----------
+  // Null if it worked, otherwise what is wrong
   function load(text) {
-    text = text.trim();
-    if (/^[1-8pnbrqk]+(\/[1-8pnbrqk]+){7}(\s|$)/i.test(text)) {
-      const p = text.split(/\s+/);
-      try { const c = new Chess([p[0], p[1] || 'w', p[2] || '-', p[3] || '-', p[4] || '0', p[5] || '1'].join(' ')); reset(c.fen()); return true; } catch { return false; }
-    }
-    try {
-      const c = new Chess(); c.loadPgn(text);
-      const h = c.getHeaders(), moves = c.history(); if (!moves.length) return false;
-      reset(h.FEN || START); for (const s of moves) if (!addMove(s)) break;
-      const nm = x => x && x !== '?' ? x : ''; if (nm(h.White) || nm(h.Black)) title = `${nm(h.White) || 'White'} – ${nm(h.Black) || 'Black'}${h.Result && h.Result !== '*' ? ', ' + h.Result : ''}`;
-      cur = root; return true;
-    } catch { return false; }
+    const g = S.read(text, Chess); if (g.error) return g.error;
+    reset(g.fen);
+    const build = (node, arr) => { cur = node; const k = addMove(arr[0]); if (k) { arr.slice(1).forEach(a => build(k, a)); k.pick = 0; } };
+    g.tree.forEach(a => build(root, a)); root.pick = 0; cur = root;
+    if (g.white || g.black) title = `${g.white || 'White'} – ${g.black || 'Black'}${g.result ? ', ' + g.result.replace('1/2-1/2', '½–½').replace('-', '–') : ''}`;
+    return null;
   }
   $('loadBtn').onclick = () => { const on = $('loadBox').hidden; $('loadBox').hidden = !on; $('loadBtn').setAttribute('aria-expanded', on); if (on) $('text').focus(); };
   $('loadBox').onsubmit = e => {
     e.preventDefault();
-    if (!load($('text').value)) return $('loadErr').textContent = "That doesn't look like a valid PGN or FEN.";
+    const bad = load($('text').value); if (bad) return $('loadErr').textContent = bad;
     $('loadErr').textContent = ''; $('text').value = ''; $('loadBox').hidden = true; $('loadBtn').setAttribute('aria-expanded', 'false');
     render();
   };
@@ -185,11 +184,13 @@
   // ---------- Start: ?moves=e4.e5… (&from=FEN), or ?fen= ----------
   const params = new URLSearchParams(location.search);
   let start = START;
-  try { if (params.get('from') || params.get('fen')) start = new Chess(params.get('from') || params.get('fen')).fen(); } catch {}
+  const from = params.get('from') || params.get('fen'); let wrong = '';
+  if (from) { const f = S.readFen(from, Chess); if (f.error) wrong = f.error; else start = f.fen; }
   reset(start);
-  for (const s of (params.get('moves') || '').split('.').filter(Boolean).slice(0, 600)) if (!addMove(s)) break;
+  if (!wrong) for (const s of (params.get('moves') || '').split('.').filter(Boolean).slice(0, 600)) if (!addMove(s)) break;
   if (params.get('o') === 'b') board.setOrientation('black');
   render();
+  if (wrong) { $('loadBtn').onclick(); $('loadErr').textContent = "This link's position can't be used. " + wrong; }
 </script>
 </body>
 </html>

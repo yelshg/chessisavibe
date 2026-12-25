@@ -1,54 +1,32 @@
-/* Chess Is A Vibe: the position editor (editor.js), on editor.html and the setup screen of analysis.html */
-.ed{display:flex;flex-direction:column;gap:9px;min-width:0}
+/* Chess Is A Vibe: the position editor (editor.js), on the Board Editor page and under "Set up" on the analysis board.
+   Colours and type come from design.css, the page around it from study.css. */
+.ed{display:flex;flex-direction:column;gap:14px;min-width:0;padding-top:12px}
 .ed-layer{position:absolute;inset:0;z-index:6;touch-action:none;cursor:pointer}
-.ed-ghost{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
-.ed-pal{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:8px;border-radius:12px;background:var(--soft2)}
-.ed-pal button{aspect-ratio:1;padding:3px;border:2px solid transparent;border-radius:9px;background:none;cursor:grab;touch-action:none}
-.ed-pal button:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}
-.ed-pal button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.ed-pal img{width:100%;height:100%;display:block;pointer-events:none}
-.ed-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px}
-.ed-tool{display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid transparent;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
-.ed-tool:hover{background:var(--soft2);color:var(--text)}
-.ed-tool[aria-pressed="true"]{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
-.ed-tool svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ed-rights{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
-.ed-rights fieldset{display:flex;flex-wrap:wrap;gap:4px 14px;min-width:0;margin:0;padding:0;border:0}
-.ed-rights legend{padding:0 0 5px;font-size:.8rem;color:var(--muted);font-weight:600}
-.ed-rights fieldset label{display:flex;align-items:center;gap:7px;min-height:28px;margin:0;color:var(--text);font-size:.88rem;white-space:nowrap;cursor:pointer}
-.ed-rights input{width:16px;height:16px;accent-color:var(--accent);margin:0}
-.ed-rights input:disabled + span{opacity:.4}
-.ed-rights>label{margin:0;font-size:.8rem;font-weight:600;min-width:0}
-.ed-rights select{margin-top:5px;padding:8px 11px;font-size:.88rem}
-.ed-rights select:disabled{opacity:.55}
-.ed .ed-fenlab{margin:0;font-size:.8rem;font-weight:600}
-.ed-fenrow{display:flex;gap:6px;margin-top:6px}
-.ed-fen{flex:1;min-width:0;padding:10px 11px !important;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.8rem !important}
-.ed-msg{min-height:2.7em;margin:0;font-size:.87rem;line-height:1.35;color:var(--muted)}
-.ed-msg.ok{color:var(--good)}.ed-msg.err{color:var(--danger)}
-html[data-theme="light"] .ed-msg.ok{color:color-mix(in srgb,var(--good) 65%,#000)}
+.ed-ghost{position:fixed;z-index:200;pointer-events:none;transform:translate(-50%,-50%)}
+/* The pieces stand on the grey of a board, so black and white ones are both easy to see in either theme */
+.ed-pal{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:#6d6f6e;border:1px solid #6d6f6e}
+.ed-pal button{aspect-ratio:1;min-width:0;padding:4px;border:0;background:#8d8f8e;cursor:grab;touch-action:none} .ed-pal button:hover{background:#a3a5a4}
+.ed-pal button[aria-pressed="true"]{background:#c9c4b8;box-shadow:inset 0 0 0 4px var(--cv-orange)}
+.ed-pal img{display:block;width:100%;height:100%;pointer-events:none}
+.ed-row{display:flex;gap:4px;border-bottom:1px solid var(--cv-line)}
+.ed-tool{display:inline-flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:56px;padding:6px 2px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--cv-sand);font:500 var(--cv-t1)/1 var(--cv-text);cursor:pointer}
+.ed-tool:hover{background:var(--cv-raised);color:var(--cv-ivory)} .ed-tool[aria-pressed="true"]{border-color:var(--cv-orange);color:var(--cv-ivory)}
+.ed-tool svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ed-rights{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+.ed-rights fieldset{display:flex;flex-direction:column;min-width:0;margin:0;padding:0;border:0} .ed-rights legend{padding:0 0 4px;color:var(--cv-sand);font-size:var(--cv-t2);font-weight:500}
+.ed-rights fieldset label{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;border-top:1px solid var(--cv-line);color:var(--cv-ivory);font-size:var(--cv-t2);cursor:pointer}
+.ed-rights input{width:20px;height:20px;margin:0;padding:0;accent-color:var(--cv-orange)} .ed-rights input:disabled + span{opacity:.45}
+.ed-rights>label,.ed .ed-fenlab{min-width:0;margin:0;color:var(--cv-sand);font-size:var(--cv-t2);font-weight:500}
+.ed-rights select,.ed-two select{width:100%;min-height:44px;margin-top:6px;padding:0 12px;border:1px solid var(--cv-dust);border-radius:var(--cv-r);background-color:var(--cv-ink);color:var(--cv-ivory);font:400 var(--cv-t2)/1 var(--cv-text)} .ed-rights select:disabled{opacity:.5}
+.ed-fenrow{display:flex;gap:6px;margin-top:6px} .ed-fenrow .ed-tool{flex:0 0 56px;min-height:46px;gap:3px;border:0}
+.ed-fen{flex:1;min-width:0;min-height:46px;padding:0 12px !important;border:1px solid var(--cv-dust);border-radius:var(--cv-r);background:var(--cv-ink);color:var(--cv-ivory);font:400 .82rem/1 ui-monospace,SFMono-Regular,Consolas,monospace !important}
+/* Says whether the position can be played, and if not, what to change */
+.ed-msg{min-height:2.9em;margin:0;padding-left:12px;border-left:4px solid var(--cv-line);color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.45}
+.ed-msg.ok{border-color:var(--cv-good);color:var(--cv-ivory)} .ed-msg.err{border-color:var(--cv-bad);color:var(--cv-bad)} .ed-msg.todo{border-color:var(--cv-orange);color:var(--cv-ivory)}
 
-/* The page: the board, and a panel as tall as the board */
-.wrap:has(> .game .ed-panel){max-width:calc(var(--bs) + 500px)}
-.game:has(.ed-panel){grid-template-columns:minmax(0,var(--bs)) minmax(300px,420px)}
-.ed-panel{display:flex;flex-direction:column;height:var(--bs);min-height:560px;min-width:0;padding:0;overflow:hidden}
-.ed-head{display:flex;align-items:center;min-height:54px;padding:0 16px;border-bottom:1px solid var(--line);flex:none}
-.ed-head h1{margin:0;font-size:1.12rem}
-.ed-body{flex:1;min-height:0;overflow-y:auto;padding:10px 16px 6px}
-.ed-foot{display:grid;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex:none}
-.ed-foot .btn{width:100%}
-.ed-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ed-two select{padding:9px 11px}
-.ed-foot .btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
-.ed-foot p{margin:0;color:var(--muted);font-size:.76rem;text-align:center}
-@media (min-width:1061px){
-  .page:has(> .game .ed-panel){--smin:360px;--smax:440px}
-  .page > .game .ed-panel{height:var(--bs);min-height:440px}
-}
-@media (max-width:900px){
-  .game:has(.ed-panel){grid-template-columns:minmax(0,var(--bs));gap:12px}
-  .ed-panel{height:auto;min-height:0;overflow:visible}
-  .ed-body{overflow:visible}
-  .ed-head{min-height:46px}
-}
-@media (pointer:coarse){.ed-tool{width:42px;height:42px}.ed-rights fieldset label{min-height:38px}}
+/* The Board Editor page */
+.ed-foot{display:grid;gap:8px;margin-top:auto;padding:16px 0 8px} .ed-foot .cv-btn{width:100%;padding:0 12px} .ed-foot > .cv-btn:not(.main),.ed-two .cv-btn{min-height:48px;font-size:var(--cv-t2)}
+.ed-two{display:grid;grid-template-columns:1fr 1fr;gap:8px} .ed-two select{min-height:48px;margin:0}
+.ed-foot [aria-disabled="true"]{opacity:.45;pointer-events:none}
+.ed-foot p{color:var(--cv-sand);font-size:var(--cv-t2);text-align:center} .ed-foot a:not(.cv-btn){color:var(--cv-ivory)}
+@media (max-width:860px) and (orientation:portrait){.st-edit{--b:min(100vw,calc(var(--h) - var(--navb,0px) - 210px)) !important} .st-edit .st-hd{display:none}}

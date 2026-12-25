@@ -13,6 +13,7 @@
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   const keyOf = fen => fen.split(' ').slice(0, 4).join(' ');   // the same position by any move order has the same key
   const num = n => Number(n || 0).toLocaleString('en-US');
+  const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e5 ? Math.round(n / 1e3) + 'k' : num(n);   // the exact number is in the tooltip and read aloud
   const pct = (a, b) => b ? a / b * 100 : 0;
   const pctText = v => v > 0 && v < 0.1 ? '<0.1%' : (v < 10 ? v.toFixed(1) : Math.round(v)) + '%';
   const esc = s => escapeHTML(s);
@@ -140,8 +141,12 @@
 
   // Opening names by position, from the free CC0 list, so every move order to a position gives the same name.
   // The list has moves, not positions: they're played out once per visit, in small steps that don't hold up the page.
-  let names = null;
-  function openingNames(Chess) {
+  // calm: take only a small share of the computer (on the analysis board the engine, the board and the sounds come first);
+  // until the list is ready, OpeningExplorer.nameOf(moves) already knows the names of lines in their usual move order.
+  let names = null, hurry = false, byMove = null;
+  const nameOf = sans => { let at = byMove, open = null; for (const s of sans) { at = at && at.kids.get(s); if (!at) break; open = at.open || open; } return open; };
+  function openingNames(Chess, calm, first) {
+    if (!calm) hurry = true;
     return names || (names = (async () => {
       try { const kept = JSON.parse(sessionStorage.getItem('xpNames')); if (Array.isArray(kept) && kept.length) return new Map(kept); } catch {}
       const texts = await Promise.all([...'abcde'].map(l => fetch(`https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/${l}.tsv`).then(r => { if (!r.ok) throw new Error(); return r.text(); })));
@@ -151,11 +156,12 @@
         let at = tree; for (const s of pgn.trim().split(/\s+/)) if (!/^\d/.test(s)) { if (!at.kids.has(s)) at.kids.set(s, { kids: new Map() }); at = at.kids.get(s); }
         at.open = { eco, name: name.trim() };
       }
+      byMove = tree; if (first) first();
       const out = new Map(), c = new Chess(); let slice = performance.now();
       const walk = async node => {
         if (node.open) out.set(keyOf(c.fen()), node.open);
         for (const [s, k] of node.kids) {
-          if (performance.now() - slice > 10) { await new Promise(r => setTimeout(r, 4)); slice = performance.now(); }
+          if (performance.now() - slice > (hurry ? 10 : 6)) { await new Promise(r => setTimeout(r, hurry ? 4 : 30)); slice = performance.now(); }
           c.move(s); await walk(k); c.undo();
         }
       };
@@ -440,11 +446,11 @@
         this.ui.body.innerHTML = partial || `<div class="xp-note"><b>${over ? 'The game is over here' : 'No games here'}</b><p>${over ? 'There are no moves left to look up.' : 'No game in this selection reached this position. Try other filters or another source, or go back a move.'}</p>${over ? '' : '<div class="xp-acts"><button type="button" class="btn small ghost" data-a="reset">Reset filters</button></div>'}</div>`;
         return;
       }
-      const th = (k, t, title, cls = '') => `<button type="button" class="${cls}" data-sort="${k}" title="Sort by ${title}">${t}<i aria-hidden="true">${this.p.sort === k ? (this.p.dir < 0 ? '▾' : '▴') : ''}</i></button>`;
+      const th = (k, t, title, cls = '') => `<button type="button" class="${cls}${this.p.sort === k ? ' by' : ''}" data-sort="${k}" title="Sort by ${title}">${t}<i aria-hidden="true">${this.p.sort === k ? (this.p.dir < 0 ? '▾' : '▴') : ''}</i></button>`;
       const aria = (...ks) => ks.includes(this.p.sort) ? ` aria-sort="${this.p.dir < 0 ? 'descending' : 'ascending'}"` : '';
       const ratingName = this.p.src === 'player' ? 'average rating of the opponents' : 'average rating of the players';
       const rows = this.rows(), sideName = side === 'w' ? 'White' : 'Black';
-      this.ui.body.innerHTML = partial + (rows.length ? `<table class="xp-table"><caption>Moves played here, by popularity in real games. This is what people choose, not what an engine recommends.</caption>
+      this.ui.body.innerHTML = partial + (rows.length ? `<table class="xp-table"><caption><b>What people play here</b>, counted in real games. This is what they choose, not what an engine recommends.</caption>
         <thead><tr><th${aria('san')}>${th('san', 'Move', 'move')}</th><th${aria('games')} class="n">${th('games', 'Games', 'number of games')}</th>
           <th${aria('white', 'draws', 'black')} class="xp-res"><span>${th('white', 'W<em>hite</em>', 'White wins', 'w')}${th('draws', 'D<em>raw</em>', 'draws', 'd')}${th('black', 'B<em>lack</em>', 'Black wins', 'b')}</span></th>
           <th${aria('rating')} class="n">${th('rating', this.p.src === 'player' ? 'Opp.' : 'Avg.', ratingName)}</th><th><span class="xp-sr">Repertoire</span></th></tr></thead>
@@ -452,10 +458,10 @@
           const mark = marks.get(key + ' ' + m.uci);
           const tip = m.performance ? ` title="Performance rating ${m.performance}"` : '';
           return `<tr data-uci="${esc(m.uci)}"><td><button type="button" class="xp-mv" data-play="${esc(m.uci)}" aria-label="Play ${esc(m.san)}: ${num(m.games)} games, White ${pctText(m.w)}, draw ${pctText(m.d)}, Black ${pctText(m.b)}">${this.fig(m.san)}</button><span class="xp-sf" title="Stockfish's pick" hidden>${IC.chip}</span></td>
-            <td class="n">${num(m.games)}<small>${pctText(m.share)}</small></td><td>${this.bar(m.w, m.d, m.b, m.games)}</td><td class="n"${tip}>${m.rating || '–'}</td>
+            <td class="n"><span class="xp-games-n"><small>${pctText(m.share)}</small>${short(m.games)}</span><span class="xp-pop" title="${num(m.games)} games: ${pctText(m.share)} of all games here"><i style="width:${m.share.toFixed(1)}%"></i></span></td><td>${this.bar(m.w, m.d, m.b, m.games)}</td><td class="n"${tip}>${m.rating || '–'}</td>
             <td><button type="button" class="xp-save${mark ? ' on' : ''}" data-rep="${esc(m.uci)}" title="${mark === 'line' ? `Part of a line in your ${sideName} repertoire` : mark ? `Remove from your ${sideName} repertoire` : `Save to your ${sideName} repertoire`}" aria-label="${mark ? 'In' : 'Save to'} your ${sideName} repertoire: ${esc(m.san)}" aria-pressed="${!!mark}">${mark ? IC.check : IC.plus}</button></td></tr>`;
         }).join('')}</tbody>
-        <tfoot><tr><td>All</td><td class="n">${num(total)}</td><td>${this.bar(pct(d.white, total), pct(d.draws, total), pct(d.black, total), total)}</td><td></td><td></td></tr></tfoot></table>${rows.length >= 30 ? '<p class="xp-small">The 30 most played moves are listed.</p>' : ''}`
+        <tfoot><tr><td>All</td><td class="n" title="${num(total)} games">${short(total)}</td><td>${this.bar(pct(d.white, total), pct(d.draws, total), pct(d.black, total), total)}</td><td></td><td></td></tr></tfoot></table>${rows.length >= 30 ? '<p class="xp-small">The 30 most played moves are listed.</p>' : ''}`
         : '<div class="xp-note"><b>No moves after this</b><p>The games that reached this position ended here.</p></div>');
       this.markEngine();
     }
@@ -467,7 +473,7 @@
       const e = this.eng && keyOf(this.eng.fen) === keyOf(this.fen) ? this.eng : null, on = !own || this.p.eng;
       el.innerHTML = `<div class="xp-engt">${IC.chip}<span><b>Engine's pick</b><small>Calculated by Stockfish on your device, not from games</small></span></div>` +
         (!on ? '' : e && e.uci ? `<button type="button" class="xp-engm" data-play="${esc(e.uci)}" title="Play ${esc(e.san)}">${this.fig(e.san)}<span>${esc(e.text)}</span></button>` : `<span class="xp-think">${e ? esc(e.text) : own ? 'Thinking…' : ''}</span>`) +
-        (own ? `<label class="pl-switch" title="Engine on or off"><input type="checkbox" data-f="eng" role="switch" aria-label="Show the engine's pick"${this.p.eng ? ' checked' : ''}><i aria-hidden="true"></i></label>` : '');
+        (own ? `<label class="cv-switch" title="Engine on or off"><input type="checkbox" data-f="eng" role="switch" aria-label="Show the engine's pick"${this.p.eng ? ' checked' : ''}></label>` : '');
     }
     markEngine() {
       const e = this.eng && keyOf(this.eng.fen) === keyOf(this.fen) && (!this.o.engine || this.p.eng) ? this.eng.uci : null;
@@ -615,7 +621,7 @@
     drawFilters() {
       const s = this.p.src, f = this.p[s], d = defaults()[s];
       this.el.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-pressed', b.dataset.src === s));
-      this.ui.text.textContent = SOURCE_TEXT[s];
+      this.ui.text.innerHTML = `${esc(SOURCE_TEXT[s])}. ${this.filterText()}`;
       const changed = Object.keys(d).filter(k => k !== 'player' && k !== 'color' && String(f[k]) !== String(d[k])).length;
       this.ui.fcount.hidden = !changed; this.ui.fcount.textContent = changed;
       const month = (k, t) => `<label>${t}<input type="month" data-f="${k}" min="2013-01" max="${new Date().toISOString().slice(0, 7)}" placeholder="YYYY-MM" value="${f[k]}"></label>`;
@@ -629,6 +635,18 @@
       h += `<div class="xp-dates">${s === 'masters' ? year('since', 'From year') + year('until', 'To year') : month('since', 'From') + month('until', 'To')}</div><button type="button" class="btn small ghost" data-a="reset">Reset filters</button>`;
       this.ui.filters.innerHTML = h;
       if (s === 'player' && !f.player) this.openFilters(true);
+    }
+    // The filters in use, in words, so nobody has to open the filters to know what is counted
+    filterText() {
+      const s = this.p.src, f = this.p[s], out = [], few = (list, on) => on.length < list.length ? list.filter(x => on.includes(x[0])).map(x => x[1]).join(', ') : '';
+      if (f.speeds && few(SPEEDS, f.speeds)) out.push(few(SPEEDS, f.speeds));
+      if (f.ratings && few(RATINGS, f.ratings)) {   // neighbours read as a range: "1600 to 1999"
+        const i = f.ratings.map(r => RATINGS.findIndex(x => x[0] === r)).sort((a, b) => a - b), a = i[0], b = i[i.length - 1], top = b < RATINGS.length - 1 ? +RATINGS[b + 1][0] - 1 : 0;
+        out.push('rated ' + (b - a + 1 > i.length ? few(RATINGS, f.ratings) : a === 0 ? `under ${top + 1}` : top ? `${RATINGS[a][0]} to ${top}` : `${RATINGS[a][0]} and up`));
+      }
+      if (f.modes && few(MODES, f.modes)) out.push(few(MODES, f.modes).toLowerCase() + ' only');
+      if (f.since || f.until) out.push(f.since && f.until ? `${f.since} to ${f.until}` : f.since ? `since ${f.since}` : `until ${f.until}`);
+      return out.length ? `<b>Only: ${esc(out.join('; '))}.</b>` : '';
     }
     openFilters(on) { this.ui.filters.hidden = !on; this.ui.fbtn.setAttribute('aria-expanded', on); }
     filtersChanged(redraw = true) { this.save(); if (redraw) this.drawFilters(); this.openGame = null; this.refresh(); }
@@ -645,7 +663,7 @@
         e.target.removeAttribute('aria-invalid');
       }
       if (f[k] === v) return;
-      f[k] = v; this.filtersChanged(false);
+      f[k] = v; this.filtersChanged(false); this.ui.text.innerHTML = `${esc(SOURCE_TEXT[this.p.src])}. ${this.filterText()}`;
       const d = defaults()[this.p.src], n = Object.keys(d).filter(x => x !== 'player' && x !== 'color' && String(f[x]) !== String(d[x])).length;
       this.ui.fcount.hidden = !n; this.ui.fcount.textContent = n;
     }
@@ -696,6 +714,7 @@
     }
   }
   OpeningExplorer.loadGame = loadGame;
+  OpeningExplorer.names = openingNames; OpeningExplorer.nameOf = nameOf;
   OpeningExplorer.Repertoire = Repertoire;
   window.OpeningExplorer = OpeningExplorer;
 })();

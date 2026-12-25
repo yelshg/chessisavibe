@@ -25,315 +25,136 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=93">
+<link rel="stylesheet" href="pages.css?v=94">
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
-<link rel="stylesheet" href="explorer.css?v=2">
-<link rel="stylesheet" href="editor.css?v=1">
-<style>
-  .wrap:has(> .game .an-panel){max-width:calc(var(--bs) + 520px)}
-  .game:has(.an-panel){grid-template-columns:minmax(0,calc(var(--bs) + 24px)) minmax(300px,440px)}
-  @media (max-width:900px){.game:has(.an-panel){grid-template-columns:minmax(0,var(--bs))}}
-  .an-pbar{display:flex;align-items:center;gap:9px;font-weight:700;font-size:.9rem}
-  .an-pbar .an-av{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--soft2);color:var(--muted)}
-  .an-pbar .an-av svg{width:20px;height:20px;fill:currentColor}
-  .an-pbar.w .an-av{background:#e9e6df;color:#8b8678}
-
-  .an-panel{display:flex;flex-direction:column;height:calc(var(--bs) + 32px);min-height:560px;overflow:hidden;min-width:0;padding:0}
-  .an-head{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 52px;border-bottom:1px solid var(--line);flex:none}
-  .an-head h2{margin:0;font-size:1.12rem;display:flex;align-items:center;gap:9px}
-  .an-head h2 svg{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .an-back,.an-hbtn{position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
-  .an-back{left:8px}.an-hbtn{right:8px}
-  .an-back:hover,.an-hbtn:hover{background:var(--soft2);color:var(--text)}
-  .an-back svg,.an-hbtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-  .an-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:0}
-
-  /* Home */
-  .an-paste{position:relative}
-  .an-paste textarea{min-height:48px;height:48px;resize:none;padding:13px 44px 13px 14px;font-size:.92rem;line-height:1.4;transition:height .15s,border-color .12s}
-  .an-paste textarea:focus{height:120px}
-  .an-paste svg{position:absolute;right:13px;top:14px;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;pointer-events:none}
-  .an-load{width:100%}
-  .an-card{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:inherit;text-align:left;text-decoration:none;cursor:pointer;transition:border-color .12s,background .12s,transform .12s}
-  .an-card:hover{border-color:var(--accent);background:var(--soft2);transform:translateY(-1px)}
-  .an-card b{display:block;font-family:var(--display);font-size:1.05rem;letter-spacing:-.01em}
-  .an-card small{display:block;color:var(--muted);font-size:.83rem;margin-top:1px}
-  .an-tile{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;flex:none;background:var(--grad);color:#1a0e02;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
-  .an-tile svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .an-tile.alt{background:linear-gradient(135deg,#5b8def,#3a63c9);color:#fff}
-  .an-prev{align-self:center;display:inline-flex;align-items:center;gap:7px;margin-top:6px;padding:8px 12px;border:0;border-radius:9px;background:none;color:var(--muted);font:inherit;font-weight:650;font-size:.9rem;cursor:pointer}
-  .an-prev:hover{color:var(--text);background:var(--soft2)}
-  .an-prev svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-
-  /* Set up position */
-  .an-err{color:var(--danger);font-size:.85rem;min-height:1.2em;margin:0}
-  .an-go{width:100%;padding:13px;font-size:1rem}
-
-  /* Analysis */
-  .an-eng{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 4px;flex:none}
-  .an-eng .pl-switch{padding:0;font-size:.9rem}
-  .an-depth{color:var(--muted);font-size:.78rem}
-  .an-lines{border-bottom:1px solid var(--line)}
-  .rv-ev{min-width:50px;padding:2px 6px;border-radius:5px;font-weight:800;font-size:.78rem;text-align:center;flex:none}
-  .rv-ev.w{background:#f4f3f0;color:#1a1a1f}.rv-ev.b{background:#2b2b30;color:#f4f3f0;box-shadow:inset 0 0 0 1px var(--line-strong)}
-  .rv-lt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-  .an-pos{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:.88rem;flex:none}
-  .an-pos b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .an-moves[hidden]{display:none}
-  .an-moves{flex:1;overflow-y:auto;padding:10px 12px;line-height:2;font-size:.92rem;min-height:80px;align-content:start}
-  .an-moves .mn{color:var(--faint);margin:0 2px 0 4px;font-variant-numeric:tabular-nums}
-  .an-moves .rv-mv{display:inline;padding:2px 5px}
-  .an-moves .an-var{display:block;margin:2px 0 4px 10px;padding-left:10px;border-left:2px solid var(--line-strong);color:var(--muted);font-size:.84rem;line-height:1.85}
-  .an-moves .an-var .rv-mv{color:var(--muted)}.an-moves .an-var .rv-mv:hover{color:var(--text)}
-  .an-moves .an-var .rv-mv.cur{color:#000}
-  .an-moves .an-empty{color:var(--muted);font-size:.86rem;line-height:1.6}
-  .rv-fig{width:1.15em;height:1.15em;vertical-align:-.22em;margin-right:1px}
-  .an-ctrl{border-top:1px solid var(--line);padding:8px 10px;flex:none;display:grid;gap:4px}
-  .an-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  .an-bar .rv-ib{width:100%;height:42px;background:var(--soft);border:1px solid var(--line)}
-  .an-bar .rv-ib:hover{background:var(--soft2)}
-  .an-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:2px}
-  .an-act{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;font-weight:650;font-size:.86rem;cursor:pointer;text-decoration:none}
-  .an-act:hover{background:var(--soft2);color:var(--text)}
-  .an-act[aria-disabled="true"]{opacity:.4;pointer-events:none}
-  .an-act svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .an-toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);padding:7px 14px;border-radius:99px;background:var(--text);color:var(--bg);font-size:.82rem;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
-  .an-toast.show{opacity:1}
-  @media (max-width:900px){.an-panel{height:auto;min-height:0}.an-moves{max-height:260px}}
-  .an-head{padding:0 92px}
-  .an-hbtn.b2{right:48px}
-  .an-lines{grid-template-rows:none;height:auto;min-height:34px}
-  .an-noeval .evalbar{display:none}
-  .an-acts{flex-wrap:nowrap;justify-content:space-around}
-  .an-more{position:relative}
-  .an-dots{padding:7px 9px}
-  .an-dots svg{width:20px;height:20px;stroke:none}
-  .an-menu{position:absolute;right:0;bottom:calc(100% + 8px);z-index:40;min-width:250px;padding:6px;border-radius:12px;background:var(--panel);border:1px solid var(--line-strong);box-shadow:0 14px 40px rgba(0,0,0,.45);display:grid;animation:anFade .1s ease-out}
-  .an-menu[hidden]{display:none}
-  .an-menu button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--text);font:inherit;font-weight:650;font-size:.9rem;text-align:left;cursor:pointer;white-space:nowrap}
-  .an-menu button:hover,.an-menu button:focus-visible{background:var(--soft2);outline:0}
-  .an-menu button[aria-disabled="true"]{opacity:.4;pointer-events:none}
-  .an-menu svg{width:21px;height:21px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-  .an-menu hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
-  .an-saved{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-  .an-saved li{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);cursor:pointer}
-  .an-saved li:hover{border-color:var(--accent)}
-  .an-saved li.empty{cursor:default;color:var(--muted);justify-content:center;border-style:dashed}
-  .an-saved li.empty:hover{border-color:var(--line)}
-  .an-saved .an-st{flex:1;min-width:0}
-  .an-saved .an-st b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .an-saved .an-st small{color:var(--muted);font-size:.8rem}
-  .an-saved .an-del{flex:none;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;font-size:1.2rem}
-  .an-saved .an-del:hover{background:var(--soft2);color:var(--danger)}
-  .an-judge{padding:6px 10px 6px;border-bottom:1px solid var(--line);display:grid;gap:2px;flex:none;min-width:0}
-  .an-judge[hidden]{display:none}
-  .an-jrow{display:flex;align-items:center;gap:8px;width:100%;min-width:0;height:32px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;font-size:.82rem;text-align:left;cursor:pointer}
-  .an-jrow:hover{background:var(--soft2)}
-  .an-jrow.none{color:var(--muted);cursor:default}.an-jrow.none:hover{background:none}
-  .an-jrow .rv-ico{flex:none}
-  .an-jrow b{flex:none;font-size:.92rem;white-space:nowrap;display:inline-flex;align-items:center}
-  .an-jrow b .rv-fig{filter:drop-shadow(0 0 1px rgba(0,0,0,.4))}
-  .an-jrow .rv-lt{color:var(--muted)}
-  .an-open{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:.86rem;font-weight:600;flex:none}
-  .an-open[hidden]{display:none}
-  .an-open span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .an-open svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-  .an-lt-fig .rv-fig{width:1.1em;height:1.1em}
-
-  /* Settings window */
-  .an-modal{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.5);animation:anFade .12s ease-out}
-  .an-modal[hidden]{display:none}
-  @keyframes anFade{from{opacity:0}}
-  .an-dlg{width:min(470px,100%);max-height:min(720px,calc(100dvh - 32px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line-strong);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.55);overflow:hidden}
-  .an-dhead{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 12px 20px;border-bottom:1px solid var(--line)}
-  .an-dhead h2{margin:0;font-size:1.2rem}
-  .an-x{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
-  .an-x:hover{background:var(--soft2);color:var(--text)}
-  .an-x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-  .an-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 12px 0;border-bottom:1px solid var(--line)}
-  .an-tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px 10px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-weight:700;font-size:.82rem;cursor:pointer;border-radius:9px 9px 0 0}
-  .an-tabs button:hover{color:var(--text);background:var(--soft)}
-  .an-tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
-  .an-tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .an-tabs svg .fill{fill:currentColor;stroke:none;opacity:.7}
-  .an-tabs button[aria-selected="true"] svg{color:var(--accent)}
-  .an-dbody{overflow-y:auto;padding:14px 20px 20px}
-  .an-pane{display:grid;gap:12px}
-  .an-pane[hidden]{display:none}
-  .an-pane h3{margin:2px 0 0;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-  .an-set{display:grid;grid-template-columns:1fr minmax(0,1.35fr);align-items:center;gap:12px}
-  .an-set label{margin:0;color:var(--text);font-size:.92rem;font-weight:500}
-  .an-set select{padding:9px 11px;font-size:.9rem}
-  .an-sw{padding:2px 0;font-weight:500;font-size:.92rem}
-  .an-note{margin:2px 0 0;color:var(--muted);font-size:.8rem;line-height:1.5}
-  .an-keys{list-style:none;margin:0;padding:10px 12px;border-radius:10px;background:var(--soft);display:grid;gap:7px;font-size:.84rem;color:var(--muted)}
-  .an-keys[hidden]{display:none}
-  .an-keys li{display:flex;align-items:center;gap:10px}
-  .an-keys li span{display:flex;gap:4px;min-width:64px}
-  .an-keys kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;border:1px solid var(--line-strong);border-bottom-width:2px;background:var(--panel);color:var(--text);font:600 .76rem/1 inherit}
-  @media (max-width:480px){.an-set{grid-template-columns:1fr}.an-set label{font-size:.86rem;color:var(--muted)}.an-dbody{padding:12px 14px 18px}}
-  @media (max-width:480px){.an-body{padding:12px}}
-</style>
+<link rel="stylesheet" href="explorer.css?v=3">
+<link rel="stylesheet" href="editor.css?v=2">
+<link rel="stylesheet" href="study.css?v=1">
 </head>
 <body>
-
 <header class="site-nav"></header>
 <script src="nav.js?v=5"></script>
 
-<main class="wrap page">
-  <div class="game">
-    <div class="board-col">
-      <div class="pbar an-pbar" id="topBar"></div>
-      <div class="rv-row">
-        <div class="evalbar" id="evalbar" title="Evaluation"><div class="evalfill" id="evalfill" style="height:50%"></div><span id="evaltext">0.0</span></div>
-        <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="coll-pop" id="collPop" role="dialog" aria-label="Add to game collection" hidden></div></div>
+<main class="cv st-main">
+  <div class="st" id="st">
+    <div class="cv-eval" id="evalbar" role="img" aria-label="Evaluation"><i></i><span id="evaltext"></span></div>
+    <div class="st-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="coll-pop" id="collPop" role="dialog" aria-label="Add to game collection" hidden></div></div>
+    <button class="st-split" id="split"></button>
+
+    <div class="st-pn" id="pn">
+      <div class="st-hd">
+        <div><h1 class="cv-h4">Analysis</h1><p><span id="posTitle">Starting position</span> <span id="posResult"></span></p></div>
+        <div class="r"><div class="cv-pick" id="how" role="group" aria-label="How much to show"><button type="button" data-how="simple">Simple</button><button type="button" data-how="detailed">Detailed</button></div>
+          <button class="cv-tool" type="button" id="setBtn" data-ic="settings" title="Settings" aria-label="Analysis settings" aria-haspopup="dialog"></button></div>
       </div>
-      <div class="pbar an-pbar" id="bottomBar"></div>
-    </div>
-
-    <div class="side">
-      <!-- Home -->
-      <section class="panel an-panel" id="homeP">
-        <div class="an-head"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"/></svg>Analysis</h2></div>
-        <div class="an-body">
-          <div class="an-paste"><textarea id="paste" placeholder="Paste a PGN or FEN…" aria-label="Paste a PGN or FEN" spellcheck="false"></textarea><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>
-          <button class="btn ghost an-load" id="loadPaste" type="button">Load</button>
-          <p class="an-err" id="pasteErr" role="alert"></p>
-          <a class="an-card" href="editor"><span class="an-tile"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M12 3.5v17"/><path d="m14 17.5 5.5-5.5 1.8 1.8-5.5 5.5H14z" fill="currentColor" stroke="none"/></svg></span><span><b>Set up position</b><small>Build any position in the Board Editor</small></span></a>
-          <button class="an-card" id="goNew" type="button"><span class="an-tile alt"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="M7.5 10.5h6M10.5 7.5v6"/></svg></span><span><b>New analysis</b><small>Start with a new board</small></span></button>
-          <button class="an-prev" id="openSaved" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M9.5 9.5V20"/></svg>Saved analysis</button>
-          <button class="an-prev" id="loadPrev" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5M12 8v4l3 2"/></svg>Load previous</button>
-        </div>
-      </section>
-
-      <!-- Edit the position being analyzed -->
-      <section class="panel an-panel" id="setupP" hidden>
-        <div class="an-head">
-          <button class="an-back" type="button" id="setupBack" title="Back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Edit position</h2>
-        </div>
-        <div class="an-body">
-          <div id="setupEd"></div>
-          <button class="btn an-go" id="setupGo" type="button">Analyze this position</button>
-          <p class="meta" style="margin:0">Pick a piece, then click squares to place it (click again to remove). Drag pieces to move them, off the board to remove them. Right-click removes too.</p>
-        </div>
-      </section>
-
-      <!-- Analysis -->
-      <section class="panel an-panel" id="anaP" hidden style="position:relative">
-        <div class="an-head">
-          <button class="an-back" type="button" id="anaBack" title="Analysis home" aria-label="Analysis home"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"/></svg>Analysis</h2>
-          <button class="an-hbtn b2" type="button" id="editPos" title="Edit this position" aria-label="Edit this position"><svg viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>
-          <button class="an-hbtn" type="button" id="setBtn" title="Settings" aria-label="Analysis settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/></svg></button>
-        </div>
-        <div class="an-eng">
-          <label class="pl-switch"><input type="checkbox" id="engOn" role="switch"><i aria-hidden="true"></i><span>Engine</span></label>
-          <span class="an-depth" id="engDepth">Stockfish 19</span>
-        </div>
-        <div class="an-swap" role="tablist" aria-label="Moves or opening explorer">
-          <button type="button" role="tab" id="tabMoves" aria-controls="moves" aria-selected="true">Moves</button>
-          <button type="button" role="tab" id="tabXp" aria-controls="xp" aria-selected="false">Opening explorer</button>
-        </div>
-        <div class="an-judge" id="judge" hidden></div>
-        <div class="rv-lines an-lines" id="lines"></div>
-        <div class="an-open" id="opening" hidden><span id="openName"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h11M9 8h5"/></svg></div>
-        <div class="an-pos"><b id="posTitle">Starting position</b><span class="meta" id="posResult"></span></div>
-        <div class="an-moves" id="moves"></div>
-        <div class="an-xp" id="xp" hidden></div>
-        <div class="an-ctrl">
-          <div class="an-bar">
-            <button class="rv-ib" type="button" id="first" title="Start (↑)" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-8 7 8 7"/></svg></button>
-            <button class="rv-ib" type="button" id="prev" title="Back (←)" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-            <button class="rv-ib" type="button" id="next" title="Forward (→)" aria-label="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-            <button class="rv-ib" type="button" id="last" title="End (↓)" aria-label="End"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l8 7-8 7"/></svg></button>
-          </div>
-          <div class="an-acts">
-            <button class="an-act" type="button" id="newBtn"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"/></svg>New</button>
-            <button class="an-act" type="button" id="saveBtn" title="Save to Saved analysis"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>Save</button>
-            <a class="an-act" id="reviewBtn" href="review" aria-disabled="true" title="Full game review of the line on the board"><svg viewBox="0 0 24 24"><path d="M12 3.5 14.6 9l6 .6-4.5 4 1.3 5.9L12 16.6l-5.4 2.9 1.3-5.9-4.5-4 6-.6z"/></svg>Review</a>
-            <div class="an-more">
-              <button class="an-act an-dots" type="button" id="moreBtn" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button>
-              <div class="an-menu" id="moreMenu" role="menu" hidden>
-                <button type="button" role="menuitem" data-m="edit"><svg viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Edit position</button>
-                <button type="button" role="menuitem" data-m="collect"><svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="11" height="13" rx="2"/><path d="M7 7V5.5A1.5 1.5 0 0 1 8.5 4h9A1.5 1.5 0 0 1 19 5.5v8"/><circle cx="18" cy="18" r="3.6"/><path d="M18 16.3v3.4M16.3 18h3.4"/></svg>Add to game collection</button>
-                <button type="button" role="menuitem" data-m="practice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="m12 12 7-7M16.5 5H19v2.5"/></svg>Practice vs computer</button>
-                <button type="button" role="menuitem" data-m="saved"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M9.5 9.5V20"/><path d="M13 13.5h4M13 16.5h3"/></svg>Saved analysis</button>
-                <button type="button" role="menuitem" data-m="share"><svg viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>Share game</button>
-                <hr>
-                <button type="button" role="menuitem" data-m="flip" id="flipBtn"><svg viewBox="0 0 24 24"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg>Flip board</button>
-                <button type="button" role="menuitem" data-m="del" id="delBtn"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg>Delete this move</button>
-                <button type="button" role="menuitem" data-m="pgn" id="copyPgn"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>Copy PGN</button>
-                <button type="button" role="menuitem" data-m="fen" id="copyFen"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>Copy FEN</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="an-toast" id="toast" role="status"></div>
-      </section>
-
-      <!-- Saved analysis (kept in this browser) -->
-      <section class="panel an-panel" id="savedP" hidden>
-        <div class="an-head">
-          <button class="an-back" type="button" id="savedBack" title="Back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M9.5 9.5V20"/></svg>Saved analysis</h2>
-        </div>
-        <div class="an-body">
-          <ul class="an-saved" id="savedList"></ul>
-          <p class="meta" style="margin:0">Members can open their saved analyses on any device. To sort one with your games, use <b>⋯ → Add to game collection</b>.</p>
-        </div>
-      </section>
-      <div class="an-modal" id="setModal" hidden>
-        <div class="an-dlg" role="dialog" aria-modal="true" aria-labelledby="setTitle">
-          <div class="an-dhead"><h2 id="setTitle">Settings</h2><button class="an-x" type="button" id="setClose" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-          <div class="an-tabs" role="tablist">
-            <button type="button" role="tab" data-tab="engine" aria-selected="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>Engine</button>
-            <button type="button" role="tab" data-tab="interface" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="13" height="11" rx="2"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5h10A1.5 1.5 0 0 1 21 6.5v8a1.5 1.5 0 0 1-1.5 1.5H16"/></svg>Interface</button>
-            <button type="button" role="tab" data-tab="board" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/><path class="fill" d="M3.5 3.5h5.7v5.7H3.5zM14.8 3.5h5.7v5.7h-5.7zM9.2 9.2h5.6v5.6H9.2zM3.5 14.8h5.7v5.7H3.5zM14.8 14.8h5.7v5.7h-5.7z"/></svg>Board</button>
-          </div>
-          <div class="an-dbody">
-            <div class="an-pane" data-pane="engine">
-              <h3>Analysis</h3>
-              <div class="an-set"><label for="sEngine">Chess engine</label><select id="sEngine"><option>Stockfish 19 Lite</option></select></div>
-              <div class="an-set"><label for="sTime">Maximum time</label><select id="sTime"><option value="2">2 sec</option><option value="5">5 sec</option><option value="10">10 sec</option><option value="30">30 sec</option><option value="60">1 min</option><option value="0">Unlimited</option></select></div>
-              <div class="an-set"><label for="sLines">Number of lines</label><select id="sLines"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
-              <p class="an-note">Stockfish runs on your own device, so nothing is sent anywhere. Longer thinking gives deeper, more reliable lines but uses more battery.</p>
-            </div>
-            <div class="an-pane" data-pane="interface" hidden>
-              <label class="pl-switch an-sw"><span>Move comments</span><input type="checkbox" id="sJudge" role="switch"><i aria-hidden="true"></i></label>
-              <label class="pl-switch an-sw"><span>Show move classification on board</span><input type="checkbox" id="sBadge" role="switch"><i aria-hidden="true"></i></label>
-              <label class="pl-switch an-sw"><span>Suggestion arrow</span><input type="checkbox" id="sArrow" role="switch"><i aria-hidden="true"></i></label>
-              <label class="pl-switch an-sw"><span>Show threats</span><input type="checkbox" id="sThreat" role="switch"><i aria-hidden="true"></i></label>
-              <label class="pl-switch an-sw"><span>Evaluation bar</span><input type="checkbox" id="sEval" role="switch"><i aria-hidden="true"></i></label>
-              <label class="pl-switch an-sw"><span>Use hotkeys</span><input type="checkbox" id="sKeys" role="switch"><i aria-hidden="true"></i></label>
-              <ul class="an-keys" id="keyList">
-                <li><span><kbd>←</kbd><kbd>→</kbd></span>Back / forward one move</li>
-                <li><span><kbd>↑</kbd><kbd>↓</kbd></span>Start / end of the line</li>
-                <li><span><kbd>F</kbd></span>Flip the board</li>
-                <li><span><kbd>E</kbd></span>Engine on / off</li>
-                <li><span><kbd>Space</kbd></span>Play the engine's best move</li>
-              </ul>
-              <p class="an-note">Move comments rate the last move (best, excellent, good, inaccuracy, mistake, blunder or miss) and show the best move when it was something else. The suggestion arrow shows the engine's best move. Threats (red) show what your opponent would play if it were their turn.</p>
-            </div>
-            <div class="an-pane" data-pane="board" hidden>
-              <div class="an-set"><label for="sPieces">Pieces</label><select id="sPieces"></select></div>
-              <div class="an-set"><label for="sBoard">Board</label><select id="sBoard"></select></div>
-              <div class="an-set"><label for="sSound">Sound theme</label><select id="sSound"></select></div>
-              <div class="an-set"><span>Volume and single sounds</span><button type="button" class="btn small ghost" id="sMore">Open</button></div>
-              <div class="an-set"><label for="sCoords">Coordinates</label><select id="sCoords"><option value="1">Inside</option><option value="0">Hidden</option></select></div>
-              <div class="an-set"><label for="sNotation">Piece notation</label><select id="sNotation"><option value="fig">Figurine</option><option value="letter">Letter</option></select></div>
-              <div class="an-set"><label for="sAnim">Piece animations</label><select id="sAnim"><option value="none">None</option><option value="fast">Fast</option><option value="medium">Medium (default)</option><option value="slow">Slow</option></select></div>
-              <label class="pl-switch an-sw"><span>Highlight last move</span><input type="checkbox" id="sHighlight" role="switch"><i aria-hidden="true"></i></label>
-              <label class="pl-switch an-sw"><span>Play sounds</span><input type="checkbox" id="sSounds" role="switch"><i aria-hidden="true"></i></label>
-              <label class="pl-switch an-sw"><span>Show legal moves</span><input type="checkbox" id="sLegal" role="switch"><i aria-hidden="true"></i></label>
-            </div>
-          </div>
-        </div>
+      <div class="st-who" id="who"></div>
+      <div class="cv-tabs" role="tablist" aria-label="Analysis" id="tabs">
+        <button type="button" role="tab" id="tabMoves" data-go="moves" aria-controls="paneMoves" aria-selected="true">Moves</button>
+        <button type="button" role="tab" id="tabXp" data-go="xp" aria-controls="xp" aria-selected="false" tabindex="-1">Explorer</button>
+        <button type="button" role="tab" id="tabSetup" data-go="setup" aria-controls="paneSetup" aria-selected="false" tabindex="-1">Set up</button>
+        <button type="button" role="tab" id="tabFile" data-go="file" aria-controls="paneFile" aria-selected="false" tabindex="-1">Open &amp; share</button>
       </div>
-      <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser. Opening names: <a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noopener">lichess-org/chess-openings</a> (CC0).</p>
+
+      <!-- Moves: what the last move did, the engine, the graph and the move list -->
+      <div class="st-pane" id="paneMoves" role="tabpanel" aria-labelledby="tabMoves">
+        <div id="judge" aria-live="off"></div>
+        <div class="st-open" id="opening"><span class="st-eco" id="openEco"></span><b id="openName"></b></div>
+        <section class="st-fold deep" data-fold="lines">
+          <h2><button type="button">Engine lines<span id="engDepth">Stockfish 19</span></button><label class="cv-switch" title="Engine on or off (E)"><span class="cv-hide">Engine</span><input type="checkbox" id="engOn" role="switch"></label></h2>
+          <div class="b"><div class="st-lines" id="lines"></div></div>
+        </section>
+        <section class="st-fold" data-fold="graph" id="graphF" hidden>
+          <h2><button type="button">Evaluation graph<span id="grSay"></span></button><button type="button" class="cv-link" id="chkBtn">Check all moves</button></h2>
+          <div class="b"><div class="st-gr" id="graph"></div></div>
+        </section>
+        <section class="st-fold mv" data-fold="moves">
+          <h2><button type="button">Moves<span id="mvSay"></span></button></h2>
+          <div class="b"><div class="st-scr" id="movesBox"><div class="cv-moves" id="moves"></div></div></div>
+        </section>
+        <div class="st-acts"><a class="cv-link" id="reviewBtn" href="review" aria-disabled="true">Full game review</a><button class="cv-link" type="button" id="delBtn">Delete move</button><button class="cv-link" type="button" id="newBtn">New</button></div>
+      </div>
+
+      <!-- What people played here (explorer.js) -->
+      <div class="st-pane fill" id="xp" role="tabpanel" aria-labelledby="tabXp" hidden></div>
+
+      <!-- Change the position -->
+      <div class="st-pane fill" id="paneSetup" role="tabpanel" aria-labelledby="tabSetup" hidden>
+        <div id="setupEd"></div>
+        <div class="st-form"><button class="cv-btn main" id="setupGo" type="button">Analyze this position</button>
+          <p class="cv-sub">This starts a new analysis. Your moves so far stay under Load previous until you make a new one.</p></div>
+      </div>
+
+      <!-- Open, share and saved -->
+      <div class="st-pane fill" id="paneFile" role="tabpanel" aria-labelledby="tabFile" hidden>
+        <div class="st-form">
+          <label for="paste"><b>Open a game or a position</b></label>
+          <textarea id="paste" placeholder="Paste a PGN or a FEN" spellcheck="false"></textarea>
+          <p class="st-err" id="pasteErr" role="alert"></p>
+          <div class="row"><button class="cv-btn main small" id="loadPaste" type="button">Open</button><button class="cv-btn small" id="pickFile" type="button">Choose a file</button><button class="cv-btn small" id="loadPrev" type="button" hidden>Load previous</button><input type="file" id="pgnFile" accept=".pgn,.txt,text/plain,application/x-chess-pgn" hidden></div>
+        </div>
+        <h2 class="st-h">Share and keep</h2>
+        <div class="st-do">
+          <button type="button" id="shareBtn" data-ic="share">Share a link</button>
+          <button type="button" id="copyPgn" data-ic="list">Copy PGN</button>
+          <button type="button" id="savePgn" data-ic="down">Download PGN</button>
+          <button type="button" id="copyFen" data-ic="board">Copy FEN</button>
+          <button type="button" id="collBtn" data-ic="plus">Add to a game collection</button>
+          <a id="pracBtn" href="practice" data-ic="bot">Play on against the computer</a>
+        </div>
+        <h2 class="st-h">Saved analyses</h2>
+        <ul class="st-sv" id="savedList"></ul>
+      </div>
+
+      <div class="st-nav" id="nav" role="group" aria-label="Go through the moves">
+        <button class="cv-tool" type="button" id="first" data-ic="first" title="Start (↑)" aria-label="Start"></button>
+        <button class="cv-tool" type="button" id="prev" data-ic="prev" title="Back (←)" aria-label="Back"></button>
+        <button class="cv-tool" type="button" id="next" data-ic="next" title="Forward (→)" aria-label="Forward"></button>
+        <button class="cv-tool" type="button" id="last" data-ic="last" title="End (↓)" aria-label="End"></button>
+        <button class="cv-tool" type="button" id="flipBtn" data-ic="flip" title="Flip the board (F)" aria-label="Flip the board"></button>
+        <button class="cv-tool" type="button" id="saveBtn" data-ic="save" title="Save this analysis" aria-label="Save this analysis"></button>
+      </div>
     </div>
   </div>
+  <p class="st-src">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser. Opening names: <a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noopener">lichess-org/chess-openings</a> (CC0).</p>
+  <div class="st-toast cv-toast" id="toast" role="status"></div>
+
+  <dialog class="st-dlg" id="setModal" aria-labelledby="setTitle">
+    <header><div><h2 id="setTitle">Settings</h2><button class="cv-tool" type="button" id="setClose" data-ic="close" aria-label="Close settings"></button></div>
+      <div class="cv-tabs" role="tablist" aria-label="Settings"><button type="button" role="tab" data-tab="engine" aria-selected="true">Engine</button><button type="button" role="tab" data-tab="interface" aria-selected="false">What to show</button><button type="button" role="tab" data-tab="board" aria-selected="false">Board and sound</button></div></header>
+    <section data-pane="engine">
+      <label class="cv-switch"><span>Engine</span><input type="checkbox" id="sOn" role="switch"></label>
+      <div class="st-set"><label for="sEngine">Chess engine</label><select id="sEngine"><option>Stockfish 19 Lite</option></select></div>
+      <div class="st-set"><label for="sTime">Longest time for a position</label><select id="sTime"><option value="2">2 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="0">No limit</option></select></div>
+      <div class="st-set"><label for="sLines">Number of lines</label><select id="sLines"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <p>Stockfish runs on your own device, so nothing is sent anywhere. Longer thinking gives deeper, more reliable lines but uses more battery.</p>
+    </section>
+    <section data-pane="interface" hidden>
+      <label class="cv-switch"><span>Rate the last move</span><input type="checkbox" id="sJudge" role="switch"></label>
+      <label class="cv-switch"><span>Show the rating on the board</span><input type="checkbox" id="sBadge" role="switch"></label>
+      <label class="cv-switch"><span>Arrow for the engine's best move</span><input type="checkbox" id="sArrow" role="switch"></label>
+      <label class="cv-switch"><span>Red arrow for the opponent's threat</span><input type="checkbox" id="sThreat" role="switch"></label>
+      <label class="cv-switch"><span>Evaluation bar</span><input type="checkbox" id="sEval" role="switch"></label>
+      <label class="cv-switch"><span>Keyboard shortcuts</span><input type="checkbox" id="sKeys" role="switch"></label>
+      <ul class="st-keys" id="keyList">
+        <li><span><kbd>←</kbd><kbd>→</kbd></span>Back or forward one move</li><li><span><kbd>↑</kbd><kbd>↓</kbd></span>Start or end of the line</li>
+        <li><span><kbd>F</kbd></span>Flip the board</li><li><span><kbd>E</kbd></span>Engine on or off</li><li><span><kbd>Space</kbd></span>Play the engine's best move</li>
+      </ul>
+      <p>The ratings use the same names and limits as Game Review:</p><div id="legend"></div>
+    </section>
+    <section data-pane="board" hidden>
+      <div class="st-set"><label for="sPieces">Pieces</label><select id="sPieces"></select></div>
+      <div class="st-set"><label for="sBoard">Board</label><select id="sBoard"></select></div>
+      <div class="st-set"><label for="sSound">Sounds</label><select id="sSound"></select></div>
+      <div class="st-set"><span>Volume and single sounds</span><button type="button" class="cv-btn small" id="sMore">Open</button></div>
+      <div class="st-set"><label for="sCoords">Coordinates</label><select id="sCoords"><option value="1">On the board</option><option value="0">Hidden</option></select></div>
+      <div class="st-set"><label for="sNotation">Moves are written with</label><select id="sNotation"><option value="fig">Piece pictures</option><option value="letter">Letters</option></select></div>
+      <div class="st-set"><label for="sAnim">Moving pieces</label><select id="sAnim"><option value="none">No animation</option><option value="fast">Fast</option><option value="medium">Medium</option><option value="slow">Slow</option></select></div>
+      <label class="cv-switch"><span>Highlight the last move</span><input type="checkbox" id="sHighlight" role="switch"></label>
+      <label class="cv-switch"><span>Play sounds</span><input type="checkbox" id="sSounds" role="switch"></label>
+      <label class="cv-switch"><span>Show legal moves</span><input type="checkbox" id="sLegal" role="switch"></label>
+    </section>
+  </dialog>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
@@ -343,102 +164,96 @@
 <script src="sound.js?v=1"></script>
 <script src="board.js?v=37"></script>
 <script src="gamecheck.js?v=1"></script>
-<script src="explorer.js?v=2"></script>
-<script src="editor.js?v=2"></script>
+<script src="explorer.js?v=3"></script>
+<script src="editor.js?v=3"></script>
+<script src="learnui.js?v=1"></script>
+<script src="studyui.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   document.getElementById('yr').textContent = new Date().getFullYear();
-  const $ = id => document.getElementById(id);
-  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-  const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
-  const fmtEval = e => !e ? '' : e.mate === 0 ? '#' : e.mate != null ? (e.mate > 0 ? '+M' : '−M') + Math.abs(e.mate) : (e.cp > 0 ? '+' : e.cp < 0 ? '−' : '') + (Math.abs(e.cp) / 100).toFixed(2);
+  const $ = id => document.getElementById(id), S = StudyUI, { START, KINDS, winPct } = S;
+  const fmtEval = e => S.fmt(e, 2);
+  document.querySelectorAll('[data-ic]').forEach(b => b.insertAdjacentHTML('afterbegin', LearnUI.icon(b.dataset.ic)));
   // Analysis settings, kept in this browser
   const P = (() => {
-    const d = { time: 10, lines: 3, judge: true, badge: true, arrow: true, threat: false, evalbar: true, keys: true, notation: 'fig', anim: 'medium' };
+    const d = { time: 10, lines: 3, judge: true, badge: true, arrow: true, threat: false, evalbar: true, keys: true, notation: 'fig', anim: 'medium', view: 'detailed' };
     try { return { ...d, ...(JSON.parse(localStorage.getItem('analysisPrefs') || '{}') || {}) }; } catch { return d; }
   })();
   const saveP = () => localStorage.setItem('analysisPrefs', JSON.stringify(P));
   const ANIM_MS = { none: 0, fast: 130, medium: 260, slow: 450 };
   const animate = (from, to) => { if (ANIM_MS[P.anim]) board.anim = { from, to, ms: ANIM_MS[P.anim] }; };
   const fig = (san, black) => P.notation === 'fig' && 'NBRQK'.includes(san[0]) ? pieceImg((black ? 'b' : 'w') + san[0], black ? 'rv-fig fig-b' : 'rv-fig') + san.slice(1) : san;
-  const PERSON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.5 21a8.5 8.5 0 0 1 17 0z"/></svg>';
 
-  let view = 'home', names = { white: 'White', black: 'Black' };
+  let view = 'analysis', tab = 'moves', names = { white: 'White', black: 'Black' };
   const board = new Board($('board'), {
     canMove: color => view === 'analysis' && new Chess(cur.fen).turn() === color,
     legal: sq => { try { return new Chess(cur.fen).moves({ square: sq, verbose: true }); } catch { return []; } },
     onMove: m => { const n = addMove(m); if (n) { playMoveSound(n.mv); changed(); } render(); }
   });
+  S.split($('split'), $('board').parentElement);
+  S.folds($('pn'));
 
   function bars() {
-    const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';
-    const bar = c => `<span class="an-av">${PERSON}</span><div class="who"><span>${escapeHTML(names[c])}</span><div class="caps" data-caps="${c}"></div></div>`;
-    $('topBar').className = 'pbar an-pbar ' + top[0]; $('topBar').innerHTML = bar(top);
-    $('bottomBar').className = 'pbar an-pbar ' + bottom[0]; $('bottomBar').innerHTML = bar(bottom);
-    $('evalbar').classList.toggle('flipped', bottom === 'black');
+    $('who').innerHTML = ['white', 'black'].map(c => `<span><i class="${c[0]}"></i><b>${escapeHTML(names[c])}</b><span class="cv-taken" data-caps="${c}"></span></span>`).join('');
+    setEval(shown);
   }
-  function show(v) {
-    view = v;
-    $('homeP').hidden = v !== 'home'; $('setupP').hidden = v !== 'setup'; $('anaP').hidden = v !== 'analysis'; $('savedP').hidden = v !== 'saved';
-    closeMenu(); closeColl();
-    if (v !== 'analysis' && lineEng && lineBusy) { lineNext = null; lineEng.postMessage('stop'); }
-    if (v !== 'analysis') { $('arrows').innerHTML = ''; updateThreat(); needJudge(); } else loadOpenings();
-    if (xp) xp.setActive(v === 'analysis' && !$('xp').hidden);
-    if (v === 'home') {
-      board.set(new Chess(START)); setEval(null); names = { white: 'White', black: 'Black' }; bars(); savedId = null; collMade = {};
-      $('loadPrev').hidden = !localStorage.getItem('analysisLast'); $('openSaved').hidden = !readSaved().length;
-    }
-    if (v === 'saved') drawSaved();
-    ed.setActive(v === 'setup');
-    if (v === 'setup') { setEval(null); bars(); }
-    if (v === 'analysis') render();
+  // Moves, Explorer and Open & share look at the same analysis; Set up takes over the board
+  function open(t) {
+    tab = t; const was = view; view = t === 'setup' ? 'setup' : 'analysis';
+    document.querySelectorAll('#tabs [data-go]').forEach(b => { const on = b.dataset.go === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+    $('paneMoves').hidden = t !== 'moves'; $('xp').hidden = t !== 'xp'; $('paneSetup').hidden = t !== 'setup'; $('paneFile').hidden = t !== 'file';
+    $('nav').hidden = $('who').hidden = view === 'setup'; closeColl();
+    if (t === 'xp' && !xp) xp = new OpeningExplorer($('xp'), {
+      Chess, active: false, newTab: true, fig: s => fig(s),   // links open a new tab: this analysis stays as it is
+      onMove: m => { animate(m.from, m.to); const n = addMove(m); if (n) { playMoveSound(n.mv); changed(); } render(); }
+    });
+    if (xp) xp.setActive(t === 'xp');
+    if (t === 'file') { $('loadPrev').hidden = !localStorage.getItem('analysisLast'); drawSaved(); }
+    if (view === 'setup' && was !== 'setup') {
+      if (lineEng && lineBusy) lineEng.postMessage('stop');
+      lineNext = null; lineFen = null; chk = false;   // so the engine starts again when you come back
+      $('arrows').innerHTML = ''; updateThreat(); needJudge(); ed.setActive(true); ed.load(cur.fen); setEval(null);
+    } else if (was === 'setup' && view !== 'setup') ed.setActive(false);
+    if (view === 'analysis') render();
   }
-  function setEval(e) {
-    $('evalfill').style.height = (e ? winPct(e.cp) : 50) + '%';
-    $('evaltext').textContent = e ? fmtEval(e).replace(/\.(\d)\d$/, '.$1') : '0.0';
-  }
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && b.dataset.go !== tab) open(b.dataset.go); });
+  $('tabs').addEventListener('keydown', e => {
+    const all = [...document.querySelectorAll('#tabs [data-go]')], i = all.indexOf(e.target), n = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: all.length - 1 }[e.key];
+    if (n === undefined || i < 0) return; e.preventDefault(); const b = all[(n + all.length) % all.length]; b.click(); b.focus();
+  });
+  let shown = null;
+  function setEval(e) { shown = e; S.evalBar($('evalbar'), e, board.orientation === 'black'); }
 
-  // ---------- Home ----------
-  $('goNew').onclick = () => { newTree(START); savedId = null; collMade = {}; show('analysis'); };
-  $('loadPaste').onclick = () => {
-    const text = $('paste').value.trim();
-    $('pasteErr').textContent = '';
-    if (!text) return $('pasteErr').textContent = 'Paste a PGN or a FEN first.';
-    if (loadText(text)) { $('paste').value = ''; show('analysis'); }
-    else $('pasteErr').textContent = "That doesn't look like a valid PGN or FEN.";
+  // ---------- Open a game or a position ----------
+  const say = t => { $('pasteErr').textContent = t; };
+  function openText(text) {
+    say(''); const bad = loadText(text);
+    if (bad) { if (tab !== 'file') open('file'); say(bad); return; }
+    $('paste').value = ''; savedId = null; collMade = {}; open('moves');
+  }
+  $('loadPaste').onclick = () => openText($('paste').value);
+  $('pickFile').onclick = () => $('pgnFile').click();
+  $('pgnFile').onchange = async () => {
+    const f = $('pgnFile').files[0]; $('pgnFile').value = ''; if (!f) return;
+    if (f.size > 2e6) return say('This file is too big. Open one game at a time.');
+    try { openText(await f.text()); } catch { say("This file couldn't be read."); }
   };
-  $('loadPrev').onclick = () => { if (restore(localStorage.getItem('analysisLast'))) show('analysis'); };
+  $('loadPrev').onclick = () => { if (restore(localStorage.getItem('analysisLast'))) { savedId = null; collMade = {}; open('moves'); } else say("The last analysis can't be opened any more."); };
+  // Null if it worked, otherwise what is wrong
   function loadText(text) {
-    if (/^\s*[1-8pnbrqkPNBRQK]+(\/[1-8pnbrqkPNBRQK]+){7}(\s|$)/.test(text)) {
-      const parts = text.trim().split(/\s+/);
-      const fen = [parts[0], parts[1] || 'w', parts[2] || '-', parts[3] || '-', parts[4] || '0', parts[5] || '1'].join(' ');
-      try { new Chess(fen); } catch { return false; }
-      names = { white: 'White', black: 'Black' }; newTree(fen); return true;
-    }
-    try {
-      const c = new Chess(); c.loadPgn(text);
-      const h = c.getHeaders ? c.getHeaders() : (c.header ? c.header() : {});
-      const hist = c.history();
-      const start = h.FEN || START;
-      newTree(start);
-      names = { white: h.White && h.White !== '?' ? h.White : 'White', black: h.Black && h.Black !== '?' ? h.Black : 'Black' };
-      result = h.Result && h.Result !== '*' ? h.Result : '';
-      for (const s of hist) if (!addMove(s)) break;
-      cur = root;
-      return true;
-    } catch { return false; }
+    const g = S.read(text, Chess); if (g.error) return g.error;
+    restore({ fen: g.fen, names: { white: (g.white || 'White').slice(0, 60), black: (g.black || 'Black').slice(0, 60) }, result: g.result, tree: g.tree });
+    return null;
   }
 
-  // ---------- Edit the position being analyzed (new positions are built in the Board Editor) ----------
-  // The same editor as the Board Editor page (editor.js)
+  // ---------- Set up: the same editor as the Board Editor page (editor.js) ----------
   const ed = new PositionEditor($('setupEd'), { Chess, board, onFlip: () => bars(), onChange: s => { $('setupGo').disabled = !!s.problem; } });
-  $('setupBack').onclick = () => show(root ? 'analysis' : 'home');
-  $('setupGo').onclick = () => { names = { white: 'White', black: 'Black' }; newTree(ed.fen); show('analysis'); };
+  $('setupGo').onclick = () => { if (ed.problem) return; names = { white: 'White', black: 'Black' }; const o = board.orientation; newTree(ed.fen); board.setOrientation(o); savedId = null; collMade = {}; open('moves'); };
 
   // ---------- Analysis: a tree of moves with side lines ----------
   let root = null, cur = null, nextId = 1, result = '';
   const plyOfFen = fen => { const p = fen.split(' '); return (Math.max(1, +p[5] || 1) - 1) * 2 + (p[1] === 'b' ? 1 : 0); };
-  function newTree(fen) { root = { id: 0, fen, ply: plyOfFen(fen), kids: [], parent: null }; cur = root; nextId = 1; result = ''; board.setOrientation(fen.split(' ')[1] === 'b' && fen !== START ? 'black' : 'white'); changed(); }
+  function newTree(fen) { root = { id: 0, fen, ply: plyOfFen(fen), kids: [], parent: null }; cur = root; nextId = 1; result = ''; chk = false; board.setOrientation(fen.split(' ')[1] === 'b' && fen !== START ? 'black' : 'white'); changed(); }
   function addMove(m) {
     const c = new Chess(cur.fen); let mv;
     try { mv = c.move(m); } catch { return null; }
@@ -448,7 +263,6 @@
     if (!k) { k = { id: nextId++, san: mv.san, uci, fen: c.fen(), ply: cur.ply + 1, parent: cur, kids: [], mv }; cur.kids.push(k); }
     cur = k; return k;
   }
-  const find = (id, n = root) => { if (n.id === id) return n; for (const k of n.kids) { const f = find(id, k); if (f) return f; } return null; };
   function go(n, dir) {
     if (!n) return;
     if (dir === 'fwd' && n.uci) { animate(n.uci.slice(0, 2), n.uci.slice(2, 4)); playMoveSound(n.mv); }
@@ -460,60 +274,66 @@
   $('next').onclick = () => cur.kids[0] && go(cur.kids[0], 'fwd');
   $('last').onclick = () => { let n = cur; while (n.kids[0]) n = n.kids[0]; go(n); };
   addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !$('setModal').hidden) return closeSettings();
-    if (e.key === 'Escape' && !menu.hidden) { closeMenu(); return $('moreBtn').focus(); }
     if (e.key === 'Escape' && !pop.hidden) return closeColl();
-    if (view !== 'analysis' || !P.keys || !$('setModal').hidden || e.target.closest('input,textarea,select,button,a') || e.altKey || e.ctrlKey || e.metaKey) return;
+    const on = e.target.closest ? e.target : document.body;
+    if (view !== 'analysis' || !P.keys || e.defaultPrevented || document.querySelector('dialog[open]') || on.closest('input,textarea,select,[role="tab"],[role="slider"],[role="separator"],[contenteditable]') || e.altKey || e.ctrlKey || e.metaKey) return;
     const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last' }[e.key];
     if (k) { e.preventDefault(); $(k).click(); }
     else if (e.key === 'f' || e.key === 'F') $('flipBtn').click();
     else if (e.key === 'e' || e.key === 'E') { $('engOn').checked = !$('engOn').checked; $('engOn').onchange(); }
-    else if (e.key === ' ') { e.preventDefault(); const b = $('lines').querySelector('[data-line="0"]'); if (b) b.click(); }
+    else if (e.key === ' ' && !on.closest('button,a')) { e.preventDefault(); if (live()) playUci(lineData[0].pv[0]); }
   });
 
+  // The line you are in: the moves up to here, then on to its end
+  function lineNow() { const L = []; for (let n = cur; n; n = n.parent) L.unshift(n); for (let n = cur.kids[0]; n; n = n.kids[0]) L.push(n); return L; }
   function render() {
     if (view !== 'analysis' || !root) return;
     board.set(new Chess(cur.fen), cur.uci ? { from: cur.uci.slice(0, 2), to: cur.uci.slice(2, 4) } : null);
     bars(); updateCaptures(new Chess(cur.fen));
-    $('posTitle').textContent = names.white !== 'White' || names.black !== 'Black' ? `${names.white} – ${names.black}` : root.fen === START ? 'Starting position' : 'Custom position';
-    $('posResult').textContent = result;
-    renderMoves();
-    $('delBtn').setAttribute('aria-disabled', !cur.parent);
-    // Review the line on the board: the moves up to here, then on to the end of that line
-    const main = [];
-    for (let n = cur; n && n.parent; n = n.parent) main.unshift(n.san);
-    for (let n = cur.kids[0]; n; n = n.kids[0]) main.push(n.san);
-    const canReview = root.fen === START && main.length >= 1;
-    $('reviewBtn').setAttribute('aria-disabled', !canReview);
+    $('posTitle').textContent = names.white !== 'White' || names.black !== 'Black' ? `${names.white} – ${names.black}` : root.fen !== START ? 'Custom position' : root.kids.length ? '' : 'Starting position';
+    $('posResult').textContent = result.replace('1/2-1/2', '½–½').replace('-', '–');
+    $('first').disabled = $('prev').disabled = !cur.parent; $('next').disabled = $('last').disabled = !cur.kids[0];
+    $('delBtn').disabled = !cur.parent;
+    const main = lineNow().slice(1).map(n => n.san), canReview = root.fen === START && main.length >= 1;
+    $('reviewBtn').setAttribute('aria-disabled', !canReview); $('reviewBtn').tabIndex = canReview ? 0 : -1;
     $('reviewBtn').title = root.fen !== START ? 'Game Review only works for games from the normal starting position' : 'Full game review of the line on the board';
     $('reviewBtn').href = canReview ? `review?moves=${main.map(encodeURIComponent).join('.')}${result ? '&r=' + encodeURIComponent(result) : ''}&o=${board.orientation[0]}&start=1` : 'review';
+    $('pracBtn').href = 'practice?fen=' + encodeURIComponent(cur.fen); $('pracBtn').setAttribute('aria-disabled', new Chess(cur.fen).isGameOver());
+    $('collBtn').disabled = !root.kids.length; $('shareBtn').disabled = !root.kids.length && root.fen === START;
     updateLines();
     needJudge(); drawJudge();   // the move comment; also redraws the arrows (after a flip, or to hide the old ones)
-    drawOpening();
+    drawOpening(); renderMoves(); drawGraph();
     updateExplorer();
   }
-  // The move list: main line, with side lines indented underneath the move they replace
-  function lineHTML(n, needNum) {
-    let out = '';
-    while (n) {
-      const p = n.parent.ply, num = Math.floor(p / 2) + 1;
-      if (p % 2 === 0) out += `<span class="mn">${num}.</span>`; else if (needNum) out += `<span class="mn">${num}…</span>`;
-      out += `<button type="button" class="rv-mv${n === cur ? ' cur' : ''}" data-id="${n.id}">${fig(n.san, p % 2)}</button> `;
-      needNum = false;
-      const sib = n.parent.kids;
-      if (sib[0] === n && sib.length > 1) { out += sib.slice(1).map(v => `<span class="an-var">${lineHTML(v, true)}</span>`).join(''); needNum = true; }
-      n = n.kids[0];
-    }
-    return out;
-  }
+  // ---------- The move list and the graph. Both show ratings as soon as they are known ----------
+  let listed = [];
+  const kindOf = n => { const J = P.judge && $('engOn').checked ? rate(n) : null; return J && !J.forced ? J.kind : null; };
   function renderMoves() {
-    const el = $('moves');
-    el.innerHTML = root.kids.length ? lineHTML(root.kids[0], true) + (root.kids.length > 1 ? '' : '')
-      : '<div class="an-empty">Make a move on the board to start. Try different moves from any position: each one becomes a side line you can come back to.</div>';
-    el.querySelectorAll('[data-id]').forEach(b => b.onclick = () => go(find(+b.dataset.id)));
-    const c = el.querySelector('.cur');
-    if (c) { const top = c.offsetTop - el.offsetTop; if (top < el.scrollTop || top > el.scrollTop + el.clientHeight - 30) el.scrollTop = top - el.clientHeight / 2; }
+    const el = $('moves'), had = el.contains(document.activeElement);
+    const M = root.kids.length ? S.moveList(root, cur, { fig, mark: n => S.mark(kindOf(n)) }) : { list: [], html: `<div class="st-none" style="grid-column:1/-1">Make a move on the board to start. Another move from the same position becomes a side line you can come back to.<br><button type="button" class="cv-link" data-e="paste">Paste a game</button>${localStorage.getItem('analysisLast') ? ' &nbsp; <button type="button" class="cv-link" data-e="prev">Load previous</button>' : ''}</div>` };
+    listed = M.list; const k = root.kids.length ? mainLen() : 0; $('mvSay').textContent = k ? LearnUI.many(Math.ceil(k / 2), 'move') : '';
+    if (el._h !== M.html) { el.innerHTML = el._h = M.html; if (had) { const c = el.querySelector('.cur'); if (c) c.focus({ preventScroll: true }); } }
+    if (el._c !== cur) { el._c = cur; S.follow($('movesBox')); }
   }
+  $('moves').addEventListener('click', e => {
+    const b = e.target.closest('[data-n]'), x = e.target.closest('[data-e]');
+    if (b) go(listed[+b.dataset.n]); else if (x && x.dataset.e === 'prev') $('loadPrev').onclick(); else if (x) { open('file'); $('paste').focus(); }
+  });
+  new ResizeObserver(() => S.follow($('movesBox'))).observe($('movesBox'));   // the graph or the engine lines took room: keep the current move in view
+  let graphLine = [];
+  const graph = new S.Graph($('graph'), i => go(graphLine[i]));
+  const known = n => { const e = EV.get(n.fen); return e && e.depth >= JUDGE_DEPTH ? e : null; };
+  function drawGraph() {
+    const L = graphLine = lineNow(), on = $('engOn').checked; $('graphF').hidden = L.length < 2; if (L.length < 2) return;
+    const pts = L.map(n => ({ e: known(n), kind: n.parent ? kindOf(n) : null, name: n.parent ? `${Math.floor(n.parent.ply / 2) + 1}${n.parent.ply % 2 ? '…' : '.'} ${n.san}` : 'Start' }));
+    graph.set(pts, L.indexOf(cur));
+    const have = pts.filter(p => p.e).length, all = have === pts.length;
+    $('grSay').textContent = all ? '' : `${have} of ${pts.length} checked`;
+    $('chkBtn').hidden = !on || all && !chk; $('chkBtn').textContent = chk ? 'Stop' : 'Check all moves';
+  }
+  $('chkBtn').onclick = () => { chk = !chk; needJudge(); drawGraph(); };
+  // New results arrive many times a second: draw at most once a frame
+  const later = () => { if (!later.f) later.f = requestAnimationFrame(() => { later.f = 0; if (view === 'analysis' && root) { renderMoves(); drawGraph(); } }); };
   // PGN with side lines in brackets
   function pgnLine(n, needNum) {
     const out = [];
@@ -527,9 +347,10 @@
     }
     return out.join(' ');
   }
+  const tagText = s => String(s).replace(/["\\]/g, '\\$&');
   function pgn() {
     const d = new Date(), date = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-    let h = `[Event "Analysis"]\n[Site "chessisavibe.com"]\n[Date "${date}"]\n[White "${names.white}"]\n[Black "${names.black}"]\n[Result "${result || '*'}"]\n`;
+    let h = `[Event "Analysis"]\n[Site "chessisavibe.com"]\n[Date "${date}"]\n[White "${tagText(names.white)}"]\n[Black "${tagText(names.black)}"]\n[Result "${result || '*'}"]\n`;
     if (root.fen !== START) h += `[SetUp "1"]\n[FEN "${root.fen}"]\n`;
     return h + '\n' + (root.kids.length ? pgnLine(root.kids[0], true) + ' ' : '') + (result || '*');
   }
@@ -538,26 +359,26 @@
     const p = cur.parent; p.kids = p.kids.filter(k => k !== cur); cur = p; changed(); render();
   };
   $('flipBtn').onclick = () => { board.flip(); render(); };
-  $('newBtn').onclick = () => show('home');
-  $('anaBack').onclick = () => show('home');
-  $('editPos').onclick = () => { ed.load(cur.fen); show('setup'); };
-  const toast = t => { $('toast').textContent = t; $('toast').classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('show'), 1600); };
+  $('newBtn').onclick = () => { const had = root.kids.length; saveLast(); names = { white: 'White', black: 'Black' }; newTree(START); savedId = null; collMade = {}; open('moves'); if (had) toast('New analysis. Load previous brings the last one back'); };
+  const toast = t => { $('toast').textContent = t; $('toast').classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('show'), 2200); };
   const copy = async (text, what) => {
     try { await navigator.clipboard.writeText(text); return toast(what + ' copied'); } catch {}
     try { prompt('Copy the ' + what, text); } catch { toast("Couldn't copy: this browser blocked the clipboard"); }
   };
   $('copyPgn').onclick = () => copy(pgn(), 'PGN');
   $('copyFen').onclick = () => copy(cur.fen, 'FEN');
+  $('shareBtn').onclick = () => shareGame();
+  $('collBtn').onclick = e => { e.stopPropagation(); openColl(); };
+  $('savePgn').onclick = () => {
+    const clean = s => s.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([pgn() + '\n'], { type: 'application/x-chess-pgn' })); a.download = (clean(titleNow()) || 'analysis') + '.pgn';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
 
   // Remember the analysis in this browser ("Load previous")
   const ser = n => [n.san, ...n.kids.map(ser)];
-  function changed() {
-    clearTimeout(changed.t);
-    changed.t = setTimeout(() => {
-      if (!root || !root.kids.length) return;
-      localStorage.setItem('analysisLast', JSON.stringify(snapshot()));
-    }, 400);
-  }
+  const saveLast = () => { clearTimeout(changed.t); if (root && root.kids.length) try { localStorage.setItem('analysisLast', JSON.stringify(snapshot())); } catch {} };
+  function changed() { clearTimeout(changed.t); changed.t = setTimeout(saveLast, 400); }
   // The whole analysis (moves, side lines, names, where you are) as plain data
   function snapshot() {
     const path = []; for (let n = cur; n && n.parent; n = n.parent) path.unshift(n.parent.kids.indexOf(n));
@@ -567,34 +388,7 @@
   const titleNow = () => names.white !== 'White' || names.black !== 'Black' ? `${names.white} – ${names.black}`
     : $('openName').textContent || (root.fen === START ? 'Analysis' : 'Custom position');
 
-  // ---------- ⋯ menu ----------
-  const menu = $('moreMenu');
-  const closeMenu = () => { menu.hidden = true; $('moreBtn').setAttribute('aria-expanded', 'false'); };
-  $('moreBtn').onclick = e => {
-    e.stopPropagation();
-    if (!menu.hidden) return closeMenu();
-    menu.hidden = false; $('moreBtn').setAttribute('aria-expanded', 'true');
-    menu.querySelector('[data-m="collect"]').setAttribute('aria-disabled', !root.kids.length);
-    menu.querySelector('[data-m="share"]').setAttribute('aria-disabled', !root.kids.length && root.fen === START);
-    menu.querySelector('button').focus();
-  };
-  menu.addEventListener('click', e => {
-    const b = e.target.closest('[data-m]'); if (!b) return;
-    closeMenu();
-    const m = b.dataset.m;
-    if (m === 'edit') $('editPos').click();
-    else if (m === 'collect') { e.stopPropagation(); openColl(); }
-    else if (m === 'practice') location.href = 'practice?fen=' + encodeURIComponent(cur.fen);
-    else if (m === 'saved') show('saved');
-    else if (m === 'share') shareGame();
-  });
-  menu.addEventListener('keydown', e => {   // arrow keys move through the menu
-    const items = [...menu.querySelectorAll('button:not([aria-disabled="true"])')], i = items.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
-  });
-  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
-
-  // ---------- Save and Saved analysis (this browser) ----------
+  // ---------- Save and Saved analyses (this browser; a member's account keeps them too) ----------
   const SAVED_KEY = 'analysisSaved';
   const timeAgo = iso => {
     const s = (Date.now() - new Date(iso)) / 1000;
@@ -614,32 +408,29 @@
     if (i >= 0) list.splice(i, 1);
     list.unshift({ id, title: titleNow(), date: new Date().toISOString(), moves: mainLen(), data: snapshot() });
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 100))); } catch { return toast("Couldn't save: this browser's storage is full"); }
-    savedId = id;
-    toast(i >= 0 ? 'Saved analysis updated' : 'Saved to Saved analysis');
+    savedId = id; if (tab === 'file') drawSaved();
+    toast(i >= 0 ? 'Saved analysis updated' : 'Saved. Find it under Open & share');
   };
   function drawSaved() {
     const list = readSaved();
-    $('savedList').innerHTML = list.length ? list.map(x => `<li data-open="${escapeHTML(x.id)}" tabindex="0"><span class="an-st"><b>${escapeHTML(x.title || 'Analysis')}</b>
-      <small>${Math.ceil((x.moves || 0) / 2)} move${Math.ceil((x.moves || 0) / 2) === 1 ? '' : 's'} · ${escapeHTML(timeAgo(x.date))}</small></span>
-      <button type="button" class="an-del" data-del="${escapeHTML(x.id)}" title="Delete" aria-label="Delete ${escapeHTML(x.title || 'analysis')}">×</button></li>`).join('')
-      : '<li class="empty">Nothing saved yet. Press <b>&nbsp;Save&nbsp;</b> under an analysis.</li>';
+    $('savedList').innerHTML = list.length ? list.map(x => `<li><button type="button" data-open="${escapeHTML(x.id)}"><b>${escapeHTML(x.title || 'Analysis')}</b>
+      <small>${LearnUI.many(Math.ceil((x.moves || 0) / 2), 'move')} · ${escapeHTML(timeAgo(x.date))}</small></button>
+      <button type="button" class="cv-tool" data-del="${escapeHTML(x.id)}" title="Delete" aria-label="Delete ${escapeHTML(x.title || 'analysis')}">${LearnUI.icon('close')}</button></li>`).join('')
+      : '<li class="none">Nothing saved yet. Use the bookmark under the board panel to keep an analysis. Members can open theirs on any device.</li>';
   }
   $('savedList').addEventListener('click', e => {
     const d = e.target.closest('[data-del]');
     if (d) {
       const x = readSaved().find(s => s.id === d.dataset.del);
-      if (!x || !confirm(`Delete "${x.title || 'Analysis'}" from Saved analysis? This can't be undone.`)) return;
+      if (!x || !confirm(`Delete "${x.title || 'Analysis'}" from your saved analyses? This can't be undone.`)) return;
       localStorage.setItem(SAVED_KEY, JSON.stringify(readSaved().filter(s => s.id !== x.id)));
       if (savedId === x.id) savedId = null;
       return drawSaved();
     }
     const o = e.target.closest('[data-open]'); if (!o) return;
     const x = readSaved().find(s => s.id === o.dataset.open);
-    if (x && restore(x.data)) { savedId = x.id; show('analysis'); }
+    if (x && restore(x.data)) { savedId = x.id; collMade = {}; open('moves'); } else say("This analysis can't be opened: its position isn't valid.");
   });
-  $('savedList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-open]')) e.target.click(); });
-  $('savedBack').onclick = () => show(root ? 'analysis' : 'home');
-  $('openSaved').onclick = () => show('saved');
 
   // ---------- Add to game collection (a member's saved games) ----------
   const COLL_ICONS = ['♞', '♜', '♝', '♛', '♚', '♟'];
@@ -648,7 +439,7 @@
   let colls = [], collMade = {}, newIcon = COLL_ICONS[0], newColor = COLL_COLORS[0];
   const collNote = html => { pop.innerHTML = `<div class="coll-note">${html}</div>`; };
   async function openColl() {
-    pop.hidden = false;
+    pop.hidden = false; pop.scrollIntoView({ block: 'nearest' });
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return collNote('<a href="account">Log in</a> to add analyses to your game collections.');
     collNote('Loading…');
@@ -745,8 +536,8 @@
   function restore(json) {
     let d; try { d = typeof json === 'string' ? JSON.parse(json) : json; } catch { return false; }
     if (!d || !d.fen) return false;
-    try { new Chess(d.fen); } catch { return false; }
-    newTree(d.fen); names = d.names || names; result = d.result || '';
+    const f = S.readFen(d.fen, Chess); if (f.error) return false;   // only positions that can really be played reach the engine
+    newTree(f.fen); names = d.names && d.names.white && d.names.black ? d.names : { white: 'White', black: 'Black' }; result = d.result || '';
     const build = (node, arr) => { const keep = cur; cur = node; const k = addMove(arr[0]); cur = keep; if (k) arr.slice(1).forEach(a => build(k, a)); };
     (d.tree || []).forEach(a => build(root, a));
     cur = root; for (const i of d.path || []) { if (!cur.kids[i]) break; cur = cur.kids[i]; }
@@ -758,23 +549,25 @@
   $('engOn').checked = localStorage.getItem('analysisEngine') !== 'off';
   $('engOn').onchange = () => {
     localStorage.setItem('analysisEngine', $('engOn').checked ? 'on' : 'off');
-    if (!$('engOn').checked && lineEng && lineBusy) { lineNext = null; lineEng.postMessage('stop'); }
-    lineFen = null; updateLines(); needJudge(); drawJudge();
+    if (!$('engOn').checked) { lineNext = null; chk = false; if (lineEng && lineBusy) lineEng.postMessage('stop'); }
+    lineFen = null; lineData = []; lineDepth = 0; updateLines(); needJudge(); drawJudge(); later();
   };
+  // The lines on screen belong to the position on the board
+  const live = () => $('engOn').checked && lineFen === cur.fen && !lineStale && lineData[0] && lineData[0].pv.length > 0;
   function updateLines() {
     const on = $('engOn').checked && view === 'analysis';
-    $('lines').hidden = !on;
-    $('lines').style.minHeight = on ? P.lines * 30 + 4 + 'px' : '';
+    $('lines').style.minHeight = on ? P.lines * 36 + 'px' : '';
     updateThreat();
-    if (!on) { $('engDepth').textContent = 'Stockfish 19'; needJudge(); drawJudge(); return setEval(null); }
+    if (!on) { $('engDepth').textContent = 'Off'; $('lines').innerHTML = '<div class="st-ln none">Turn the engine on to see its best lines.</div>'; $('lines').classList.remove('stale'); needJudge(); drawJudge(); return setEval(null); }
     const fen = cur.fen;
     if (fen === lineFen && !lineNext) return;
     lineStale = true; $('lines').classList.add('stale');
+    setEval(known(cur));   // what is already known about this position; never the last position's number
     const c = new Chess(fen);
     if (c.isGameOver()) {
       lineData = []; lineDepth = 0; lineStale = false; lineNext = null; lineFen = fen; $('lines').classList.remove('stale');
       if (lineEng && lineBusy) { lineIgnore = true; lineEng.postMessage('stop'); }
-      setEval(c.isCheckmate() ? { mate: 0, cp: c.turn() === 'w' ? -10000 : 10000 } : { cp: 0, mate: null });
+      setEval(terminalEval(fen));
       return drawLines(c.isCheckmate() ? 'Checkmate' : c.isStalemate() ? 'Stalemate' : 'Draw');
     }
     if (!lineEng) {
@@ -795,26 +588,29 @@
   }
   function onLine(line) {
     if (line.startsWith('bestmove')) { lineBusy = false; lineIgnore = false; if (lineNext) startLines(); return; }
-    if (!line.startsWith('info') || lineNext || lineIgnore || !/ multipv \d/.test(line) || !/ pv /.test(line) || / (lower|upper)bound/.test(line)) return;
+    if (!line.startsWith('info') || !lineFen || lineNext || lineIgnore || !/ multipv \d/.test(line) || !/ pv /.test(line) || / (lower|upper)bound/.test(line)) return;
     const k = +line.match(/ multipv (\d+)/)[1] - 1, d = +(line.match(/ depth (\d+)/) || [0, 0])[1];
-    if (lineStale) { lineStale = false; lineData = []; lineDepth = 0; $('lines').classList.remove('stale'); }
+    if (lineStale) { lineStale = false; lineData = []; lineDepth = 0; }
     const sign = lineFen.split(' ')[1] === 'w' ? 1 : -1;
     const cp = line.match(/ score cp (-?\d+)/), mt = line.match(/ score mate (-?\d+)/);
     const e = mt ? { mate: +mt[1] * sign, cp: (+mt[1] > 0 ? 10000 : -10000) * sign } : { cp: +(cp ? cp[1] : 0) * sign, mate: null };
     lineData[k] = { ...e, pv: line.split(' pv ')[1].trim().split(/\s+/).slice(0, 14), depth: d };
-    if (k === 0 && d >= JUDGE_DEPTH) putEval(lineFen, { cp: e.cp, mate: e.mate, best: lineData[0].pv[0], pv: lineData[0].pv, depth: d });
+    if (k === 0 && d >= JUDGE_DEPTH) { putEval(lineFen, { cp: e.cp, mate: e.mate, best: lineData[0].pv[0], pv: lineData[0].pv, depth: d }); later(); }
     lineDepth = Math.max(lineDepth, d);
-    if (!lineFrame) lineFrame = requestAnimationFrame(() => { lineFrame = 0; drawLines(); });
+    if (!lineFrame) lineFrame = requestAnimationFrame(() => { lineFrame = 0; drawLines(); if (!lineStale) $('lines').classList.remove('stale'); });
   }
   function drawLines(note) {
-    $('engDepth').textContent = lineDepth ? `depth ${lineDepth} · Stockfish 19` : 'Stockfish 19';
+    if (view !== 'analysis' || !$('engOn').checked) return;
+    $('engDepth').textContent = lineDepth ? `Depth ${lineDepth}, Stockfish 19` : 'Stockfish 19';
+    if (live()) setEval(lineData[0]);
     drawJudge();   // also redraws the arrows
     tellExplorer();
-    if (note) return $('lines').innerHTML = `<div class="rv-ln none">${note}</div>`;
-    if (!lineData.length) return $('lines').innerHTML = '<div class="rv-ln none">Stockfish is thinking…</div>';
-    if (lineData[0] && lineFen === cur.fen) setEval(lineData[0]);
+    if (note) return $('lines').innerHTML = `<div class="st-ln none">${note}</div>`;
+    if (!lineData.length || lineFen !== cur.fen) return $('lines').innerHTML = '<div class="st-ln none">Stockfish is thinking…</div>';
+    const at = document.activeElement && $('lines').contains(document.activeElement) ? document.activeElement.dataset.line : null;
     $('lines').innerHTML = lineData.slice(0, P.lines).map((L, k) => !L ? '' :
-      `<button type="button" class="rv-ln" data-line="${k}" title="Play this move"><span class="rv-ev ${L.cp >= 0 ? 'w' : 'b'}">${fmtEval(L)}</span><span class="rv-lt">${pvWords(lineFen, L.pv)}</span></button>`).join('');
+      `<button type="button" class="st-ln" data-line="${k}" title="Play this move"><span class="st-ev${L.cp < 0 ? ' b' : ''}">${fmtEval(L)}</span><span class="st-pv">${pvWords(lineFen, L.pv)}</span></button>`).join('');
+    if (at) { const b = $('lines').querySelector(`[data-line="${at}"]`); if (b) b.focus({ preventScroll: true }); }
   }
 
   // ---------- Arrows: the engine's suggestion and the opponent's threat ----------
@@ -824,8 +620,8 @@
     let svg = '';
     const on = view === 'analysis' && $('engOn').checked;
     if (on && P.threat && thrMove && thrFor === cur.fen) svg += arrow(thrMove, '#e0453a');
-    if (on && P.arrow && lineFen === cur.fen && !lineStale && lineData[0] && lineData[0].pv[0]) svg += arrow(lineData[0].pv[0], '#3f9a5c');
-    if (on && P.badge && P.judge && judged && judged.node === cur && cur.uci) svg += badge(cur.uci.slice(2, 4), KINDS[judged.kind]);
+    if (on && P.arrow && live()) svg += arrow(lineData[0].pv[0], '#1f9483');
+    if (on && P.badge && P.judge && judged && judged.node === cur && cur.uci) svg += S.badgeAt(board, cur.uci.slice(2, 4), S.iconBody(KINDS[judged.kind]));
     $('arrows').innerHTML = svg;
   }
   // The threat: the best move for the other side if they could move now (a "null move")
@@ -857,43 +653,20 @@
     const m = line.split(/\s+/)[1];
     if (P.threat && thrFor && passFen(thrFor) === thrFen && m && m !== '(none)') { thrMove = m; drawArrows(); }
   }
-  $('lines').addEventListener('click', e => {
-    const b = e.target.closest('[data-line]'); if (!b) return;
-    const L = lineData[+b.dataset.line]; if (!L || !L.pv.length || cur.fen !== lineFen) return;
-    const u = L.pv[0];
+  function playUci(u) {
     animate(u.slice(0, 2), u.slice(2, 4));
     const n = addMove({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
     if (n) { playMoveSound(n.mv); changed(); }
     render();
+  }
+  $('lines').addEventListener('click', e => {
+    const b = e.target.closest('[data-line]'); if (!b) return;
+    const L = lineData[+b.dataset.line]; if (!L || !L.pv.length || cur.fen !== lineFen) return;
+    playUci(L.pv[0]);
   });
 
   // ---------- Move comments: how good was the move that led here, and what was best ----------
   // Same ratings, badges and limits as Game Review (review)
-  const KINDS = {
-    brilliant:  { label: 'Brilliant',  color: '#1fa89b', phrase: 'brilliant' },
-    best:       { label: 'Best',       color: '#3b9c5c', phrase: 'best' },
-    excellent:  { label: 'Excellent',  color: '#55ad6c', phrase: 'excellent' },
-    good:       { label: 'Good',       color: '#83b24f', phrase: 'good' },
-    inaccuracy: { label: 'Inaccuracy', color: '#e2b324', phrase: 'an inaccuracy' },
-    miss:       { label: 'Miss',       color: '#e0566f', phrase: 'a miss' },
-    mistake:    { label: 'Mistake',    color: '#ec8a2e', phrase: 'a mistake' },
-    blunder:    { label: 'Blunder',    color: '#d83b31', phrase: 'a blunder' }
-  };
-  for (const k in KINDS) KINDS[k].key = k;
-  const star = (() => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 2.55 : 5.9; d += (k ? 'L' : 'M') + (10 + rr * Math.cos(a)).toFixed(2) + ' ' + (10.35 + rr * Math.sin(a)).toFixed(2); } return d + 'Z'; })();
-  const mark = (t, size) => `<text x="10" y="10.9" fill="#fff" font-size="${size}" font-weight="800" font-family="system-ui,'Segoe UI',Arial,sans-serif" text-anchor="middle" dominant-baseline="middle" letter-spacing="-.4">${t}</text>`;
-  const GLYPH = {
-    brilliant: mark('!!', 12.5),
-    best: `<path d="${star}" fill="#fff" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/>`,
-    excellent: `<rect x="4.7" y="9.1" width="2.5" height="6.3" rx=".7" fill="#fff"/><path d="M8.1 9.4 10.5 5.3c.4-.7 1.5-.5 1.6.3.1.7-.1 1.6-.5 2.6h3c1 0 1.6.9 1.4 1.8l-.9 4.1c-.2.9-.9 1.3-1.7 1.3H8.1Z" fill="#fff"/>`,
-    good: `<path d="M5.9 10.5 8.7 13.2 14.2 7.5" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`,
-    inaccuracy: mark('?!', 10.5),
-    miss: `<path d="M6.9 6.9 13.1 13.1M13.1 6.9 6.9 13.1" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>`,
-    mistake: mark('?', 13.5),
-    blunder: mark('??', 10.5)
-  };
-  const iconBody = K => `<circle cx="10" cy="10.8" r="9" fill="#000" opacity=".22"/><circle cx="10" cy="10" r="9" fill="${K.color}"/>${GLYPH[K.key]}`;
-  const icon = (K, px) => `<svg class="rv-ico" width="${px}" height="${px}" viewBox="0 -.2 20 21.2" aria-hidden="true">${iconBody(K)}</svg>`;
   const classify = (loss, isBest) => isBest ? 'best' : loss < 2.5 ? 'excellent' : loss < 5 ? 'good' : loss < 8 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'blunder';
   // Winning chances hardly move once a game is lost, so on their own they call hanging a queen "excellent".
   // Also look at how much of the score the move threw away (mover's centipawns, mates count as ±20).
@@ -904,12 +677,6 @@
     return drop >= 500 ? 'blunder' : drop >= 250 ? 'mistake' : drop >= 130 ? 'inaccuracy' : null;
   }
   const KIND_ORDER = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
-  // The badge in the top-right corner of the square the piece moved to
-  function badge(sq, K) {
-    const [cx, cy] = board.xy(sq), f = cx - .5, r = cy - .5;
-    const s = .42, x = Math.min(f + .83, 7.79) - s / 2, y = Math.max(r + .17, .21) - s / 2;
-    return `<svg x="${x}" y="${y}" width="${s}" height="${s * 1.06}" viewBox="0 -.2 20 21.2" overflow="visible">${iconBody(K)}</svg>`;
-  }
 
   // Evaluations of positions (White's point of view), shared by the line engine and the rating engine
   const EV = new Map();   // fen -> { cp, mate, best, pv, depth }
@@ -922,21 +689,32 @@
     if (c.isGameOver()) return { cp: 0, mate: null, best: null, pv: [], depth: 99 };
     return null;
   }
-  // A small second Stockfish that checks the position before the move and after it
-  let jEng = null, jBusy = false, jQueue = [], jFen = null, jLast = null;
+  // A small second Stockfish that checks the position before the move and after it. "Check all moves" (chk) gives it the
+  // rest of the line as well, after what the position on the board needs
+  let jEng = null, jBusy = false, jQueue = [], jFen = null, jLast = null, jStop = false, chk = false;
+  const jFail = new Set();
+  function lineNeeds() {
+    if (!chk || !$('engOn').checked || view !== 'analysis' || !cur) return [];
+    const out = [], L = lineNow(), miss = f => !(EV.get(f) || {}).depth && !jFail.has(f);
+    for (const n of L) if (miss(n.fen)) { const t = terminalEval(n.fen); if (t) putEval(n.fen, t); else out.push(n.fen); }
+    if (!out.length) for (const n of L) if (n.parent && sacAt(n) && miss(otherKey(n))) out.push(otherKey(n));
+    if (!out.length) { chk = false; later(); }
+    return out;
+  }
   function needJudge() {
     const want = P.judge && $('engOn').checked && view === 'analysis' && cur && cur.parent;
-    const need = [];
+    let need = [];
     if (want) for (const f of [cur.parent.fen, cur.fen]) {
       const o = EV.get(f);
       if (o && o.depth >= JUDGE_DEPTH) continue;
       const t = terminalEval(f);
       if (t) { putEval(f, t); continue; }
-      need.push(f);
+      if (!jFail.has(f)) need.push(f);
     }
     // The move gave something up and was the engine's choice: how good was the best of the other moves? (see rate)
-    if (want && !need.length && sacAt(cur) && !(EV.get(otherKey(cur)) || {}).depth) need.push(otherKey(cur));
-    if (jBusy && !need.includes(jFen)) { jQueue = need; jEng.postMessage('stop'); return; }
+    if (want && !need.length && sacAt(cur) && !(EV.get(otherKey(cur)) || {}).depth && !jFail.has(otherKey(cur))) need.push(otherKey(cur));
+    need = [...new Set([...need, ...lineNeeds()])];
+    if (jBusy && !need.includes(jFen)) { jQueue = need; jStop = true; jEng.postMessage('stop'); return; }
     jQueue = need.filter(f => !(jBusy && f === jFen));
     if (!jQueue.length) return;
     if (!jEng) { jEng = makeStockfish(); jEng.onmessage = e => onJudge(String(e.data || '')); jEng.postMessage('uci'); }
@@ -944,7 +722,7 @@
   }
   function startJudge() {
     const f = jQueue.shift(); if (!f) return;
-    jFen = f; jLast = null; jBusy = true;
+    jFen = f; jLast = null; jBusy = true; jStop = false;
     const [fen, not] = f.split('|');   // "position|move": the best move there other than this one
     jEng.postMessage('position fen ' + fen);
     jEng.postMessage('go depth ' + JUDGE_DEPTH + (not ? ' searchmoves ' + new Chess(fen).moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).filter(u => u !== not).join(' ') : ''));
@@ -952,8 +730,10 @@
   function onJudge(line) {
     if (line.startsWith('bestmove')) {
       jBusy = false;
-      if (jLast && jLast.depth >= JUDGE_DEPTH) { putEval(jFen, jLast); drawJudge(); if (!jQueue.length) needJudge(); if (jBusy) return; }
-      return startJudge();
+      if (jLast && jLast.depth >= JUDGE_DEPTH) { putEval(jFen, jLast); drawJudge(); later(); } else if (!jStop) jFail.add(jFen);
+      if (!jQueue.length) needJudge();
+      if (!jBusy) startJudge();
+      return;
     }
     if (!line.startsWith('info') || !/ pv /.test(line) || / (lower|upper)bound/.test(line)) return;
     const sign = jFen.split(' ')[1] === 'w' ? 1 : -1;
@@ -972,15 +752,20 @@
   const otherKey = node => node.parent.fen + '|' + node.uci;
   function sacAt(node) {
     const B = EV.get(node.parent.fen);
-    if (!B || B.best !== node.uci || new Chess(node.parent.fen).moves().length === 1) return null;
-    if (node.sac === undefined) node.sac = GameCheck.sacrifice(Chess, node.parent.fen, node.uci);
+    if (!B || B.best !== node.uci) return null;
+    if (node.sac === undefined) node.sac = new Chess(node.parent.fen).moves().length === 1 ? null : GameCheck.sacrifice(Chess, node.parent.fen, node.uci);
     return node.sac;
   }
-  // Rate the move that led to `node` (null until both positions are checked)
+  // Rate the move that led to `node` (null until both positions are checked). Worked out again only when an evaluation changed
   function rate(node) {
     if (!node || !node.parent) return null;
-    const pf = node.parent.fen, B = EV.get(pf), A = EV.get(node.fen);
-    if (!B || !A) return null;
+    const B = EV.get(node.parent.fen), A = EV.get(node.fen); if (!B || !A) return null;
+    const O = EV.get(otherKey(node)), r = node.rated;
+    if (!r || r.B !== B || r.A !== A || r.O !== O) node.rated = { B, A, O, J: rateNow(node, B, A) };
+    return node.rated.J;
+  }
+  function rateNow(node, B, A) {
+    const pf = node.parent.fen;
     if (new Chess(pf).moves().length === 1) return { kind: 'best', B, A, isBest: true, forced: true };
     const white = pf.split(' ')[1] === 'w', isBest = B.best === node.uci;
     const wb = winPct(B.cp), wa = winPct(A.cp);
@@ -1001,71 +786,46 @@
     if (S && GameCheck.isBrilliant(sacAt(node), white ? wb : 100 - wb, white ? winPct(S.cp) : 100 - winPct(S.cp))) kind = 'brilliant';
     return { kind, B, A, isBest, why };
   }
-  // A line of engine moves from a position, as "4... Nxe5 5. Qxd4"
+  // A line of engine moves from a position, as "4… Nxe5 5. Qxd4"
   function pvWords(fen, pv) {
     const t = new Chess(fen), base = plyOfFen(fen), out = [];
     for (const u of pv) { try { out.push(t.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); } catch { break; } }
-    return out.map((s, i) => { const p = base + i, n = Math.floor(p / 2) + 1; return (p % 2 === 0 ? n + '. ' : i === 0 ? n + '... ' : '') + fig(s, p % 2); }).join(' ');
+    return out.map((s, i) => { const p = base + i, n = Math.floor(p / 2) + 1; return `<span>${p % 2 === 0 ? `<i>${n}.</i>` : i === 0 ? `<i>${n}…</i>` : ''}<b>${fig(s, p % 2)}</b></span>`; }).join(' ');
   }
+  const sanOf = (fen, u) => { try { const m = new Chess(fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); return fig(m.san, m.color === 'b'); } catch { return ''; } };
   let judged = null;   // { node, kind } for the badge on the board
+  // What the last move did and how the game stands. Only what the two checked positions prove is said
   function drawJudge() {
-    const el = $('judge');
-    const show = P.judge && $('engOn').checked && view === 'analysis' && cur && cur.parent;
-    el.hidden = !show;
-    const J = show ? rate(cur) : null;
+    const el = $('judge'), on = $('engOn').checked && view === 'analysis' && !!cur;
+    const J = on && P.judge ? rate(cur) : null, e = on ? (live() ? lineData[0] : terminalEval(cur.fen) || known(cur)) : null;
     judged = J ? { node: cur, kind: J.kind } : null;
     $('board').classList.toggle('brill', !!J && P.badge && J.kind === 'brilliant');   // its two squares turn teal
-    let html;
-    if (!show) html = '';
-    else if (!J) html = `<div class="an-jrow none">Checking ${fig(cur.san, cur.parent.ply % 2)}…</div>`;
-    else {
-      const K = KINDS[J.kind], pf = cur.parent.fen;
-      const row = (e, K2, text, words, act, title) => `<button type="button" class="an-jrow" data-j="${act}" title="${title}"><span class="rv-ev ${e.cp >= 0 ? 'w' : 'b'}">${fmtEval(e)}</span>${icon(K2, 19)}<b style="color:${K2.color}">${text}</b><span class="rv-lt">${words}</span></button>`;
-      const said = J.forced ? 'the only move' : K.phrase;
-      html = row(J.A, K, `${fig(cur.san, cur.parent.ply % 2)}&nbsp;is ${said}`, J.A.pv && J.A.pv.length ? pvWords(cur.fen, J.A.pv) : '', 'played', 'Play the engine\'s reply');
-      if (!J.isBest && J.B.best) {
-        const c = new Chess(pf); let mv = null;
-        try { mv = c.move({ from: J.B.best.slice(0, 2), to: J.B.best.slice(2, 4), promotion: J.B.best[4] }); } catch {}
-        if (mv) {
-          const note = J.why && J.why.mateIn ? ` (mate in ${J.why.mateIn})` : '';
-          html += row(J.B, KINDS.best, `${fig(mv.san, mv.color === 'b')}&nbsp;is best${note}`, pvWords(c.fen(), J.B.pv.slice(1)), 'best', 'Try the best move');
-        }
-      }
-    }
-    if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+    const move = cur && cur.parent ? fig(cur.san, cur.parent.ply % 2) : '', turn = cur && cur.fen.split(' ')[1] === 'w' ? 'White' : 'Black';
+    let title, small, html = '';
+    if (!on) { title = 'The engine is off'; small = 'Turn it on in the settings, or press E.'; }
+    else if (J) {
+      title = `${move} is ${J.forced ? 'the only move' : KINDS[J.kind].phrase}`;
+      small = J.why && J.why.mateIn ? `There was a forced checkmate in ${J.why.mateIn}.` : J.why && J.why.allowsMate ? `It lets ${turn} force checkmate in ${J.why.allowsMate}.` : S.words(e) + '.';
+    } else { title = e ? S.words(e) : 'Checking this position…'; small = P.judge && move ? `Rating ${move}…` : e && e.mate === 0 ? '' : `${turn} to move.`; }
+    html = `<div class="st-vd${J ? '' : ' plain'}">${J ? S.icon(KINDS[J.kind], 34) : ''}<div><b>${title}</b><small>${small}</small></div><span class="sc">${e ? S.fmt(e) : on ? '…' : ''}</span></div>`;
+    const best = J && !J.isBest && J.B.best ? sanOf(cur.parent.fen, J.B.best) : '', now = e && (e.pv && e.pv[0]), nowSan = now ? sanOf(cur.fen, now) : '';
+    html += `<div class="st-try">${best ? `<button type="button" data-j="best" data-u="${J.B.best}" title="Go back and play it">Best was <b>${best}</b></button>` : ''}${nowSan ? `<button type="button" data-j="now" data-u="${now}" title="Play the engine's move">Best now <b>${nowSan}</b></button>` : ''}</div>`;
+    if (el._h !== html) { const a = el.contains(document.activeElement) && document.activeElement.dataset.j; el.innerHTML = el._h = html; if (a) { const b = el.querySelector(`[data-j="${a}"]`); if (b) b.focus({ preventScroll: true }); } }
     drawArrows();
   }
   $('judge').addEventListener('click', e => {
-    const b = e.target.closest('[data-j]'); if (!b || !cur.parent) return;
-    const J = rate(cur); if (!J) return;
-    const u = b.dataset.j === 'best' ? J.B.best : J.A.pv && J.A.pv[0];
-    if (!u) return;
-    if (b.dataset.j === 'best') cur = cur.parent;
-    animate(u.slice(0, 2), u.slice(2, 4));
-    const n = addMove({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
-    if (n) { playMoveSound(n.mv); changed(); }
-    render();
+    const b = e.target.closest('[data-j]'); if (!b) return;
+    if (b.dataset.j === 'best') { if (!cur.parent) return; cur = cur.parent; }
+    playUci(b.dataset.u);
   });
 
-  // ---------- Opening name (from the free Lichess list) ----------
-  let OPEN = null, openTried = false;
-  async function loadOpenings() {
-    if (openTried) return; openTried = true;
-    try {
-      const texts = await Promise.all('abcde'.split('').map(l => fetch(`https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/${l}.tsv`).then(r => r.ok ? r.text() : '')));
-      const m = new Map();
-      for (const t of texts) for (const ln of t.split('\n').slice(1)) { const [, name, pgn] = ln.split('\t'); if (name && pgn) m.set(pgn.trim(), name.trim()); }
-      if (m.size) { OPEN = m; drawOpening(); }
-    } catch {}
-  }
+  // ---------- Opening name, by position: every move order to it gives the same name ----------
+  let OPEN = null, openAsked = 0;   // when the names were last asked for; if that failed, the next move after 10 seconds asks again
   function drawOpening() {
-    let name = '';
-    if (OPEN && view === 'analysis' && root && root.fen === START) {
-      const path = []; for (let n = cur; n && n.parent; n = n.parent) path.unshift(n);
-      let s = '';
-      path.forEach((n, i) => { s += (i % 2 === 0 ? (i ? ' ' : '') + (i / 2 + 1) + '. ' : ' ') + n.san; const hit = OPEN.get(s); if (hit) name = hit; });
-    }
-    $('opening').hidden = !name; $('openName').textContent = name;
+    if (!OPEN && Date.now() - openAsked > 10000) { openAsked = Date.now(); OpeningExplorer.names(Chess, true, () => { if (root) drawOpening(); }).then(m => { if (m.size) { OPEN = m; if (root) drawOpening(); } }); }
+    let hit = null; for (let n = cur; n && OPEN && !hit; n = n.parent) hit = OPEN.get(n.fen.split(' ').slice(0, 4).join(' '));
+    if (!OPEN && root.fen === START) { const sans = []; for (let n = cur; n.parent; n = n.parent) sans.unshift(n.san); hit = OpeningExplorer.nameOf(sans); }
+    $('openEco').textContent = hit ? hit.eco : ''; $('openName').textContent = hit ? hit.name : '';
   }
 
   // ---------- Opening explorer (explorer.js), made the first time its tab is opened ----------
@@ -1083,27 +843,23 @@
     let san = ''; if (u) try { san = new Chess(cur.fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san; } catch {}
     xp.setEngine(san ? { fen: cur.fen, uci: u, san, text: `${fmtEval(L)} · depth ${L.depth}` } : $('engOn').checked ? { fen: cur.fen, uci: null, text: new Chess(cur.fen).isGameOver() ? 'Game over' : 'Thinking…' } : null);
   }
-  function showTab(explorer) {
-    $('tabMoves').setAttribute('aria-selected', !explorer); $('tabXp').setAttribute('aria-selected', explorer);
-    $('moves').hidden = explorer; $('xp').hidden = !explorer; $('anaP').classList.toggle('xp-on', explorer);
-    if (explorer && !xp) xp = new OpeningExplorer($('xp'), {
-      Chess, active: false, newTab: true, fig: s => fig(s),   // links open a new tab: this analysis stays as it is
-      onMove: m => { animate(m.from, m.to); const n = addMove(m); if (n) { playMoveSound(n.mv); changed(); } render(); }
-    });
-    if (xp) xp.setActive(explorer);
-    updateExplorer();
+
+  // ---------- Simple or Detailed: the same engine and the same results, fewer panels ----------
+  function applyP() {
+    $('st').classList.toggle('noev', !P.evalbar); $('pn').classList.toggle('simple', P.view === 'simple');
+    document.querySelectorAll('#how [data-how]').forEach(b => b.setAttribute('aria-pressed', b.dataset.how === (P.view === 'simple' ? 'simple' : 'detailed')));
   }
-  $('tabMoves').onclick = () => showTab(false);
-  $('tabXp').onclick = () => showTab(true);
+  $('how').addEventListener('click', e => { const b = e.target.closest('[data-how]'); if (b) { P.view = b.dataset.how; saveP(); applyP(); } });
+  applyP();
 
   // ---------- Settings window ----------
   const opts = (obj, label) => Object.entries(obj).map(([k, v]) => `<option value="${k}">${escapeHTML(label(v))}</option>`).join('');
   $('sPieces').innerHTML = opts(PIECE_SETS, v => v.label);
   $('sBoard').innerHTML = opts(BOARD_THEMES, v => v.label);
   $('sSound').innerHTML = opts(SOUND_SETS, v => v.label) + '<option value="mixed" hidden>Your own mix</option>';
-  document.body.appendChild($('setModal'));   // above everything else on the page
-  let lastFocus = null;
+  $('legend').innerHTML = S.legend();
   function fillSettings() {
+    $('sOn').checked = $('engOn').checked;
     const b = getBoardPrefs();
     $('sTime').value = String(P.time); $('sLines').value = String(P.lines);
     $('sJudge').checked = P.judge; $('sBadge').checked = P.badge;
@@ -1113,33 +869,25 @@
     $('sCoords').value = b.coords ? '1' : '0'; $('sNotation').value = P.notation; $('sAnim').value = P.anim;
     $('sHighlight').checked = b.highlight; $('sSounds').checked = soundOn(); $('sLegal').checked = b.legal;
   }
-  function openSettings() { lastFocus = document.activeElement; fillSettings(); $('setModal').hidden = false; $('setModal').querySelector('[aria-selected="true"]').focus(); }
-  function closeSettings() { $('setModal').hidden = true; if (lastFocus) lastFocus.focus(); }
-  $('setBtn').onclick = openSettings;
+  $('setBtn').onclick = () => { fillSettings(); $('setModal').showModal(); };
+  const closeSettings = () => $('setModal').close();
   $('setClose').onclick = closeSettings;
   $('setModal').addEventListener('click', e => { if (e.target === $('setModal')) closeSettings(); });
   $('setModal').querySelectorAll('[data-tab]').forEach(t => t.onclick = () => {
     $('setModal').querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === t));
     $('setModal').querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t.dataset.tab);
   });
-  // Keep Tab inside the window while it is open
-  $('setModal').addEventListener('keydown', e => {
-    if (e.key !== 'Tab') return;
-    const f = [...$('setModal').querySelectorAll('button,select,input')].filter(x => x.offsetParent);
-    if (!f.length) return;
-    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-  });
+  $('sOn').onchange = () => { $('engOn').checked = $('sOn').checked; $('engOn').onchange(); };
   const restartEngine = () => { lineFen = null; lineCfg = true; updateLines(); };
   $('sTime').onchange = () => { P.time = +$('sTime').value; saveP(); restartEngine(); };
   $('sLines').onchange = () => { P.lines = +$('sLines').value; saveP(); lineData = []; restartEngine(); };
-  $('sJudge').onchange = () => { P.judge = $('sJudge').checked; saveP(); needJudge(); drawJudge(); };
+  $('sJudge').onchange = () => { P.judge = $('sJudge').checked; saveP(); needJudge(); drawJudge(); later(); };
   $('sBadge').onchange = () => { P.badge = $('sBadge').checked; saveP(); drawArrows(); };
   $('sArrow').onchange =() => { P.arrow = $('sArrow').checked; saveP(); drawArrows(); };
   $('sThreat').onchange = () => { P.threat = $('sThreat').checked; saveP(); thrFor = null; updateThreat(); drawArrows(); };
   $('sEval').onchange = () => { P.evalbar = $('sEval').checked; saveP(); applyP(); };
   $('sKeys').onchange = () => { P.keys = $('sKeys').checked; saveP(); $('keyList').hidden = !P.keys; };
-  $('sNotation').onchange = () => { P.notation = $('sNotation').value; saveP(); if (view === 'analysis') { renderMoves(); redrawLines(); } };
+  $('sNotation').onchange = () => { P.notation = $('sNotation').value; saveP(); later(); redrawLines(); drawJudge(); };
   $('sAnim').onchange = () => { P.anim = $('sAnim').value; saveP(); };
   // Board and sound choices are the site-wide ones: saved to a member's account too, so they follow them
   const toAccount = () => { clearTimeout(toAccount.t); toAccount.t = setTimeout(() => { if (window.saveSettingsToAccount) saveSettingsToAccount().catch(() => {}); }, 800); };
@@ -1160,50 +908,47 @@
   // New piece pictures for the palette and the move list too
   function refreshPieces() {
     ed.refreshPieces();
-    if (view === 'analysis') { renderMoves(); redrawLines(); } else if (view === 'setup') ed.render();
+    if (view === 'analysis') { $('moves')._h = ''; $('judge')._h = ''; bars(); updateCaptures(new Chess(cur.fen)); later(); drawJudge(); redrawLines(); } else ed.render();
   }
-  function applyP() { document.querySelector('.game').classList.toggle('an-noeval', !P.evalbar); }
-  applyP();
 
   // ---------- Start ----------
   const params = new URLSearchParams(location.search);
   // A shared link: ?moves=e4.e5...  (&from=FEN for a custom start, &ply= where to stand, &w= &b= names, &r= result, &o=w or b the side at the bottom)
   function loadShared() {
     let start = START;
-    if (params.get('from')) { try { start = new Chess(params.get('from')).fen(); } catch { return false; } }
+    if (params.get('from')) { const f = S.readFen(params.get('from'), Chess); if (f.error) return f.error; start = f.fen; }
     newTree(start);
     if (['w', 'b'].includes(params.get('o'))) board.setOrientation(params.get('o') === 'b' ? 'black' : 'white');
     names = { white: (params.get('w') || 'White').slice(0, 60), black: (params.get('b') || 'Black').slice(0, 60) };
     result = ['1-0', '0-1', '1/2-1/2'].includes(params.get('r')) ? params.get('r') : '';
-    for (const s of (params.get('moves') || '').split('.').filter(Boolean).slice(0, 600)) if (!addMove(s)) break;
+    let broken = ''; for (const s of (params.get('moves') || '').split('.').filter(Boolean).slice(0, 600)) if (!addMove(s)) { broken = s; break; }
     const ply = params.has('ply') ? +params.get('ply') : Infinity;
     cur = root; for (let i = 0; i < ply && cur.kids[0]; i++) cur = cur.kids[0];
-    return true;
+    if (broken) setTimeout(() => toast(`This link has a move that can't be played: ${broken.slice(0, 12)}`), 300);
+    return null;
   }
+  const problem = t => { open('file'); say(t); };
   // An analysis kept in one of the member's game collections: ?saved=<row id>
   async function loadFromCollection(id) {
     const { data, error } = await sb.from('collection_games').select('analysis, title').eq('id', id).maybeSingle();
-    if (error || !data || !data.analysis || !restore(data.analysis)) {
-      show('home');
-      $('pasteErr').textContent = "Couldn't open that saved analysis. Log in with the account that saved it.";
-      return;
-    }
-    show('analysis');
+    if (error || !data || !data.analysis || !restore(data.analysis)) return problem("Couldn't open that saved analysis. Log in with the account that saved it.");
+    open('moves');
   }
   // A game from the opening explorer: ?game=masters:<id> or ?game=lichess:<id> (&ply= where to stand)
   async function loadExample(ref) {
     try {
-      if (!loadText(await OpeningExplorer.loadGame(ref))) throw new Error();
+      if (loadText(await OpeningExplorer.loadGame(ref))) throw new Error();
       for (let i = 0; i < (+params.get('ply') || 0) && cur.kids[0]; i++) cur = cur.kids[0];
-      show('analysis');
-    } catch { show('home'); $('pasteErr').textContent = "Couldn't load that game from Lichess. Check your connection and try again."; }
+      open('moves');
+    } catch { problem("Couldn't load that game from Lichess. Check your connection and try again."); }
   }
-  if (params.get('game')) { show('home'); loadExample(params.get('game')); }
-  else if (params.get('saved') && /^\d+$/.test(params.get('saved'))) { show('home'); loadFromCollection(+params.get('saved')); }
-  else if ((params.has('moves') || params.has('from')) && loadShared()) show('analysis');
-  else if (params.get('fen') && loadText(params.get('fen'))) show('analysis');
-  else if (params.has('setup')) location.replace('editor');   // old links
-  else show('home');
+  if (params.has('setup')) location.replace('editor');   // old links
+  newTree(START);
+  let wrong = null;
+  if (params.has('moves') || params.has('from')) wrong = loadShared(); else if (params.get('fen')) wrong = loadText(params.get('fen'));
+  if (wrong) problem("This link can't be opened. " + wrong); else open('moves');
+  if (params.get('game')) loadExample(params.get('game'));
+  else if (params.get('saved') && /^\d+$/.test(params.get('saved'))) loadFromCollection(+params.get('saved'));
 </script>
 </body>
 </html>

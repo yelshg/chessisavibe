@@ -25,22 +25,24 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=93">
+<link rel="stylesheet" href="pages.css?v=94">
 <link rel="stylesheet" href="design.css?v=2">
 <link rel="stylesheet" href="nav.css?v=3">
 <link rel="stylesheet" href="learn.css?v=1">
+<link rel="stylesheet" href="study.css?v=1">
+<link rel="stylesheet" href="review.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
 <script src="nav.js?v=5"></script>
 
-<main class="wrap page cv lu-in">
-  <p class="sub" id="loading">Loading game…</p>
+<main class="cv lu-in st-main">
+  <p class="st-src" id="loading">Loading game…</p>
   <div class="panel empty" id="missing" hidden>There's no finished game to review here.<br><a class="btn small" href="play">Back to Play</a></div>
 
   <!-- On phones (see "Phone layout" below) the review is four full screens: game, check, summary and move by move -->
-  <div class="game rv-pre" id="view" data-stage="game" hidden>
+  <div class="st rv-view rv-pre" id="view" data-stage="game" hidden>
     <div class="ph ph-top">
       <button class="ph-ib" type="button" id="phBack" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
       <b id="phTitle">Game</b>
@@ -51,8 +53,8 @@
       <div class="ph ph-slot" id="phSlot"></div>
       <div class="pbar" id="topBar"></div>
       <div class="rv-row">
-        <div class="evalbar" id="evalbar" title="Evaluation"><div class="evalfill" id="evalfill"></div><span id="evaltext">0.0</span></div>
-        <div class="rv-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="coll-pop" id="collPop" role="dialog" aria-label="Add to saved games" hidden></div></div>
+        <div class="cv-eval" id="evalbar" role="img" aria-label="Evaluation"><i></i><span id="evaltext"></span></div>
+        <div class="st-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="coll-pop" id="collPop" role="dialog" aria-label="Add to saved games" hidden></div></div>
       </div>
       <div class="pbar" id="bottomBar"></div>
       <div class="ph ph-check"><div class="ph-prog" id="phProg" role="progressbar" aria-label="Checking the game" aria-valuemin="0" aria-valuemax="100"><i></i><b>0%</b></div></div>
@@ -76,13 +78,14 @@
       </div>
     </div>
 
-    <div class="side">
+    <button class="st-split" id="split"></button>
+    <div class="side rv-side">
       <!-- Shown first: who played, accuracy and move counts, then "Start review" -->
-      <section class="panel rv-sum" id="sumPanel">
-        <div class="panel-head"><h2>Game summary</h2><span class="meta" id="resultText"></span></div>
-        <div class="panel-body">
+      <section class="st-pn rv-sum" id="sumPanel">
+        <div class="st-hd"><div><h1 class="cv-h4">Game review</h1><p id="resultText"></p></div></div>
+        <div class="rv-body">
           <div class="coach-wrap" id="coachIntro" hidden></div>
-          <svg class="rv-graph ph" id="sumGraph" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
+          <div class="st-gr" id="sumGraph"></div>
           <div id="summary"></div>
           <div id="progressBox">
             <p class="meta" style="margin:0 0 8px" id="progressText">Stockfish is checking every move…</p>
@@ -92,44 +95,39 @@
         </div>
       </section>
       <!-- Shown once the review starts -->
-      <section class="panel rv-panel" id="movesPanel" hidden>
+      <section class="st-pn rv-panel" id="movesPanel" hidden>
         <div class="ph ph-shead"><b>Moves</b><button class="ph-ib" type="button" data-ph="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-        <div class="rv-tabs" role="tablist" aria-label="Review">
+        <div class="st-hd"><div><h1 class="cv-h4">Game review</h1><p id="resultText2"></p></div>
+          <div class="r"><button class="cv-tool" type="button" id="reloadBoard" data-ic="undo" title="Back to the game" aria-label="Back to the game: drop the moves you tried"></button><button class="cv-tool" type="button" id="saveGame" data-ic="save" title="Add to saved games" aria-label="Add to saved games" aria-haspopup="dialog" aria-expanded="false"></button><button class="cv-tool" type="button" id="shareGame" data-ic="share" title="Share" aria-label="Share"></button></div></div>
+        <div class="cv-tabs" role="tablist" aria-label="Review">
           <button type="button" role="tab" aria-selected="true">Moves</button>
           <button type="button" role="tab" aria-selected="false" id="backSummary">Summary</button>
+          <a id="anaLink" href="analysis">Analysis board</a>
         </div>
-        <div class="rv-eng">
-          <label class="pl-switch rv-sw"><input type="checkbox" id="engOn" role="switch"><i aria-hidden="true"></i><span>Engine lines</span></label>
-          <span class="rv-depth" id="engDepth">Stockfish 19</span>
-        </div>
-        <div class="rv-lines" id="lines"></div>
+        <div class="st-who" id="accRow"></div>
+        <div id="verdict"></div>
         <div class="rv-comment" id="comment"></div>
         <div class="coach-wrap" id="coachBox"></div>
-        <div class="rv-accrow" id="accRow"></div>
+        <div class="rv-eng"><label class="cv-switch"><span>Engine lines</span><input type="checkbox" id="engOn" role="switch"></label><span class="rv-depth" id="engDepth">Stockfish 19</span></div>
+        <div class="st-lines" id="lines"></div>
         <div class="rv-find" id="find" role="group" aria-label="Mistakes" hidden></div>
-        <svg class="rv-graph" id="graph" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg>
-        <ol class="moves rv-moves" id="moves"></ol>
-        <div class="rv-ctrl">
-          <button class="btn rv-resume" id="resume" hidden>▶ Resume review</button>
-          <div class="rv-bar">
-            <button class="rv-ib" type="button" id="first" title="First move (↑)" aria-label="First move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5l-8 7 8 7"/></svg></button>
-            <button class="rv-ib" type="button" id="prev" title="Previous move (←)" aria-label="Previous move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-            <button class="rv-ib rv-play" type="button" id="play" title="Play through the game (Space)" aria-label="Play"><span class="pl"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5v14l11-7z"/></svg></span><span class="pa"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></span></button>
-            <button class="rv-ib" type="button" id="next" title="Next move (→)" aria-label="Next move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-            <button class="rv-ib" type="button" id="last" title="Last move (↓)" aria-label="Last move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 5l8 7-8 7"/></svg></button>
-            <span class="rv-gap"></span>
-            <button class="rv-ib rv-tool" type="button" id="flip" title="Flip the board" aria-label="Flip the board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/></svg></button>
-            <button class="rv-ib rv-tool" type="button" id="saveGame" title="Add to saved games" aria-label="Add to saved games" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7v12a1 1 0 0 0 1 1h11"/><rect x="8" y="3" width="13" height="13" rx="1.5"/><path d="M14.5 6.5v6M11.5 9.5h6"/></svg></button>
-            <button class="rv-ib rv-tool" type="button" id="reloadBoard" title="Reload board" aria-label="Reload board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></button>
-            <button class="rv-ib rv-tool" type="button" id="shareGame" title="Share" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.8 7.2-4.3M8.4 13.2l7.2 4.3"/></svg></button>
-          </div>
+        <section class="st-fold" data-fold="graph"><h2><button type="button">Evaluation graph</button></h2><div class="b"><div class="st-gr" id="graph"></div></div></section>
+        <section class="st-fold mv" data-fold="moves"><h2><button type="button">Moves</button></h2><div class="b"><ol class="moves rv-moves" id="moves"></ol></div></section>
+        <button class="btn rv-resume" id="resume" hidden>Back to the game</button>
+        <div class="st-nav" role="group" aria-label="Go through the moves">
+          <button class="cv-tool" type="button" id="first" data-ic="first" title="First move (↑)" aria-label="First move"></button>
+          <button class="cv-tool" type="button" id="prev" data-ic="prev" title="Previous move (←)" aria-label="Previous move"></button>
+          <button class="cv-tool rv-play" type="button" id="play" title="Play through the game (Space)" aria-label="Play"><span class="pl" data-ic="play"></span><span class="pa" data-ic="pause"></span></button>
+          <button class="cv-tool" type="button" id="next" data-ic="next" title="Next move (→)" aria-label="Next move"></button>
+          <button class="cv-tool" type="button" id="last" data-ic="last" title="Last move (↓)" aria-label="Last move"></button>
+          <button class="cv-tool" type="button" id="flip" data-ic="flip" title="Flip the board" aria-label="Flip the board"></button>
         </div>
       </section>
-      <p class="source" id="rvSource">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser.</p>
     </div>
     <div class="ph ph-scrim" id="phScrim" hidden></div>
     <div class="ph ph-opts" id="phOpts" role="dialog" aria-label="Options" hidden></div>
   </div>
+  <p class="st-src" id="rvSource">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser.</p>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
@@ -142,6 +140,7 @@
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
 <script src="gamecheck.js?v=1"></script>
+<script src="studyui.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   import { openShare } from './share.js?v=1';
@@ -153,38 +152,9 @@
   // Miss: a forced mate (or the chance to punish the opponent's mistake) was there and the move let it go
   // Great: the only good move (every other move was much worse). Book: a known opening move (openings.js).
   // Brilliant: gave up a piece, or broke through with a pawn, for a clear advantage that no other move gave.
-  const KINDS = {
-    brilliant:  { label: 'Brilliant',  sym: '!!', color: '#1fa89b', phrase: 'a brilliant move' },
-    great:      { label: 'Great',      sym: '!',  color: '#5b8bd8', phrase: 'a great move' },
-    book:       { label: 'Book',       sym: '📖', color: '#a8865f', phrase: 'a book move' },
-    best:       { label: 'Best',       sym: '★',  color: '#3b9c5c', phrase: 'the best move' },
-    excellent:  { label: 'Excellent',  sym: '👍', color: '#55ad6c', phrase: 'an excellent move' },
-    good:       { label: 'Good',       sym: '✓',  color: '#83b24f', phrase: 'a good move' },
-    inaccuracy: { label: 'Inaccuracy', sym: '?!', color: '#e2b324', phrase: 'an inaccuracy' },
-    miss:       { label: 'Miss',       sym: '✕',  color: '#e0566f', phrase: 'a miss' },
-    mistake:    { label: 'Mistake',    sym: '?',  color: '#ec8a2e', phrase: 'a mistake' },
-    blunder:    { label: 'Blunder',    sym: '??', color: '#d83b31', phrase: 'a blunder' }
-  };
-  // Each rating's badge: a coloured disc with a white symbol, drawn in a 20×20 box (crisp at any size, same on every device)
-  const star = (() => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 2.55 : 5.9; d += (k ? 'L' : 'M') + (10 + rr * Math.cos(a)).toFixed(2) + ' ' + (10.35 + rr * Math.sin(a)).toFixed(2); } return d + 'Z'; })();
-  const mark = (t, size) => `<text x="10" y="10.9" fill="#fff" font-size="${size}" font-weight="800" font-family="system-ui,'Segoe UI',Arial,sans-serif" text-anchor="middle" dominant-baseline="middle" letter-spacing="-.4">${t}</text>`;
-  const GLYPH = {
-    brilliant: mark('!!', 12.5),
-    great: mark('!', 13.5),
-    book: `<path d="M4.6 6.4c1.9-.6 3.8-.4 5.4.8v8.1c-1.6-1.1-3.5-1.3-5.4-.7Z" fill="#fff"/><path d="M15.4 6.4c-1.9-.6-3.8-.4-5.4.8v8.1c1.6-1.1 3.5-1.3 5.4-.7Z" fill="#fff" opacity=".82"/>`,
-    best: `<path d="${star}" fill="#fff" stroke="#fff" stroke-width=".9" stroke-linejoin="round"/>`,
-    excellent: `<rect x="4.7" y="9.1" width="2.5" height="6.3" rx=".7" fill="#fff"/><path d="M8.1 9.4 10.5 5.3c.4-.7 1.5-.5 1.6.3.1.7-.1 1.6-.5 2.6h3c1 0 1.6.9 1.4 1.8l-.9 4.1c-.2.9-.9 1.3-1.7 1.3H8.1Z" fill="#fff"/>`,
-    good: `<path d="M5.9 10.5 8.7 13.2 14.2 7.5" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`,
-    inaccuracy: mark('?!', 10.5),
-    miss: `<path d="M6.9 6.9 13.1 13.1M13.1 6.9 6.9 13.1" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>`,
-    mistake: mark('?', 13.5),
-    blunder: mark('??', 10.5)
-  };
-  for (const k in KINDS) KINDS[k].key = k;
-  // The badge's inside: a soft shadow, the disc, then the symbol
-  const iconBody = K => `<circle cx="10" cy="10.8" r="9" fill="#000" opacity=".22"/><circle cx="10" cy="10" r="9" fill="${K.color}"/>` +
-    `${GLYPH[K.key]}`;
-  const icon = (K, px, cls = 'rv-ico') => `<svg class="${cls}" width="${px}" height="${px}" viewBox="0 -.2 20 21.2" aria-hidden="true">${iconBody(K)}</svg>`;
+  // The names, colours and symbols are shared with the analysis board (studyui.js)
+  const S = StudyUI, { KINDS, icon, iconBody, disc } = S;
+  document.querySelectorAll('[data-ic]').forEach(b => { b.innerHTML = LearnUI.icon(b.dataset.ic); });
   // Limits on lost winning chances (percentage points), tuned against Chess.com's Game Review on 13 club games
   const classify = (loss, isBest) => isBest ? 'best' : loss < 2.5 ? 'excellent' : loss < 5 ? 'good' : loss < 8 ? 'inaccuracy' : loss < 20 ? 'mistake' : 'blunder';
   // Winning chances hardly move once a game is lost (from -7 to -21 is only about 5% to 0%), so on their own
@@ -246,12 +216,12 @@
   // On a phone the page is one full screen at a time, so nothing needs scrolling to reach:
   // game (the final position) → check (Stockfish at work) → sum (accuracy and counts) → review (move by move).
   // Wider screens ignore the stage and show the board and the panel side by side.
-  const phoneMQ = matchMedia('(max-width:700px)'), phone = () => phoneMQ.matches;
+  const phoneMQ = matchMedia('(max-width:700px) and (min-height:501px)'), phone = () => phoneMQ.matches;
   let stage = 'game', checkPct = 0, replay = null, replayAt = 0, checkShown = false;
   // The coach and the move comment sit above the board on a phone, in the panel otherwise
   function placeCoach() {
     if (phone()) $('phSlot').append($('coachBox'), $('comment'));
-    else { $('lines').after($('comment'), $('coachBox')); closeSheets(); }
+    else { $('verdict').after($('comment'), $('coachBox')); closeSheets(); }
   }
   function setStage(s) {
     stage = s;
@@ -303,9 +273,9 @@
     const crown = '<path d="M5 13.6 4.4 7.4l3.1 2.5L10 5.8l2.5 4.1 3.1-2.5-.6 6.2z" fill="#fff"/>';
     const flag = '<path d="M7 5v10.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><path d="M7.6 5.4h6.8l-1.9 2.5 1.9 2.5H7.6z" fill="#fff"/>';
     const clock = '<circle cx="10" cy="10" r="5" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M10 7.2V10l2 1.3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>';
-    const lost = game.reason === 'timeout' ? clock : game.reason === 'checkmate' ? mark('#', 12) : flag;
+    const lost = game.reason === 'timeout' ? clock : game.reason === 'checkmate' ? S.glyphText('#', 12, '#fff') : flag;
     return new Chess(fens[ply]).board().flat().filter(p => p && p.type === 'k').map(p =>
-      badgeAt(p.square, draw ? disc('#77767f', mark('½', 12)) : p.color === winner ? disc('#3b9c5c', crown) : disc('#d83b31', lost))).join('');
+      badgeAt(p.square, draw ? disc('#8d8f8e', S.glyphText('½', 12)) : p.color === winner ? disc('#1f9483', crown) : disc('#c9302a', lost))).join('');
   }
   // The row of moves under the board
   let stripSig = '';
@@ -316,8 +286,8 @@
     if (sig !== stripSig) {
       stripSig = sig;
       box.innerHTML = sans.map((s, i) => {
-        const r = rated && results[i], loud = r && ['brilliant', 'great', 'inaccuracy', 'miss', 'mistake', 'blunder'].includes(r.kind);
-        return `${i % 2 ? '' : `<span class="ph-n">${i / 2 + 1}.</span>`}<button type="button" data-p="${i + 1}">${fig(s, i % 2)}${loud ? icon(KINDS[r.kind], 14, 'rv-ico rv-mark') : ''}</button>`;
+        const r = rated && results[i], loud = r && S.LOUD.includes(r.kind);
+        return `${i % 2 ? '' : `<span class="ph-n">${i / 2 + 1}.</span>`}<button type="button" data-p="${i + 1}">${fig(s, i % 2)}${loud ? icon(KINDS[r.kind], 16, 'rv-ico rv-mark') : ''}</button>`;
       }).join('');
     }
     const old = box.querySelector('.cur'); if (old) old.classList.remove('cur');
@@ -340,9 +310,13 @@
     $('view').querySelector('[data-ph=forward]').disabled = $('phNext').disabled;
     $('phBest').disabled = !!ex || !document.querySelector('#comment .rv-best');
     $('phGo').textContent = ex ? 'Resume' : ply >= fens.length - 1 ? 'Finish' : 'Next';
+    $('phAnalyse').href = anaURL();
+  }
+  // This game on the analysis board, at the move on screen
+  function anaURL() {
     const res = game.result !== '*' ? '&r=' + encodeURIComponent(game.result) : '';
     const q = `moves=${sans.map(encodeURIComponent).join('.')}&o=${board.orientation[0]}`;
-    $('phAnalyse').href = `analysis?${q}&w=${encodeURIComponent(game.white.username)}&b=${encodeURIComponent(game.black.username)}${res}&ply=${ex ? ex.base : ply}`;
+    return `analysis?${q}&w=${encodeURIComponent(game.white.username)}&b=${encodeURIComponent(game.black.username)}${res}&ply=${ex ? ex.base : ply}`;
   }
   // On a phone the mistakes are in the options: go to the next one, or play this one again
   function phoneFind() {
@@ -490,6 +464,7 @@
     $('summary').innerHTML = summaryHTML(null, null);
     renderAcc();
     $('resultText').textContent = `${game.result.replace(/1\/2/g, '½')}${REASON_TEXT[game.reason] ? ' · ' + REASON_TEXT[game.reason] : ''}`;
+    $('resultText2').textContent = $('resultText').textContent;
     document.title = `Review: ${game.white.username} vs ${game.black.username} — Chess Is A Vibe`;
     ply = fens.length - 1;
     render();
@@ -750,9 +725,26 @@
     if (e.mate === 0) return white ? e.cp > 0 : e.cp < 0;   // already checkmate
     return white ? e.mate > 0 : e.mate < 0;
   }
+  // Opening, middlegame, endgame, by the pieces on the board (queens, rooks, bishops, knights of both sides together):
+  // the opening ends with ten or fewer of them, or when a side has fewer than four pieces left on its first row;
+  // the endgame starts with six or fewer
+  const PARTS = ['Opening', 'Middlegame', 'Endgame'];
+  let partsAt = null;
+  function partOf(i) {
+    if (!partsAt) {
+      let mid = fens.length, end = fens.length;
+      fens.forEach((f, k) => {
+        const rows = f.split(' ')[0].split('/'), n = (f.split(' ')[0].match(/[qrbn]/gi) || []).length, home = (row, re) => (row.match(re) || []).length;
+        if (n <= 6 && k < end) end = k;
+        if ((n <= 10 || home(rows[7], /[KQRBN]/g) < 4 || home(rows[0], /[kqrbn]/g) < 4) && k < mid) mid = k;
+      });
+      partsAt = [Math.min(mid, end), end];
+    }
+    return i < partsAt[0] ? 0 : i < partsAt[1] ? 1 : 2;
+  }
   // final: the full check is finished. Before that the review can already be used, with the quick look's ratings.
   function finishAnalysis(final) {
-    done = true;
+    done = true; settled = !!final;
     rateMoves();
     $('progressBox').hidden = final;
     // Game accuracy the way Lichess works it out: the average of
@@ -770,6 +762,7 @@
       const idx = results.map((x, i) => i).filter(i => results[i] && (i % 2 === 0) === (color === 'white'));
       // Book moves show in the counts but not in accuracy: playing known theory says little about the player
       const accIdx = idx.filter(i => results[i].kind !== 'book');
+      const accOf = accIdx => {
       const r = accIdx.map(i => results[i]);
       let acc = 100;
       if (r.length) {
@@ -778,8 +771,13 @@
         const harmonic = r.length / r.reduce((s, x) => s + 1 / Math.max(1, x.acc), 0);
         acc = (weighted + harmonic) / 2;
       }
+      return acc;
+      };
+      const acc = accOf(accIdx);
+      // Each part of the game on its own, by the same sum. One move says nothing, so it takes two
+      const parts = PARTS.map((_, p) => { const all = idx.filter(i => partOf(i) === p), own = accIdx.filter(i => partOf(i) === p); return { n: all.length, book: all.length && !own.length, acc: own.length > 1 ? accOf(own) : null }; });
       const counts = Object.fromEntries(Object.keys(KINDS).map(k => [k, idx.filter(i => results[i].kind === k).length]));
-      return { acc, counts };
+      return { acc, counts, parts };
     };
     const W = side('white'), B = side('black');
     game.acc = { white: W.acc, black: B.acc };
@@ -950,11 +948,11 @@
     const r = results[ply - 1];
     const text = coachId === 'off' ? '' : !ply ? coachHello(coachId) : r ? coachSay(coachId, moveCtx(ply - 1)) : '';
     // The comment box is hidden with a coach on, so its "Best" button moves into the coach's bubble
-    const best = coachId !== 'off' && document.querySelector('#comment .rv-best') ? ' <button type="button" class="btn small rv-best" data-coach-best>★ Show best</button>' : '';
+    const best = coachId !== 'off' && document.querySelector('#comment .rv-best') ? ' <button type="button" class="btn small rv-best" data-coach-best>Show the best line</button>' : '';
     // On a phone the bubble also says which move this is and its score
     const e = evals[ply], K = r && KINDS[r.kind];
-    const head = r ? `<div class="ph ph-head">${icon(K, 22)}<b>${sans[ply - 1]} is ${r.forced ? 'the only legal move' : K.phrase}</b>${e ? `<span>${fmtEval(e)}</span>` : ''}</div>` : '';
-    box.innerHTML = coachHTML(head + (text || '<span class="meta">Hmm, let me look at this one…</span>') + best);
+    const first = r && !settled && phone() ? '<small class="rv-1st">First look, still checking.</small>' : '', head = r ? `<div class="ph ph-head">${icon(K, 22)}<b>${sans[ply - 1]} is ${r.forced ? 'the only legal move' : K.phrase}</b>${e ? `<span>${fmtEval(e)}</span>` : ''}</div>` : '';
+    box.innerHTML = coachHTML(head + first + (text || '<span class="meta">Still checking this move…</span>') + best);
   }
   document.addEventListener('change', e => {
     if (e.target.id !== 'coachPick') return;
@@ -1001,30 +999,26 @@
   }
 
   // ---------- Summary and Start review ----------
+  const botPic = px => `<span class="avatar rv-bot" style="width:${px}px;height:${px}px">${LU.icon('bot')}</span>`;
   function summaryHTML(W, B) {
-    const pic = p => p.char ? charAvatar(p.char, 56) : p.bot ? '<span class="avatar bot" style="width:56px;height:56px;font-size:26px">🤖</span>' : avatarHTML(p, 56);
-    const acc = S => S ? S.acc.toFixed(1) : '—';
+    const pic = p => p.char ? charAvatar(p.char, 52) : p.bot ? botPic(52) : avatarHTML(p, 52);
+    const who = (p, X, c) => `<div class="rv-p">${pic(p)}<div class="rv-name">${escapeHTML(p.username)}</div><span class="rv-accbox ${c}">${X ? X.acc.toFixed(1) : '…'}<small>accuracy</small></span></div>`;
     // A count above zero is a button: click it to jump to that kind of move (click again for the next one)
-    const n = (S, k, side) => !S ? '·' : S.counts[k]
-      ? `<button type="button" class="rv-jump" data-kind="${k}" data-side="${side}" title="Go to ${S.counts[k] === 1 ? 'the' : 'a'} ${KINDS[k].label.toLowerCase()} move${S.counts[k] === 1 ? '' : ' (click again for the next one)'}">${S.counts[k]}</button>` : 0;
-    return `<div class="rv-players">
-        <div class="rv-lbl">Players</div>
-        <div class="rv-p">${pic(game.white)}<div class="rv-name">${escapeHTML(game.white.username)}</div></div>
-        <div class="rv-p">${pic(game.black)}<div class="rv-name">${escapeHTML(game.black.username)}</div></div>
-        <div class="rv-lbl">Accuracy</div>
-        <div class="rv-p"><span class="rv-accbox w">${acc(W)}</span></div>
-        <div class="rv-p"><span class="rv-accbox b">${acc(B)}</span></div>
-      </div>
+    const n = (X, k, side) => !X ? '<span class="zero">…</span>' : X.counts[k]
+      ? `<button type="button" class="rv-jump" data-kind="${k}" data-side="${side}" aria-label="${X.counts[k]} ${KINDS[k].label.toLowerCase()}, ${side === 'w' ? 'White' : 'Black'}: go to ${X.counts[k] === 1 ? 'it' : 'the next one'}" title="Go to ${X.counts[k] === 1 ? 'the' : 'a'} ${KINDS[k].label.toLowerCase()} move${X.counts[k] === 1 ? '' : ' (click again for the next one)'}">${X.counts[k]}</button>` : '<span class="zero">0</span>';
+    const head = '<thead><tr><th></th><th class="n" scope="col">White</th><th class="n" scope="col">Black</th></tr></thead>';
+    const part = q => q.acc !== null ? q.acc.toFixed(1) : `<span class="zero" title="${q.book ? 'Only known opening moves' : q.n ? 'Too few moves to say' : 'The game ended before this'}">${q.book ? 'Book' : '–'}</span>`;
+    return `<div class="rv-players">${who(game.white, W, 'w')}${who(game.black, B, 'b')}</div>
       <section class="rv-learn" id="learn" aria-labelledby="learnHead" hidden></section>
-      <table class="rv-counts">${Object.entries(KINDS).map(([k, K]) =>
-        `<tr><td class="lbl">${K.label}</td><td class="n" style="color:${K.color}">${n(W, k, 'w')}</td><td class="ic">${icon(K, 24)}</td><td class="n" style="color:${K.color}">${n(B, k, 'b')}</td></tr>`).join('')}
+      ${W ? `<table class="rv-tab" id="parts"><caption>Accuracy by part of the game<small>Each part ends when enough pieces have been moved out or traded. Known opening moves don't count.</small></caption>${head}<tbody>${PARTS.map((t, p) => W.parts[p].n + B.parts[p].n ? `<tr><th scope="row">${t}</th><td class="n">${part(W.parts[p])}</td><td class="n">${part(B.parts[p])}</td></tr>` : '').join('')}</tbody></table>` : ''}
+      <table class="rv-tab rv-counts2"><caption>Every move, rated</caption>${head}<tbody>${Object.entries(KINDS).map(([k, K]) =>
+        `<tr><th scope="row"><span class="k">${icon(K, 24)}${K.label}</span></th><td class="n">${n(W, k, 'w')}</td><td class="n">${n(B, k, 'b')}</td></tr>`).join('')}</tbody>
       </table>`;
   }
+  // The players in the review panel: rating, captured pieces and accuracy
   function renderAcc() {
-    const a = game.acc, res = game.result;
-    const edge = c => res === '1/2-1/2' || res === '*' ? '' : (res === '1-0') === (c === 'white') ? ' win' : ' loss';
-    const box = c => `<div class="rv-acc ${c === 'white' ? 'w' : 'b'}${edge(c)}"><b>${a ? a[c].toFixed(1) : '…'}</b><span>Accuracy</span></div>`;
-    $('accRow').innerHTML = box('white') + `<span class="rv-res">${escapeHTML(res.replace(/1\/2/g, '½'))}</span>` + box('black');
+    const a = game.acc;
+    $('accRow').innerHTML = ['white', 'black'].map(c => { const p = game[c], r = game[c + 'Rating']; return `<span><i class="${c[0]}"></i><b>${escapeHTML(p.username)}</b>${r ? `<small>${r}</small>` : ''}<span class="cv-taken" data-caps="${c}"></span><em title="Accuracy">${a ? a[c].toFixed(1) + '%' : '…'}<span class="cv-hide"> accuracy</span></em></span>`; }).join('');
   }
   function showReview() {
     $('view').classList.remove('rv-pre');
@@ -1049,21 +1043,27 @@
     const target = list.find(p => p > ply) || list[0];
     openAt(target);
   });
-  $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; if (lineEng) lineEng.postMessage('stop'); lineFen = null; setStage('sum'); render(); };
+  $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; if (lineEng) lineEng.postMessage('stop'); lineNext = null; lineFen = null; setStage('sum'); render(); };
 
   // ---------- Drawing ----------
   const bestOf = i => evals[i] ? (evals[i].deep && evals[i].deep.best) || evals[i].best : null;
-  const fmtEval = e => !e ? '' : e.mate === 0 ? '#' : e.mate != null ? (e.mate > 0 ? '+M' : '−M') + Math.abs(e.mate) : (e.cp > 0 ? '+' : e.cp < 0 ? '−' : '') + (Math.abs(e.cp) / 100).toFixed(1);
+  const fmtEval = e => S.fmt(e);
 
   function playerBar(color) {
     const p = game[color];
     const rating = color === 'white' ? game.whiteRating : game.blackRating;
-    const pic = p.char ? charAvatar(p.char, 40) : p.bot ? '<span class="avatar bot" style="width:40px;height:40px">🤖</span>' : avatarHTML(p, 40);
+    const pic = p.char ? charAvatar(p.char, 40) : p.bot ? botPic(40) : avatarHTML(p, 40);
     const name = p.bot ? `<b>${escapeHTML(p.username)}</b>` : `<a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>`;
     const acc = game.acc ? `<span class="rv-pill">${game.acc[color].toFixed(1)}%</span>` : '';
     return `${pic}<div class="who">${name} ${rating ? `<span class="meta">(${rating})</span>` : ''}<div class="sub2">${color === 'white' ? 'White' : 'Black'}</div><div class="caps" data-caps="${color}"></div></div>${acc}`;
   }
 
+  // The same line as on the analysis board: the grade, what it means, and the evaluation of the position on the board
+  let settled = false;   // the full check is finished; before that, grades come from the first quick look
+  function drawVerdict(K, title, small, e) {
+    $('verdict').innerHTML = `<div class="st-vd${K ? '' : ' plain'}">${K ? icon(K, 34) : ''}<div><b>${title}</b><small>${small}</small></div><span class="sc">${e ? S.fmt(e) : '…'}</span></div>`;
+    $('anaLink').href = anaURL();
+  }
   function render() {
     if (phone() && stage === 'check') return;   // the replay is on the board
     if (!done) rateMoves();
@@ -1080,10 +1080,7 @@
 
     // Evaluation bar
     const e = evals[ply];
-    const w = e ? winPct(e.cp) : 50;
-    $('evalbar').classList.toggle('flipped', bottom === 'black');
-    $('evalfill').style.height = w + '%';
-    $('evaltext').textContent = e ? fmtEval(e) : '…';
+    S.evalBar($('evalbar'), e, bottom === 'black');
 
     // Arrow for the better move when the played move wasn't the best
     let arrows = '';
@@ -1095,25 +1092,28 @@
     if (phone() && stage === 'game') { arrows = resultBadges(); $('board').classList.remove('brill'); }
     $('arrows').innerHTML = arrows;
 
+    const pe = ply ? evals[ply - 1] : null;
+    drawVerdict(r && KINDS[r.kind], !ply ? 'Starting position' : `${fig(sans[ply - 1], (ply - 1) % 2)} ${r ? 'is ' + (r.forced ? 'the only legal move' : KINDS[r.kind].phrase) : ''}`,
+      !e ? 'Checking this move…' : `${S.words(e)}.${pe && e.mate !== 0 ? ` <span title="The evaluation before and after this move">${fmtEval(pe)} → ${fmtEval(e)}</span>` : ''}${r && !settled ? ' First look, still checking.' : ''}`, e);
     // Comment about the current move
-    if (!ply) $('comment').innerHTML = '<span class="meta">Starting position. Use the buttons below, your arrow keys (← → one move, ↑ ↓ start and end), or ▶ to play through the game.</span>';
+    if (!ply) $('comment').innerHTML = '<span class="meta">Starting position. Use the buttons, or the arrow keys: ← → one move, ↑ ↓ start and end, Space to play through the game.</span>';
     else {
       const num = Math.ceil(ply / 2) + (ply % 2 ? '.' : '...');
       const moveTxt = `<b>${num} ${sans[ply - 1]}</b>`;
-      if (!r) $('comment').innerHTML = `${moveTxt} <span class="meta">· checking…</span>`;
+      if (!r) $('comment').innerHTML = `<span class="rv-lead">${moveTxt} <span class="meta">checking…</span></span>`;
       else {
         const K = KINDS[r.kind];
-        let txt = `${icon(K, 22, 'rv-ico rv-sym')}${moveTxt} is ${r.forced ? 'the only legal move' : K.phrase}.`;
+        let txt = `<span class="rv-lead">${icon(K, 22, 'rv-ico rv-sym')}${moveTxt} is ${r.forced ? 'the only legal move' : K.phrase}.</span>`;
         const bestSan = prevBest ? uciToSan(fens[ply - 1], prevBest) : '';
         if (r.why && r.why.mateIn) txt += r.why.mateIn === 1 ? ` <b>${bestSan}</b> was checkmate.` : ` There was a forced mate in ${r.why.mateIn}, starting with <b>${bestSan}</b>.`;
         else if (r.why && r.why.allowsMate) txt += ` This lets your opponent force mate${r.why.allowsMate > 1 ? ' in ' + r.why.allowsMate : ''}. Best was <b>${bestSan}</b>.`;
         else if (r.why && r.why.punish) txt += ` The move before was a mistake; <b>${bestSan}</b> would have punished it.`;
         else if (prevBest && !['best', 'great', 'brilliant'].includes(r.kind)) txt += ` Best was <b>${bestSan}</b>.`;
         const op = openingAt(ply - 1);
-        if (op) txt += ` <span class="rv-book" title="${escapeHTML(op.idea)}">📖 ${escapeHTML(op.name)}</span>`;
+        if (op) txt += ` <span class="rv-book" title="${escapeHTML(op.idea)}">${escapeHTML(op.name)}. ${escapeHTML(op.idea || '')}</span>`;
         // Less than excellent: offer to show the best move and Stockfish's line
-        const offer = prevBest && !['best', 'excellent', 'great', 'brilliant', 'book'].includes(r.kind) ? ' <button class="btn small rv-best" id="showBest">★ Best</button>' : '';
-        $('comment').innerHTML = `${txt} <span class="meta">${e && e.mate === 0 ? 'Checkmate' : 'Eval ' + fmtEval(e)}</span>${offer}`;
+        const offer = prevBest && !['best', 'excellent', 'great', 'brilliant', 'book'].includes(r.kind) ? ' <button class="btn small rv-best" id="showBest">Show the best line</button>' : '';
+        $('comment').innerHTML = `${txt} <span class="meta rv-lead">${e && e.mate === 0 ? 'Checkmate' : 'Eval ' + fmtEval(e)}</span>${offer}`;
         if (offer) $('showBest').onclick = showBestLine;
       }
     }
@@ -1142,12 +1142,7 @@
     if (sans.length % 2 === 0) html += lines(sans.length);   // tried after the game's last move
     $('moves').innerHTML = html;
     $('moves').classList.toggle('has-times', !!game.moveMs);
-    const cur = $('moves').querySelector('.cur');
-    if (cur) {   // keep the current move visible inside the list without moving the page
-      const list = $('moves'), li = cur.parentElement;
-      if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop;
-      else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight;
-    }
+    S.follow($('moves'));   // the current move stays visible without moving the page
     $('moves').querySelectorAll('[data-ply]').forEach(b => b.onclick = () => go(+b.dataset.ply));
     $('moves').querySelectorAll('[data-var]').forEach(b => b.onclick = () => enterVar(vars[+b.dataset.var], +b.dataset.k));
 
@@ -1157,9 +1152,9 @@
   const fig = (san, black) => 'NBRQK'.includes(san[0]) ? pieceImg((black ? 'b' : 'w') + san[0], black ? 'rv-fig fig-b' : 'rv-fig') + san.slice(1) : san;
   function cell(i) {
     const r = results[i], K = r ? KINDS[r.kind] : null;
-    const loud = K && ['brilliant', 'great', 'inaccuracy', 'miss', 'mistake', 'blunder', 'best'].includes(r.kind);
-    const tag = loud ? icon(K, 15, 'rv-ico rv-mark') : '';
-    return `<button type="button" class="rv-mv${!ex && ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}"${loud ? ` style="--mc:${K.color}"` : ''}>${fig(sans[i], i % 2)}${tag}</button>`;
+    const loud = K && S.LOUD.includes(r.kind);
+    const tag = loud ? icon(K, 18, 'rv-ico rv-mark') + `<span class="cv-hide">${K.label}</span>` : '';
+    return `<button type="button" class="rv-mv${!ex && ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}">${fig(sans[i], i % 2)}${tag}</button>`;
   }
   // Time each player spent on the move: a bar and the seconds
   const fmtThink = ms => ms < 10000 ? (ms / 1000).toFixed(1) + 's' : ms < 60000 ? Math.round(ms / 1000) + 's' : Math.floor(ms / 60000) + ':' + String(Math.round(ms / 1000) % 60).padStart(2, '0');
@@ -1183,45 +1178,26 @@
     try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san; } catch { return uci; }
   }
   // The rating's badge in the top-right corner of the square, poking just past its edge
-  const badge = (sq, K) => badgeAt(sq, iconBody(K));
-  const disc = (color, glyph) => `<circle cx="10" cy="10.8" r="9" fill="#000" opacity=".22"/><circle cx="10" cy="10" r="9" fill="${color}"/>${glyph}`;
-  function badgeAt(sq, body) {
-    const flip = board.orientation === 'black';
-    let f = 'abcdefgh'.indexOf(sq[0]), r = 8 - +sq[1];
-    if (flip) { f = 7 - f; r = 7 - r; }
-    const s = .42, x = Math.min(f + .83, 7.79) - s / 2, y = Math.max(r + .17, .21) - s / 2;
-    return `<svg x="${x}" y="${y}" width="${s}" height="${s * 1.06}" viewBox="0 -.2 20 21.2" overflow="visible">${body}</svg>`;
-  }
+  const badge = (sq, K) => badgeAt(sq, iconBody(K)), badgeAt = (sq, body) => S.badgeAt(board, sq, body);
   // Same arrows as the ones drawn with right-click (a knight's jump bends into an L)
   const arrow = (uci, color) => board.shapeSVG({ from: uci.slice(0, 2), to: uci.slice(2, 4), color });
 
+  // One graph, in the panel and in the summary: click, drag or use the arrow keys to go to a move
+  const graph = new S.Graph($('graph'), p => go(p)), sumGraph = new S.Graph($('sumGraph'), p => done && openAt(p));
   function drawGraph() {
-    const n = fens.length - 1 || 1, H = 100;
-    const ys = fens.map((f, i) => evals[i] ? H - winPct(evals[i].cp) : null);
-    let pts = '', d = '';
-    ys.forEach((y, i) => { if (y != null) pts += `${(i / n * 100).toFixed(2)},${y.toFixed(2)} `; });
-    const known = ys.filter(y => y != null).length;
-    if (known) d = `<polygon points="0,${H} ${pts} ${((known - 1) / n * 100).toFixed(2)},${H}" fill="#d6d0c4"/>`;
-    const dots = results.map((r, i) => r && ['brilliant', 'miss', 'mistake', 'blunder'].includes(r.kind) && ys[i + 1] != null
-      ? `<circle cx="${((i + 1) / n * 100).toFixed(2)}" cy="${ys[i + 1].toFixed(2)}" r="1.6" fill="${KINDS[r.kind].color}" vector-effect="non-scaling-stroke"/>` : '').join('');
-    $('graph').setAttribute('viewBox', `0 0 100 ${H}`);
-    $('graph').innerHTML = `<rect width="100" height="${H}" fill="#1c1c1c"/>${d}
-      <line x1="0" y1="50" x2="100" y2="50" stroke="#4a4a45" stroke-width=".3"/>
-      <line x1="${(ply / n * 100).toFixed(2)}" y1="0" x2="${(ply / n * 100).toFixed(2)}" y2="${H}" stroke="#fb8b1e" stroke-width=".7"/>${dots}`;
-    $('sumGraph').setAttribute('viewBox', `0 0 100 ${H}`); $('sumGraph').innerHTML = $('graph').innerHTML;
+    const pts = fens.map((_, i) => ({ e: evals[i] || null, kind: i && results[i - 1] ? results[i - 1].kind : null, name: i ? `${Math.ceil(i / 2)}${i % 2 ? '.' : '…'} ${sans[i - 1]}` : 'Start' }));
+    graph.set(pts, ex ? ex.base : ply); sumGraph.set(pts, ply);
   }
-  $('graph').addEventListener('click', e => {
-    const r = $('graph').getBoundingClientRect();
-    go(Math.round((e.clientX - r.left) / r.width * (fens.length - 1)));
-  });
+  S.split($('split'), $('board').parentElement); S.folds($('movesPanel'));
+  new ResizeObserver(() => S.follow($('moves'))).observe($('moves'));
 
   // ---------- Engine lines ----------
   // Its own Stockfish, so it never waits behind the whole-game check. Three lines (MultiPV 3), deepening until depth 20.
-  let lineEng = null, lineBusy = false, lineFen = null, lineNext = null, lineData = [], lineDepth = 0, lineFrame = 0, lineStale = false;
+  let lineEng = null, lineBusy = false, lineFen = null, lineNext = null, lineData = [], lineDepth = 0, lineFrame = 0, lineStale = false, lineIgnore = false;
   $('engOn').checked = localStorage.getItem('reviewLines') !== 'off';
   $('engOn').onchange = () => {
     localStorage.setItem('reviewLines', $('engOn').checked ? 'on' : 'off');
-    if (!$('engOn').checked && lineEng) lineEng.postMessage('stop');
+    if (!$('engOn').checked) { lineNext = null; lineFen = null; if (lineEng) lineEng.postMessage('stop'); }
     updateLines();
   };
   // With a coach on, the coach does the talking: no engine lines (except while trying your own moves)
@@ -1229,12 +1205,12 @@
   function updateLines() {
     const on = $('engOn').checked && started && !coached() && (!phone() || $('view').classList.contains('ph-list'));
     $('lines').hidden = !on;
-    if (!on) { if ((coached() || phone()) && lineEng) lineEng.postMessage('stop'); return; }
+    if (!on) { if ((coached() || phone()) && lineEng && lineFen) { lineNext = null; lineFen = null; lineEng.postMessage('stop'); } return; }   // asked again when the lines come back
     const fen = shown().fen();
     if (fen === lineFen && !lineNext) return;
     lineStale = true; $('lines').classList.add('stale');
     const c = new Chess(fen);
-    if (c.isGameOver()) { lineData = []; lineDepth = 0; lineStale = false; $('lines').classList.remove('stale'); lineNext = null; if (lineEng && lineBusy) lineEng.postMessage('stop'); lineFen = fen; return drawLines(c.isCheckmate() ? 'Checkmate' : 'Draw'); }
+    if (c.isGameOver()) { lineData = []; lineDepth = 0; lineStale = false; $('lines').classList.remove('stale'); lineNext = null; if (lineEng && lineBusy) { lineIgnore = true; lineEng.postMessage('stop'); } lineFen = fen; return drawLines(c.isCheckmate() ? 'Checkmate' : 'Draw'); }
     if (!lineEng) {
       lineEng = makeStockfish();
       lineEng.onmessage = e => onLine(String(e.data || ''));
@@ -1251,27 +1227,28 @@
     lineEng.postMessage('go depth 20');
   }
   function onLine(line) {
-    if (line.startsWith('bestmove')) { lineBusy = false; if (lineNext) startLines(); return; }
-    if (!line.startsWith('info') || lineNext || !/ multipv \d/.test(line) || !/ pv /.test(line) || / (lower|upper)bound/.test(line)) return;
+    if (line.startsWith('bestmove')) { lineBusy = false; lineIgnore = false; if (lineNext) startLines(); return; }
+    if (!line.startsWith('info') || !lineFen || lineNext || lineIgnore || !/ multipv \d/.test(line) || !/ pv /.test(line) || / (lower|upper)bound/.test(line)) return;
     const k = +line.match(/ multipv (\d+)/)[1] - 1, d = +(line.match(/ depth (\d+)/) || [0, 0])[1];
-    if (lineStale) { lineStale = false; lineData = []; lineDepth = 0; $('lines').classList.remove('stale'); }
+    if (lineStale) { lineStale = false; lineData = []; lineDepth = 0; }
     const sign = lineFen.split(' ')[1] === 'w' ? 1 : -1;
     const cp = line.match(/ score cp (-?\d+)/), mt = line.match(/ score mate (-?\d+)/);
     const e = mt ? { mate: +mt[1] * sign, cp: (+mt[1] > 0 ? 10000 : -10000) * sign } : { cp: +(cp ? cp[1] : 0) * sign, mate: null };
     lineData[k] = { ...e, pv: line.split(' pv ')[1].trim().split(/\s+/).slice(0, 14), depth: d };
     lineDepth = Math.max(lineDepth, d);
-    if (!lineFrame) lineFrame = requestAnimationFrame(() => { lineFrame = 0; drawLines(); });
+    if (!lineFrame) lineFrame = requestAnimationFrame(() => { lineFrame = 0; drawLines(); if (!lineStale) $('lines').classList.remove('stale'); });
   }
   function drawLines(note) {
-    $('engDepth').textContent = lineDepth ? `depth ${lineDepth} · Stockfish 19` : 'Stockfish 19';
-    if (note) return $('lines').innerHTML = `<div class="rv-ln none">${note}</div>`;
-    if (!lineData.length) return $('lines').innerHTML = '<div class="rv-ln none">Stockfish is thinking…</div>';
+    if (!lineFen) return;
+    $('engDepth').textContent = lineDepth ? `Depth ${lineDepth}, Stockfish 19` : 'Stockfish 19';
+    if (note) return $('lines').innerHTML = `<div class="st-ln none">${note}</div>`;
+    if (!lineData.length) return $('lines').innerHTML = '<div class="st-ln none">Stockfish is thinking…</div>';
     const c = new Chess(lineFen), base = (+lineFen.split(' ')[5] - 1) * 2 + (c.turn() === 'b' ? 1 : 0);
     $('lines').innerHTML = lineData.filter(Boolean).map((L, k) => {
       const t = new Chess(lineFen), out = [];
       for (const u of L.pv) { try { out.push(t.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san); } catch { break; } }
-      const words = out.map((s, i) => { const p = base + i, n = Math.floor(p / 2) + 1; return (p % 2 === 0 ? n + '. ' : i === 0 ? n + '... ' : '') + s; }).join(' ');
-      return `<button type="button" class="rv-ln" data-line="${k}" title="Play this line on the board"><span class="rv-ev ${L.cp >= 0 ? 'w' : 'b'}">${fmtEval(L)}</span><span class="rv-lt">${words}</span></button>`;
+      const words = out.map((s, i) => { const p = base + i, n = Math.floor(p / 2) + 1; return `<span>${p % 2 === 0 ? `<i>${n}.</i>` : i === 0 ? `<i>${n}…</i>` : ''}<b>${fig(s, p % 2)}</b></span>`; }).join(' ');
+      return `<button type="button" class="st-ln" data-line="${k}" title="Play this line on the board"><span class="st-ev${L.cp < 0 ? ' b' : ''}">${fmtEval(L)}</span><span class="st-pv">${words}</span></button>`;
     }).join('');
   }
   $('lines').addEventListener('click', e => {
@@ -1406,10 +1383,9 @@
     updateCaptures(c);
     $('resume').hidden = false;
     const e = c.isCheckmate() ? { cp: c.turn() === 'w' ? -10000 : 10000, mate: 0 } : exEval;
-    $('evalbar').classList.toggle('flipped', bottom === 'black');
-    $('evalfill').style.height = (e ? winPct(e.cp) : 50) + '%';
-    $('evaltext').textContent = e ? fmtEval(e) : '…';
-    const evalTxt = `<span class="meta">${e ? (e.mate === 0 ? 'Checkmate' : 'Eval ' + fmtEval(e)) : 'Eval …'}</span>`;
+    S.evalBar($('evalbar'), e, bottom === 'black');
+    drawVerdict(null, ex.line ? "The engine's line" : 'Your own moves', e ? S.words(e) + '.' : 'Checking this position…', e);
+    const evalTxt = `<span class="meta rv-lead">${e ? (e.mate === 0 ? 'Checkmate' : 'Eval ' + fmtEval(e)) : 'Eval …'}</span>`;
 
     const L = ex.line;
     let arrows = '';
@@ -1422,10 +1398,10 @@
         <line x1="${xyOf(L.pv[L.idx].slice(0, 2)).join('" y1="')}" x2="${xyOf(L.pv[L.idx].slice(2, 4)).join('" y2="')}" stroke="#000" stroke-opacity="0" stroke-width=".8" pointer-events="stroke"/>
         ${arrow(L.pv[L.idx], '#1f9483')}</g>`;
       $('comment').innerHTML = `<b>Best line</b> <span class="rv-line">${lineText(ex.base, all, i => i < L.idx ? 'on' : 'off')}</span>
-        <div class="meta" style="margin-top:6px">${L.loading ? 'Stockfish is working out the line… ' : more ? 'Click the arrow (or ▶) for the next move. ' : 'End of the best line. '}${evalTxt}</div>`;
+        <div class="meta" style="margin-top:6px">${L.loading ? 'Stockfish is working out the line… ' : more ? 'Click the arrow on the board, or go forward, for the next move. ' : 'End of the best line. '}${evalTxt}</div>`;
     } else {
       $('comment').innerHTML = `<b>Exploring</b> <span class="rv-line">${lineText(ex.base, ex.moves, 'on')}</span>
-        <div class="meta" style="margin-top:6px">Move any piece to try ideas. ◀ takes a move back. ${evalTxt}</div>`;
+        <div class="meta" style="margin-top:6px">Move any piece to try ideas. Going back takes a move back. ${evalTxt}</div>`;
     }
     $('arrows').innerHTML = arrows;
     renderList();
@@ -1490,6 +1466,7 @@
     const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' '];
     if (!keys.includes(e.key)) { if (e.key === 'Escape' && ex) resume(); return; }
     // Arrow keys belong to the review here: never scroll the page with them
+    if (e.target.closest('[role=tab]') && e.key !== ' ' || document.querySelector('dialog[open]')) return;
     if (e.key !== ' ' || !e.target.closest('button, a')) e.preventDefault();
     // Still on the summary: a key starts the review (once Stockfish has finished)
     if (!started || !$('sumPanel').hidden) {

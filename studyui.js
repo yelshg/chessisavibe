@@ -1,0 +1,212 @@
+/* Chess Is A Vibe: the parts all analysis pages share (Analysis board, Opening Explorer, Game Review, Board Editor).
+   One place for: move grades, the evaluation bar and its words, the evaluation graph, the move list with side lines,
+   folding panels, the board size handle, and reading a pasted PGN or FEN. The look is in study.css.
+   No engine lives here: pages hand over what their engine found. Load after board.js and editor.js. */
+(function () {
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+  // ---------- Move grades: the same names, symbols and colours everywhere. Always a symbol as well as a colour ----------
+  const KINDS = {
+    brilliant:  { label: 'Brilliant',  color: '#1fa89b', phrase: 'a brilliant move' },
+    great:      { label: 'Great',      color: '#7fa6e6', phrase: 'a great move' },
+    book:       { label: 'Book',       color: '#b89a78', phrase: 'a book move' },
+    best:       { label: 'Best',       color: '#4fae70', phrase: 'the best move' },
+    excellent:  { label: 'Excellent',  color: '#6bbf82', phrase: 'an excellent move' },
+    good:       { label: 'Good',       color: '#93bf62', phrase: 'a good move' },
+    inaccuracy: { label: 'Inaccuracy', color: '#e2b324', phrase: 'an inaccuracy' },
+    miss:       { label: 'Miss',       color: '#e8798d', phrase: 'a missed chance' },
+    mistake:    { label: 'Mistake',    color: '#ec8a2e', phrase: 'a mistake' },
+    blunder:    { label: 'Blunder',    color: '#c9302a', phrase: 'a blunder', ink: '#fff' }
+  };
+  const LOUD = ['brilliant', 'great', 'inaccuracy', 'miss', 'mistake', 'blunder'];
+  const star = (() => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 2.55 : 5.9; d += (k ? 'L' : 'M') + (10 + r * Math.cos(a)).toFixed(2) + ' ' + (10.35 + r * Math.sin(a)).toFixed(2); } return d + 'Z'; })();
+  const text = (t, size) => c => `<text x="10" y="10.9" fill="${c}" font-size="${size}" font-weight="800" font-family="system-ui,'Segoe UI',Arial,sans-serif" text-anchor="middle" dominant-baseline="middle" letter-spacing="-.4">${t}</text>`;
+  const line = (d, w = 2.2) => c => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const GLYPH = {
+    brilliant: text('!!', 12.5), great: text('!', 13.5), inaccuracy: text('?!', 10.5), mistake: text('?', 13.5), blunder: text('??', 10.5),
+    book: c => `<path d="M4.6 6.4c1.900-.6 3.800-.4 5.400.8v8.100c-1.600-1.100-3.500-1.300-5.400-.7ZM15.400 6.400c-1.900-.6-3.800-.4-5.400.8v8.100c1.600-1.100 3.500-1.300 5.400-.7Z" fill="none" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/>`,
+    best: c => `<path d="${star}" fill="${c}"/>`, excellent: line('M4.200 10.600 6.700 13.100 11.600 7.600M9.600 12.700 10.100 13.100 15.300 7.600', 2), good: line('M5.900 10.500 8.700 13.200 14.200 7.500'), miss: line('M6.900 6.900 13.100 13.100M13.100 6.900 6.900 13.100')
+  };
+  for (const k in KINDS) KINDS[k].key = k;
+  const INK = '#0d0e0f';
+  const disc = (color, glyph) => `<circle cx="10" cy="10" r="9.500" fill="${color}" stroke="${INK}" stroke-opacity=".55"/>${glyph}`;
+  const iconBody = K => disc(K.color, GLYPH[K.key](K.ink || INK));
+  const icon = (K, px, cls = 'rv-ico') => `<svg class="${cls}" width="${px}" height="${px}" viewBox="0 0 20 20" aria-hidden="true">${iconBody(K)}</svg>`;
+  // The grade beside a move in a list: the picture, and its name for screen readers
+  const mark = (k, px = 18) => k && LOUD.includes(k) ? `${icon(KINDS[k], px)}<span class="cv-hide">${KINDS[k].label}</span>` : '';
+  // On the board: the top-right corner of a square. board: a Board (board.js)
+  function badgeAt(board, sq, body) {
+    const [cx, cy] = board.xy(sq), s = .42, x = Math.min(cx + .33, 7.79) - s / 2, y = Math.max(cy - .33, .21) - s / 2;
+    return `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 20 20" overflow="visible">${body}</svg>`;
+  }
+  const legend = () => `<div class="st-leg" role="list" aria-label="What the marks mean">${Object.values(KINDS).map(K => `<span role="listitem">${icon(K, 18)}${K.label}</span>`).join('')}</div>`;
+
+  // ---------- Evaluations: { cp, mate } from White's side ----------
+  const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances
+  const fmt = (e, digits = 1) => !e ? '' : e.mate === 0 ? '#' : e.mate != null ? (e.mate > 0 ? '+M' : '−M') + Math.abs(e.mate) : (+(Math.abs(e.cp) / 100).toFixed(digits) ? e.cp > 0 ? '+' : '−' : '') + (Math.abs(e.cp) / 100).toFixed(digits);   // nearly equal is 0.0, without a sign
+  // "+4.6" in words, for people who don't read engine numbers
+  function words(e) {
+    if (!e) return '';
+    const s = e.cp > 0 ? 'White' : 'Black', a = Math.abs(e.cp);
+    if (e.mate === 0) return `Checkmate. ${s} won`;
+    if (e.mate != null) return `${s} can force checkmate in ${Math.abs(e.mate)}`;
+    return a < 50 ? 'The game is level' : a < 150 ? `${s} is a little better` : a < 350 ? `${s} is clearly better` : `${s} is winning`;
+  }
+  function evalBar(el, e, flipped) {
+    el.style.setProperty('--e', (e ? winPct(e.cp) : 50).toFixed(1) + '%');
+    el.classList.toggle('neg', !!e && e.cp < 0); el.classList.toggle('flipped', !!flipped);
+    el.querySelector('span').textContent = fmt(e).replace(/^\+/, '');
+    el.setAttribute('aria-label', e ? `Evaluation: ${words(e)}, ${fmt(e)}` : 'Evaluation: not known yet');
+  }
+
+  // ---------- The evaluation graph: hover, click, drag, or use the arrow keys ----------
+  // new Graph(el, onPick).set([{ e, kind, name }], at): one entry for each position; e is null while it hasn't been checked
+  class Graph {
+    constructor(el, onPick) {
+      this.el = el; this.pick = onPick; this.pts = []; this.at = 0;
+      el.classList.add('cv-graph'); el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', 'Evaluation graph. Use the arrow keys to go through the moves');
+      el.innerHTML = '<div class="g"></div><div class="at" hidden></div><span class="cv-tip" hidden></span>';
+      this.g = el.firstChild; this.line = el.children[1]; this.tip = el.children[2];
+      const near = e => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(this.n, Math.round((e.clientX - r.left) / r.width * this.n))); };
+      let down = false;
+      const choose = i => { if (i !== this.at && this.n) this.pick(i); };
+      el.addEventListener('pointerdown', e => { if (e.button) return; down = true; try { el.setPointerCapture(e.pointerId); } catch {} choose(near(e)); });
+      el.addEventListener('pointermove', e => { if (!this.n) return; const i = near(e); if (down) choose(i); this.hover(i); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, e => { down = false; if (e.pointerType !== 'mouse') this.hover(null); }));
+      el.addEventListener('pointerleave', () => this.hover(null));
+      el.addEventListener('keydown', e => {
+        const i = { ArrowLeft: this.at - 1, ArrowRight: this.at + 1, Home: 0, End: this.n }[e.key];
+        if (i === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault(); e.stopPropagation(); choose(Math.max(0, Math.min(this.n, i)));
+      });
+    }
+    get n() { return this.pts.length - 1; }
+    say(i) { const p = this.pts[i]; return p ? `${p.name}${p.e ? ' ' + fmt(p.e) : ', not checked'}${p.kind ? ', ' + KINDS[p.kind].label.toLowerCase() : ''}` : ''; }
+    hover(i) {
+      const on = i != null && this.pts[i]; this.line.hidden = this.tip.hidden = !on; if (!on) return;
+      const x = i / this.n * 100; this.line.style.left = x + '%'; this.tip.textContent = this.say(i);
+      const half = this.tip.offsetWidth / 2, w = this.el.clientWidth; this.tip.style.left = Math.max(half, Math.min(w - half, x / 100 * w)) + 'px';
+    }
+    set(pts, at) {
+      this.pts = pts; this.at = at; const n = Math.max(1, this.n), x = i => (i / n * 100).toFixed(2), y = i => (100 - winPct(pts[i].e.cp)).toFixed(2);
+      // Only checked positions are drawn: a gap stays a gap
+      let runs = [], run = null; pts.forEach((p, i) => { if (!p.e) run = null; else if (run) run.push(i); else runs.push(run = [i]); });
+      const half = 50 / n, area = r => r.length > 1 ? `M${x(r[0])} 100${r.map(i => `L${x(i)} ${y(i)}`).join('')}L${x(r[r.length - 1])} 100Z` : `M${(+x(r[0]) - half).toFixed(2)} 100V${y(r[0])}H${(+x(r[0]) + half).toFixed(2)}V100Z`;
+      this.g.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="un" d="M0 0H100V100H0Z"/>${runs.map(r => `<path class="bk" d="${r.length > 1 ? `M${x(r[0])} 0V100H${x(r[r.length - 1])}V0Z` : `M${+x(r[0]) - half} 0H${+x(r[0]) + half}V100H${+x(r[0]) - half}Z`}"/>`).join('')}<path class="w" d="${runs.map(area).join('')}"/><path class="mid" d="M0 50H100"/></svg>`
+        + `<div class="now" style="left:${x(at)}%"></div>` + pts.map((p, i) => p.e && p.kind && LOUD.includes(p.kind) ? `<span class="mk" style="left:${x(i)}%;top:${Math.max(9, Math.min(91, y(i)))}%">${icon(KINDS[p.kind], 16)}</span>` : '').join('');
+      const el = this.el; el.setAttribute('aria-valuemin', 0); el.setAttribute('aria-valuemax', this.n); el.setAttribute('aria-valuenow', at); el.setAttribute('aria-valuetext', this.say(at));
+      el.classList.toggle('many', pts.length > 90);
+    }
+  }
+
+  // ---------- The move list: the main line in two columns, side lines under the move they replace ----------
+  // Nodes: { san, ply (half-moves played, this one included), parent, kids }. o: next(n), fig(san, black), mark(n) → html, extra
+  // → { html, list }: a button's data-n is its place in list
+  function moveList(root, cur, o) {
+    const list = [], next = o.next || (n => n.kids[0]), num = n => Math.floor(n.parent.ply / 2) + 1, black = n => n.parent.ply % 2;
+    const btn = n => `<button type="button" data-n="${list.push(n) - 1}"${n === cur ? ' class="cur" aria-current="true"' : ''}><span>${o.fig(n.san, black(n))}</span>${o.mark ? o.mark(n) : ''}</button>`;
+    const side = n => {
+      let h = '', dots = true;
+      for (let first = true; n; n = next(n), first = false) {
+        if (!black(n)) h += `<i>${num(n)}.</i>`; else if (dots) h += `<i>${num(n)}…</i>`;
+        dots = false; h += btn(n);
+        const alt = first ? [] : n.parent.kids.filter(k => k !== n); if (alt.length) { h += alt.map(v => `<span class="alt">(${side(v)})</span>`).join(''); dots = true; }
+      }
+      return h;
+    };
+    let h = '', half = false;
+    for (let n = next(root); n; n = next(n)) {
+      if (!black(n)) { h += `<i>${num(n)}</i>${btn(n)}`; half = true; } else { h += (half ? '' : `<i>${num(n)}</i><b>…</b>`) + btn(n); half = false; }
+      const alt = n.parent.kids.filter(k => k !== n);
+      if (alt.length) { if (half) h += next(n) ? '<b>…</b>' : '<b></b>'; half = false; h += `<div class="st-var">${alt.map(v => `<div>${side(v)}</div>`).join('')}</div>`; }
+    }
+    return { html: h + (half ? '<b></b>' : ''), list };
+  }
+  // Keep the current move in view inside its own list, without moving the page
+  function follow(box) {
+    const c = box.querySelector('.cur'); if (!c) { if (box.scrollTop) box.scrollTop = 0; return; }
+    const t = c.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    if (t < 4 || t > box.clientHeight - c.offsetHeight - 4) box.scrollTop += t - box.clientHeight / 2 + 20;
+  }
+
+  // ---------- Panels that fold away; the choice is remembered ----------
+  // <section class="st-fold" data-fold="name"><h2><button>Title<span></span></button></h2><div class="b">…</div></section>
+  function folds(el, onChange) {
+    const S = store.get('studyFolds');
+    el.querySelectorAll('.st-fold').forEach(f => {
+      const b = f.querySelector('h2 button'), k = f.dataset.fold, set = on => { f.classList.toggle('shut', !on); f.querySelector('.b').hidden = !on; b.setAttribute('aria-expanded', on); };
+      set(S[k] !== 0);
+      b.addEventListener('click', () => { const on = f.classList.contains('shut'), s = store.get('studyFolds'); set(on); if (on) delete s[k]; else s[k] = 0; store.set('studyFolds', s); if (onChange) onChange(k, on); });
+    });
+  }
+
+  // ---------- The handle between board and panel. One board size for the whole site (board.js, "boardSize") ----------
+  function split(btn, boardEl) {
+    const root = document.documentElement, MIN = 420, width = () => boardEl.getBoundingClientRect().width;
+    const apply = px => px ? root.style.setProperty('--bsize', px + 'px') : root.style.removeProperty('--bsize');
+    const fit = () => { const v = root.style.getPropertyValue('--bsize'); apply(0); const w = width(); if (v) root.style.setProperty('--bsize', v); return w; };
+    const save = px => { try { px ? localStorage.setItem('boardSize', px) : localStorage.removeItem('boardSize'); } catch {} };
+    const label = () => { btn.setAttribute('aria-valuenow', Math.round(width())); };
+    const size = (px, max) => { px = Math.round(Math.max(Math.min(MIN, max), px)); px = px >= max - 4 ? 0 : px; apply(px); label(); return px; };   // the largest: keep filling the window
+    let from = null;
+    btn.type = 'button'; btn.setAttribute('role', 'separator'); btn.setAttribute('aria-orientation', 'vertical'); btn.setAttribute('aria-label', 'Board size: use the left and right arrow keys, or Enter for the largest board'); btn.title = 'Drag to resize the board. Double-click for the largest'; label();
+    btn.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); btn.setPointerCapture(e.pointerId); btn.classList.add('on'); btn.focus({ preventScroll: true }); from = { x: e.clientX, w: width(), max: fit(), px: null }; });
+    btn.addEventListener('pointermove', e => { if (from) from.px = size(from.w + e.clientX - from.x, from.max); });
+    btn.addEventListener('lostpointercapture', () => { if (from && from.px !== null) save(from.px); from = null; btn.classList.remove('on'); });
+    btn.addEventListener('dblclick', () => { apply(0); save(0); label(); });
+    btn.addEventListener('keydown', e => {
+      const d = { ArrowLeft: -24, ArrowRight: 24 }[e.key]; if (!d && e.key !== 'Enter') return;
+      e.preventDefault(); e.stopPropagation(); if (d) save(size(width() + d, fit())); else { apply(0); save(0); label(); }
+    });
+  }
+
+  // ---------- Reading a FEN: only positions that can really be played get through ----------
+  // → { fen } or { error }. Castling rights without the king and rook at home are dropped (an engine can't use them)
+  function readFen(fen, Chess) {
+    const bad = PositionEditor.check(fen, Chess); if (bad) return { error: bad };
+    const f = PositionEditor.parse(fen), p = f.pos, ok = { K: ['e1', 'wK', 'h1', 'wR'], Q: ['e1', 'wK', 'a1', 'wR'], k: ['e8', 'bK', 'h8', 'bR'], q: ['e8', 'bK', 'a8', 'bR'] };
+    const rights = [...f.castle].filter(k => { const [a, x, b, y] = ok[k]; return p[a] === x && p[b] === y; }).join('') || '-';
+    try { return { fen: new Chess(`${fen.trim().split(/\s+/)[0]} ${f.turn} ${rights} ${f.ep} ${f.clock}`).fen() }; } catch { return { error: "This position isn't legal." }; }
+  }
+  // ---------- Reading a PGN, side lines included ----------
+  // → { fen, white, black, result, tree } or { error }. tree: a list of [san, ...what can follow], the played move first
+  function readPGN(src, Chess) {
+    const H = {}, head = /\s*\[\s*(\w+)\s+"((?:\\.|[^"\\])*)"\s*\]/y; let m;
+    src = src.replace(/^\uFEFF/, '').replace(/^%.*$/gm, '');
+    while ((m = head.exec(src))) { H[m[1]] = m[2].replace(/\\(.)/g, '$1'); src = src.slice(head.lastIndex); head.lastIndex = 0; }
+    let fen = START; if (H.FEN) { const r = readFen(H.FEN, Chess); if (r.error) return r; fen = r.fen; }
+    const root = { fen, out: [] }; let cur = root, stack = [], skip = 0, count = 0, result = '';
+    const num = f => { const p = f.split(' '); return p[5] + (p[1] === 'w' ? '.' : '...'); };
+    for (const t of src.match(/\{[^}]*\}?|;[^\n]*|\$\d+|[()]|1-0|0-1|1\/2-1\/2|\*|\d+\.+|[^\s(){};]+/g) || []) {
+      if (/^[{;$]/.test(t) || /^\d+\.*$/.test(t)) continue;
+      if (t === '(') { if (skip) skip++; else if (!cur.up) skip = 1; else { stack.push(cur); cur = cur.up; } continue; }
+      if (t === ')') { if (skip) { if (!--skip && stack.length && stack[stack.length - 1].bad) cur = stack.pop().bad; } else if (stack.length) cur = stack.pop(); continue; }
+      if (skip) continue;
+      if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)) { if (stack.length) continue; result = t; break; }
+      const san = t.replace(/[!?]+$/, '').replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O'); if (!san || /^(e\.p\.|\+[-=]|[-=]\+|=|N)$/.test(san)) continue;
+      if (/^\[/.test(san)) break;   // the next game in the same text
+      if (++count > 5000) break;
+      const c = new Chess(cur.fen); let mv = null; try { mv = c.move(san); } catch {}
+      if (!mv) {
+        if (!stack.length) return { error: cur === root ? "That doesn't look like a PGN or a FEN." : `The move after ${num(cur.up.fen)} ${cur.out[0]} can't be played: ${san.slice(0, 12)}` };
+        const back = stack.pop(); stack.push({ bad: back }); skip = 1; continue;   // the rest of a damaged side line is left out
+      }
+      const had = cur.out.slice(cur.up ? 1 : 0).find(k => k[0] === mv.san), arr = had || [mv.san];
+      if (!had) cur.out.push(arr);
+      cur = { fen: c.fen(), out: arr, up: cur };
+    }
+    if (!root.out.length && !H.FEN) return { error: "That doesn't look like a PGN or a FEN." };
+    const nm = x => x && x !== '?' ? x : ''; if (!/^(1-0|0-1|1\/2-1\/2)$/.test(result)) result = /^(1-0|0-1|1\/2-1\/2)$/.test(H.Result) ? H.Result : '';
+    return { fen, white: nm(H.White), black: nm(H.Black), result, tree: root.out };
+  }
+  function read(text, Chess) {
+    text = String(text || '').trim(); if (!text) return { error: 'Paste a PGN or a FEN first.' };
+    if (!/^[1-8pnbrqk]+(\/[1-8pnbrqk]+){3,}(\s|$)/i.test(text)) return readPGN(text, Chess);
+    const p = text.split(/\s+/), r = readFen([p[0], p[1] || 'w', p[2] || '-', p[3] || '-', p[4] || '0', p[5] || '1'].join(' '), Chess);
+    return r.error ? r : { fen: r.fen, white: '', black: '', result: '', tree: [] };
+  }
+
+  window.StudyUI = { START, esc, KINDS, LOUD, icon, iconBody, disc, glyphText: (t, s, c = INK) => text(t, s)(c), mark, badgeAt, legend, winPct, fmt, words, evalBar, Graph, moveList, follow, folds, split, readFen, readPGN, read };
+})();

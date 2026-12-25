@@ -23,6 +23,8 @@
     copy: svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>')
   };
 
+  const WORD = { move: 'Move', erase: 'Erase', flip: 'Flip', start: 'Reset', clear: 'Clear', copy: 'Copy' };
+
   // ---------- FEN ----------
   // → { pos: { e1: 'wK', … }, turn, castle, ep, clock } or { error }
   function parse(text) {
@@ -89,11 +91,11 @@
       this.tool = 'move'; this.drag = null;
       this.take(parse(START));
       el.classList.add('ed');
-      const tool = (k, title) => `<button class="ed-tool" type="button" data-t="${k}" title="${title}" aria-label="${title}">${IC[k]}</button>`;
-      const castle = (k, side, t) => `<label><input type="checkbox" data-c="${k}" aria-label="${side} can castle ${t === 'O-O' ? 'kingside' : 'queenside'}"><span>${t}</span></label>`;
+      const tool = (k, title) => `<button class="ed-tool" type="button" data-t="${k}" title="${title}">${IC[k]}<span>${WORD[k]}</span></button>`;
+      const castle = (k, side, t) => `<label><input type="checkbox" data-c="${k}" aria-label="${side} can castle ${t === 'O-O' ? 'kingside' : 'queenside'}"><span>${t === 'O-O' ? 'Kingside' : 'Queenside'}</span></label>`;
       el.innerHTML = `
         <div class="ed-pal" role="group" aria-label="Pieces: choose one, then click squares, or drag it onto the board. Pieces on the board can be dragged too"></div>
-        <div class="ed-row">
+        <div class="ed-row" role="group" aria-label="Tools">
           ${tool('move', 'Move pieces: drag them, or drag them off the board to remove them')}${tool('erase', 'Eraser: click pieces to remove them')}
           ${tool('flip', 'Flip the board')}${tool('start', 'Starting position')}${tool('clear', 'Clear the board')}
         </div>

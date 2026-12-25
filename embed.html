@@ -76,7 +76,9 @@
   try {
     for (const san of (P.get('moves') || '').split('.').filter(Boolean).slice(0, 1200)) { const m = c.move(san); played.push(m); fens.push(c.fen()); }
   } catch {}
-  if (!played.length) document.body.innerHTML = '<p class="err">This game couldn\'t be shown.</p>';
+  if (played.length) start(); else document.body.innerHTML = '<p class="err">This game couldn\'t be shown.</p>';   // nothing below may run without a game
+
+  function start() {
   let ply = Math.min(Math.max(+P.get('ply') || 0, 0), played.length);
 
   const review = new URL('review', location.href);
@@ -114,7 +116,8 @@
     const k = { ArrowLeft: ply - 1, ArrowRight: ply + 1, ArrowUp: 0, Home: 0, ArrowDown: played.length, End: played.length }[e.key];
     if (k !== undefined) { e.preventDefault(); go(k); }
   });
-  if (played.length) draw();
+  draw();
+  }
 </script>
 </body>
 </html>
