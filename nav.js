@@ -334,3 +334,33 @@
   };
   drawRail(); drawPhone();
 })();
+
+// ---------- Appearing on scroll ----------
+// What lies below the screen rises softly into place when it is scrolled into view. Only on pages for looking around, never
+// on boards in use. Nothing is hidden without this script, for members who asked their device for less motion, or on paper
+(() => {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const WHAT = '.hm-mine>div,.hm-all>a,.hm-opp>header,.hm-opp .cv-rank>*,.hm-learn>div,.hm-two>*,.hm-rev>h2,.hm-rev>.cv-graph,.hm-club>div,' +
+    '.lu-row,.lu-grp,.lu-sec>h2,.club-row';
+  const seen = new WeakSet();
+  const io = new IntersectionObserver(list => {
+    let n = 0;
+    for (const e of list) {
+      if (!e.isIntersecting && e.boundingClientRect.top >= 0) continue;
+      const el = e.target; io.unobserve(el); el.classList.remove('cv-wait');
+      if (!e.isIntersecting) continue;   // already scrolled past, after the Back button for example
+      el.animate([{ opacity: 0, translate: '0 34px' }, { opacity: 1, translate: '0 0' }], { duration: 760, delay: Math.min(n++, 5) * 80, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+    }
+  });
+  let due = 0;
+  const look = () => {
+    due = 0;
+    const main = document.querySelector('main'); if (!main) return;
+    const fresh = [...main.querySelectorAll(WHAT)].filter(el => !seen.has(el) && el.offsetHeight).map(el => [el, el.getBoundingClientRect().top]);
+    for (const [el, top] of fresh) { seen.add(el); if (top > innerHeight) { el.classList.add('cv-wait'); io.observe(el); } }
+  };
+  addEventListener('DOMContentLoaded', () => {
+    const main = document.querySelector('main'); if (!main) return;
+    look(); new MutationObserver(() => { due = due || requestAnimationFrame(look); }).observe(main, { childList: true, subtree: true });
+  });
+})();
