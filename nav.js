@@ -296,7 +296,7 @@
   function soundSheet() {
     if (PAGE === 'sounds') return;   // already there
     if (window.openSoundSettings) return openSoundSettings();
-    const s = document.createElement('script'); s.src = 'sound.js?v=1'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
+    const s = document.createElement('script'); s.src = 'sound.js?v=2'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
   }
 
   // ---------- Pressing things ----------

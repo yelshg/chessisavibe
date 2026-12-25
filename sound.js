@@ -265,8 +265,9 @@
     put(main, (v.all / 80) ** 2); for (const k in bus) put(bus[k], gain(v[k]));
   }
   // Browsers allow sound only after the page was touched. The work waits until the press itself has been dealt with
-  const wake = () => setTimeout(() => { if (soundOn() && open() && ctx.state !== 'running') ctx.resume().catch(() => {}); });
-  for (const t of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(t, wake, { capture: true, passive: true });
+  const wake = () => { if (soundOn() && open() && ctx.state !== 'running') ctx.resume().catch(() => {}); };
+  for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => setTimeout(wake), { capture: true, passive: true });
+  for (const t of ['pointerup', 'touchend', 'click']) addEventListener(t, wake, { capture: true, passive: true });   // at once: an iPhone allows sound only inside the touch itself
   // Run f when sound can be heard. Too late is worse than silent: a sound that would come long after its move is dropped
   function heard(f, patience) {
     if (!open()) return; if (ctx.state === 'running') return f();
