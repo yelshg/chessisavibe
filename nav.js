@@ -98,9 +98,11 @@
   const rail = header.querySelector('.cv-rail'), phone = header.querySelector('.cv-phone'), scrim = header.querySelector('.nav-scrim');
   const badge = k => `<span class="nav-badge" data-badge="${k}" hidden></span>`;
   const ext = h => /^https?:/.test(h || '') ? ' target="_blank" rel="noopener"' : '';
+  let off = null;   // pages paused during a live game (guard.js)
+  const isOff = h => !!(off && h && off.has(pageOf(h))), OFF = h => isOff(h) ? ' data-off aria-disabled="true"' : '';
   const line = (s, big) => {   // one destination inside a group
-    const [k, n, d, h, , act] = s, body = big ? `<span>${esc(n)}${k in count ? badge(k) : ''}${d ? `<small>${esc(d)}</small>` : ''}</span>` : `<span>${esc(n)}</span>`;
-    return act ? `<button type="button" data-act="${act}">${body}</button>` : `<a href="${esc(h)}"${ext(h)}${CUR(isHere(s), h)}>${body}</a>`;
+    const [k, n, d0, h, , act] = s, d = isOff(h) ? 'Unavailable during your game' : d0, body = big ? `<span>${esc(n)}${k in count ? badge(k) : ''}${d ? `<small>${esc(d)}</small>` : ''}</span>` : `<span>${esc(n)}</span>`;
+    return act ? `<button type="button" data-act="${act}">${body}</button>` : `<a href="${esc(h)}"${ext(h)}${CUR(isHere(s), h)}${OFF(h)}>${body}</a>`;
   };
   function drawRail() {
     const m0 = mini(), top = (rail.querySelector('.cv-list') || {}).scrollTop; shut();
@@ -113,7 +115,7 @@
       const on = holdsHere(m), face = m.k === 'account' && who.html ? `<span class="nav-face">${who.html}</span>` : icon(m.k === 'account' ? 'user' : m.k);
       const body = `${face}<span class="t">${esc(m.n)}</span>`, name = ` aria-label="${esc(m.group && m.n !== m.group ? m.group + ', ' + m.n : m.n)}"`;
       const cls = `cv-it${on ? ' on' : ''}${m.cls ? ' ' + m.cls : ''}`;
-      if (!m.sub) return `<div class="${cls}" data-k="${m.k}">${m.act ? `<button type="button" class="go" data-act="${m.act}"${name}>${body}</button>` : `<a class="go" href="${m.h}"${name}${CUR(on, m.h)}>${body}</a>`}</div>`;
+      if (!m.sub) return `<div class="${cls}" data-k="${m.k}">${m.act ? `<button type="button" class="go" data-act="${m.act}"${name}>${body}</button>` : `<a class="go" href="${m.h}"${name}${CUR(on, m.h)}${OFF(m.h)}>${body}</a>`}</div>`;
       const side = m0 || m.side, open = !side && openNow.has(m.k);
       return `<div class="${cls}" data-k="${m.k}"><button type="button" class="go" data-group="${m.k}" aria-expanded="${open}"${side ? ' aria-haspopup="true"' : ` aria-controls="nav-${m.k}"`}${name}${side && on ? ' aria-current="true"' : ''}>${body}<span class="t nav-ar">${icon('next')}</span></button></div>${side ? '' : `<div class="cv-sub1" id="nav-${m.k}" role="group" aria-label="${esc(m.group || m.n)}"${open ? '' : ' hidden'}>${m.sub.map(s => line(s)).join('')}</div>`}`;
     };
@@ -128,7 +130,7 @@
   }
   function drawPhone() {
     const bar = MENU.filter(m => m.bar), inBar = bar.some(holdsHere);
-    phone.innerHTML = bar.map(m => `<a href="${m.bar}"${CUR(holdsHere(m), m.bar)}>${icon(m.k)}${m.n}</a>`).join('') +
+    phone.innerHTML = bar.map(m => `<a href="${m.bar}"${CUR(holdsHere(m), m.bar)}${OFF(m.bar)}>${icon(m.k)}${m.n}</a>`).join('') +
       `<button type="button" data-act="menu" aria-haspopup="dialog"${!inBar && PAGE !== 'index' ? ' aria-current="true"' : ''}>${icon('more')}More${badge('all')}</button>`;
     showBadges();
   }
@@ -309,6 +311,7 @@
   const siteNav = window.siteNav = {
     page: PAGE, pageOf, sync, sheet, look: lookSheet,
     account(next) { const was = JSON.stringify(who); Object.assign(who, next); if (JSON.stringify(who) !== was) { redraw(true); drawPhone(); } },
+    lock(pages) { off = pages; redraw(true); drawPhone(); },
     badge(k, n) { count[k] = n || 0; showBadges(); },
     // During a game on a phone the bar makes way; the game's own buttons then hold a Menu button (menuButton)
     focus(on) { root.classList.toggle('nav-focus', !!on); this.playing(on); },

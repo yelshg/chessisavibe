@@ -565,10 +565,10 @@ siteNav.search = sheet => {
 // Stockfish 19 (WebAssembly, single-threaded), served from this site: engine/ (see engine/README.md).
 // The .js file runs as a worker and loads the .wasm file next to it.
 const STOCKFISH_URL = 'engine/stockfish-19-lite-single.js';
-function makeStockfish() {
-  if (typeof WebAssembly === 'object') return new Worker(STOCKFISH_URL);
-  return makeStockfishOld();
-}
+// During a live game against a member it waits until the game is over (guard.js), unless `use` is allowed there:
+// 'opponent' for the computer opponent's own moves, 'admin' for the club admins' check of finished games.
+const rawStockfish = () => typeof WebAssembly === 'object' ? new Worker(STOCKFISH_URL) : makeStockfishOld();
+function makeStockfish(use) { return FairPlay.engine(use, rawStockfish); }
 // Fallback for browsers without WebAssembly: the older Stockfish 10 (plain JavaScript).
 // It is downloaded with an integrity check, so a changed or tampered file is refused.
 const STOCKFISH = { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', integrity: 'sha384-VtbI9eXlyH0iLETxBo+yJZD0egEZcin9R4ntQlcrrKjRYSTQmdhoiY/jGV9SGw4Q' };

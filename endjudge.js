@@ -36,6 +36,7 @@
     table(k) {
       if (count(k) > MAX || Date.now() < this.pause) return Promise.reject(new Error('no tablebase'));
       const run = async () => {
+        await FairPlay.clear();   // no tablebase during a live game (guard.js)
         if (Date.now() < this.pause) throw new Error('waiting');
         const stop = new AbortController(), t = setTimeout(() => stop.abort(), 6000);
         try {
@@ -52,16 +53,16 @@
     }
     // One search at a time. Resolves to { cp, best } for the side to move
     search(fen, depth = 18, ms = 1200) {
-      const run = () => new Promise((res, rej) => {
+      const run = () => FairPlay.clear().then(() => new Promise((res, rej) => {
         if (!this.eng) { this.eng = makeStockfish(); this.eng.postMessage('uci'); }
-        let cp = 0; const t = setTimeout(() => { this.eng.terminate(); this.eng = null; rej(new Error('engine')); }, 20000);
+        let cp = 0, t; const late = () => { if (FairPlay.on) return arm(); this.eng.terminate(); this.eng = null; rej(new Error('engine')); }, arm = () => { t = setTimeout(late, 20000); }; arm();
         this.eng.onmessage = e => {
           const l = typeof e.data === 'string' ? e.data : '';
           if (l.startsWith('info') && !/bound/.test(l)) { const s = l.match(/ score (cp|mate) (-?\d+)/); if (s) cp = s[1] === 'cp' ? +s[2] : +s[2] > 0 ? 1e4 : -1e4; }
           else if (l.startsWith('bestmove')) { clearTimeout(t); res({ cp, best: l.split(' ')[1] }); }
         };
         this.eng.postMessage('position fen ' + fen); this.eng.postMessage(`go depth ${depth} movetime ${ms}`);
-      });
+      }));
       const p = this.engQueue.then(run, run); this.engQueue = p.catch(() => {}); return p;
     }
     async engine(k) {

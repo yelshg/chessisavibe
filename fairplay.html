@@ -26,7 +26,7 @@
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="stylesheet" href="pages.css?v=94">
 <link rel="stylesheet" href="design.css?v=2">
-<link rel="stylesheet" href="nav.css?v=3">
+<link rel="stylesheet" href="nav.css?v=4">
 <style>
   .fp main{padding-top:24px;padding-bottom:40px}
   .fp .panel{margin-bottom:18px}
@@ -47,14 +47,14 @@
   .fp-legend b{color:var(--muted)}
   #detail[hidden]{display:none}
   .rules{max-width:760px} .rules h1{font:800 clamp(2rem,4.4vw,3.2rem)/1 var(--cv-display);margin:0 0 14px} .rules h2{font:800 1.35rem/1.15 var(--cv-display);margin:34px 0 8px}
-  .rules p,.rules li{font-size:1rem;line-height:1.6;color:var(--muted);max-width:68ch} .rules b{color:var(--text)} .rules ul{padding-left:20px;margin:8px 0} .rules li{margin:6px 0} .rules a{color:var(--cv-accent)}
+  .rules p,.rules li{font-size:1rem;line-height:1.6;color:var(--muted);max-width:68ch} .rules b{color:var(--text)} .rules ul,.rules ol{padding-left:20px;margin:8px 0} .rules li{margin:6px 0} .rules a{color:var(--cv-accent)}
   .rules .big{font-size:1.15rem;color:var(--text)} #toTools{margin-top:22px} #app{margin-top:44px}
 </style>
 </head>
 <body class="fp">
 
 <header class="site-nav"></header>
-<script src="nav.js?v=5"></script>
+<script src="nav.js?v=6"></script>
 
 <main class="wrap">
   <article class="rules">
@@ -63,28 +63,44 @@
     <p id="toTools" hidden><a href="#app">Go to the club admins' reports</a></p>
 
     <h2>In a game against a member</h2>
+    <p>These rules are the same for rated and casual games, in arenas and in knockout events.</p>
     <ul>
-      <li><b>No outside help.</b> No chess engines, analysis apps, databases or opening books, and no advice from another person.</li>
+      <li><b>No outside help.</b> No chess engines, analysis apps, opening books, databases, tablebases or AI assistants, on any device, and no advice from another person.</li>
+      <li><b>No looking it up.</b> Don't set up or replay your game anywhere else to find a move, and that includes a game against the computer here.</li>
       <li><b>Your own account.</b> Don't play on someone else's, let anyone play on yours, or make extra accounts to change ratings or results.</li>
       <li><b>A real game.</b> Don't lose on purpose, arrange results, or stall to annoy your opponent.</li>
     </ul>
 
+    <h2 id="tools">Our own tools pause while you play</h2>
+    <p>From the start of a game against another member until it ends, these are unavailable to both players: the Analysis board, Opening Explorer, opening courses, puzzles, endgame lessons, practice positions and Game Review. In a game against the computer, evaluations, suggestions and move feedback are switched off for that time.</p>
+    <p>They come back by themselves when your game is finished or aborted, and an open page stays as you left it. If a tool stays paused after your game, press <b>Check again</b>.</p>
+    <p>Opening a paused tool by accident is not a problem. <b>We don't record it, and it never counts against you.</b></p>
+
     <h2>What is always fine</h2>
     <ul>
       <li>Analysing your games once they are over, here or anywhere else.</li>
-      <li>Learning between games: the courses, puzzles, endgames, practice positions, Opening Explorer and Analysis board are made for that.</li>
-      <li>Playing the computer any way you like. Take moves back, ask for hints, look things up.</li>
+      <li>Learning between games: everything on the site is open when you have no game running.</li>
+      <li>Playing the computer any way you like between games. Take moves back, ask for hints, look things up.</li>
+      <li>Watching other members' games. Only the two players are affected, but please don't tell them anything about the position.</li>
     </ul>
+
+    <h2>Your part</h2>
+    <p>These pauses only cover this website. We can't see other websites, programs or devices, and we don't try to. No website can prevent every kind of cheating, so fair games depend on each of us keeping to the rules, also when nobody would notice.</p>
 
     <h2>How we check</h2>
     <p>In games between members we record how long each move takes, when a player leaves the game's tab during their own turn, and reports from opponents. Club admins can also compare a finished game with a chess engine.</p>
-    <p>None of this is proof by itself, and nothing happens automatically: <b>a person looks at every case</b>, in private.</p>
+    <p>None of this is proof by itself. Strong moves, quick moves or a changed tab have ordinary explanations, and <b>nothing happens automatically</b>.</p>
 
     <h2>If you think something was wrong</h2>
-    <p>Open the finished game and choose Report. Please don't accuse anyone in chat or in public. Only club admins see reports.</p>
+    <p>Open the finished game and choose Report. You can add what you noticed. Please don't accuse anyone in chat or in public. Only club admins see reports, and your opponent isn't told who sent one.</p>
 
-    <h2>What can happen</h2>
-    <p>Admins may cancel or adjust results and ratings, remove a player from a tournament, and suspend or close an account. We try to warn people first, but may act straight away in serious cases.</p>
+    <h2>What happens to a report</h2>
+    <ol>
+      <li>A club admin looks at the game, in private, together with the player's other recent games.</li>
+      <li>One report or one unusual game is not enough for a decision. The admin looks for a pattern.</li>
+      <li>If something seems wrong, we normally contact the player first and listen to their side.</li>
+      <li>A person decides. Admins may give a warning, cancel or adjust results and ratings, remove a player from a tournament, and suspend or close an account. In serious cases we may act straight away.</li>
+    </ol>
     <p>If you think we got it wrong, write to <a href="mailto:support@chessisavibe.com">support@chessisavibe.com</a> and a person will look again.</p>
 
     <p>The full rule is part of our <a href="terms#fair-play">Terms</a>. What we store about it is in the <a href="privacy#fair-play">privacy policy</a>.</p>
@@ -132,7 +148,8 @@
 
 <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=56"></script>
+<script src="auth.js?v=57"></script>
+<script src="guard.js?v=1"></script>
 <script type="module">
   // Everyone sees the rules. The rest is only set up, and only downloaded, for club admins
   let Chess, engine;
@@ -145,7 +162,7 @@
     const { session } = await getMyProfile(); if (!session) return;
     const { data: admin } = await sb.rpc('is_admin'); if (admin !== true) return;
     ({ Chess } = await import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js'));
-    engine = makeStockfish(); engine.postMessage('uci');
+    engine = makeStockfish('admin'); engine.postMessage('uci');
     engine.onmessage = e => { if (onLine) onLine(String(e.data)); };
     $('toTools').hidden = $('app').hidden = false;
     if (location.hash === '#app') $('app').scrollIntoView();

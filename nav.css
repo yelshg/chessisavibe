@@ -126,3 +126,17 @@ html.nav-room .site-nav .cv-fly:not(.tip){left:0}
 .pop-switch input:focus-visible + i{outline:2px solid var(--cv-orange);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.site-nav *,.cv-sheet *,.ub-pop *{transition:none !important}}
 @media print{.site-nav{display:none}body{padding:0}}
+
+/* ---------- Fair play: tools paused during a live game (guard.js) ---------- */
+.site-nav [data-off],.cv-sheet [data-off]{color:var(--cv-dust)} .site-nav [data-off] .cv-ic{opacity:.55}
+.fp-off main{visibility:hidden;height:0;min-height:0;overflow:hidden;padding-block:0;margin-block:0}   /* kept as it is, only out of sight */
+/* Game review on a phone hides the menu and holds the page still; while it is paused both are as on other pages */
+html.fp-off body.ph-rv > header{display:block} html.fp-off body.ph-rv{padding:0 0 var(--navb) var(--navw)}
+html.fp-off.ph-lock{overflow:auto;height:auto} html.fp-off.ph-lock body{position:static;overflow:visible}
+.fp-live [data-fp-hide]{visibility:hidden}
+.fp-cover{min-height:calc(100vh - var(--navb));padding:clamp(40px,12vh,130px) clamp(20px,6vw,90px)} .fp-cover h1{max-width:16ch} .fp-cover h1 + p{margin-top:16px;max-width:46ch;font-size:var(--cv-t4)}
+.fp-acts{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 22px}
+.fp-cover.strip{min-height:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:8px clamp(16px,2.4vw,32px);background:var(--cv-panel);border-bottom:1px solid var(--cv-line)}
+.fp-cover.strip p{font-size:var(--cv-t2)} .fp-cover.strip .cv-link{min-height:var(--cv-tap);display:inline-flex;align-items:center}
+.fp-spot{padding:clamp(32px,6vw,72px) clamp(20px,6vw,90px);border-block:1px solid var(--cv-line)} .fp-spot p{max-width:46ch;margin:12px 0 18px}
+.fp-say{font-size:var(--cv-t4);line-height:1.4;margin-bottom:10px}

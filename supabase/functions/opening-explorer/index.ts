@@ -3,7 +3,7 @@
 // stays on the server. Docs: https://lichess.org/api#tag/Opening-Explorer
 //
 // Set up (once):
-//   1. Run supabase/025_explorer_cache.sql
+//   1. Run supabase/025_explorer_cache.sql and, for the fair-play check, supabase/029_live_game.sql
 //   2. Deploy this function with "Verify JWT" switched OFF (signed-out visitors can use the explorer too)
 //   3. Add a secret called LICHESS_TOKEN: a personal token from https://lichess.org/account/oauth/token
 //      with no permissions ticked. Never put it in the website's files.
@@ -219,6 +219,20 @@ async function game(ref) {
   }));
 }
 
+// ---------- Fair play: no statistics during a live game against another member ----------
+// Signed-in members send their pass along. The database reads it and answers for that member only (029_live_game.sql).
+// Visitors without an account can't be recognised. If the check can't be made, the statistics are given: a fault must
+// not close the explorer for everybody. Nothing about it is stored
+async function inLiveGame(req) {
+  const pass = req.headers.get('Authorization') ?? '', t = table();
+  if (!/^Bearer ey/.test(pass) || !t) return false;
+  try {
+    const r = await fetch(t.url.replace(/explorer_cache$/, 'rpc/my_live_game'), { method: 'POST', body: '{}', signal: AbortSignal.timeout(2500),
+      headers: { apikey: t.headers.apikey, Authorization: pass, 'Content-Type': 'application/json' } });
+    return r.ok && !!(await r.json())?.game;
+  } catch { return false; }
+}
+
 // ---------- One visitor can't use up everyone's share ----------
 const visits = new Map();
 function tooMany(ip) {
@@ -245,6 +259,7 @@ Deno.serve(async (req) => {
     const wait = tooMany((req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown');
     if (wait) throw new Problem(429, 'rate_limited', 'Too many searches in a short time.', wait);
     const q = new URL(req.url).searchParams;
+    if (await inLiveGame(req)) throw new Problem(423, 'live_game', 'Unavailable during an active game.');
     const { body, age, fresh, cache } = q.has('pgn') ? await game(q.get('pgn')) : await stats(q);
     return new Response(JSON.stringify(body), { headers: { ...headers, 'X-Cache': cache, ...(fresh ? { 'X-Fresh-For': String(fresh) } : {}), 'Cache-Control': age ? `public, max-age=${age}` : 'no-store' } });
   } catch (e) {

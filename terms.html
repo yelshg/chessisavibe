@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=94">
 <link rel="stylesheet" href="design.css?v=2">
-<link rel="stylesheet" href="nav.css?v=3">
+<link rel="stylesheet" href="nav.css?v=4">
 <style>
   .policy h2{font-size:1.1rem;margin:28px 0 8px}
   .policy p,.policy li{color:var(--muted);line-height:1.65}
@@ -39,7 +39,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=5"></script>
+<script src="nav.js?v=6"></script>
 
 <main class="wrap">
   <div class="card wide policy">
@@ -58,7 +58,7 @@
     </ul>
 
     <h2 id="fair-play">2. Fair play</h2>
-    <p>Games against other members must be your own play. During a game, don't use chess engines, analysis apps, databases or opening books, and don't get help from anyone else. Analysing your games afterwards is fine, including on our Analysis board.</p>
+    <p>Games against other members must be your own play. During a game, don't use chess engines, analysis apps, databases or opening books, and don't get help from anyone else. Analysing your games afterwards is fine, including on our Analysis board. While your game is running, our own analysis and learning tools are paused for you; see <a href="fairplay#tools">Fair play</a>.</p>
     <ul>
       <li>Don't play on someone else's account, let someone play on yours, or make extra accounts to change ratings or results.</li>
       <li>Don't deliberately lose games, arrange results, or stall on purpose to annoy your opponent.</li>
@@ -106,6 +106,7 @@
 
 <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=56"></script>
+<script src="auth.js?v=57"></script>
+<script src="guard.js?v=1"></script>
 </body>
 </html>

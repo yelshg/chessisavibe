@@ -36,13 +36,13 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
 <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="pages.css?v=94">
 <link rel="stylesheet" href="design.css?v=2">
-<link rel="stylesheet" href="nav.css?v=3">
+<link rel="stylesheet" href="nav.css?v=4">
 <link rel="stylesheet" href="home.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=5"></script>
+<script src="nav.js?v=6"></script>
 
 <main class="cv home">
 <div class="msg ok" id="deletedMsg" role="status">Your account is deleted. Thanks for playing with us. You're always welcome back.</div>
@@ -104,10 +104,10 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
       <a class="cv-row" href="endgames"><span><b>Endgames</b><small id="lrEnd">The positions every player meets</small></span></a>
       <a class="cv-row" href="training"><span><b>Practice</b><small id="lrPrac">Positions with a goal to reach</small></span></a>
     </div></div>
-  <div class="hm-map" id="map"></div>
+  <div class="hm-map" id="map" data-fp-hide></div>
 </div></section>
 
-<section class="hm-pad hm-puz" id="puzzle" data-cv="turn"><div class="hm-two">
+<section class="hm-pad hm-puz" id="puzzle" data-cv="turn" data-tool="puzzles" data-tool-name="Today's puzzle"><div class="hm-two">
   <div><h2 class="cv-h2">Today's puzzle</h2>
     <p class="cv-lead" id="pzText" aria-live="polite">Loading…</p><p class="cv-sub" id="pzSub">&nbsp;</p>
     <div class="hm-go"><button class="cv-btn" type="button" id="pzHint" disabled>Hint</button><button class="cv-btn" type="button" id="pzAgain" hidden>Try again</button><button class="cv-btn" type="button" id="pzShow" hidden>Show the solution</button><a class="cv-btn line" href="puzzles">More puzzles</a></div></div>
@@ -137,7 +137,8 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=56"></script>
+<script src="auth.js?v=57"></script>
+<script src="guard.js?v=1"></script>
 <script src="sound.js?v=1"></script>
 <script src="board.js?v=37"></script>
 <script src="coach.js?v=19"></script>

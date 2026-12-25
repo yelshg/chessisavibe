@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="pages.css?v=94">
 <link rel="stylesheet" href="design.css?v=2">
-<link rel="stylesheet" href="nav.css?v=3">
+<link rel="stylesheet" href="nav.css?v=4">
 <style>
   .policy h2{font-size:1.1rem;margin:28px 0 8px}
   .policy p,.policy li{color:var(--muted);line-height:1.65}
@@ -36,7 +36,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=5"></script>
+<script src="nav.js?v=6"></script>
 
 <main class="wrap">
   <div class="card wide policy">
@@ -62,7 +62,7 @@
 
     <h2 id="fair-play">Fair play rule</h2>
     <p>Games against other members must be your own play. During a game, don't use chess engines, analysis apps, databases or opening books, and don't get help from anyone else. Analysing your games afterwards is fine. The full rule is in our <a href="terms#fair-play">Terms of Service</a>.</p>
-    <p>To keep games fair, we record move times and when you leave the game tab during your turn, and opponents can report a game. Club admins review this privately and can compare a game with a chess engine. Nothing happens automatically: a person looks at every case. If you think a decision about your account is wrong, email <a href="mailto:support@chessisavibe.com">support@chessisavibe.com</a>.</p>
+    <p>To keep games fair, we record move times and when you leave the game tab during your turn, and opponents can report a game. Club admins review this privately and can compare a game with a chess engine. Nothing happens automatically: a person looks at every case. To pause our analysis and learning tools during your games, pages ask our server whether you have a game running, and your browser remembers the answer. We don't record which tools you try to open, and we can't see other websites, programs or devices. If you think a decision about your account is wrong, email <a href="mailto:support@chessisavibe.com">support@chessisavibe.com</a>.</p>
 
     <h2>How we use it</h2>
     <ul>
@@ -77,7 +77,7 @@
     <p>Your profile is public to other visitors: username, display name, profile picture (yours, or from Google if you signed in with Google), club ratings and games against members, status, country, Chess.com username and how many times your profile was viewed. Your friends list is seen only by you and your friends. Friend requests are seen only by the two players involved. Messages are seen only by the sender and the recipient. Move times are shown with each game. Fair play information (tab switches, reports and engine checks) is seen only by club admins. Your email address is never shown publicly.</p>
 
     <h2>Opening Explorer</h2>
-    <p>The Opening Explorer shows statistics from <a href="https://lichess.org" target="_blank" rel="noopener">Lichess</a>. When you use it, the position, your filters and any Lichess username you type are sent to our server, which asks Lichess and keeps the answers for a while (up to 30 days) so we don't have to ask again. They aren't linked to your account. If our server can't answer, your browser asks Lichess directly for master games and example games, and Lichess then sees your IP address, as any website does. The Endgames lessons also send the position on the board from your browser directly to Lichess, to check it with its endgame tablebases. See the <a href="https://lichess.org/privacy" target="_blank" rel="noopener">Lichess privacy policy</a>.</p>
+    <p>The Opening Explorer shows statistics from <a href="https://lichess.org" target="_blank" rel="noopener">Lichess</a>. When you use it, the position, your filters and any Lichess username you type are sent to our server, which asks Lichess and keeps the answers for a while (up to 30 days) so we don't have to ask again. They aren't linked to your account. If you are signed in, our server also checks whether you have a game running, without storing it. If our server can't answer, your browser asks Lichess directly for master games and example games, and Lichess then sees your IP address, as any website does. The Endgames lessons also send the position on the board from your browser directly to Lichess, to check it with its endgame tablebases. See the <a href="https://lichess.org/privacy" target="_blank" rel="noopener">Lichess privacy policy</a>.</p>
 
     <h2>Where it's stored</h2>
     <p>Accounts are stored with <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a>, our database provider, on servers in the United States. The website itself is hosted on GitHub Pages.</p>
@@ -94,6 +94,7 @@
 
 <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=56"></script>
+<script src="auth.js?v=57"></script>
+<script src="guard.js?v=1"></script>
 </body>
 </html>

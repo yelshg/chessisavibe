@@ -27,13 +27,13 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="stylesheet" href="pages.css?v=94">
 <link rel="stylesheet" href="design.css?v=2">
-<link rel="stylesheet" href="nav.css?v=3">
+<link rel="stylesheet" href="nav.css?v=4">
 <link rel="stylesheet" href="play.css?v=2">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=5"></script>
+<script src="nav.js?v=6"></script>
 
 <main class="cv pg-main">
   <!-- Choosing an opponent -->
@@ -86,7 +86,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a><br>The club's bots think with <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser, each at its own strength and style.</div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=56"></script>
+<script src="auth.js?v=57"></script>
+<script src="guard.js?v=1"></script>
 <script src="sound.js?v=1"></script>
 <script src="board.js?v=37"></script>
 <script src="playview.js?v=6"></script>
@@ -132,7 +133,7 @@
   let tc = null;   // the clock of the game being played
 
   // ---------- Stockfish, in a background worker ----------
-  const engine = makeStockfish();
+  const engine = makeStockfish('opponent');
   let onBest = null, searching = false, ignoreBest = 0, lastScore = null;
   let cands = {};   // the engine's top moves this search: multipv number → { move, cp } (side to move's view)
   engine.onmessage = e => {
@@ -510,7 +511,7 @@
   let helper = null, helpQueue = Promise.resolve(), helpGame = 0, arrows = { fen: '', list: [] };
   const helpCache = new Map();        // position → promise of its analysis
   const helpKeep = new Set();         // positions still needed after the game has moved on (move feedback)
-  const helpOn = () => opt.eval || opt.threats || opt.suggest || opt.feedback || opt.engine;
+  const helpOn = () => !FairPlay.on && (opt.eval || opt.threats || opt.suggest || opt.feedback || opt.engine);
   function analyse(fen, wanted) {
     const key = fen;
     if (helpCache.has(key)) return helpCache.get(key);
@@ -540,7 +541,7 @@
   function clearHelp() {
     helpGame++; arrows = { fen: '', list: [] }; helpKeep.clear();
     $('feedback').hidden = true; $('engLines').innerHTML = '';
-    $('evalBar').hidden = setup || !opt.eval; $('gameView').classList.toggle('evals', opt.eval); $('engLines').hidden = !opt.engine;
+    $('evalBar').hidden = setup || !opt.eval || FairPlay.on; $('gameView').classList.toggle('evals', opt.eval && !FairPlay.on); $('engLines').hidden = !opt.engine || FairPlay.on;
     if (!over) { $('evalBar').style.setProperty('--e', '50%'); $('evalNum').textContent = '0.0'; $('evalBar').classList.remove('neg'); }
     showArrows();
   }
@@ -552,6 +553,8 @@
     board.shapes = board.shapes.filter(s => !s.help).concat(mine); board.drawShapes();
   }
   pv.onDraw = showArrows;
+  // A live game against a member began or ended (guard.js): this game goes on, only its help stops and comes back
+  document.addEventListener('fairplay', () => { if (!setup) { clearHelp(); assist(); } });
   async function assist() {
     if (setup || over || !helpOn()) return;
     const fen = chess.fen(), game = helpGame, now = () => game === helpGame && !over && chess.fen() === fen;
@@ -583,7 +586,7 @@
   // Move feedback: how much your move gave away, compared with the best one
   const KINDS = [[15, 'the best move', 'good'], [40, 'an excellent move', 'good'], [90, 'a good move', ''], [180, 'an inaccuracy', 'warn'], [320, 'a mistake', 'bad'], [Infinity, 'a blunder', 'bad']];
   async function judge(before) {
-    if (!opt.feedback || over) return;
+    if (!opt.feedback || over || FairPlay.on) return;
     const after = chess.fen(), last = chess.history({ verbose: true }).pop(), game = helpGame;
     if (!last || after === before) return;
     helpKeep.clear(); helpKeep.add(before); helpKeep.add(after);

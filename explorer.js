@@ -54,11 +54,14 @@
   const markMissing = () => { missingAt = Date.now(); try { sessionStorage.setItem('xpNoServer', missingAt); } catch {} };
 
   async function get(url, signal) {
+    await FairPlay.clear();   // no statistics during a live game (guard.js); our server refuses them as well
+    // Members say who they are, so that the server can check that
+    const { data: { session } } = url.startsWith(SERVER) ? await sb.auth.getSession() : { data: {} };
     const ctl = new AbortController(), stop = () => ctl.abort(), timer = setTimeout(stop, 25000);
     if (signal.aborted) throw aborted();
     signal.addEventListener('abort', stop, { once: true });
     try {
-      const r = await fetch(url, { signal: ctl.signal, cache: 'no-store', referrerPolicy: 'strict-origin-when-cross-origin' });
+      const r = await fetch(url, { headers: session ? { Authorization: 'Bearer ' + session.access_token } : {}, signal: ctl.signal, cache: 'no-store', referrerPolicy: 'strict-origin-when-cross-origin' });
       return { status: r.status, ok: r.ok, wait: +(r.headers.get('Retry-After') || 0) || 0, fresh: +(r.headers.get('X-Fresh-For') || 0) || undefined, text: await r.text() };
     } catch { if (signal.aborted) throw aborted(); throw new XpError('network'); }
     finally { clearTimeout(timer); signal.removeEventListener('abort', stop); }
@@ -90,10 +93,11 @@
         else {
           problem = new XpError(body.error, body.retryAfter);
           if (body.error === 'rate_limited') { pause.start(Math.max(5, body.retryAfter || 60)); throw problem; }
+          if (body.error === 'live_game') { FairPlay.check(); throw problem; }
           if (body.error === 'bad_request' || body.error === 'not_found') throw problem;
         }
       } catch (e) {
-        if (e.name === 'AbortError' || ['rate_limited', 'bad_request', 'not_found'].includes(e.code)) throw e;
+        if (e.name === 'AbortError' || ['rate_limited', 'bad_request', 'not_found', 'live_game'].includes(e.code)) throw e;
         problem = e.code ? e : new XpError('upstream');
       }
     }
@@ -149,7 +153,8 @@
     if (!calm) hurry = true;
     return names || (names = (async () => {
       try { const kept = JSON.parse(sessionStorage.getItem('xpNames')); if (Array.isArray(kept) && kept.length) return new Map(kept); } catch {}
-      const texts = await Promise.all([...'abcde'].map(l => fetch(`https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/${l}.tsv`).then(r => { if (!r.ok) throw new Error(); return r.text(); })));
+      await FairPlay.clear();
+        const texts = await Promise.all([...'abcde'].map(l => fetch(`https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/${l}.tsv`).then(r => { if (!r.ok) throw new Error(); return r.text(); })));
       const tree = { kids: new Map() };   // shared first moves are played only once
       for (const t of texts) for (const ln of t.split('\n').slice(1)) {
         const [eco, name, pgn] = ln.split('\t'); if (!name || !pgn) continue;
