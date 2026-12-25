@@ -4,7 +4,9 @@
 //    runs on a live game between people).
 // 2. sacrifice(): did a move give something up? Used to find brilliant moves.
 (function () {
-  const FULL_GO = 'go depth 18 movetime 1500';     // the same check Game Review does for every position
+  // The same check Game Review does for every position. The limit is a number of positions looked at, not a time: with an
+  // empty memory (see evaluate) every device then gets the same answer. The time only stops a very slow device from hanging
+  const FULL_GO = 'go depth 18 nodes 600000 movetime 8000';
   const PRE_KEY = 'reviewPre', PRE_V = 1;          // checked positions waiting for the review: { v, e: { fen: result } }
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances
@@ -18,7 +20,7 @@
     return eng;
   }
   // Score in centipawns from White's side, the best move and Stockfish's best line (pv)
-  function evaluate(Chess, eng, fen, go) {
+  function evaluate(Chess, eng, fen, go, fresh) {
     const job = () => {
       const c = new Chess(fen);
       if (c.isCheckmate()) return { cp: c.turn() === 'w' ? -10000 : 10000, mate: 0, best: null };
@@ -46,6 +48,7 @@
             resolve({ cp, mate, best: best && best !== '(none)' ? best : null, pv });
           }
         };
+        if (fresh) eng.w.postMessage('ucinewgame');   // forget earlier positions, which would change the answer
         eng.w.postMessage('position fen ' + fen);
         eng.w.postMessage(go);
       });
@@ -147,7 +150,7 @@
       eng.working = true;
       for (let f; k < this.wanted && (f = this.next(k));) {
         this.busy.add(f);
-        const r = await evaluate(this.Chess, eng, f, FULL_GO);
+        const r = await evaluate(this.Chess, eng, f, FULL_GO, true);
         this.busy.delete(f); this.known.set(f, r);
         if (++this.unsaved >= 6) this.save();
       }

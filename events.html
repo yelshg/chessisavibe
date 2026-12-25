@@ -37,7 +37,7 @@
     <h1 style="margin:0">Club events</h1>
     <button class="btn" id="newBtn">＋ Create an event</button>
   </div>
-  <p class="meta" style="margin:0 0 24px;max-width:70ch">Knockout tournaments from every club: single and double elimination brackets where each match is a short arena between the two players. <a href="clubs" style="color:var(--accent)">Browse clubs</a></p>
+  <p class="meta" style="margin:0 0 24px;max-width:70ch">Knockout tournaments from every club: single and double elimination brackets where each match is a short arena between the two players. <a href="clubs" style="color:var(--accent-text)">Browse clubs</a></p>
 
   <!-- Events are created inside a club -->
   <section class="panel" id="createPanel" hidden style="margin-bottom:24px">
@@ -80,13 +80,13 @@
   let session = null;
   $('newBtn').onclick = async () => {
     $('createPanel').hidden = false; $('createPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (!session) { $('myClubs').innerHTML = `<p class="meta">Log in first. <a href="account" style="color:var(--accent)">Log in</a></p>`; return; }
+    if (!session) { $('myClubs').innerHTML = `<p class="meta">Log in first. <a href="account" style="color:var(--accent-text)">Log in</a></p>`; return; }
     const { data: mem } = await sb.from('club_members').select('club_id, role').eq('player', session.user.id).in('role', ['owner', 'admin']);
     const ids = (mem || []).map(r => r.club_id);
     const { data: cs } = ids.length ? await sb.from('clubs').select(CLUB_FIELDS).in('id', ids).order('name') : { data: [] };
     $('myClubs').innerHTML = (cs || []).length
       ? (cs || []).map(c => `<a class="ar-row club-row" href="${clubURL(c)}&tab=tournaments">${clubBadge(c, 40)}<span class="ar-main"><b>${escapeHTML(c.name)}</b><span class="sub2">${c.member_count} members</span></span><span class="ar-when"><span>Create event →</span></span></a>`).join('') +
-        `<p class="meta" style="margin:12px 0 0">Or <a href="clubs#new" style="color:var(--accent)">create another club</a>.</p>`
+        `<p class="meta" style="margin:12px 0 0">Or <a href="clubs#new" style="color:var(--accent-text)">create another club</a>.</p>`
       : `<p class="meta" style="margin:0">You're not an admin of any club yet. <a class="btn small" href="clubs#new" style="margin-left:8px">Create a club</a></p>`;
   };
   $('closeCreate').onclick = () => { $('createPanel').hidden = true; };

@@ -260,7 +260,7 @@
     $('sideJoined').textContent = 'Chess Is A Vibe · since ' + fmtDate(p.created_at);
     if (p.chesscom_username) {
       $('sideChesscom').hidden = false;
-      $('sideChesscom').innerHTML = `<span class="side-ico alt">♟</span><div><div class="big">On Chess.com</div><div class="sub2"><a href="https://www.chess.com/member/${encodeURIComponent(p.chesscom_username)}" target="_blank" rel="noopener" style="color:var(--accent)">${escapeHTML(p.chesscom_username)}</a></div></div>`;
+      $('sideChesscom').innerHTML = `<span class="side-ico alt">♟</span><div><div class="big">On Chess.com</div><div class="sub2"><a href="https://www.chess.com/member/${encodeURIComponent(p.chesscom_username)}" target="_blank" rel="noopener" style="color:var(--accent-text)">${escapeHTML(p.chesscom_username)}</a></div></div>`;
     }
     renderStats(null);
   }

@@ -133,7 +133,7 @@
   .ar-wg-p{display:flex;justify-content:space-between;gap:6px;font-size:.8rem;font-weight:650;min-width:0}
   .ar-wg-p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ar-wg-p i{font-style:normal;color:var(--muted);font-weight:500}
-  .ar-wg-w{font-size:.75rem;font-weight:700;color:var(--accent);text-align:center}
+  .ar-wg-w{font-size:.75rem;font-weight:700;color:var(--accent-text);text-align:center}
 </style>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -238,7 +238,7 @@
       <li><span>Draw offers</span><b>Not before move 30</b></li>
       <li><span>Chat</span><b>${{ everyone: 'Everyone', players: 'Players only', none: 'Off' }[t.chat]}</b></li>
       <li><span>Who can join</span><b>${conds.length ? conds.join('<br>') : 'Any member'}</b></li></ul>`);
-    $('about').innerHTML = items.join('') + '<p class="meta" style="margin:10px 0 0"><a href="tournaments" style="color:var(--accent)">How arenas work</a></p>';
+    $('about').innerHTML = items.join('') + '<p class="meta" style="margin:10px 0 0"><a href="tournaments" style="color:var(--accent-text)">How arenas work</a></p>';
   }
 
   function renderInvite() {

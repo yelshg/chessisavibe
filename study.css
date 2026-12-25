@@ -4,7 +4,7 @@
    Orange = where you are and the one main action, teal = went well. "What people play" and "the engine" always carry their own names. */
 
 /* Older shared parts (pages.css) take the club's colours */
-.st-main{--panel:var(--cv-panel);--soft:var(--cv-raised);--soft2:var(--cv-line);--line:var(--cv-line);--line-strong:var(--cv-dust);--text:var(--cv-ivory);--muted:var(--cv-sand);--faint:var(--cv-dust);--accent:var(--cv-accent);--accent-soft:var(--cv-raised);--grad:var(--cv-orange);--accent-ink:var(--cv-on-orange);--good:var(--cv-good);--danger:var(--cv-bad);--blue:var(--cv-accent);--radius:0px;--radius-sm:3px;--shadow:none;--shadow-lg:none;--display:var(--cv-text);--font:var(--cv-text);display:block;min-width:0;padding:0}
+.st-main{--panel:var(--cv-panel);--soft:var(--cv-raised);--soft2:var(--cv-line);--line:var(--cv-line);--line-strong:var(--cv-dust);--text:var(--cv-ivory);--muted:var(--cv-sand);--faint:var(--cv-dust);--accent:var(--cv-accent);--accent-text:var(--cv-accent);--accent-soft:var(--cv-raised);--grad:var(--cv-orange);--accent-ink:var(--cv-on-orange);--good:var(--cv-good);--danger:var(--cv-bad);--blue:var(--cv-accent);--radius:0px;--radius-sm:3px;--shadow:none;--shadow-lg:none;--display:var(--cv-text);--font:var(--cv-text);display:block;min-width:0;padding:0}
 .st-main ~ footer{margin-top:0}
 .st-main .btn{min-height:44px;border-radius:var(--cv-r);box-shadow:none} .st-main .btn:not(.ghost){background:var(--cv-orange);color:var(--cv-on-orange)} .st-main .btn.ghost{border-color:var(--cv-dust)}
 

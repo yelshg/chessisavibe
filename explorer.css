@@ -2,7 +2,7 @@
    Colours, type and buttons come from design.css. Blue is "what people play", here and in the arrow on the board;
    the engine's pick is teal, like its arrow, and always has its own box. */
 .xp{--xp-pop:#7fa6e6;--xp-eng:var(--cv-good);position:relative;min-width:0;container-type:inline-size;font-size:var(--cv-t2);color:var(--cv-ivory)}
-html[data-theme="light"] .xp{--xp-pop:#3b6fc0}
+html[data-theme="light"] .xp{--xp-pop:#2f5fa8}
 .xp [hidden]{display:none !important}
 .xp svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .xp .rv-fig{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.24em;margin-right:1px}

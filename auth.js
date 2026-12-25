@@ -883,8 +883,12 @@ addEventListener('pageshow', e => { if (e.persisted) checkSession(); });
 setTimeout(checkSession, 1200);
 
 // Run Supabase calls outside the auth callback to avoid blocking it
-sb.auth.onAuthStateChange((event, session) => { setTimeout(() => { authIs(session ? session.user.id : null); if (!leaving) updateAuthLink(); }, 0); });
-updateAuthLink();
+// It also fires when the page opens, often twice in a row: those are answered once
+let linkSoon = 0;
+sb.auth.onAuthStateChange((event, session) => {
+  setTimeout(() => authIs(session ? session.user.id : null), 0);
+  clearTimeout(linkSoon); linkSoon = setTimeout(() => { if (!leaving) updateAuthLink(); }, 30);
+});
 // Check for new messages and notifications every minute while the page is open
 setInterval(() => { if (!document.hidden) refreshBadges(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshBadges(); });

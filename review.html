@@ -45,7 +45,7 @@
   <div class="st rv-view rv-pre" id="view" data-stage="game" hidden>
     <div class="ph ph-top">
       <button class="ph-ib" type="button" id="phBack" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-      <b id="phTitle">Game</b>
+      <h1 id="phTitle">Game</h1>
       <a class="ph-ib" id="phAnalyse" href="analysis" aria-label="Open in the analysis board"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8M10.5 8v5M8 10.5h5"/></svg></a>
     </div>
     <div class="board-col">
@@ -480,11 +480,11 @@
   const makeEngine = GameCheck.makeEngine;
   const engine = makeEngine();
   // Evaluate one position: score in centipawns from White's side, the best move and Stockfish's best line (pv)
-  const analyse = (fen, go, eng) => GameCheck.evaluate(Chess, eng || engine, fen, go);
+  const analyse = (fen, go, eng, fresh) => GameCheck.evaluate(Chess, eng || engine, fen, go, fresh);
 
   // Whole-game check, in two steps:
   // 1. A quick look at every position (depth 12), good enough to open the review within seconds.
-  // 2. The full check in the background: depth 18 (up to 1.5 s a position), then a deeper look at the moves
+  // 2. The full check in the background: depth 18 or 600,000 positions looked at, then a deeper look at the moves
   //    that matter. Its ratings replace the quick ones when it's finished.
   // Positions already checked while the game was played (gamecheck.js) are used in both.
   // For every move that wasn't Stockfish's choice, the position after its choice is checked too, so
@@ -492,8 +492,8 @@
   // Comparing with the position before the move made every move look a bit worse, more so at low depth.
   const QUICK_GO = 'go depth 12 movetime 400';
   const GAME_GO = GameCheck.FULL_GO;
-  const DEEP_GO = 'go depth 21 movetime 3000';
-  const SECOND_GO = 'go depth 18 movetime 1500';
+  const DEEP_GO = 'go depth 21 nodes 1600000 movetime 15000';
+  const SECOND_GO = 'go depth 18 nodes 600000 movetime 8000';
   const EVAL_V = 7;   // checks saved with an older engine (or older rules) are redone
   function savedCheck(key) {
     try { const c = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(c) && c.length > 1 && c.every(e => e && e.v === EVAL_V) ? c : null; } catch { return null; }
@@ -535,7 +535,12 @@
   async function checkGame(helpers, pre, quick) {
     const E = [], n = helpers.length, posGo = quick ? QUICK_GO : GAME_GO;
     if (quick) evals = E;
-    const look = async (fen, eng) => pre[fen] || analyse(fen, posGo, eng);
+    const kept = new Set();   // engines that may use what they remember about earlier positions
+    const look = async (fen, eng) => {
+      if (pre[fen]) return pre[fen];
+      const fresh = !quick && !kept.has(eng); kept.add(eng);
+      return analyse(fen, posGo, eng, fresh);
+    };
     const altFen = i => i < sans.length && E[i] ? GameCheck.altFen(Chess, fens[i], E[i].best, ucis[i]) : null;   // the position after Stockfish's choice
     const needsAlt = i => !!altFen(i) && (!E[i + 1] || GameCheck.mayHaveLost(E[i], E[i + 1], i % 2 === 0));
     let total = fens.length * 1.9, checked = 0, shownPct = 0;   // the later looks are guessed at first, then counted
@@ -547,9 +552,11 @@
       $('progressText').textContent = quick ? `Stockfish is checking every move… ${pct}%` : `${done ? 'Ready to review. ' : ''}Looking deeper in the background… ${pct}%`;
       if (quick && stage !== 'check' && (checked % 8 === 0 || i === ply)) render();
     };
-    // Each engine works through a run of consecutive positions: what it learned about one position
-    // (kept in its memory) makes the next one much quicker. An engine that finishes early takes
-    // the second half of the biggest run still left.
+    // Each engine works through a run of consecutive positions (in the quick look, what it learned about one
+    // makes the next one much quicker). An engine that finishes early takes the second half of the biggest run still left.
+    // The full check goes by fixed groups of eight instead: whatever engine takes a group starts it with an empty memory,
+    // so the same game gets the same ratings on every device
+    const GROUP = 8;
     const runs = helpers.map((_, k) => ({ next: Math.floor(k * fens.length / n), end: Math.floor((k + 1) * fens.length / n) }));
     const altDone = new Set();
     const doAlt = async (i, eng) => {
@@ -560,7 +567,19 @@
       E[i].alt = { cp: a.cp, mate: a.mate };
       tick(i);
     };
-    await Promise.all(helpers.map(async (eng, k) => {
+    let group = 0;
+    if (!quick) await Promise.all(helpers.map(async eng => {
+      for (let g; (g = group++) * GROUP < fens.length;) {
+        const end = Math.min(fens.length, (g + 1) * GROUP);
+        for (let i = g * GROUP; i < end; i++) {
+          E[i] = { ...await look(fens[i], eng), v: EVAL_V };
+          tick(i);
+          if (i > g * GROUP) await doAlt(i - 1, eng);
+        }
+        kept.delete(eng);
+      }
+    }));
+    else await Promise.all(helpers.map(async (eng, k) => {
       let run = runs[k];
       for (;;) {
         if (run.next >= run.end) {
@@ -579,7 +598,7 @@
     // The last position of each run: its next position was checked by another engine
     let next = 0;
     const left = fens.map((f, i) => i).filter(i => !altDone.has(i));
-    await Promise.all(helpers.map(async eng => { while (next < left.length) await doAlt(left[next++], eng); }));
+    await Promise.all(helpers.map(async eng => { while (next < left.length) { kept.delete(eng); await doAlt(left[next++], eng); } }));
     let R = rate(E);
     if (!quick) {
       // Second look, much deeper, at every move that wasn't excellent (good, inaccuracy, mistake, miss, blunder):
@@ -597,17 +616,19 @@
       }
       flagged.sort((a, b) => a - b);
       // Neighbouring moves share positions (the position after one move is the position before the next),
-      // so each position is searched deeply only once
+      // so each position is searched deeply only once, and one engine takes neighbours together
       const deepSeen = new Map();
       const deepOf = (fen, eng) => {
-        if (!deepSeen.has(fen)) deepSeen.set(fen, analyse(fen, DEEP_GO, eng));
+        if (!deepSeen.has(fen)) { deepSeen.set(fen, analyse(fen, DEEP_GO, eng, !kept.has(eng))); kept.add(eng); }
         return deepSeen.get(fen);
       };
       total = checked + flagged.length * 3;
+      const near = [];
+      for (const i of flagged) if (near.length && near[near.length - 1].at(-1) === i - 1) near[near.length - 1].push(i); else near.push([i]);
       next = 0;
       await Promise.all(helpers.map(async eng => {
-        while (next < flagged.length) {
-          const i = flagged[next++];
+        while (next < near.length) for (const [k, i] of near[next++].entries()) {
+          if (!k) kept.delete(eng);
           const b = await deepOf(fens[i], eng); tick(i);
           const deep = { cp: b.cp, mate: b.mate, best: b.best, pv: b.pv };
           const f = GameCheck.altFen(Chess, fens[i], b.best, ucis[i]);
@@ -635,7 +656,7 @@
       while (next < seconds.length) {
         const i = seconds[next++];
         const others = new Chess(fens[i]).moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).filter(u => u !== ucis[i]);
-        if (others.length) { const s = await analyse(fens[i], (quick ? QUICK_GO : SECOND_GO) + ' searchmoves ' + others.join(' '), eng); E[i].second = { cp: s.cp, mate: s.mate }; }
+        if (others.length) { const s = await analyse(fens[i], (quick ? QUICK_GO : SECOND_GO) + ' searchmoves ' + others.join(' '), eng, !quick); E[i].second = { cp: s.cp, mate: s.mate }; }
         tick(i);
       }
     }));
@@ -797,7 +818,7 @@
   // Whose side the coach talks to: the player who played (or, for a shared game, the side at the bottom)
   const meColor = () => game.me || game.orientation[0];
   function coachPicker() {
-    return `<select class="coach-pick" id="coachPick" aria-label="Choose your coach">${COACH_IDS.map(id =>
+    return `<select class="coach-pick" aria-label="Choose your coach">${COACH_IDS.map(id =>
       `<option value="${id}"${id === coachId ? ' selected' : ''}>${CHARACTERS[id].name} · ${CHARACTERS[id].title}</option>`).join('')}
       <option value="off"${coachId === 'off' ? ' selected' : ''}>No coach</option></select>`;
   }
@@ -956,7 +977,7 @@
     box.innerHTML = coachHTML(head + first + (text || '<span class="meta">Still checking this move…</span>') + best);
   }
   document.addEventListener('change', e => {
-    if (e.target.id !== 'coachPick') return;
+    if (!e.target.matches('.coach-pick')) return;
     coachId = e.target.value; setCoach(coachId); closeSheets();
     drawIntro(); render(); updateLines();
   });

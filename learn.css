@@ -4,7 +4,7 @@
    Teal = learning and right, brass = mastered, orange = what to do next. */
 
 /* Older shared parts (pages.css) inside a learning page take the club's colours */
-.lu,.lu-in,.lu [data-cv]{--panel:var(--cv-panel);--soft:var(--cv-raised);--soft2:var(--cv-line);--line:var(--cv-line);--line-strong:var(--cv-dust);--text:var(--cv-ivory);--muted:var(--cv-sand);--faint:var(--cv-dust);--accent:var(--cv-accent);--accent-soft:var(--cv-raised);--grad:var(--cv-orange);--accent-ink:var(--cv-on-orange);--good:var(--cv-good);--danger:var(--cv-bad);--blue:var(--cv-accent);--radius:0px;--radius-sm:3px;--shadow:none;--shadow-lg:none;--display:var(--cv-text);--font:var(--cv-text)}
+.lu,.lu-in,.lu [data-cv]{--panel:var(--cv-panel);--soft:var(--cv-raised);--soft2:var(--cv-line);--line:var(--cv-line);--line-strong:var(--cv-dust);--text:var(--cv-ivory);--muted:var(--cv-sand);--faint:var(--cv-dust);--accent:var(--cv-accent);--accent-text:var(--cv-accent);--accent-soft:var(--cv-raised);--grad:var(--cv-orange);--accent-ink:var(--cv-on-orange);--good:var(--cv-good);--danger:var(--cv-bad);--blue:var(--cv-accent);--radius:0px;--radius-sm:3px;--shadow:none;--shadow-lg:none;--display:var(--cv-text);--font:var(--cv-text)}
 .lu{display:block;min-width:0;padding:0;overflow-x:clip}
 .lu ~ footer{margin-top:0}
 .lu :is(h1,h2,h3){letter-spacing:-.01em} .lu :is(.cv-h1,.cv-h2){letter-spacing:-.016em}

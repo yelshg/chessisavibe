@@ -13,7 +13,7 @@
     box.classList.add('cv-snd');
     box.innerHTML = `<label class="cv-switch">Sound<input type="checkbox" data-on></label>
       <div class="body">
-      <h3>Volume</h3><div class="vols">${VOL.map(([k, name]) => `<label>${name}<output data-out="${k}"></output><input class="cv-range" type="range" min="0" max="100" step="5" data-vol="${k}"></label>`).join('')}</div>
+      <h3>Volume</h3><div class="vols">${VOL.map(([k, name]) => `<label>${name}<output data-out="${k}"></output><input class="cv-range" type="range" min="0" max="100" step="5" data-vol="${k}" aria-label="${name}"></label>`).join('')}</div>
       <p class="mix">Notifications are the start and end of a game, and the clock.</p><label class="cv-switch">Low-time warning<input type="checkbox" data-low></label>
       <h3>Sound pack</h3><p class="mix" data-mix hidden>You have mixed sounds from different packs. Choosing a pack here uses it for everything.</p>
       <div class="packs">${packs('new')}</div><h3>Earlier packs</h3><div class="packs">${packs('old')}</div><div class="packs last">${packs('off')}</div>

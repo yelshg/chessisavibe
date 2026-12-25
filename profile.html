@@ -83,7 +83,7 @@
   .st-form > div{margin-bottom:14px}
   .st-saved{color:#3fae5a;font-size:.86rem;align-self:center}
   .st-note{color:var(--faint);font-size:.8rem;margin-top:14px;line-height:1.6}
-  .st-note a{color:var(--accent)}
+  .st-note a{color:var(--accent-text)}
   .st-danger{margin-top:28px;padding:16px 18px;border:1px solid #5c2424;border-radius:10px;max-width:560px}
   html[data-theme="light"] .st-danger{border-color:#efb3b3}
   .st-danger h3{margin:0 0 6px;font-size:1rem;color:var(--danger)}
@@ -180,8 +180,8 @@
       <!-- Profile -->
       <section class="st-sec" id="sec-profile" hidden>
         <h2 id="profileTitle">Profile</h2>
-        <p class="sub" id="profileSub">Edit how other players see you. <a id="viewProfile" href="player" style="color:var(--accent)">View my profile</a></p>
-        <p class="meta" id="profileLogin" hidden>Log in to edit your profile. <a href="account" style="color:var(--accent)">Log in</a></p>
+        <p class="sub" id="profileSub">Edit how other players see you. <a id="viewProfile" href="player" style="color:var(--accent-text)">View my profile</a></p>
+        <p class="meta" id="profileLogin" hidden>Log in to edit your profile. <a href="account" style="color:var(--accent-text)">Log in</a></p>
         <form id="profileForm" class="st-form" novalidate hidden>
           <div><label for="username">Username</label><input id="username" required maxlength="20">
             <div class="help">3–20 characters: letters, numbers and underscores.</div></div>
@@ -189,8 +189,8 @@
           <div><label for="status">Status <span class="meta">(optional)</span></label><input id="status" maxlength="100" placeholder="e.g. Looking for blitz partners">
             <div class="help">A short line shown under your name.</div></div>
           <div><label for="country">Country <span class="meta">(optional)</span></label><select id="country"><option value="">Don't show</option></select></div>
-          <p class="help">To change your picture, hover over it on <a id="picLink" href="player" style="color:var(--accent)">your profile</a>.</p>
-          <label class="check st-agree" id="agreeRow" hidden><input type="checkbox" id="agree"> <span>I'm 13 or older, and I agree to the <a href="terms" target="_blank" style="color:var(--accent)">Terms of Service</a> and <a href="privacy" target="_blank" style="color:var(--accent)">privacy policy</a>.</span></label>
+          <p class="help">To change your picture, hover over it on <a id="picLink" href="player" style="color:var(--accent-text)">your profile</a>.</p>
+          <label class="check st-agree" id="agreeRow" hidden><input type="checkbox" id="agree"> <span>I'm 13 or older, and I agree to the <a href="terms" target="_blank" style="color:var(--accent-text)">Terms of Service</a> and <a href="privacy" target="_blank" style="color:var(--accent-text)">privacy policy</a>.</span></label>
           <div class="row"><button class="btn" type="submit">Save changes</button></div>
         </form>
         <div class="opt" id="onlineOpt" hidden><div><b>Show when I'm online</b><span>Others see a green dot on your picture while you're on the site, and when you were last online. Turn off to hide both.</span></div>
@@ -226,7 +226,7 @@
       <section class="st-sec" id="sec-account" hidden>
         <h2>Account</h2>
         <p class="sub">Your sign-in details.</p>
-        <p class="meta" id="accountLogin" hidden>Log in to manage your account. <a href="account" style="color:var(--accent)">Log in</a></p>
+        <p class="meta" id="accountLogin" hidden>Log in to manage your account. <a href="account" style="color:var(--accent-text)">Log in</a></p>
         <div id="accountBox" hidden>
           <div class="opt"><div><b>Email</b><span id="accEmail"></span></div></div>
           <div class="opt"><div><b>Member since</b><span id="accSince"></span></div></div>
@@ -486,7 +486,7 @@
     if (firstSetup) return location.replace(playerURL(username));
     msg('Saved.', true);
     $('profileTitle').textContent = 'Profile';
-    $('profileSub').innerHTML = 'Edit how other players see you. <a id="viewProfile" href="' + playerURL(username) + '" style="color:var(--accent)">View my profile</a>';
+    $('profileSub').innerHTML = 'Edit how other players see you. <a id="viewProfile" href="' + playerURL(username) + '" style="color:var(--accent-text)">View my profile</a>';
     updateAuthLink();
   });
 

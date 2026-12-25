@@ -6,7 +6,7 @@
   import { checkLists } from './check-lists.js';
   const read = async p => { const r = await fetch('../' + p, { cache: 'no-store' }); if (!r.ok) throw Error(p + ' ' + r.status); return r.text(); };
   // check(change): the tests hand in a function that alters a file, to see that the change is noticed
-  window.check = change => checkLists(async p => { const t = await read(p); return change ? change(p, t) : t; }, t => (0, eval)(t), Chess, !!change);
+  window.check = (change, quick) => checkLists(async p => { const t = await read(p); return change ? change(p, t) : t; }, t => (0, eval)(t), Chess, quick);
   const r = window.result = await check().catch(e => ({ counts: {}, problems: [String(e)] }));
   document.getElementById('out').textContent = Object.entries(r.counts).map(x => x.reverse().join(' ')).join(', ') + '\n\n' + (r.problems.length ? r.problems.join('\n') : 'All lists match the lessons.');
 </script></body></html>

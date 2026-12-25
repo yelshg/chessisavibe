@@ -21,7 +21,14 @@ export async function checkLists(read, run, Chess, quick) {
     if (L.lv && !same(L.lv, ['b', 'i', 'a'].map(k => lines.filter(l => l.level === k).length))) bad(L.id, 'list.json: levels', L.lv);
     const pos = new Chess(); for (const m of L.line.replace(/\d+\./g, '').split(' ')) pos.move(m);
     if (pos.fen().split(' ').slice(0, 2).join() !== L.fen.split(' ').slice(0, 2).join()) bad(L.id, 'list.json: position does not follow', L.line);
-    if (!quick) for (const l of lines) { const g = new Chess(); try { for (const m of sans(l)) g.move(m); } catch { bad(L.id, l.id, 'has an illegal move'); } }
+    if (!quick) {   // play every line; lines side by side share their first moves
+      const g = new Chess(); let at = [];
+      for (const [m, l] of lines.map(l => [sans(l), l]).sort((x, y) => x[0].join(' ') < y[0].join(' ') ? -1 : 1)) {
+        let k = 0; while (k < at.length && at[k] === m[k]) k++;
+        while (at.length > k) { g.undo(); at.pop(); }
+        try { for (; k < m.length; k++) { g.move(m[k]); at.push(m[k]); } } catch { bad(L.id, l.id, 'has an illegal move:', m[k]); }
+      }
+    }
     const M = map.find(x => x.id === L.id); if (!M) continue;
     if (M.name !== c.name || M.side !== c.side || !lines.some(l => sans(l).join(' ').startsWith(M.t.join(' ')))) bad(L.id, 'map.json: name, side or first moves');
     if (!same(M.f, groups.map((g, k) => [g.name, g.move || '', lines.filter(l => l.g === k).map(l => l.id).join(' ')]))) bad(L.id, 'map.json: branches differ from the course');

@@ -59,7 +59,7 @@
   .ph-ib svg,.ph-acts svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
   .ph-acts svg .fill{fill:currentColor;stroke:none}
   .ph-top{display:flex !important;align-items:center;flex:none;height:44px;padding:0 4px}
-  .ph-top b{flex:1;text-align:center;font-family:var(--display);font-size:1.08rem;letter-spacing:-.01em}
+  .ph-top h1{flex:1;margin:0;font-weight:700;text-align:center;font-family:var(--display);font-size:1.08rem;letter-spacing:-.01em}
 
   .ph-eval{position:relative;flex:none;height:26px;overflow:hidden;background:#3d4144} .ph-eval::after{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:var(--cv-orange)}
   .ph-eval i{display:block;height:100%;background:#f4eee3;transition:width .25s}

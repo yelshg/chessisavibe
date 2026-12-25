@@ -342,7 +342,7 @@
       let status = '';
       if (!reg) {
         const l = lossesOf(p.player);
-        status = ev.champion === p.player ? '<b style="color:var(--accent)">🏆 Champion</b>' : l >= out ? '<span class="muted">Out</span>'
+        status = ev.champion === p.player ? '<b style="color:var(--accent-text)">🏆 Champion</b>' : l >= out ? '<span class="muted">Out</span>'
           : ev.status === 'finished' ? '' : l === 1 ? '<span class="muted">Losers\' bracket</span>' : '<span style="color:var(--good)">Still in</span>';
       } else if (isOrg() && p.player !== me) status = `<button class="linkbtn" data-remove="${p.player}" type="button">Remove</button>`;
       return `<tr class="${p.player === me ? 'ar-me' : ''}"><td class="ar-rank">${reg ? i + 1 : p.seed || ''}</td>
@@ -381,7 +381,7 @@
         ? `<a class="ev-live" href="tournament?id=${a.id}">● Arena live · <span data-cd="${a.ends_at}">${countdown(new Date(a.ends_at) - now())}</span> left</a>`
         : `<a href="tournament?id=${a.id}">Arena in <span data-cd="${a.starts_at}">${countdown(new Date(a.starts_at) - now())}</span></a>`;
     }
-    if (m.note) return `<span style="color:var(--accent)">${escapeHTML(m.note)}</span>`;
+    if (m.note) return `<span style="color:var(--accent-text)">${escapeHTML(m.note)}</span>`;
     if (a) return '<span class="muted">Arena over, deciding…</span>';
     return `<span class="faint">${isOrg() ? 'Ready: add an arena' : 'Ready, waiting for an arena'}</span>`;
   }
