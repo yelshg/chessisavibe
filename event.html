@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="pages.css?v=98">
 <link rel="stylesheet" href="design.css?v=4">
 <link rel="stylesheet" href="nav.css?v=4">
+<link rel="stylesheet" href="winners.css?v=1">
 </head>
 <body>
 
@@ -198,6 +199,7 @@
 <script src="auth.js?v=60"></script>
 <script src="guard.js?v=1"></script>
 <script src="arena.js?v=5"></script>
+<script src="winners.js?v=1"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=37"></script>
 <script>
@@ -408,16 +410,15 @@
   const lastLosersMatch = () => matches.filter(m => m.bracket === 'L').sort((a, b) => b.rnd - a.rnd)[0];
 
   function renderPodium() {
-    if (ev.status !== 'finished' || !ev.champion) { $('podium').innerHTML = ''; return; }
+    if (ev.status !== 'finished' || !ev.champion) { $('podium').innerHTML = renderPodium.last = ''; return; }
     const f = finalMatch();
     const second = f ? (f.winner === f.p1 ? f.p2 : f.p1) : null;
     let third = null;
     const p3 = matches.find(m => m.bracket === 'P3' && m.status === 'done');
     if (p3) third = p3.winner;
     else if (ev.format === 'double') { const lf = lastLosersMatch(); if (lf && lf.status === 'done') third = lf.winner === lf.p1 ? lf.p2 : lf.p1; }
-    const card = (id, i) => id ? `<div class="ar-pod p${i + 1}"><div class="ar-medal">${['1st', '2nd', '3rd'][i]}</div>${avatarHTML(people[id] || { username: '?' }, i ? 44 : 56)}
-      <a href="${playerURL((people[id] || {}).username || '')}">${nm(id)}</a><span class="meta">Seed ${seedOf(id) || '—'}</span></div>` : '';
-    $('podium').innerHTML = `<section class="panel" style="margin-bottom:20px"><div class="panel-head"><h2>Winners</h2></div><div class="ar-podium">${card(ev.champion, 0)}${card(second, 1)}${card(third, 2)}</div></section>`;
+    const html = `<section class="panel wn-panel" style="margin-bottom:20px">${winnersHTML([ev.champion, second, third].filter(Boolean).map(id => ({ profile: people[id], lines: [`Seed ${seedOf(id) || '—'}`] })), 'Event champions')}</section>`;
+    if (html !== renderPodium.last) { renderPodium.last = html; $('podium').innerHTML = html; }
   }
 
   function renderPlayers() {

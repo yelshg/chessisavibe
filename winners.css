@@ -1,0 +1,38 @@
+/* The Winners podium of arenas and knockout events (winners.js). A dark stage in both themes, so the metal can shine */
+.panel.wn-panel{padding:0;border-color:#2b2620;background:#0b0c0d;overflow:hidden;container-type:inline-size}
+.wn{color:#f4eee3;background:radial-gradient(60% 46% at 50% 62%,rgba(251,139,30,.2),transparent 70%),radial-gradient(46% 22% at 50% 0,rgba(251,139,30,.16),transparent 75%),#0b0c0d}
+.wn-head{position:relative;display:flex;align-items:center;gap:12px;padding:16px 22px 15px}
+.wn-head::after{content:"";position:absolute;left:3%;right:3%;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#5b5247 12%,#fb8b1e 38%,#ffe3b0 50%,#fb8b1e 62%,#5b5247 88%,transparent)}
+.wn-head h2{margin:0;color:#fff;font:800 1.7rem/1 var(--cv-display);letter-spacing:-.01em} .wn-cup{flex:none;width:38px;height:38px}
+.wn-title{display:flex;align-items:center;gap:8px;margin-left:auto;color:#e9e2d5;font-size:1rem;font-weight:600;white-space:nowrap} .wn-title .wn-twig{height:32px;color:#e5a92a}
+.wn-stage{position:relative;display:flex;justify-content:center;align-items:flex-end;margin:0;padding:26px 22px 22px;list-style:none}
+.wn-p{position:relative;flex:1 1 0;min-width:0;max-width:260px;display:flex;flex-direction:column;align-items:center}
+.wn-1{order:2;flex-grow:1.16;max-width:300px;z-index:1} .wn-2{order:1} .wn-3{order:3}
+.wn-medal{display:block;width:72%;height:auto;margin-bottom:-7px;position:relative;z-index:1} .wn-1 .wn-medal{width:76%}
+/* The block: its top seen from slightly above, and the front */
+.wn-block{align-self:stretch;filter:drop-shadow(0 14px 16px rgba(0,0,0,.55))}
+.wn-block::before{content:"";display:block;height:20px;background:linear-gradient(180deg,var(--t1),var(--t2));clip-path:polygon(7% 0,93% 0,100% 100%,0 100%)}
+.wn-2 .wn-block::before{clip-path:polygon(12% 0,100% 0,100% 100%,0 100%)} .wn-3 .wn-block::before{clip-path:polygon(0 0,88% 0,100% 100%,0 100%)}
+.wn-front{display:flex;align-items:center;justify-content:center;gap:10px;height:var(--h);border:1px solid var(--edge);border-top:2px solid var(--shine);background:radial-gradient(90% 80% at 50% 0,var(--f1),var(--f2) 85%)}
+.wn-1{--h:128px;--t1:#5a3d10;--t2:#c98f25;--shine:#ffd873;--edge:#7a5414;--f1:#6b4a12;--f2:#191207;--ink:#ffe08a;--ink2:#d9920f}
+.wn-2{--h:98px;--t1:#454b55;--t2:#8e97a5;--shine:#dfe6ef;--edge:#59616d;--f1:#4c535f;--f2:#14161a;--ink:#ffffff;--ink2:#a9b2bf}
+.wn-3{--h:80px;--t1:#4e2c14;--t2:#a8683a;--shine:#eba673;--edge:#6d4023;--f1:#5d3418;--f2:#170e08;--ink:#ffd2a8;--ink2:#cf7f45}
+.wn-front .wn-twig{flex:none;height:62%;color:var(--ink2)} .wn-twig{display:block;width:auto}
+.wn-place{display:flex;flex-direction:column;align-items:center;line-height:1;color:var(--ink)} .wn-place b{font:800 2.3rem/1 var(--cv-display);letter-spacing:-.02em} .wn-place > span{margin-top:3px;font-size:1rem;font-weight:700}
+.wn-1 .wn-place b{font-size:2.9rem} .wn-3 .wn-place b{font-size:2rem}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){.wn-place{background:linear-gradient(180deg,var(--ink) 25%,var(--ink2));-webkit-background-clip:text;background-clip:text;color:transparent}}
+/* Who stands there */
+.wn-who{display:flex;align-items:center;gap:11px;max-width:100%;height:92px;padding:16px 6px 0;box-sizing:border-box} .wn-who .avatar{border-radius:9px;outline:2px solid var(--shine);outline-offset:1px}
+.wn-text{min-width:0;display:flex;flex-direction:column;line-height:1.3} .wn-name{display:flex;align-items:center;gap:7px;min-width:0} .wn-name .flag{flex:none}
+.wn-name a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:1.02rem;font-weight:700;text-decoration:none} .wn-name a:hover{text-decoration:underline;text-underline-offset:3px} .wn-name a:focus-visible{outline:2px solid #fb8b1e;outline-offset:2px}
+.wn-pts{font-size:.92rem;font-weight:700;color:var(--ink)} .wn-line{color:#aaa399;font-size:.78rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wn-p[data-p]{cursor:pointer}
+/* Narrow: the picture above the name, everything smaller */
+@container (max-width:600px){
+  .wn-head{padding:13px 14px 12px;gap:9px} .wn-head h2{font-size:1.35rem} .wn-cup{width:30px;height:30px} .wn-title{font-size:.84rem;gap:5px} .wn-title .wn-twig{height:25px}
+  .wn-stage{padding:20px 10px 16px} .wn-medal{width:86%} .wn-1 .wn-medal{width:90%} .wn-block::before{height:13px}
+  .wn-1{--h:92px} .wn-2{--h:70px} .wn-3{--h:58px} .wn-front{gap:5px} .wn-place b{font-size:1.5rem} .wn-1 .wn-place b{font-size:1.9rem} .wn-3 .wn-place b{font-size:1.35rem} .wn-place > span{font-size:.8rem}
+  .wn-who{flex-direction:column;gap:7px;height:148px;padding:13px 3px 0;text-align:center} .wn-who .avatar{width:40px!important;height:40px!important} .wn-text{width:100%;align-items:center} .wn-name{max-width:100%;gap:5px} .wn-name a{font-size:.88rem} .wn-pts{font-size:.86rem} .wn-line{font-size:.74rem}
+}
+@container (max-width:330px){.wn-front .wn-twig{display:none}}
+@media (forced-colors:active){.wn-place{background:none;color:CanvasText}}
