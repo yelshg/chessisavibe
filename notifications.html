@@ -42,7 +42,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=62"></script>
+<script src="auth.js?v=63"></script>
 <script src="guard.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -116,6 +116,9 @@
       } else if (n.type === 'friend_accepted') {
         text = `${name} accepted your friend request`;
         acts = p.id ? `<a class="btn small ghost" href="messages?u=${encodeURIComponent(p.username)}">Message</a>` : '';
+      } else if (n.type === 'new_follower') {
+        text = `${name} started following you`;
+        acts = p.id ? `<a class="btn small ghost" href="${playerURL(p.username)}">See profile</a>` : '';
       } else if (n.type === 'new_member') {
         text = `${name} just signed up for Chess Is A Vibe`;
         acts = p.id ? `<a class="btn small ghost" href="${playerURL(p.username)}">See profile</a>` : '';

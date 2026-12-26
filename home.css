@@ -74,6 +74,7 @@ html.member .hm-hero .cv-h1{font-size:clamp(2.5rem,4.6vw,4.6rem);overflow-wrap:a
 .hm-head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;margin-bottom:10px}
 .hm-games td:first-child{width:4.2em;font-weight:700} .hm-games .win{color:var(--cv-good)} .hm-games .loss{color:var(--cv-bad)} .hm-games .draw{color:var(--cv-sand)}
 .hm-games a{display:inline-flex;align-items:center;gap:8px;min-height:var(--cv-tap);font-weight:600;text-decoration:none} .hm-games a:hover{color:var(--cv-accent)}
+.hm-games tr[data-url]{cursor:pointer} .hm-games tr[data-url]:hover td{background:var(--cv-raised)} .hm-games tr[data-url]:hover td:first-child{box-shadow:-10px 0 0 var(--cv-raised)} .hm-games tr[data-url]:hover a{color:var(--cv-accent)} .hm-only{margin-top:12px;font-size:var(--cv-t2);color:var(--cv-sand)}
 .hm-games td{padding-top:4px;padding-bottom:4px} .hm-games td small{color:var(--cv-sand)}
 .hm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px;margin:14px 0 40px}
 .hm-stats .cv-stat b{font-size:clamp(1.8rem,2.7vw,2.6rem)} .hm-stats .cv-stat span{display:block;margin-top:6px;line-height:1.35} .hm-stats a{text-decoration:none} .hm-stats a:hover b{color:var(--cv-accent)}

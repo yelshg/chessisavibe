@@ -53,6 +53,11 @@
       <div class="people" id="friends"></div>
     </section>
 
+    <section class="panel" id="followBox" hidden>
+      <div class="panel-head"><h2>Following <span class="count" id="followCount"></span></h2></div>
+      <div class="people" id="following"></div>
+    </section>
+
     <section class="panel" id="sentBox" hidden>
       <div class="panel-head"><h2>Requests you sent</h2></div>
       <div class="people" id="sent"></div>
@@ -63,7 +68,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=62"></script>
+<script src="auth.js?v=63"></script>
 <script src="guard.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -90,7 +95,8 @@
     const { data } = await sb.from('friendships').select('id, requester, addressee, status, created_at')
       .or(`requester.eq.${me},addressee.eq.${me}`).order('created_at', { ascending: false });
     rows = data || [];
-    const ids = [...new Set(rows.map(r => r.requester === me ? r.addressee : r.requester))];
+    const fo = await sb.from('follows').select('followed').eq('follower', me).order('created_at', { ascending: false }), follow = fo.error ? null : fo.data.map(r => r.followed);   // null before migration 037
+    const ids = [...new Set([...rows.map(r => r.requester === me ? r.addressee : r.requester), ...(follow || [])])];
     people = {};
     if (ids.length) {
       const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, last_seen_at').in('id', ids);
@@ -119,6 +125,12 @@
     $('sent').innerHTML = sent.map(r => personRow(other(r),
       `<button class="btn small ghost" data-remove="${r.id}">Cancel</button>`, 'Sent ' + timeAgo(r.created_at))).join('');
 
+    const list = (follow || []).map(id => people[id]).filter(Boolean);
+    $('followBox').hidden = !follow;
+    $('followCount').textContent = list.length;
+    $('following').innerHTML = list.length ? list.map(p => personRow(p, `<button class="btn small ghost" data-unfollow="${p.id}">Unfollow</button>`, lastOnlineText(p))).join('')
+      : '<div class="empty">You don\'t follow anyone yet. Use Follow on a member\'s profile. Sending a friend request follows them too.</div>';
+
     wireButtons(document);
     if ($('search').value.trim()) search();
   }
@@ -129,6 +141,12 @@
       b.disabled = true;
       await sb.from('friendships').delete().eq('id', b.dataset.remove);
       await refresh(); refreshBadges();
+    });
+    root.querySelectorAll('[data-unfollow]').forEach(b => b.onclick = async () => {
+      if (b.textContent.trim() === 'Unfollow') { b.textContent = 'Sure?'; return setTimeout(() => { if (b.isConnected) b.textContent = 'Unfollow'; }, 3000); }
+      b.disabled = true;
+      await sb.rpc('follow_player', { p_player: b.dataset.unfollow, p_on: false });
+      await refresh();
     });
     root.querySelectorAll('[data-accept]').forEach(b => b.onclick = async () => {
       b.disabled = true;

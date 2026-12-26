@@ -77,7 +77,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=62"></script>
+<script src="auth.js?v=63"></script>
 <script src="guard.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -90,12 +90,13 @@
     rapid: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/></svg>'
   };
   const ic = k => IC[k] ? `<span class="wt-ic" aria-hidden="true">${IC[k]}</span>` : '';
-  let me = null, friends = new Set(), games = null, people = {}, type = 'all', busy = false, drawn = '', failed = false;
+  let me = null, friends = new Set(), followed = new Set(), games = null, people = {}, type = 'all', busy = false, drawn = '', failed = false;
 
-  // The order: strong games first, close games before uneven ones, and games of your friends higher. Newer first when equal.
+  // The order: strong games first, close games before uneven ones, and games of your friends and of members you follow higher. Newer first when equal.
   // Never add the computer's evaluation here: a game jumping up would tell the players that something just happened
+  const known = (set, g) => set.has(g.white) || set.has(g.black);
   const points = g => (g.white_rating + g.black_rating) / 2 - Math.abs(g.white_rating - g.black_rating) / 2
-    + (friends.has(g.white) || friends.has(g.black) ? FRIEND : 0);
+    + (known(friends, g) || known(followed, g) ? FRIEND : 0);
   const clock = g => { const m = g.base_seconds / 60, t = g.base_seconds < 60 ? g.base_seconds + ' sec' : m + ' min'; return g.increment_seconds ? `${g.base_seconds < 60 ? t : m} + ${g.increment_seconds}` : t; };
 
   async function load() {
@@ -124,7 +125,7 @@
     if ($('count').textContent !== n) $('count').textContent = n;
     const player = (id, r, c) => `<span class="wt-p"><i class="${c}"></i><b>${escapeHTML(people[id].username)}</b><span>(${r})</span>${flagHTML(people[id].country, 13)}</span>`;
     const html = show.length ? show.map(g => {
-      const mine = me && (g.white === me || g.black === me), tag = mine ? 'Your game' : friends.has(g.white) || friends.has(g.black) ? 'Friend' : '';
+      const mine = me && (g.white === me || g.black === me), tag = mine ? 'Your game' : known(friends, g) ? 'Friend' : known(followed, g) ? 'Following' : '';
       return `<a class="wt-row" href="game?id=${g.id}" data-id="${g.id}" aria-label="${escapeHTML(`${mine ? 'Your game' : 'Watch'}: ${people[g.white].username} (${g.white_rating}) against ${people[g.black].username} (${g.black_rating}), ${TYPES[g.time_class] || ''} ${clock(g)}`)}">
         <span class="wt-two">${player(g.white, g.white_rating, 'w')}${player(g.black, g.black_rating, 'b')}</span>${ic(g.time_class)}<span class="wt-tc">${clock(g)}${tag ? `<span class="wt-tag">${tag}</span>` : ''}</span></a>`;
     }).join('') : games.length ? '<div class="empty">No live game matches your search.</div>'
@@ -162,6 +163,7 @@
     me = session.user.id;
     const { data } = await sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`);
     friends = new Set((data || []).map(r => r.requester === me ? r.addressee : r.requester));
+    const fo = await sb.from('follows').select('followed').eq('follower', me); followed = new Set((fo.data || []).map(r => r.followed));
     if (games) { games.sort((a, b) => points(b) - points(a) || b.id - a.id); draw(); }
   })();
 </script>

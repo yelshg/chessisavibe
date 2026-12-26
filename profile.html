@@ -209,6 +209,9 @@
         <div class="opt" id="onlineOpt" hidden><div><b>Show when I'm online</b><span>Others see a green dot on your picture while you're on the site, and when you were last online. Turn off to hide both.</span></div>
           <label class="switch"><input type="checkbox" id="showOnline" checked aria-label="Show when I'm online"><i></i></label></div>
         <span class="st-saved" id="onSaved"></span>
+        <div class="opt" id="friendsOpt" hidden><div><b>Keep my friends list private</b><span>Nobody else can see who your friends are, and you don't appear in the friends lists of others. When this is off, your friends can see your list.</span></div>
+          <label class="switch"><input type="checkbox" id="friendsPrivate" aria-label="Keep my friends list private"><i></i></label></div>
+        <span class="st-saved" id="fpSaved"></span>
       </section>
 
       <!-- Account -->
@@ -253,7 +256,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=62"></script>
+<script src="auth.js?v=63"></script>
 <script src="guard.js?v=1"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=38"></script>
@@ -403,6 +406,17 @@
     $('showOnline').checked = data ? data.show_online !== false : true;
     $('onlineOpt').hidden = false;
   }
+  async function loadFriendsOpt() {
+    if (!session) return;
+    const { data, error } = await sb.rpc('my_friends_private');
+    if (error) return;   // before migration 037
+    $('friendsPrivate').checked = data === true; $('friendsOpt').hidden = false;
+  }
+  $('friendsPrivate').addEventListener('change', async e => {
+    const { error } = await sb.rpc('set_friends_private', { p_on: e.target.checked });
+    if (error) { e.target.checked = !e.target.checked; return msg(error.message); }
+    flash('fpSaved', 'Saved');
+  });
   $('showOnline').addEventListener('change', async e => {
     const { error } = await sb.rpc('set_show_online', { p_show: e.target.checked });
     if (error) { e.target.checked = !e.target.checked; return msg(error.message); }
@@ -427,7 +441,7 @@
   async function load() {
     // getSession also picks up a session from an email link in the URL
     ({ session, profile } = await getMyProfile());
-    drawList(); drawPreview(); drawGameplay(); loadOnlineOpt();
+    drawList(); drawPreview(); drawGameplay(); loadOnlineOpt(); loadFriendsOpt();
     if (!session) {
       $('profileLogin').hidden = false; $('profileSub').hidden = true; $('accountLogin').hidden = false;
       return show(location.hash.slice(1) || 'board');

@@ -240,6 +240,7 @@ async function popNotifications(me) {
       case 'friend_request': sub = 'Sent you a friend request'; url = playerURL(p.username);
         if (pendingBy[n.actor]) acts = `<button class="pop-btn" data-fr-accept="${pendingBy[n.actor]}">Accept</button>`; break;
       case 'friend_accepted': sub = 'Accepted your friend request'; url = playerURL(p.username); break;
+      case 'new_follower': sub = 'Started following you'; url = playerURL(p.username); break;
       case 'new_member': sub = 'Just joined Chess Is A Vibe'; url = playerURL(p.username); break;
       case 'challenge': sub = g ? `Challenged you to a ${tc(g)} ${g.rated ? 'rated' : 'casual'} game` : 'Challenged you'; url = g ? 'game?id=' + g.id : url;
         if (g && g.status === 'pending') acts = `<button class="pop-btn" data-ch-accept="${g.id}">Accept</button>`; break;
