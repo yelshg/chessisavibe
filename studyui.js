@@ -35,7 +35,7 @@
   const iconBody = K => disc(K.color, GLYPH[K.key](K.ink || INK));
   const icon = (K, px, cls = 'rv-ico') => `<svg class="${cls}" width="${px}" height="${px}" viewBox="0 0 20 20" aria-hidden="true">${iconBody(K)}</svg>`;
   // The grade beside a move in a list: the picture, and its name for screen readers
-  const mark = (k, px = 18) => k && LOUD.includes(k) ? `${icon(KINDS[k], px)}<span class="cv-hide">${KINDS[k].label}</span>` : '';
+  const mark = (k, px = 18) => k && LOUD.includes(k) ? `${icon(KINDS[k], px, 'rv-ico k-' + k)}<span class="cv-hide">${KINDS[k].label}</span>` : '';
   // On the board: the top-right corner of a square. board: a Board (board.js)
   function badgeAt(board, sq, body) {
     const [cx, cy] = board.xy(sq), s = .42, x = Math.min(cx + .33, 7.79) - s / 2, y = Math.max(cy - .33, .21) - s / 2;
@@ -157,8 +157,9 @@
     const size = (px, max) => { px = Math.round(Math.max(Math.min(MIN, max), px)); px = px >= max - 4 ? 0 : px; apply(px); label(); return px; };   // the largest: keep filling the window
     let from = null;
     btn.type = 'button'; btn.setAttribute('role', 'separator'); btn.setAttribute('aria-orientation', 'vertical'); btn.setAttribute('aria-label', 'Board size: use the left and right arrow keys, or Enter for the largest board'); btn.title = 'Drag to resize the board. Double-click for the largest'; label();
-    btn.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); btn.setPointerCapture(e.pointerId); btn.classList.add('on'); btn.focus({ preventScroll: true }); from = { x: e.clientX, w: width(), max: fit(), px: null }; });
-    btn.addEventListener('pointermove', e => { if (from) from.px = size(from.w + e.clientX - from.x, from.max); });
+    btn.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); btn.setPointerCapture(e.pointerId); btn.classList.add('on'); btn.focus({ preventScroll: true }); from = { x: e.clientX, w: width(), max: fit(), px: null, at: e.clientX - btn.getBoundingClientRect().left }; });
+    btn.addEventListener('pointermove', e => { if (!from) return; from.px = size(from.w + e.clientX - from.x, from.max);
+      const off = e.clientX - from.at - btn.getBoundingClientRect().left; if (Math.abs(off) > 1) from.px = size(width() + 2 * off, from.max); });   // board and panel stand in the middle: both edges of the board move
     btn.addEventListener('lostpointercapture', () => { if (from && from.px !== null) save(from.px); from = null; btn.classList.remove('on'); });
     btn.addEventListener('dblclick', () => { apply(0); save(0); label(); });
     btn.addEventListener('keydown', e => {

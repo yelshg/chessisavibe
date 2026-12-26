@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="learn.css?v=1">
 <link rel="stylesheet" href="study.css?v=2">
 <link rel="stylesheet" href="review.css?v=4">
+<link rel="stylesheet" href="panel.css?v=1">
 </head>
 <body>
 
@@ -98,7 +99,8 @@
       <section class="st-pn rv-panel" id="movesPanel" hidden>
         <div class="ph ph-shead"><b>Moves</b><button class="ph-ib" type="button" data-ph="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
         <div class="st-hd"><div><h1 class="cv-h4">Game review</h1><p id="resultText2"></p></div>
-          <div class="r"><button class="cv-tool" type="button" id="reloadBoard" data-ic="undo" title="Back to the game" aria-label="Back to the game: drop the moves you tried"></button><button class="cv-tool" type="button" id="saveGame" data-ic="save" title="Add to saved games" aria-label="Add to saved games" aria-haspopup="dialog" aria-expanded="false"></button><button class="cv-tool" type="button" id="shareGame" data-ic="share" title="Share" aria-label="Share"></button></div></div>
+          <div class="r"><button class="cv-tool" type="button" id="reloadBoard" data-ic="undo" title="Back to the game" aria-label="Back to the game: drop the moves you tried"></button><button class="cv-tool" type="button" id="saveGame" data-ic="save" title="Add to saved games" aria-label="Add to saved games" aria-haspopup="dialog" aria-expanded="false"></button><button class="cv-tool" type="button" id="shareGame" data-ic="share" title="Share" aria-label="Share"></button><button class="cv-tool" type="button" id="coachBtn" data-ic="settings" title="Coach" aria-label="Choose your coach" aria-expanded="false" aria-controls="coachMenu"></button></div></div>
+        <div class="rv-cm" id="coachMenu" hidden></div>
         <div class="cv-tabs" role="tablist" aria-label="Review">
           <button type="button" role="tab" aria-selected="true">Moves</button>
           <button type="button" role="tab" aria-selected="false" id="backSummary">Summary</button>
@@ -141,7 +143,7 @@
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
 <script src="gamecheck.js?v=3"></script>
-<script src="studyui.js?v=2"></script>
+<script src="studyui.js?v=3"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
   import { openShare } from './share.js?v=2';
@@ -984,7 +986,15 @@
   });
   document.addEventListener('click', e => {
     if (e.target.closest && e.target.closest('[data-coach-best]')) showBestLine();
+    if (!$('coachMenu').hidden && !e.target.closest('#coachMenu, #coachBtn')) coachMenu(false);
   });
+  // On computers the coach is chosen in a small window under its button
+  function coachMenu(open) {
+    $('coachMenu').hidden = !open; $('coachBtn').setAttribute('aria-expanded', open); $('coachBtn').classList.toggle('on', open);
+    if (open) { $('coachMenu').innerHTML = `<b>Coach</b>${coachPicker()}<small>With a coach on, the coach explains each move instead of the engine lines.</small>`; $('coachMenu').querySelector('select').focus(); }
+  }
+  $('coachBtn').onclick = () => coachMenu($('coachMenu').hidden);
+  $('coachMenu').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); coachMenu(false); $('coachBtn').focus(); } });
 
   // ---------- Learning from the game: the moments that cost something, and playing them again ----------
   // Misses, mistakes and blunders of one player. With none of those, the inaccuracies
@@ -1110,7 +1120,7 @@
     let arrows = '';
     const r = ply ? results[ply - 1] : null;
     const prevBest = ply ? bestOf(ply - 1) : null;
-    if (r && prevBest && !['best', 'excellent', 'great', 'brilliant'].includes(r.kind)) arrows = arrow(prevBest, '#1f9483');
+    if (r && prevBest && prevBest !== ucis[ply - 1] && !['best', 'excellent', 'great', 'brilliant'].includes(r.kind)) arrows = arrow(prevBest, '#1f9483');
     $('board').classList.toggle('brill', !!r && r.kind === 'brilliant');   // its two squares turn teal too
     if (r) arrows += badge(ucis[ply - 1].slice(2, 4), KINDS[r.kind]);   // the move's symbol on the piece that moved
     if (phone() && stage === 'game') { arrows = resultBadges(); $('board').classList.remove('brill'); }
@@ -1132,7 +1142,7 @@
         if (r.why && r.why.mateIn) txt += r.why.mateIn === 1 ? ` <b>${bestSan}</b> was checkmate.` : ` There was a forced mate in ${r.why.mateIn}, starting with <b>${bestSan}</b>.`;
         else if (r.why && r.why.allowsMate) txt += ` This lets your opponent force mate${r.why.allowsMate > 1 ? ' in ' + r.why.allowsMate : ''}. Best was <b>${bestSan}</b>.`;
         else if (r.why && r.why.punish) txt += ` The move before was a mistake; <b>${bestSan}</b> would have punished it.`;
-        else if (prevBest && !['best', 'great', 'brilliant'].includes(r.kind)) txt += ` Best was <b>${bestSan}</b>.`;
+        else if (prevBest && prevBest !== ucis[ply - 1] && !(e && e.mate === 0) && !['best', 'great', 'brilliant'].includes(r.kind)) txt += ` Best was <b>${bestSan}</b>.`;
         const op = openingAt(ply - 1);
         if (op) txt += ` <span class="rv-book" title="${escapeHTML(op.idea)}">${escapeHTML(op.name)}. ${escapeHTML(op.idea || '')}</span>`;
         // Less than excellent: offer to show the best move and Stockfish's line
@@ -1177,7 +1187,7 @@
   function cell(i) {
     const r = results[i], K = r ? KINDS[r.kind] : null;
     const loud = K && S.LOUD.includes(r.kind);
-    const tag = loud ? icon(K, 18, 'rv-ico rv-mark') + `<span class="cv-hide">${K.label}</span>` : '';
+    const tag = loud ? icon(K, 18, 'rv-ico rv-mark k-' + r.kind) + `<span class="cv-hide">${K.label}</span>` : '';
     return `<button type="button" class="rv-mv${!ex && ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}">${fig(sans[i], i % 2)}${tag}</button>`;
   }
   // Time each player spent on the move: a bar and the seconds
