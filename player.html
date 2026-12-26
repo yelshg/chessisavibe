@@ -28,7 +28,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=7"></script>
+<script src="nav.js?v=8"></script>
 
 <main class="wrap page">
   <p class="sub" id="loading">Loading player…</p>
@@ -115,7 +115,6 @@
   const $ = id => document.getElementById(id);
   const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
   const fmtDate = d => new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-  const CLUB_ICON = '<span class="side-ico" style="width:40px;height:40px;font-size:20px">' + siteNav.sign('clubs') + '</span>';
   // Small line icons (drawn for this site)
   const IC = {
     cal: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -381,8 +380,7 @@
     const none = `<div class="empty" style="padding:16px">${own ? 'You haven\'t joined a club yet.<br><a class="btn small" href="clubs">Find a club</a>' : 'Not in any clubs yet.'}</div>`;
     $('clubsCount').textContent = clubs.length;
     $('clubsSide').innerHTML = rows || none;
-    $('clubsList').innerHTML = (rows || none) + `<a class="person" href="https://www.chess.com/club/chessisavibe" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${CLUB_ICON}
-      <div class="who"><b>Chess Is A Vibe on Chess.com</b><div class="sub2">Our club page on Chess.com ↗</div></div></a>`;
+    $('clubsList').innerHTML = rows || none;
   }
 
   // ---------- Club games (ratings are in ratings.js) ----------

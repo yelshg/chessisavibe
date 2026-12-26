@@ -74,7 +74,6 @@
         ['me', 'My profile', 'Your games, ratings and progress', who.name ? 'player?u=' + encodeURIComponent(who.name) : 'profile', null],
         SETTINGS, SOUNDS, themeLine(),
         ['fairplay', 'Fair play', who.admin ? 'The rules, and reports for admins' : 'The rules, and how we check them', 'fairplay', /^fairplay$/],
-        ['chesscom', 'Join on Chess.com', 'Our club there, in a new tab', 'https://www.chess.com/club/chessisavibe', null],
         ['logout', 'Log out', '', null, null, 'logout']] }];
   }
 
