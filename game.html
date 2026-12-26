@@ -111,7 +111,7 @@
     // Arena games: the arena's name, berserk setting and end time
     if (!data.tournament_id) sb.rpc('first_move_seconds').then(({ data: s }) => { firstMoveSec = s || null; }, () => {});
     else {
-      const { data: t } = await sb.from('tournaments').select('id, name, berserkable, ends_at').eq('id', data.tournament_id).maybeSingle();
+      const { data: t } = await sb.from('tournaments').select('id, name, berserkable, ends_at, event_id').eq('id', data.tournament_id).maybeSingle();
       arena = t || null; firstMoveSec = 30;   // arena games are cancelled by the arena itself (011_arena.sql)
     }
     myColor = me === data.white ? 'white' : me === data.black ? 'black' : null;
@@ -409,6 +409,14 @@
 
   // After an arena game: go back to the arena for the next pairing (like Lichess)
   function arenaBanner(b) {
+    // Knockout matches: the end moves back when the last game of a part ran on, so ask for it again
+    if (myColor && arena.event_id && arena.fresh !== 2) {
+      if (arena.fresh) return; arena.fresh = 1;
+      const go = r => { if (r && r.data) arena.ends_at = r.data.ends_at; arena.fresh = 2; arenaBanner(b); };
+      sb.from('tournaments').select('ends_at').eq('id', arena.id).maybeSingle().then(go, () => go());
+      return;
+    }
+    const back = arena.event_id ? 'Back to the match' : 'Back to the arena';
     const running = new Date(arena.ends_at) > new Date(Date.now() + offset);
     let title = 'Game aborted', sub = 'No result: someone didn\'t make their first move in time.';
     if (g.status === 'finished') {
@@ -418,8 +426,8 @@
     }
     b.hidden = false;
     if (b.dataset.done) return; b.dataset.done = 1;
-    b.innerHTML = PlayUI.over({ title, why: sub, rating: myColor && running ? '<span id="backCount">Back to the arena in 3</span>' : null,
-      main: `<a class="cv-btn main" href="tournament?id=${arena.id}">Back to the arena</a>${g.status === 'finished' ? `<a class="cv-btn" href="review?id=${gameId}&start=1">Game review</a>` : ''}`,
+    b.innerHTML = PlayUI.over({ title, why: sub, rating: myColor && running ? `<span id="backCount">${back} in 3</span>` : null,
+      main: `<a class="cv-btn main" href="tournament?id=${arena.id}">${back}</a>${g.status === 'finished' ? `<a class="cv-btn" href="review?id=${gameId}&start=1">Game review</a>` : ''}`,
       more: `${myColor && running ? '<button class="cv-link" id="stayHere">Stay here</button>' : ''}${myColor && g.status === 'finished' ? '<button class="cv-link" id="reportBtn" title="Tell the club admins you think your opponent cheated">Report</button>' : ''}`, note: '<div id="reportBox"></div>' });
     if ($('reportBtn')) $('reportBtn').onclick = () => { stopBack(); showReport(); };
     if ($('stayHere')) $('stayHere').onclick = stopBack;
@@ -427,10 +435,16 @@
       let n = 3;
       backTimer = setInterval(() => {
         n--;
-        if ($('backCount')) $('backCount').textContent = `Back to the arena in ${n}`;
-        if (n <= 0) { clearInterval(backTimer); location.href = 'tournament?id=' + arena.id; }
+        if ($('backCount')) $('backCount').textContent = `${back} in ${n}`;
+        if (n <= 0) { clearInterval(backTimer); nextGame(); }
       }, 1000);
     }
+  }
+  // Straight to the next game if the opponent is ready too, otherwise to the match page
+  async function nextGame() {
+    let id = null;
+    if (arena.event_id) { try { id = (await Promise.race([sb.rpc('arena_tick', { p_t: arena.id }), new Promise(r => setTimeout(r, 2000, {}))])).data; } catch {} }
+    location.href = id && +id !== gameId ? 'game?id=' + id : 'tournament?id=' + arena.id;
   }
   function stopBack() { clearInterval(backTimer); backTimer = null; arenaBanner.stayed = true; if ($('backCount')) $('backCount').remove(); if ($('stayHere')) $('stayHere').remove(); }
 

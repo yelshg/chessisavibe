@@ -143,7 +143,11 @@
   let t = null, me = null, myProfile = null, players = [], people = {}, hasCode = false, blockReason = null, myGame = null, offset = 0;
   const RATING_FIELDS = 'id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
 
-  const phase = () => { const n = Date.now() + offset; return n < new Date(t.starts_at) ? 'soon' : n < new Date(t.ends_at) ? 'live' : 'done'; };
+  // A game of an earlier part that ran on: the break starts when it ends
+  let live = [];
+  const late = () => !!t.clocks && +new Date(t.ends_at) === clocksEnd(t) && live.some(g => { const c = clockNow(t, +new Date(g.created_at)); return c.i < t.clocks.length - 1 && Date.now() + offset >= c.end; });
+  const onBreak = () => !!t.clocks && phase() === 'live' && (late() || clockNow(t, Date.now() + offset).pause);
+  const phase = () => { const n = Date.now() + offset; return late() ? 'live' : n < new Date(t.starts_at) ? 'soon' : n < new Date(t.ends_at) ? 'live' : 'done'; };
   const mine = () => players.find(p => p.player === me);
 
   async function load() {
@@ -167,7 +171,14 @@
     setupChat();
     subscribe();
     setInterval(tickClock, 250);
-    tick(); setInterval(tick, 2500);
+    // Knockout matches ask every second while a player waits, so the next game starts right away
+    let asked = 0, busy = false;
+    const ask = async () => {
+      if (busy || Date.now() - asked < (t.event_id && mine() && phase() === 'live' && !onBreak() ? 900 : 2400)) return;
+      busy = true; asked = Date.now(); try { await tick(); } finally { busy = false; }
+    };
+    ask(); setInterval(ask, 500);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
     setInterval(() => { if (!document.hidden) loadPlayers(); }, 12000);
     if (new URLSearchParams(location.search).get('new')) {
       msg('Your arena is ready. Copy the invite link to bring players in.', true);
@@ -207,7 +218,7 @@
 
   function renderHead() {
     $('tName').textContent = t.name;
-    $('tInfo').innerHTML = `<b>${clockText(t)}</b>${t.clocks ? '' : ' ' + t.time_class} · ${t.rated ? 'Rated' : 'Casual'} · ${t.minutes} minute arena` +
+    $('tInfo').innerHTML = `<b>${clockText(t)}</b>${t.clocks ? '' : ' ' + t.time_class} · ${t.rated ? 'Rated' : 'Casual'} · ${t.minutes} minute arena${breakMinutes(t) ? ` and ${breakMinutes(t)} min of breaks` : ''}` +
       `${t.berserkable ? ` · ${siteNav.sign('bolt')} Berserk` : ''}${t.streaks ? ` · ${siteNav.sign('flame')} Streaks` : ''}`;
     $('tBy').innerHTML = `Created by <span id="byName">…</span> · ${new Date(t.starts_at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
   }
@@ -219,10 +230,18 @@
     $('clockTime').classList.toggle('live', p === 'live');
     // Several clocks in one match: which one is on, and when the next begins
     if (t.clocks) {
-      let end = +new Date(t.starts_at), i = -1;
-      if (p === 'live') do end += t.clocks[++i].m * 60000; while (i < t.clocks.length - 1 && n >= end);
-      const c = k => clockText({ clocks: [t.clocks[k]] }), text = p === 'soon' ? clockParts(t) : p === 'done' ? '' : `New games: ${c(i)}` + (i < t.clocks.length - 1 ? `. ${c(i + 1)} in ${countdown(end - n)}` : '');
+      const c = k => clockText({ clocks: [t.clocks[k]] }), { i, pause, end } = clockNow(t, n), last = t.clocks.length - 1;
+      let text = p === 'soon' ? clockParts(t) : '';
+      if (p === 'live' && late()) {
+        const g = live.map(g => clockNow(t, +new Date(g.created_at)).i).sort()[0], rest = t.clocks[g].p;
+        text = `The last ${c(g)} game is still being played. ${rest ? `The ${rest} min break starts when it ends` : `${c(g + 1)} starts when it ends`}.`;
+        $('clockLabel').textContent = 'Last game'; $('clockTime').textContent = c(g);
+      } else if (p === 'live' && pause) {
+        text = `Break. Next: ${t.clocks[i + 1].m} min of ${c(i + 1)}. It starts by itself.`;
+        $('clockLabel').textContent = `Break, ${c(i + 1)} in`; $('clockTime').textContent = countdown(end - n);
+      } else if (p === 'live') text = `New games: ${c(i)}` + (i < last ? `. ${t.clocks[i].p ? t.clocks[i].p + ' min break' : c(i + 1)} in ${countdown(end - n)}` : '');
       if ($('tPart').textContent !== text) $('tPart').textContent = text;
+      const b = onBreak(); if (tickClock.pause !== b) { tickClock.pause = b; renderMine(); if (!b) tick(); }
     }
     // Redraw the buttons when the arena starts or ends
     if (tickClock.last !== p) { tickClock.last = p; if (players) renderMine(); renderPodium(); if (p === 'done' && t.event_id) setTimeout(syncEvent, 1500); }
@@ -294,6 +313,11 @@
     }
     const by = people[t.created_by];
     if ($('byName')) $('byName').innerHTML = by ? `<a href="${playerURL(by.username)}" style="color:var(--text)">${escapeHTML(by.username)}</a>` : 'a member';
+    // The end moves back when the last game of a part ran on
+    if (t.clocks) {
+      const { data: d } = await sb.from('tournaments').select('ends_at, clocks').eq('id', tid).maybeSingle();
+      if (d && d.clocks) { t.ends_at = d.ends_at; t.clocks = d.clocks; }
+    }
     renderStandings(); renderMine(); renderPodium();
     loadLiveGames();
   }
@@ -317,12 +341,13 @@
     // Highest-ranked players' games first
     const rank = {}; players.forEach((p, i) => rank[p.player] = i);
     games.sort((a, b) => Math.min(rank[a.white] ?? 999, rank[a.black] ?? 999) - Math.min(rank[b.white] ?? 999, rank[b.black] ?? 999));
+    live = games;
     $('livePanel').hidden = false;
     $('liveCount').textContent = games.length ? `${games.length} game${games.length === 1 ? '' : 's'}` : '';
     const nm = id => { const p = people[id]; return p ? `<span>${escapeHTML(p.username)}</span><i>${ratingOf(p)}</i>` : '<span>Player</span>'; };
     $('liveGames').innerHTML = games.length ? games.map(g => `<a class="ar-wg" href="game?id=${g.id}" title="Watch this game">
         <div class="ar-wg-p">${nm(g.black)}</div>${miniBoard(g.fen)}<div class="ar-wg-p">${nm(g.white)}</div><span class="ar-wg-w">Watch</span></a>`).join('')
-      : '<div class="empty" style="grid-column:1/-1;padding:18px">No games right now. Players are being paired; check back in a moment.</div>';
+      : onBreak() ? '<div class="empty" style="grid-column:1/-1;padding:18px">It\'s the break. The next games start by themselves.</div>' : '<div class="empty" style="grid-column:1/-1;padding:18px">No games right now. Players are being paired; check back in a moment.</div>';
     if (location.hash === '#watch' && !watchScrolled) { watchScrolled = true; $('livePanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
 
@@ -397,9 +422,9 @@
       box.innerHTML = `<div class="ar-cta"><div><b>You're paused</b><div class="meta">You keep your ${m.score} points. Resume to get paired again.</div></div>
         <div class="row"><button class="btn" id="joinBtn" type="button">Resume</button>${endBtn}</div></div>`;
     } else {
-      const waiting = p === 'live';
-      box.innerHTML = `<div class="ar-cta"><div><b>${waiting ? '<span class="qm-spin" aria-hidden="true" style="display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px"></span>Waiting for your next opponent…' : 'You\'re in!'}</b>
-        <div class="meta">${waiting ? 'You\'ll be paired automatically. Keep this page open.' : 'Keep this page open when the arena starts: games begin automatically.'}</div></div>
+      const pause = onBreak(), waiting = p === 'live' && !pause;
+      box.innerHTML = `<div class="ar-cta"><div><b>${waiting ? '<span class="qm-spin" aria-hidden="true" style="display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px"></span>Waiting for your next opponent…' : pause ? 'Break' : 'You\'re in!'}</b>
+        <div class="meta">${waiting ? 'You\'ll be paired automatically. Keep this page open.' : pause ? 'Keep this page open: the next game starts by itself when the break is over.' : 'Keep this page open when the arena starts: games begin automatically.'}</div></div>
         <div class="row"><button class="btn ghost" id="pauseBtn" type="button">${p === 'soon' ? 'Withdraw' : siteNav.sign('pause') + ' Pause'}</button>${endBtn}</div></div>`;
     }
     if ($('joinBtn')) $('joinBtn').onclick = join;

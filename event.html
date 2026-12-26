@@ -810,7 +810,7 @@
       p_change_code: setup && todo !== 'keep', p_entry_code: todo === 'new' ? $('xCode').value.trim() : null, p_starts_at: when,
       p_base_seconds: many ? many[0].b : +$('xClock').value, p_increment_seconds: many ? many[0].i : +$('xInc').value, p_match_minutes: many ? parts.x.total : +$('xLen').value
     });
-    const flat = c => JSON.stringify((c || []).map(p => [p.m, p.b, p.i]));
+    const flat = c => JSON.stringify((c || []).map(p => [p.m, p.b, p.i, p.p || 0]));
     if (!error && parts.x && flat(many) !== flat(ev.clocks)) { const r = await sb.rpc('event_set_clocks', { p_e: eid, p_clocks: many }); error = r.error; data = Math.max(data || 0, r.data || 0); }
     if (error) { $('xGo').disabled = false; return no(error.message); }
     if (setup && todo !== 'keep') { hasCode = todo === 'new'; $('codeNote').textContent = hasCode ? 'This event needs an entry code: send it along with the link.' : ''; }

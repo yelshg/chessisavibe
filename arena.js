@@ -28,32 +28,45 @@
   const EVENT_FIELDS = 'id, created_by, name, description, format, third_place, bracket_reset, seeding, time_class, rated, max_players, ' +
     'base_seconds, increment_seconds, match_minutes, starts_at, status, champion, started_at, finished_at, created_at, club_id';
 
-  // ---------- Several clocks in one match: [{ m: minutes, b: clock in seconds, i: increment }, ...] ----------
+  // ---------- Several clocks in one match: [{ m: minutes, b: clock in seconds, i: increment, p: minutes of break after it }, ...] ----------
   // The columns come with database update 034. Until then the pages ask for one clock, as before.
   let ready;
   const clocksReady = () => ready ||= sb.from('events').select('clocks').limit(1).then(({ error }) => !error, () => false);
   const clockCols = async fields => fields + (await clocksReady() ? ', clocks' : '');
   const oneClock = (b, i) => `${clockLabel(b)}+${i}`;
   const clockText = x => x.clocks ? x.clocks.map(p => oneClock(p.b, p.i)).join(' → ') : oneClock(x.base_seconds, x.increment_seconds);
-  const clockParts = x => x.clocks.map(p => `${p.m} min of ${oneClock(p.b, p.i)}`).join(', then ');
+  const clockParts = x => x.clocks.map((p, n) => `${p.m} min of ${oneClock(p.b, p.i)}${p.p && n < x.clocks.length - 1 ? `, ${p.p} min break` : ''}`).join(', then ');
+  const breakMinutes = x => (x.clocks || []).reduce((s, p) => s + (p.p || 0), 0);
+  // Same as arena_part on the server: the part that is on, or the break after it, and when that ends. x: seconds the last game ran on
+  function clockNow(t, at) {
+    let s = +new Date(t.starts_at);
+    for (let i = 0; ; i++) {
+      const p = t.clocks[i], end = s + p.m * 60000;
+      if (i === t.clocks.length - 1 || at < end) return { i, pause: false, end };
+      s = end + (p.p || 0) * 60000 + (p.x || 0) * 1000;
+      if (at < s) return { i, pause: true, end: s };
+    }
+  }
+  const clocksEnd = t => +new Date(t.starts_at) + t.clocks.reduce((s, p) => s + (p.m + (p.p || 0)) * 60000 + (p.x || 0) * 1000, 0);
   // The choice in a form. hide: the fields for one clock, which are not needed while several are chosen
   function clockEditor(box, value, hide) {
-    const PART = [3, 5, 8, 10, 12, 15, 20, 25, 30, 40, 45, 60, 90];
-    let list = (value || [{ m: 15, b: 300, i: 1 }, { m: 10, b: 180, i: 1 }, { m: 5, b: 60, i: 1 }]).map(p => ({ ...p })), on = !!value;
+    const BREAK = [0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60], PART = [3, 5, 8, 10, 12, 15, 20, 25, 30, 40, 45, 60, 90];
+    let list = (value || [{ m: 15, b: 300, i: 1, p: 10 }, { m: 10, b: 180, i: 1, p: 10 }, { m: 5, b: 60, i: 1, p: 0 }]).map(p => ({ m: p.m, b: p.b, i: p.i, p: p.p || 0 })), on = !!value;
     const sel = (k, n, all, v, text, name) => { if (!all.includes(v)) all = [...all, v].sort((a, b) => a - b); return `<select data-k="${k}" data-n="${n}" aria-label="Part ${n + 1}: ${name}">${all.map(a => `<option value="${a}"${a === v ? ' selected' : ''}>${text(a)}</option>`).join('')}</select>`; };
+    const rest = () => breakMinutes({ clocks: list });
     const total = () => list.reduce((s, p) => s + p.m, 0);
     function draw() {
       hide.forEach(e => e.hidden = on);
       box.className = 'ck';
       box.innerHTML = `<label class="check"><input type="checkbox" data-on${on ? ' checked' : ''}> <span><b>Several clocks in one match</b><br><span class="meta">The games get faster, for example 5+1, then 3+1, then 1+1</span></span></label>` + (on ? `
         <div class="ck-row ck-top" aria-hidden="true"><span>Part (min)</span><span>Clock (min)</span><span>Increment (sec)</span><span></span></div>` + list.map((p, n) => `<div class="ck-row">${sel('m', n, PART, p.m, a => a, 'length in minutes')}${sel('b', n, ARENA_CLOCKS, p.b, clockLabel, 'clock in minutes')}${sel('i', n, ARENA_INCS, p.i, a => a, 'increment in seconds')}
-          <button type="button" data-del="${n}" aria-label="Remove part ${n + 1}"${list.length < 3 ? ' disabled' : ''}>✕</button></div>`).join('') + `
-        <div class="ck-end">${list.length < 4 ? '<button type="button" class="linkbtn" data-add>Add a part</button>' : '<span></span>'}<span class="meta">${total()} minutes: ${clockText({ clocks: list })}</span></div>` : '');
+          <button type="button" data-del="${n}" aria-label="Remove part ${n + 1}"${list.length < 3 ? ' disabled' : ''}>✕</button></div>${n < list.length - 1 ? `<div class="ck-break"><span>Break</span>${sel('p', n, BREAK, p.p, a => a ? a + ' min' : 'No break', 'break after it')}</div>` : ''}`).join('') + `
+        <div class="ck-end">${list.length < 4 ? '<button type="button" class="linkbtn" data-add>Add a part</button>' : '<span></span>'}<span class="meta">${total()} minutes${rest() ? ` and ${rest()} of breaks` : ''}: ${clockText({ clocks: list })}</span></div><p class="meta ck-note">Games follow each other until the time of a part runs out. The break starts when the last game ends, and the next part starts by itself.</p>` : '');
       const q = s => [...box.querySelectorAll(s)];
       q('[data-on]')[0].onchange = e => { on = e.target.checked; draw(); q('[data-on]')[0].focus(); };
       q('select').forEach(x => x.onchange = () => { list[x.dataset.n][x.dataset.k] = +x.value; const { k, n } = x.dataset; draw(); q(`select[data-k="${k}"][data-n="${n}"]`)[0].focus(); });
-      q('[data-del]').forEach(x => x.onclick = () => { list.splice(+x.dataset.del, 1); draw(); });
-      q('[data-add]').forEach(x => x.onclick = () => { list.push({ ...list[list.length - 1] }); draw(); });
+      q('[data-del]').forEach(x => x.onclick = () => { list.splice(+x.dataset.del, 1); list[list.length - 1].p = 0; draw(); });
+      q('[data-add]').forEach(x => x.onclick = () => { list[list.length - 1].p = list[list.length - 2].p; list.push({ ...list[list.length - 1], p: 0 }); draw(); });
     }
     draw();
     return {
@@ -69,6 +82,6 @@
   const clubBadge = (c, size) => `<span class="club-badge" style="--cc:${/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#fb8b1e'};width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${escapeHTML(c.icon || '♞')}</span>`;
   const clubURL = c => 'club?c=' + encodeURIComponent(c.slug);
 
-  Object.assign(window, { clocksReady, clockCols, clockText, clockParts, clockEditor, CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
+  Object.assign(window, { clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
   if (!window.formatClock) window.formatClock = fmtClock;
 })();
