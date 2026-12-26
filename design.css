@@ -29,7 +29,7 @@
   --cv-rail:248px; --cv-mini:76px; --cv-bar:62px;
 
   /* Never change with the theme */
-  --cv-orange:#fb8b1e; --cv-on-orange:#1a0e02;
+  --cv-orange:#fb8b1e; --cv-on-orange:#1a0e02; --cv-orange-2:#ffa64b; --cv-orange-3:#ffe3b0;   /* unless the member lets the site match the board: siteColor in nav.js */
   --cv-last:rgba(255,186,44,.62);                /* the last move, laid over whatever board colour is set */
   --cv-night:#0d0e0f;                            /* the menu and the first screen are dark in both themes */
 }
@@ -83,7 +83,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
 .cv-btn:hover{background:var(--cv-ivory);color:var(--cv-ink)}
 .cv-btn:active{transform:translateY(1px)}
 .cv-btn.main{background:var(--cv-orange);color:var(--cv-on-orange)}
-.cv-btn.main:hover{background:#ffa64b}
+.cv-btn.main:hover{background:var(--cv-orange-2)}
 .cv-btn.line{background:none;box-shadow:inset 0 0 0 1.5px currentColor}
 .cv-btn.line:hover{background:var(--cv-ivory);color:var(--cv-ink)}
 .cv-btn.small{min-height:var(--cv-tap);padding:0 16px;font-size:var(--cv-t2)}
@@ -173,6 +173,7 @@ html[data-nav="mini"] .cv-rail .go{justify-content:center;padding:0;min-height:5
 .cv-swatches button:hover{color:var(--cv-ivory)}
 .cv-swatches [aria-pressed="true"]{border-color:var(--cv-orange);color:var(--cv-ivory)}
 .cv-swatches .s{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:2/1}
+.cv-swatches.one .s{grid-template-columns:1fr} .cv-swatches.one button{align-content:start}
 .cv-swatches img{width:100%;height:100%;aspect-ratio:1}
 
 /* ---------- Tabs, choices, switches, fields ---------- */

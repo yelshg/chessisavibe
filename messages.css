@@ -12,7 +12,7 @@
 .ms .person.unread .sub2{color:var(--text);font-weight:600}
 .ms-side{display:grid;justify-items:end;gap:5px;align-self:start;padding-top:2px}
 .ms-side time{color:var(--muted);font-size:.75rem;white-space:nowrap}
-.ms-n{min-width:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:#1a0e02;font-size:.74rem;font-weight:700;line-height:20px;text-align:center}
+.ms-n{min-width:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:.74rem;font-weight:700;line-height:20px;text-align:center}
 .ms .empty a{color:var(--accent-text)}
 .ms-mid{margin:auto}
 .ms-mid .btn{margin-top:14px}
@@ -48,7 +48,7 @@
 .ms-row:not(.mine):not(.first) .bubble{border-top-left-radius:4px}
 .ms-row.mine:not(.last) .bubble{border-bottom-right-radius:4px}
 .ms-row.mine:not(.first) .bubble{border-top-right-radius:4px}
-.ms .bubble.mine{color:#1a0e02}
+.ms .bubble.mine{color:var(--accent-ink)}
 .ms .bubble a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .ms .bubble.gone{background:none;border:1px dashed var(--line-strong);color:var(--muted);font-style:italic}
 .ms .bubble.wait{opacity:.7}

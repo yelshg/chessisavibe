@@ -4,6 +4,37 @@
 //   [key, name, what it is for, address, which pages count as "here"]
 // List only what exists. Every destination belongs in one place. Styles: design.css (Navigation) and nav.css.
 // auth.js tells this file who is signed in (siteNav.account) and how many messages are new (siteNav.badge).
+// ---------- The site's colour: orange, or the dark squares of the member's board ("Site colour" in Board and pieces) ----------
+// The chosen colour is made lighter or darker, only as far as needed, until text and buttons can be read on each background.
+(function () {
+  const dec = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), css = c => c.map(v => Math.round(v * 255)).join();
+  const lum = c => { const [r, g, b] = c.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const apart = (a, b) => { const x = lum(a) + .05, y = lum(b) + .05; return Math.max(x, y) / Math.min(x, y); };
+  const hsl = ([r, g, b]) => { const x = Math.max(r, g, b), n = Math.min(r, g, b), l = (x + n) / 2, d = x - n; if (!d) return [0, 0, l];
+    return [(x === r ? (g - b) / d + 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6, d / (1 - Math.abs(2 * l - 1)), l]; };
+  const back = ([h, s, l]) => [0, 8, 4].map(n => { const k = (n + h * 2) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); });
+  const move = (c, by) => { const [h, s, l] = hsl(c); return back([h, s, Math.max(0, Math.min(1, l + by))]); };
+  const until = (c, bg, need, by) => { bg = dec(bg); for (let i = 0; i < 100 && apart(c, bg) < need; i++) c = move(c, by); return c; };
+  window.siteColor = function (c) {
+    if (c === undefined) try { c = JSON.parse(localStorage.getItem('boardPrefs') || '{}').site; } catch {}
+    const on = /^#[0-9a-f]{6}$/i.test(c || ''); let st = document.getElementById('siteColor'); if (!on && !st) return;
+    const bar = document.querySelector('meta[name="theme-color"]'); if (!on) { st.remove(); if (bar) bar.content = '#fb8b1e'; return; }
+    if (!st) { st = document.createElement('style'); st.id = 'siteColor'; document.head.append(st); } else if (st.dataset.c === c) return;
+    const f = until(dec(c), '#17191a', 4.5, .01), g = until(f, '#f5f1e8', 2.2, -.01), rgb = x => `rgb(${css(x)})`;
+    const text = until(f, '#232628', 4.5, .01), dark = until(dec(c), '#e6e3da', 4.5, -.01), study = until(f, '#1d4841', 4.5, .01);
+    const fill = x => `--orange-rgb:${css(x)};--cv-orange:${rgb(x)};--cv-orange-2:${rgb(move(x, .08))};--cv-orange-3:${rgb(move(x, .25))};--accent:${rgb(x)};--accent-2:${rgb(x)};--grad:${rgb(x)};--toast-btn:${rgb(x)};--cv-on-orange:#0d0e0f;--accent-ink:#0d0e0f;`;
+    st.dataset.c = c; if (bar) bar.content = rgb(f);
+    st.textContent = `:root{${fill(f)}--accent-soft:rgba(${css(f)},.14);--accent-text:${rgb(text)}}
+html[data-theme="light"]{${fill(g)}--accent-soft:rgba(${css(g)},.16);--accent-text:${rgb(dark)}}
+:root,[data-cv="dark"],html[data-theme="light"] [data-cv="turn"]{--cv-accent:${rgb(text)}}
+html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-cv="turn"]{--cv-accent:${rgb(dark)}}
+[data-cv="study"],html[data-theme="light"] [data-cv="study"]{--cv-accent:${rgb(study)}}`;
+  };
+  siteColor();
+  addEventListener('storage', e => { if (e.key === 'boardPrefs' && !window.applyBoardPrefs) siteColor(); });
+  addEventListener('pageshow', e => { if (e.persisted) window.applyBoardPrefs ? applyBoardPrefs() : siteColor(); });   // Back can bring up a page in the old colour
+})();
+
 (function () {
   const IC = {
     home: '<path d="M4 11.5 12 4.5l8 7M6.5 10v9.5h11V10"/>',
@@ -278,10 +309,11 @@
   function lookSheet() {
     if (PAGE === 'profile') { location.hash = '#board'; return; }   // the settings page has all of it already
     if (!window.setBoardPrefs) {                                    // a page without a board: fetch the board's file first
-      const s = document.createElement('script'); s.src = 'board.js?v=37'; s.onload = lookSheet; document.head.append(s); return;
+      const s = document.createElement('script'); s.src = 'board.js?v=38'; s.onload = lookSheet; document.head.append(s); return;
     }
     const now = getBoardPrefs(), pic = (k, c) => { const u = pieceSrc(c, k); return `<img src="${u}" alt="" loading="lazy"${u.startsWith('http') ? ' onerror="cbPieceFallback(this)"' : ''}>`; };
     const d = sheet('Board and pieces', `<h3>Board</h3><div class="cv-swatches" data-g="board">${Object.entries(BOARD_THEMES).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.board}"><span class="s"><i style="background:${t.l}"></i><i style="background:${t.d}"></i></span>${esc(t.label)}</button>`).join('')}</div>
+      <h3>Site colour</h3><div class="cv-swatches one" data-g="site"><button type="button" data-v="" aria-pressed="${!now.site}"><span class="s"><i style="background:#fb8b1e"></i></span>Orange</button><button type="button" data-v="board" aria-pressed="${!!now.site}"><span class="s"><i style="background:var(--sq-d)"></i></span>Match my board</button></div>
       <h3>Pieces</h3><div class="cv-swatches" data-g="pieces">${Object.entries(PIECE_SETS).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.pieces}"><span class="s men">${pic(k, 'wN')}${pic(k, 'bQ')}</span>${esc(t.label)}</button>`).join('')}</div>
       <h3>Show</h3>${[['coords', 'Letters and numbers'], ['legal', 'Dots for possible moves'], ['highlight', 'Last move']].map(([k, n]) => `<label class="cv-switch">${n}<input type="checkbox" data-o="${k}"${now[k] ? ' checked' : ''}></label>`).join('')}
       <h3>Playing</h3>${[['premove', 'Premoves: choose your next move while your opponent is thinking'], ['autoQueen', 'Always promote to a queen'], ['confirmResign', 'Ask before resigning']].map(([k, n]) => `<label class="cv-switch">${n}<input type="checkbox" data-o="${k}"${now[k] ? ' checked' : ''}></label>`).join('')}

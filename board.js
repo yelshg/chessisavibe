@@ -63,7 +63,7 @@
     shapes:     { label: 'Shapes', by: 'flugsio', license: 'CC BY-SA 4.0' },
     letter:     { label: 'Letters', by: 'usolando', license: 'AGPLv3+' }
   };
-  const DEFAULT_PREFS = { board: 'sand', pieces: 'cburnett', coords: true, legal: true, highlight: true, autoQueen: false, confirmResign: true, premove: true, premoveColor: 'blue' };
+  const DEFAULT_PREFS = { board: 'sand', pieces: 'cburnett', coords: true, legal: true, highlight: true, autoQueen: false, confirmResign: true, premove: true, premoveColor: 'blue', site: '' };   // site: the site's colour, '' for orange or the dark squares' colour
   // The two squares of a premove: a colour of their own, so they never look like the last move
   const PREMOVE_COLORS = { blue: { label: 'Blue', c: '#2f7de0' }, violet: { label: 'Violet', c: '#8a55dc' }, pink: { label: 'Pink', c: '#d9488f' }, green: { label: 'Green', c: '#3c9a3f' }, grey: { label: 'Grey', c: '#59636f' } };
   function getBoardPrefs() {
@@ -115,9 +115,13 @@
     root.classList.toggle('cb-no-coords', !p.coords);
     root.classList.toggle('cb-no-legal', !p.legal);
     root.classList.toggle('cb-no-highlight', !p.highlight);
+    if (window.siteColor) siteColor(p.site ? BOARD_THEMES[p.board].d : '');
     ALL_BOARDS.forEach(b => { if (!p.premove) b.clearPremove('off'); if (b.el.isConnected) b.render(); else ALL_BOARDS.delete(b); });
   }
-  function setBoardPrefs(p) { localStorage.setItem('boardPrefs', JSON.stringify({ ...getBoardPrefs(), ...p })); applyBoardPrefs(); }
+  function setBoardPrefs(p) {
+    const n = { ...getBoardPrefs(), ...p }; n.site = n.site ? BOARD_THEMES[n.board].d : '';   // the colour itself, so pages without this file know it too
+    localStorage.setItem('boardPrefs', JSON.stringify(n)); applyBoardPrefs();
+  }
   applyBoardPrefs();
   window.addEventListener('storage', e => { if (e.key === 'boardPrefs') applyBoardPrefs(); });
 

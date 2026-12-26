@@ -89,7 +89,7 @@ const PAGE_NAME = siteNav.page, pageOf = siteNav.pageOf;
   .toast{background:#1d1d22;border:1px solid #2e2e35;color:#f4f3f0;border-radius:14px;padding:14px 16px;box-shadow:0 18px 40px rgba(0,0,0,.55);display:flex;gap:12px;align-items:flex-start;font-size:.9rem}
   .toast p{margin:0 0 10px}
   .toast .t-acts{display:flex;gap:6px;flex-wrap:wrap}
-  .toast .t-btn{display:inline-block;background:linear-gradient(135deg,#ffa23a,#fb8b1e 45%,#ff6a3d);color:#1a0e02;font-weight:700;text-decoration:none;padding:7px 13px;border-radius:9px;border:0;cursor:pointer;font:inherit;font-size:.84rem;font-weight:700}
+  .toast .t-btn{display:inline-block;background:var(--toast-btn,linear-gradient(135deg,#ffa23a,#fb8b1e 45%,#ff6a3d));color:#1a0e02;font-weight:700;text-decoration:none;padding:7px 13px;border-radius:9px;border:0;cursor:pointer;font:inherit;font-size:.84rem;font-weight:700}
   .toast .t-btn.ghost{background:#2d2d33;color:#f4f3f0}
   .toast .t-x{margin-left:auto;background:none;border:0;color:#77767f;cursor:pointer;font-size:1.1rem;line-height:1;padding:0}
   `;
@@ -408,7 +408,7 @@ const accountSync = (() => {
     const has = k => keys.includes(k);
     if (has('theme')) applyTheme();
     if (has('navMini') || has('navGroups')) siteNav.sync();
-    if (has('boardPrefs') && window.applyBoardPrefs) window.applyBoardPrefs();
+    if (has('boardPrefs')) window.applyBoardPrefs ? applyBoardPrefs() : window.siteColor && siteColor();
     dispatchEvent(new CustomEvent('accountsync', { detail: keys }));
     if (!touched && (SYNC_RELOAD[page] || []).some(has)) {
       const last = +sessionStorage.getItem('syncReload') || 0;
