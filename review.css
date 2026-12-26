@@ -27,10 +27,24 @@
 .rv-moves li.rv-var{align-items:center;gap:0 2px;margin:0;padding:4px 0 6px 14px;border-left:0} .rv-moves li.rv-var::before{content:"";align-self:stretch;width:3px;margin-right:8px;background:var(--cv-line)} .rv-var .rv-mv{align-self:auto;min-height:32px;padding:0 6px;color:var(--cv-ivory);font-size:var(--cv-t2)} .rv-t{font-size:.72rem} .rv-t i{border-radius:0}
 @media (pointer:coarse){.rv-mv,.rv-var .rv-mv{min-height:44px;min-width:44px}}
 
-/* The board column: evaluation bar and board side by side; wider screens have the players in the panel */
+/* The board column: a player above and below the board, the evaluation bar beside it. A phone on its side has the players in the panel */
 #view .board-col{min-width:0;max-width:none} .rv-row{display:flex;gap:0;align-items:stretch} .rv-row .cv-eval{flex:none} #view > .st-split{grid-column:2}
 .st.rv-view{grid-template-columns:calc(var(--ew) + var(--b)) 24px minmax(0,640px)} .rv-pre .evalbar{opacity:1}
-@media (min-width:701px),(max-height:500px){#view .pbar{display:none}}
+#view .rv-pill:empty{display:none}
+@media (max-height:500px){#view .pbar{display:none}}
+@media (min-width:701px) and (min-height:501px){
+  #accRow{display:none} #view .board-col{gap:0;align-content:start}
+  #view .pbar{box-sizing:border-box;width:calc(var(--ew) + var(--b));height:44px;padding:0 0 0 var(--ew)} #topBar{padding-bottom:4px !important} #bottomBar{padding-top:4px !important}
+  #view .pbar > :first-child{flex:none;width:36px !important;height:36px !important}
+  #view .pbar .who{display:grid;grid-template-columns:minmax(60px,max-content) max-content;column-gap:16px;align-items:center;line-height:1.25} #view .pbar .who :is(a,b){overflow:hidden;font-size:var(--cv-t3);font-weight:600;text-overflow:ellipsis;white-space:nowrap} #view .pbar .who .sub2{grid-column:1;color:var(--cv-sand);font-size:var(--cv-t2)}
+  #view .pbar .caps{grid-column:2;grid-row:1/3;justify-self:start;flex-wrap:nowrap;height:26px;min-height:0;margin:0;padding:0 6px 0 2px;background:#8d8f8e} #view .pbar .caps:empty{display:none} #view .pbar .caps .cap-pc{width:22px;height:22px;margin-right:-10px;filter:none} #view .pbar .caps .cap-grp .cap-pc:last-child{margin-right:0} #view .pbar .caps .cap-lead{color:#0d0e0f;font:700 var(--cv-t2)/1 var(--cv-text)}
+  #view .pbar .rv-pill{color:var(--cv-ivory);font-size:var(--cv-t4);font-weight:700}
+  /* A small board: one of each captured piece, with how many */
+  #view .pbar{container-type:inline-size}
+  @container (max-width:600px){#view .pbar .caps .cap-pc,#view .pbar .caps .cap-grp .cap-pc:last-child{margin-right:0} #view .pbar .caps .cap-pc:nth-child(n+2){display:none} #view .pbar .caps .cap-grp{align-items:center;margin-right:3px;color:#0d0e0f;font-size:var(--cv-t2);font-weight:700} #view .pbar .caps .cap-grp:not([data-n="1"])::after{content:attr(data-n)}}
+}
+@media (min-width:861px) and (min-height:501px){.st.rv-view{--b:max(300px,min(var(--bsize,9999px),calc(var(--h) - 120px),calc(100vw - var(--navw,0px) - var(--ew) - 24px - var(--pw) - 32px)))} .st.rv-view .st-split::before{top:calc(var(--b)/2 + 12px)}}
+@media (min-width:701px) and (max-width:860px) and (min-height:501px){.st.rv-view{--b:min(100vw,calc(var(--h) - var(--navb,0px) - 338px))} #view .pbar{width:var(--b);max-width:100%;margin:0 auto;padding:0 8px}}
 @media (min-width:701px) and (max-width:860px) and (min-height:501px){#movesPanel > .st-fold.mv:not(.shut){flex:none} .rv-row{display:block} #movesPanel{height:auto;overflow:visible} #movesPanel .moves{flex:none;max-height:300px} .rv-side{display:block}}
 @media (max-height:500px) and (orientation:landscape){#movesPanel > .st-fold.mv:not(.shut){flex:none} .st.rv-view{grid-template-columns:calc(var(--ew) + var(--b)) minmax(0,1fr)} #movesPanel{height:var(--h)} #movesPanel .moves{flex:none;overflow:visible}}
 @media (max-height:500px) and (orientation:portrait),(max-width:700px) and (max-height:500px) and (orientation:portrait){.rv-row{display:block}}

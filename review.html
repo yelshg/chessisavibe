@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="nav.css?v=4">
 <link rel="stylesheet" href="learn.css?v=1">
 <link rel="stylesheet" href="study.css?v=2">
-<link rel="stylesheet" href="review.css?v=3">
+<link rel="stylesheet" href="review.css?v=4">
 </head>
 <body>
 
@@ -1042,6 +1042,7 @@
   function renderAcc() {
     const a = game.acc;
     $('accRow').innerHTML = ['white', 'black'].map(c => { const p = game[c], r = game[c + 'Rating']; return `<span><i class="${c[0]}"></i><b>${escapeHTML(p.username)}</b>${r ? `<small>${r}</small>` : ''}<span class="cv-taken" data-caps="${c}"></span><em title="Accuracy">${a ? a[c].toFixed(1) + '%' : '…'}<span class="cv-hide"> accuracy</span></em></span>`; }).join('');
+    if (a) document.querySelectorAll('[data-acc]').forEach(el => { el.textContent = a[el.dataset.acc].toFixed(1) + '%'; });
   }
   function showReview() {
     $('view').classList.remove('rv-pre');
@@ -1077,7 +1078,7 @@
     const rating = color === 'white' ? game.whiteRating : game.blackRating;
     const pic = p.char ? charAvatar(p.char, 40) : p.bot ? botPic(40) : avatarHTML(p, 40);
     const name = p.bot ? `<b>${escapeHTML(p.username)}</b>` : `<a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>`;
-    const acc = game.acc ? `<span class="rv-pill">${game.acc[color].toFixed(1)}%</span>` : '';
+    const acc = `<span class="rv-pill" data-acc="${color}" title="Accuracy">${game.acc ? game.acc[color].toFixed(1) + '%' : ''}</span>`;
     return `${pic}<div class="who">${name}<div class="sub2">${color === 'white' ? 'White' : 'Black'}${rating ? ', ' + rating : ''}</div><div class="caps" data-caps="${color}"></div></div>${acc}`;
   }
 
