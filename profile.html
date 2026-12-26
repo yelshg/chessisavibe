@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1'||innerWidth<1161)document.documentElement.dataset.nav='mini'}catch(e){}})();</script>
 <title>Settings — Chess Is A Vibe</title>
@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=94">
+<link rel="stylesheet" href="pages.css?v=95">
 <link rel="stylesheet" href="design.css?v=4">
 <link rel="stylesheet" href="nav.css?v=4">
 <style>
@@ -130,7 +130,7 @@
         <a href="#board" data-sec="board" data-words="board pieces colours colors theme sounds piece set"><span class="ic" data-ic="board"></span>Board &amp; Pieces</a>
         <a href="#appearance" data-sec="appearance" data-words="appearance theme light dark mode night colours colors device system"><span class="ic" data-ic="half"></span>Appearance</a>
         <a href="#gameplay" data-sec="gameplay" data-words="gameplay queen promote promotion legal moves dots highlight last move coordinates resign confirm sound"><span class="ic" data-ic="settings"></span>Gameplay</a>
-        <a href="#profile" data-sec="profile" data-words="profile username display name status country chess.com picture"><span class="ic" data-ic="user"></span>Profile</a>
+        <a href="#profile" data-sec="profile" data-words="profile username display name status country picture"><span class="ic" data-ic="user"></span>Profile</a>
         <a href="#account" data-sec="account" data-words="account email password log out sign out delete remove close account"><span class="ic" data-ic="key"></span>Account</a>
       </nav>
     </aside>
@@ -203,30 +203,6 @@
         <div class="opt" id="onlineOpt" hidden><div><b>Show when I'm online</b><span>Others see a green dot on your picture while you're on the site, and when you were last online. Turn off to hide both.</span></div>
           <label class="switch"><input type="checkbox" id="showOnline" checked aria-label="Show when I'm online"><i></i></label></div>
         <span class="st-saved" id="onSaved"></span>
-        <div class="cc-link" id="ccBox" hidden>
-          <h3>Chess.com account <span class="meta">(optional)</span></h3>
-          <p class="help">Link your Chess.com account to show your Chess.com ratings and games on your profile. To keep people from adding someone else's account, we'll open Chess.com in a new tab so you can prove it's yours.</p>
-          <div id="ccLinked" hidden>
-            <div class="cc-row"><span class="cc-ok"><span data-ic="check"></span> Verified</span><a id="ccName" target="_blank" rel="noopener"></a>
-              <button class="btn ghost small" type="button" id="ccUnlink">Unlink</button></div>
-          </div>
-          <form id="ccStart" class="cc-row" novalidate hidden>
-            <input id="chesscom" maxlength="50" placeholder="Your Chess.com username" autocomplete="off" spellcheck="false" aria-label="Chess.com username">
-            <button class="btn" type="submit">Connect with Chess.com ↗</button>
-          </form>
-          <p class="help" id="ccOld" hidden></p>
-          <div id="ccSteps" class="cc-steps" hidden>
-            <p class="cc-status" id="ccStatus"><i></i><span id="ccStatusText">Waiting for Chess.com…</span></p>
-            <ol>
-              <li>In the Chess.com tab we opened, sign in as <b id="ccWho"></b> if it asks you to.</li>
-              <li>Paste this code into the <b>Location</b> field and click Save. We've already copied it for you.
-                <div class="cc-code"><code id="ccCode"></code><button class="btn ghost small" type="button" id="ccCopy">Copy</button></div></li>
-              <li>Come back to this tab. We'll connect your account automatically, and then you can change your Location back.</li>
-            </ol>
-            <div class="row"><button class="btn ghost" type="button" id="ccReopen">Open Chess.com again ↗</button><button class="btn ghost" type="button" id="ccVerify">Check now</button><button class="btn ghost" type="button" id="ccCancel">Cancel</button></div>
-            <p class="meta">The code works for 1 hour.</p>
-          </div>
-        </div>
       </section>
 
       <!-- Account -->
@@ -271,7 +247,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=58"></script>
+<script src="auth.js?v=59"></script>
 <script src="guard.js?v=1"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=37"></script>
@@ -439,11 +415,10 @@
       return show(location.hash.slice(1) || 'board');
     }
     userId = session.user.id;
-    $('profileForm').hidden = false; $('accountBox').hidden = false; $('ccBox').hidden = false;
+    $('profileForm').hidden = false; $('accountBox').hidden = false;
     if (!profile) { show('profile'); return msg('We couldn\'t find your profile. Please log out and sign up again, or contact the club.'); }
     $('username').value = profile.username || '';
     $('displayName').value = profile.display_name || '';
-    renderChesscom();
     $('status').value = profile.status || '';
     fillCountries(profile.country);
     $('viewProfile').href = $('picLink').href = playerURL(profile.username);
@@ -496,97 +471,6 @@
     $('profileSub').innerHTML = 'Edit how other players see you. <a id="viewProfile" href="' + playerURL(username) + '" style="color:var(--accent-text)">View my profile</a>';
     updateAuthLink();
   });
-
-  // ---------- Chess.com account: linked only after the player proves it's theirs (code in their Chess.com Location) ----------
-  function renderChesscom(code) {
-    const linked = profile.chesscom_username && profile.chesscom_verified_at;
-    $('ccLinked').hidden = !linked;
-    $('ccStart').hidden = linked || !!code;
-    $('ccSteps').hidden = !code;
-    $('ccOld').hidden = true;
-    if (linked) {
-      $('ccName').textContent = profile.chesscom_username;
-      $('ccName').href = 'https://www.chess.com/member/' + encodeURIComponent(profile.chesscom_username);
-    } else if (!code && profile.chesscom_username) {
-      $('chesscom').value = profile.chesscom_username;
-      $('ccOld').textContent = profile.chesscom_username + ' isn\'t verified yet, so it\'s hidden from your profile. Click Connect with Chess.com to verify it.';
-      $('ccOld').hidden = false;
-    }
-    if (code) { $('ccCode').textContent = code; $('ccWho').textContent = $('chesscom').value.trim(); }
-  }
-  // Opens Chess.com's profile settings in a new tab (Chess.com asks them to sign in there if they aren't),
-  // copies the code, then checks by itself whenever the player is looking at this tab, until the code shows up.
-  const CC_SETTINGS = 'https://www.chess.com/settings/profile';
-  let ccWatch = null, ccBusy = false, ccTries = 0;
-  function openChesscom(tab) {
-    tab = tab || window.open('', '_blank');
-    if (!tab) { setCcStatus('Your browser blocked the new tab. Click "Open Chess.com again".'); return; }
-    try { tab.opener = null; } catch {}
-    tab.location.href = CC_SETTINGS;
-  }
-  function setCcStatus(text, ok) { $('ccStatusText').textContent = text; $('ccStatus').classList.toggle('done', !!ok); }
-  function stopCcWatch() { clearInterval(ccWatch); ccWatch = null; }
-  function startCcWatch() {
-    stopCcWatch(); ccTries = 0;
-    setCcStatus('Waiting for the code on your Chess.com profile…');
-    ccWatch = setInterval(() => { if (document.visibilityState === 'visible') checkChesscom(true); }, 8000);
-  }
-  document.addEventListener('visibilitychange', () => { if (ccWatch && document.visibilityState === 'visible') checkChesscom(true); });
-  async function copyCode(quiet) {
-    try { await navigator.clipboard.writeText($('ccCode').textContent); $('ccCopy').textContent = 'Copied'; setTimeout(() => $('ccCopy').textContent = 'Copy', 1500); }
-    catch { if (!quiet) msg('Select the code and copy it.'); }
-  }
-  async function checkChesscom(auto) {
-    if (ccBusy) return;
-    ccBusy = true; $('ccVerify').disabled = true;
-    if (!auto) setCcStatus('Checking Chess.com…');
-    const { data, error } = await sb.rpc('verify_chesscom_link');
-    ccBusy = false; $('ccVerify').disabled = false;
-    if (error) {
-      const waiting = /couldn't find|didn't answer/i.test(error.message);
-      if (waiting && (auto || ccWatch)) {
-        // Chess.com can take a minute to show a new Location; keep waiting (about 10 minutes of checks)
-        if (++ccTries > 75) { stopCcWatch(); setCcStatus('Still no code on your Chess.com profile. Save it in Location, then click Check now.'); }
-        else setCcStatus(auto ? 'Waiting for the code on your Chess.com profile…' : 'Not there yet. Chess.com can take a minute to update, so we\'ll keep checking.');
-        return;
-      }
-      stopCcWatch(); setCcStatus(error.message);
-      return msg(error.message);
-    }
-    stopCcWatch();
-    profile.chesscom_username = data; profile.chesscom_verified_at = new Date().toISOString();
-    renderChesscom();
-    msg('Connected! Your Chess.com account ' + data + ' now shows on your profile. You can change your Location back.', true);
-  }
-  $('ccStart').addEventListener('submit', async e => {
-    e.preventDefault();
-    const name = $('chesscom').value.trim();
-    if (!name) return msg('Enter your Chess.com username.');
-    const tab = window.open('', '_blank'); // opened right away, inside the click, so pop-up blockers allow it
-    const btn = e.target.querySelector('button'); btn.disabled = true;
-    const { data, error } = await sb.rpc('start_chesscom_link', { p_username: name });
-    btn.disabled = false;
-    if (error) { if (tab) tab.close(); return msg(error.message); }
-    renderChesscom(data);
-    copyCode(true);
-    openChesscom(tab);
-    startCcWatch();
-  });
-  $('ccCopy').onclick = () => copyCode();
-  $('ccReopen').onclick = () => { openChesscom(); if (!ccWatch) startCcWatch(); };
-  $('ccCancel').onclick = () => { stopCcWatch(); renderChesscom(); };
-  $('ccVerify').onclick = () => checkChesscom(false);
-  $('ccUnlink').onclick = async () => {
-    const btn = $('ccUnlink');
-    if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Unlink?'; btn.classList.add('danger'); setTimeout(() => { btn.dataset.sure = ''; btn.textContent = 'Unlink'; btn.classList.remove('danger'); }, 4000); return; }
-    btn.disabled = true;
-    const { error } = await sb.rpc('unlink_chesscom');
-    btn.disabled = false; btn.dataset.sure = ''; btn.textContent = 'Unlink'; btn.classList.remove('danger');
-    if (error) return msg(error.message);
-    profile.chesscom_username = null; profile.chesscom_verified_at = null; $('chesscom').value = '';
-    renderChesscom();
-    msg('Your Chess.com account is unlinked.', true);
-  };
 
   // ---------- Account ----------
   $('pwForm').addEventListener('submit', async e => {

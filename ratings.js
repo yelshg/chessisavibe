@@ -2,11 +2,11 @@
 //   Overview: a small 90-day graph per time control. Click one to open its details.
 //   Stats:    one row per time control with a chart, for the period picked above them.
 //   Details:  results, highlights, opponents, openings and more for one time control.
-// Two sources: 'club' (rated games on this site) and 'cc' (the player's verified Chess.com account).
+// Everything comes from the rated games on this site ('club').
 const ratingStats = (() => {
   const DAY = 864e5;
   const RANGES = [['all', 'All time', 0], ['1y', '1 year', 365], ['90', '90 days', 90], ['30', '30 days', 30], ['7', '7 days', 7]];
-  const LABEL = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid', daily: 'Daily' };
+  const LABEL = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
   const el = id => document.getElementById(id);
   const days = r => (RANGES.find(x => x[0] === r) || RANGES[2])[2];
   const since = r => days(r) ? Date.now() - days(r) * DAY : 0;
@@ -14,10 +14,9 @@ const ratingStats = (() => {
   const pct = (n, of) => of ? (n / of * 100).toFixed(1).replace(/\.0$/, '') + '%' : '0%';
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
-  // Each game: { t, c (time control), w (played White), res, r (rating after), b (rating before), or, on/oid, op, n, end, acc, url }
+  // Each game: { t, c (time control), w (played White), res, r (rating after), b (rating before), or, oid, op, n, end, acc, url }
   const src = {
-    club: { name: 'Club', games: null, now: {}, from: 0 },
-    cc: { name: 'Chess.com', games: null, now: {}, from: Infinity, best: {}, total: {}, months: [], next: 0, failed: false }
+    club: { name: 'Club', games: null, now: {} }
   };
   let player, icons, own, range = '90', friends = [], detail = null, color = 'all', more = false, onRange = () => {};
 
@@ -56,60 +55,6 @@ const ratingStats = (() => {
       if (!data || data.length < 1000) break;
     }
     src.club.games = out;
-  }
-
-  // ---------- Chess.com games: one file per month, newest first, only as far back as the chosen period needs ----------
-  const kept = new Map();
-  function month(url, keep) {
-    if (kept.has(url)) return kept.get(url);
-    const p = fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('Chess.com ' + r.status))).then(d => d.games || []);
-    if (keep) { kept.set(url, p); p.catch(() => kept.delete(url)); }
-    return p;
-  }
-  const DRAWS = ['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient'];
-  function fromChesscom(g, user) {
-    const w = g.white.username.toLowerCase() === user, me = w ? g.white : g.black, opp = w ? g.black : g.white;
-    const res = me.result === 'win' ? 'win' : DRAWS.includes(me.result) ? 'draw' : 'loss';
-    let op = '';
-    try { op = decodeURIComponent((g.eco || '').split('/openings/')[1] || '').replace(/[-.]*\d+\..*$/, '').replace(/-/g, ' ').trim(); } catch {}
-    let n = 0; for (const m of (g.pgn || '').matchAll(/(\d+)\.\s/g)) n = Math.max(n, +m[1]);
-    return { t: g.end_time * 1000, c: g.time_class, w, res, r: me.rating, b: null, or: opp.rating, on: opp.username, op, n, end: endText(res === 'win' ? opp.result : me.result),
-      acc: g.accuracies ? g.accuracies[w ? 'white' : 'black'] : null, url: g.url };
-  }
-  let ccChain = Promise.resolve();
-  const needCC = r => ccChain = ccChain.then(() => fillCC(r));
-  async function fillCC(r) {
-    const s = src.cc, from = since(r), user = s.user;
-    if (!user) return;
-    s.failed = false;
-    while (s.next < s.months.length && s.from > from) {
-      const m = s.months[s.next], first = s.next < 3;
-      if (s.next >= 5) progress(`Loading older Chess.com games: month ${s.next + 1} of ${s.months.length}…`);
-      try {
-        const games = (await month(m.url, first)).filter(g => g.rated && (g.rules || 'chess') === 'chess').map(g => fromChesscom(g, user));
-        s.games = games.concat(s.games || []).sort((a, b) => a.t - b.t);
-      } catch { s.failed = true; break; }
-      s.from = m.start; s.next++;
-    }
-    if (s.next >= s.months.length && !s.failed) s.from = 0;
-    s.games = s.games || [];
-    progress(s.failed ? 'Some older Chess.com games couldn\'t be loaded, so this may start later than the period you picked.' : '');
-  }
-  function progress(text) { document.querySelectorAll('.rs-note').forEach(n => { n.textContent = text; }); }
-  // Chess.com's numbers arrived: { stats, archives }
-  async function setChesscom(user, stats, archives) {
-    const s = src.cc;
-    s.user = user.toLowerCase();
-    for (const c in LABEL) {
-      const x = stats['chess_' + c]; if (!x || !x.last) continue;
-      s.now[c] = x.last.rating; if (x.best) s.best[c] = x.best;
-      s.total[c] = x.record ? x.record.win + x.record.loss + x.record.draw : 0;
-    }
-    s.puzzle = stats.tactics && stats.tactics.highest ? stats.tactics.highest.rating : null;
-    s.months = archives.map(url => { const [, y, m] = url.match(/(\d{4})\/(\d{2})$/) || []; return { url, start: y ? new Date(+y, m - 1, 1).getTime() : 0 }; }).reverse();
-    await needCC('90');
-    if (range !== '90') await needCC(range);
-    draw();
   }
 
   // ---------- One rating line for a period ----------
@@ -186,47 +131,37 @@ const ratingStats = (() => {
   }
 
   // ---------- Overview cards and Stats rows ----------
-  const classes = s => s === 'club' ? ['bullet', 'blitz', 'rapid'] : ['rapid', 'blitz', 'bullet', 'daily'].filter(c => src.cc.now[c] != null);
-  const rated = (s, c) => s === 'cc' || (player['games_' + c] || 0) >= RATED_AFTER;
+  const TIMES = ['bullet', 'blitz', 'rapid'];
+  const rated = c => (player['games_' + c] || 0) >= RATED_AFTER;
   const icon = c => `<span class="rt-ico">${icons[c]}</span>`;
   const progressBar = c => { const n = player['games_' + c] || 0; return `<div class="rt-bar"><i style="width:${Math.min(100, n / RATED_AFTER * 100)}%"></i></div><div class="rt-sub">${n} of ${RATED_AFTER} games to a rating</div>`; };
   function card(s, c) {
-    if (!rated(s, c)) return `<div class="rating rt-${c}"><div class="label">${icon(c)}${LABEL[c]}</div><div class="value unrated">Unrated</div>${progressBar(c)}</div>`;
+    if (!rated(c)) return `<div class="rating rt-${c}"><div class="label">${icon(c)}${LABEL[c]}</div><div class="value unrated">Unrated</div>${progressBar(c)}</div>`;
     const d = src[s].games && series(s, c, '90');
     return `<button type="button" class="rating rs-card rt-${c}" data-open="${c}-${s}" title="See ${LABEL[c].toLowerCase()} stats"><span class="label">${icon(c)}${LABEL[c]}</span>
       <span class="value">${src[s].now[c]}${d ? changeHTML(d.change, d.played, '90') : ''}</span><span class="rt-sub">Last 90 days</span>
       <span class="rs-mini">${d ? chart(d.pts) : ''}</span></button>`;
   }
   function row(s, c) {
-    if (!rated(s, c)) return `<div class="rs-row rt-${c}"><div class="rs-id"><span class="label">${icon(c)}${LABEL[c]}</span><span class="value unrated">Unrated</span></div><div class="rs-none">${progressBar(c)}</div></div>`;
+    if (!rated(c)) return `<div class="rs-row rt-${c}"><div class="rs-id"><span class="label">${icon(c)}${LABEL[c]}</span><span class="value unrated">Unrated</span></div><div class="rs-none">${progressBar(c)}</div></div>`;
     const d = src[s].games && series(s, c, range);
     return `<div class="rs-row rt-${c}"><button type="button" class="rs-id" data-open="${c}-${s}" title="See ${LABEL[c].toLowerCase()} stats"><span class="label">${icon(c)}${LABEL[c]}</span>
       <span class="value">${src[s].now[c]}${d ? changeHTML(d.change, d.played, range) : ''}</span><span class="rs-more">Details ›</span></button>
       <div class="rs-chart" data-chart="${c}-${s}">${d ? chart(d.pts, { axis: true, name: LABEL[c] }) : ''}</div></div>`;
   }
   const rangeBar = () => `<div class="rs-ranges" role="group" aria-label="Period">${RANGES.map(([k, t]) => `<button type="button" data-range="${k}" aria-pressed="${k === range}">${t}</button>`).join('')}</div>`;
-  const ccCredit = () => `Ratings via <a href="https://www.chess.com/member/${encodeURIComponent(player.chesscom_username)}" target="_blank" rel="noopener">Chess.com</a>`;
 
   function draw() {
     const clubNote = `Club ratings come from rated games on Chess Is A Vibe. You get one in a time control after ${RATED_AFTER} rated games.`;
-    el('clubRatingsBox').innerHTML = `<h2 class="p-sec">Club ratings</h2><div class="ratings">${classes('club').map(c => card('club', c)).join('')}</div>
+    el('clubRatingsBox').innerHTML = `<h2 class="p-sec">Club ratings</h2><div class="ratings">${TIMES.map(c => card('club', c)).join('')}</div>
       <div class="source" style="margin-top:10px">${clubNote}</div>`;
-    const cc = src.cc.user ? classes('cc') : [];
-    if (src.cc.user) {
-      const pz = src.cc.puzzle ? `<div class="rating rt-puzzle"><div class="label">${icon('puzzle')}Puzzles (best)</div><div class="value">${src.cc.puzzle}</div></div>` : '';
-      el('ratingsBox').innerHTML = cc.length || pz ? `<h2 class="p-sec">On Chess.com</h2><div class="ratings">${cc.map(c => card('cc', c)).join('')}${pz}</div><div class="source" style="margin-top:8px">${ccCredit()}</div>` : '<div class="panel empty">No Chess.com ratings yet.</div>';
-    }
-    el('statsRatings').innerHTML = `${rangeBar()}<p class="rs-note source" role="status"></p>
-      <h2 class="p-sec">Club ratings</h2><div class="panel rs-list">${classes('club').map(c => row('club', c)).join('')}</div>
-      ${cc.length ? `<h2 class="p-sec" style="margin-top:22px">On Chess.com</h2><div class="panel rs-list">${cc.map(c => row('cc', c)).join('')}</div><div class="source" style="margin-top:8px">${ccCredit()}</div>` : ''}`;
+    el('statsRatings').innerHTML = `${rangeBar()}
+      <h2 class="p-sec">Club ratings</h2><div class="panel rs-list">${TIMES.map(c => row('club', c)).join('')}</div>`;
     el('statsRatings').querySelectorAll('[data-chart]').forEach(b => { const [c, s] = b.dataset.chart.split('-'); if (src[s].games) wire(b.querySelector('.rc'), series(s, c, range).pts); });
     if (detail) drawDetail();
   }
 
-  async function pickRange(r) {
-    range = r; draw();
-    if (src.cc.user && src.cc.from > since(r)) { const boxes = document.querySelectorAll('[data-chart$="-cc"], .rd-main'); boxes.forEach(b => b.classList.add('rs-wait')); await needCC(r); if (range === r) { const note = src.cc.failed; draw(); if (note) progress('Some older Chess.com games couldn\'t be loaded, so this may start later than the period you picked.'); } }
-  }
+  function pickRange(r) { range = r; draw(); }
 
   // ---------- Details for one time control ----------
   const line = (label, value, sub, url) => `<div class="rd-line"><span>${label}${sub ? ` <small>${url ? `<a href="${escapeHTML(url)}"${/^http/.test(url) ? ' target="_blank" rel="noopener"' : ''}>${sub}</a>` : sub}</small>` : ''}</span><b>${value}</b></div>`;
@@ -238,28 +173,23 @@ const ratingStats = (() => {
 
   function drawDetail() {
     const box = el('detailBox'), { c, s } = detail, S = src[s];
-    const options = [['club', 'Club'], ['cc', 'Chess.com']].map(([k, t]) => { const list = classes(k).filter(x => (k === 'club' || src.cc.user) && rated(k, x)); return list.length ? `<optgroup label="${t}">${list.map(x => `<option value="${x}-${k}"${x === c && k === s ? ' selected' : ''}>${LABEL[x]}</option>`).join('')}</optgroup>` : ''; }).join('');
+    const options = TIMES.filter(rated).map(x => `<option value="${x}-club"${x === c ? ' selected' : ''}>${LABEL[x]}</option>`).join('');
     const head = `<div class="rd-top"><button type="button" class="btn ghost small" data-back>‹ Back</button>
       <select id="rdWhat" aria-label="Time control">${options}</select>
-      <select id="rdRange" aria-label="Period">${RANGES.map(([k, t]) => `<option value="${k}"${k === range ? ' selected' : ''}>${t}</option>`).join('')}</select></div><p class="rs-note source" role="status"></p>`;
-    if (!S.games || S.now[c] == null || !rated(s, c)) { box.innerHTML = head + `<div class="panel empty">${S.games && (s === 'club' || src.cc.user) ? 'No rating in this time control yet.' : 'Loading…'}</div>`; return bind(box); }
+      <select id="rdRange" aria-label="Period">${RANGES.map(([k, t]) => `<option value="${k}"${k === range ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`;
+    if (!S.games || S.now[c] == null || !rated(c)) { box.innerHTML = head + `<div class="panel empty">${S.games ? 'No rating in this time control yet.' : 'Loading…'}</div>`; return bind(box); }
 
     const d = series(s, c, range), from = since(range);
     const period = S.games.filter(g => g.c === c && g.t >= from), games = period.filter(g => color === 'all' || g.w === (color === 'white')), k = record(games);
     const facts = [['Highest rating', d.top ? d.top.r : '—']];
-    if (s === 'club') {
-      const pool = friends.filter(f => (f['games_' + c] || 0) >= RATED_AFTER), mine = S.now[c];
-      if (pool.length) facts.push(['Friends rank', `#${pool.filter(f => f['rating_' + c] > mine).length + 1} / ${pool.length + 1}`]);
-      const rk = detail.rank;
-      if (rk) { facts.push(['Club rank', `#${rk.above + 1} / ${rk.total}`]); if (rk.total >= 10) facts.push(['Percentile', pct(rk.below, rk.total - 1)]); }
-    } else {
-      if (S.best[c]) facts.push(['Best ever', S.best[c].rating]);
-      facts.push(['Games ever', S.total[c]]);
-    }
+    const pool = friends.filter(f => (f['games_' + c] || 0) >= RATED_AFTER), mine = S.now[c];
+    if (pool.length) facts.push(['Friends rank', `#${pool.filter(f => f['rating_' + c] > mine).length + 1} / ${pool.length + 1}`]);
+    const rk = detail.rank;
+    if (rk) { facts.push(['Club rank', `#${rk.above + 1} / ${rk.total}`]); if (rk.total >= 10) facts.push(['Percentile', pct(rk.below, rk.total - 1)]); }
     const wins = games.filter(g => g.res === 'win'), rate = list => { const a = avg(list.map(g => g.or).filter(x => x != null)); return a == null ? '—' : Math.round(a); };
     const best = wins.filter(g => g.or != null).sort((a, b) => b.or - a.or)[0];
     let streak = 0, run = 0; for (const g of games) { run = g.res === 'win' ? run + 1 : 0; streak = Math.max(streak, run); }
-    const oppName = g => g.on || names[g.oid] || 'Opponent';
+    const oppName = g => names[g.oid] || 'Opponent';
     const by = r => games.filter(g => g.res === r), WHO = own ? 'you' : 'they', acc = l => { const a = avg(l.map(g => g.acc).filter(x => x != null).map(Number)); return a == null ? '—' : a.toFixed(1); };
     const openings = groupBy(games, g => g.op), lengths = [['Short (up to 20 moves)', games.filter(g => g.n <= 20)], ['Medium (21–40 moves)', games.filter(g => g.n > 20 && g.n <= 40)], ['Long (over 40 moves)', games.filter(g => g.n > 40)]].filter(x => x[1].length);
     const ends = r => groupBy(by(r), g => g.end).map(([t, l]) => line(t, l.length)).join('') || line('None', 0);
@@ -299,21 +229,20 @@ const ratingStats = (() => {
     d.rank = { total: all.count, above: above.count || 0, below: below.count || 0 };
     if (detail === d) drawDetail();
   }
-  // Opens the details for "rapid-club", "blitz-cc"…; false if that isn't one
+  // Opens the details for "rapid-club"; false if that isn't one
   function open(key) {
-    const m = /^(bullet|blitz|rapid|daily)-(club|cc)$/.exec(key || '');
+    const m = /^(bullet|blitz|rapid)-(club)$/.exec(key || '');
     if (!m) { detail = null; return false; }
-    if (m[2] === 'cc' && !player.chesscom_username) return false;
     detail = { c: m[1], s: m[2], open: detail ? detail.open : new Set() };
     drawDetail();
-    if (m[2] === 'club' && rated('club', m[1])) rank(detail);
+    if (rated(m[1])) rank(detail);
     return true;
   }
 
   document.addEventListener('click', e => {
     const o = e.target.closest('[data-open]'), r = e.target.closest('[data-range]');
     if (o) location.hash = o.dataset.open;
-    else if (r) pickRange(r.dataset.range).then(() => {}, () => {});
+    else if (r) pickRange(r.dataset.range);
   });
 
   return {
@@ -324,6 +253,6 @@ const ratingStats = (() => {
       try { await loadClub(); } catch { src.club.games = []; }
       draw();
     },
-    month, setChesscom, open, setFriends(list) { friends = list; if (detail) drawDetail(); }
+    open, setFriends(list) { friends = list; if (detail) drawDetail(); }
   };
 })();

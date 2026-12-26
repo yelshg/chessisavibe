@@ -165,10 +165,7 @@ textarea{resize:vertical}
 .rating.rt-link .rt-go{margin-top:auto;padding-top:12px;font-weight:700;color:var(--accent-text);font-size:.92rem}
 .rt-spark{display:block;color:var(--rc,var(--accent));margin-top:auto}
 .p-sec{font-size:1.08rem;margin:4px 0 12px;display:flex;align-items:center;gap:8px}
-.p-tip{display:flex;gap:12px;align-items:baseline;background:var(--panel);border:1px dashed var(--line-strong);border-radius:var(--radius);padding:14px 18px;color:var(--muted);font-size:.9rem}
-.p-tip b{flex:none;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);background:var(--grad);padding:3px 8px;border-radius:3px}
-.p-tip a{color:var(--accent-text);font-weight:600}
-.rt-bullet{--rc:#f2c94c}.rt-blitz{--rc:#ff9f43}.rt-rapid{--rc:#3ecf8e}.rt-daily{--rc:#5aa9ff}.rt-puzzle{--rc:#ff6a3d}.rt-bot{--rc:#b48cff}
+.rt-bullet{--rc:#f2c94c}.rt-blitz{--rc:#ff9f43}.rt-rapid{--rc:#3ecf8e}.rt-bot{--rc:#b48cff}
 
 /* Game tables */
 .games{width:100%;border-collapse:collapse;font-size:.9rem}
@@ -192,7 +189,6 @@ textarea{resize:vertical}
 .side-item .sub2{color:var(--muted);font-size:.82rem}
 .side-item a{color:var(--text) !important}
 .side-ico{flex:none;width:42px;height:42px;border-radius:3px;display:grid;place-items:center;font-size:22px;background:var(--grad);color:#1a0e02;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
-.side-ico.alt{background:var(--soft2);color:var(--text)}
 .friend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:10px}
 .friend-grid a{display:block;text-decoration:none;border-radius:3px;transition:transform .12s}
 .friend-grid a:hover{transform:translateY(-2px)}
@@ -812,22 +808,6 @@ html[data-theme="light"] .ev-bar{background:linear-gradient(90deg,#2e3640 0%,#1b
 .theme-prev i:last-child{margin:10px;border-radius:4px;background:repeating-conic-gradient(#b58863 0 25%,#f0d9b5 0 50%) 0 0/16px 16px;width:32px}
 .theme-prev.system{background:linear-gradient(135deg,#111113 50%,#e8e6e1 50%)}.theme-prev.system i:first-child{background:#16161a}
 
-/* Settings: Chess.com account link */
-.cc-link{margin-top:28px;padding-top:24px;border-top:1px solid var(--line);max-width:560px}
-.cc-link h3{margin:0 0 6px;font-size:1.02rem}
-.cc-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
-.cc-row input{flex:1 1 200px}
-.cc-row a{font-weight:700;color:var(--text)}
-.cc-ok{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:.8rem;font-weight:700;color:var(--good);background:color-mix(in srgb,var(--good) 15%,transparent)}
-.cc-steps{margin-top:14px;padding:16px 18px;border-radius:var(--radius);background:var(--soft)}
-.cc-steps ol{margin:0 0 14px;padding-left:20px;display:grid;gap:10px}
-.cc-steps a{color:var(--accent-text)}
-.cc-code{display:flex;gap:10px;align-items:center;margin-top:8px}
-.cc-code code{font:700 1.15rem var(--mono);letter-spacing:.06em;padding:8px 12px;border-radius:var(--radius-sm);background:var(--panel);border:1px dashed var(--line-strong);user-select:all}.cc-status{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-weight:700}
-.cc-status i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--accent);animation:ccPulse 1.2s ease-in-out infinite}
-.cc-status.done i{background:var(--good);animation:none}
-@keyframes ccPulse{50%{opacity:.3;transform:scale(.7)}}
-@media (prefers-reduced-motion:reduce){.cc-status i{animation:none}}
 /* ---------- Play page: board preview + side panel ---------- */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wrap:has(> .game #playPanel){max-width:calc(var(--bs) + 500px)}
@@ -1563,11 +1543,11 @@ html[data-theme="light"] .bp-say{box-shadow:0 0 0 1px var(--line)}
 .rc-dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--rc);border:2px solid var(--panel);pointer-events:none}
 .rc-tip{position:absolute;z-index:3;padding:5px 10px;border-radius:3px;background:var(--text);color:var(--bg);font-size:.78rem;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .rc-none{display:grid;place-items:center;color:var(--faint);font-size:.86rem}
-.rs-ranges{display:inline-flex;max-width:100%;gap:3px;padding:4px;border-radius:3px;background:var(--soft)}
+#statsRatings .p-sec{margin-top:24px}.rs-ranges{display:inline-flex;max-width:100%;gap:3px;padding:4px;border-radius:3px;background:var(--soft)}
 .rs-ranges button{border:0;border-radius:3px;padding:8px 15px;background:none;color:var(--muted);font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;white-space:nowrap}
 .rs-ranges button:hover{color:var(--text)}
 .rs-ranges button[aria-pressed="true"]{background:var(--panel);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.rs-note{margin:8px 0 12px;min-height:1.3em}
+
 .rs-row{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px;align-items:stretch;padding:18px 20px;border-top:1px solid var(--line)}
 .rs-row:first-child{border-top:0}
 .rs-id{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:0;border:0;background:none;color:var(--text);font:inherit;text-align:left}
@@ -1579,7 +1559,6 @@ button.rs-id{cursor:pointer}
 button.rs-id:hover .rs-more{color:var(--accent-text)}
 .rs-chart{height:140px;transition:opacity .15s}
 .rs-none{align-self:center}.rs-none .rt-bar{margin-top:0}
-.rs-wait{opacity:.45}
 /* Tabs without the side column use the full width */
 .p-grid:has(.p-side[hidden]){grid-template-columns:minmax(0,1fr)}
 .rd-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}

@@ -14,7 +14,7 @@ window.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
-const PROFILE_FIELDS = 'id, username, display_name, chesscom_username, chesscom_verified_at, status, country, avatar_url, views, created_at, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid, last_seen_at';
+const PROFILE_FIELDS = 'id, username, display_name, status, country, avatar_url, views, created_at, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid, last_seen_at';
 // A player gets a rating in a time control only after this many rated games in it
 const RATED_AFTER = 5;
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://api.chess.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1'||innerWidth<1161)document.documentElement.dataset.nav='mini'}catch(e){}})();</script>
 <title>Player — Chess Is A Vibe</title>
@@ -21,7 +21,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=94">
+<link rel="stylesheet" href="pages.css?v=95">
 <link rel="stylesheet" href="design.css?v=4">
 <link rel="stylesheet" href="nav.css?v=4">
 </head>
@@ -71,16 +71,6 @@
           <div class="panel-head"><h2>Club games <span class="count" id="clubGameCount"></span></h2></div>
           <div id="clubGamesBox"></div>
         </section>
-        <div data-show="overview" id="ratingsBox"></div>
-        <section class="panel" data-show="overview games" id="chesscomGames">
-          <div class="panel-head"><h2>Chess.com games <span class="count" id="gameCount"></span></h2><span class="source" id="gameSource"></span></div>
-          <div id="gamesBox"></div>
-        </section>
-        <!-- Stats -->
-        <section class="panel" data-show="stats" id="chesscomRecords">
-          <div class="panel-head"><h2>Chess.com records</h2><span class="source" id="statsSource"></span></div>
-          <div id="statsBox"></div>
-        </section>
         <!-- Friends -->
         <section class="panel" data-show="friends">
           <div class="panel-head"><h2>Friends <span class="count" id="friendsCountBig"></span></h2></div>
@@ -96,7 +86,6 @@
       <aside class="p-side">
         <section class="panel">
           <div class="side-item"><span class="side-ico" data-ic="clubs"></span><div><div class="big">Club member</div><div class="sub2" id="sideJoined"></div></div></div>
-          <div class="side-item" id="sideChesscom" hidden></div>
         </section>
         <section class="panel">
           <div class="panel-head"><h2>Friends <span class="count" id="friendsCount"></span></h2></div>
@@ -114,13 +103,13 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=58"></script>
+<script src="auth.js?v=59"></script>
 <script src="guard.js?v=1"></script>
 <script src="arena.js?v=4"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=37"></script>
 <script src="openings.js?v=2"></script>
-<script src="ratings.js?v=2"></script>
+<script src="ratings.js?v=3"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -171,7 +160,6 @@
       return location.replace('account');
     }
     player = await findProfile(wanted);
-    if (player && !player.chesscom_verified_at) player.chesscom_username = null; // only show Chess.com accounts the player proved are theirs
     if (player && player.id === me) player.last_seen_at = null;   // no online dot or "Online now" on your own profile
     $('loading').hidden = true;
     if (!player) {
@@ -194,7 +182,7 @@
     renderHead();
     const ratingsReady = ratingStats.start(player, IC, player.id === me);
     route();
-    await Promise.all([ratingsReady, loadFriends(), loadRelation(), loadChesscom(), loadClubGames(), loadLive(), loadTheme(), renderClubs()]);
+    await Promise.all([ratingsReady, loadFriends(), loadRelation(), loadClubGames(), loadLive(), loadTheme(), renderClubs()]);
     setInterval(() => { if (!document.hidden) loadLive(); }, 30000);   // Watch appears and goes as games start and end
   }
 
@@ -258,10 +246,6 @@
     if (p.status) { $('pStatus').hidden = false; $('pStatus').textContent = '“' + p.status + '”'; }
     else if (p.id === me) { $('pStatus').hidden = false; $('pStatus').innerHTML = `<a href="profile" style="color:var(--muted)">Add a status ${siteNav.sign('pencil')}</a>`; }
     $('sideJoined').textContent = 'Chess Is A Vibe · since ' + fmtDate(p.created_at);
-    if (p.chesscom_username) {
-      $('sideChesscom').hidden = false;
-      $('sideChesscom').innerHTML = `<span class="side-ico alt">${siteNav.sign('play')}</span><div><div class="big">On Chess.com</div><div class="sub2"><a href="https://www.chess.com/member/${encodeURIComponent(p.chesscom_username)}" target="_blank" rel="noopener" style="color:var(--accent-text)">${escapeHTML(p.chesscom_username)}</a></div></div>`;
-    }
     renderStats(null);
   }
 
@@ -401,17 +385,6 @@
       <div class="who"><b>Chess Is A Vibe on Chess.com</b><div class="sub2">Our club page on Chess.com ↗</div></div></a>`;
   }
 
-  // ---------- Ratings and games (from Chess.com's public data) ----------
-  const CLASSES = [['rapid', 'Rapid'], ['blitz', 'Blitz'], ['bullet', 'Bullet'], ['daily', 'Daily']];
-  function noChesscom() {
-    // Without a linked Chess.com account, only club ratings and games show
-    $('chesscomGames').remove();
-    $('chesscomRecords').remove();
-    $('ratingsBox').innerHTML = me === player.id
-      ? '<div class="p-tip"><b>Tip</b> Link your Chess.com account in <a href="profile#profile">Settings</a> to show your Chess.com ratings and games here too.</div>'
-      : '';
-  }
-
   // ---------- Club games (ratings are in ratings.js) ----------
   async function loadClubGames() {
     const { data } = await sb.from('games').select('*')
@@ -455,87 +428,6 @@
     });
     $('clubGamesBox').innerHTML = `<div class="table-wrap"><table class="games"><thead><tr><th>Time</th><th>Players</th><th>Result</th><th>Accuracy</th><th class="hide-sm">Rating</th><th class="hide-sm">Moves</th><th>Date</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
     $('clubGamesBox').querySelectorAll('tr.click').forEach(tr => tr.onclick = e => { if (!e.target.closest('a')) location.href = tr.dataset.url; });
-  }
-
-  async function loadChesscom() {
-    const user = player.chesscom_username;
-    if (!user) return noChesscom();
-    const base = 'https://api.chess.com/pub/player/' + encodeURIComponent(user.toLowerCase());
-    const credit = `via <a href="https://www.chess.com/member/${encodeURIComponent(user)}" target="_blank" rel="noopener">Chess.com</a>`;
-    $('gameSource').innerHTML = credit; $('statsSource').innerHTML = credit;
-    $('ratingsBox').innerHTML = '<div class="panel empty">Loading ratings…</div>';
-    $('gamesBox').innerHTML = '<div class="empty">Loading games…</div>';
-    try {
-      const [stats, archives] = await Promise.all([
-        fetch(base + '/stats').then(r => r.ok ? r.json() : Promise.reject(r.status)),
-        fetch(base + '/games/archives').then(r => r.ok ? r.json() : { archives: [] })
-      ]);
-      // Most recent months first, until we have 50 games
-      let games = [];
-      for (const url of (archives.archives || []).slice(-3).reverse()) {
-        const month = await ratingStats.month(url, true).catch(() => []);
-        games = games.concat([...month].reverse());
-        if (games.length >= 50) break;
-      }
-      games = games.slice(0, 50);
-      ratingStats.setChesscom(user, stats, archives.archives || []);
-      renderGames(games, user);
-      renderRecords(stats);
-    } catch (e) {
-      $('ratingsBox').innerHTML = '<div class="panel empty">Couldn\'t load Chess.com ratings right now.</div>';
-      $('gamesBox').innerHTML = '<div class="empty">Couldn\'t load games from Chess.com right now.</div>';
-      $('statsBox').innerHTML = '<div class="empty">Couldn\'t load records right now.</div>';
-    }
-  }
-
-  function moveCount(pgn) {
-    let n = 0; const re = /(\d+)\.\s/g; let m;
-    while ((m = re.exec(pgn || ''))) n = Math.max(n, +m[1]);
-    return n || '';
-  }
-  function timeLabel(tc) {
-    if (!tc) return '';
-    if (tc.includes('/')) return Math.round(+tc.split('/')[1] / 86400) + ' day';
-    const [base, inc] = tc.split('+');
-    return Math.round(+base / 60) + (inc ? ' + ' + inc : ' min');
-  }
-
-  function renderGames(games, user) {
-    $('gameCount').textContent = games.length ? '(' + games.length + ')' : '';
-    if (!games.length) { $('gamesBox').innerHTML = '<div class="empty">No recent games.</div>'; return; }
-    const isMe = s => s.username.toLowerCase() === user.toLowerCase();
-    const rows = games.map((g, i) => {
-      const mine = isMe(g.white) ? g.white : g.black;
-      const res = mine.result === 'win' ? 'win' : ['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient'].includes(mine.result) ? 'draw' : 'loss';
-      const acc = g.accuracies ? `<div>${g.accuracies.white.toFixed(1)}</div><div>${g.accuracies.black.toFixed(1)}</div>` : '<span class="muted">—</span>';
-      const side = s => `<div class="${isMe(s) ? 'me' : ''}">${escapeHTML(s.username)} <span class="muted">(${s.rating})</span></div>`;
-      return `<tr data-row="${i}">
-        <td class="muted" title="${escapeHTML(g.time_class)}">${escapeHTML(g.time_class[0].toUpperCase() + g.time_class.slice(1))}<div style="font-size:.78rem">${timeLabel(g.time_control)}</div></td>
-        <td class="players"><a href="${escapeHTML(g.url)}" target="_blank" rel="noopener">${side(g.white)}${side(g.black)}</a></td>
-        <td><span class="res ${res}" title="${res}">${res === 'win' ? '+' : res === 'loss' ? '−' : '='}</span></td>
-        <td class="hide-sm">${acc}</td>
-        <td class="hide-sm">${moveCount(g.pgn)}</td>
-        <td class="muted">${fmtDate(g.end_time * 1000)}</td></tr>`;
-    });
-    $('gamesBox').innerHTML = `<div class="table-wrap"><table class="games"><thead><tr><th></th><th>Players</th><th>Result</th><th class="hide-sm">Accuracy</th><th class="hide-sm">Moves</th><th>Date</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
-    // Overview shows the latest 10; the Games tab shows them all
-    const limit = () => document.querySelectorAll('#gamesBox tr[data-row]').forEach(tr => {
-      tr.hidden = location.hash !== '#games' && +tr.dataset.row >= 10;
-    });
-    limit();
-    document.querySelectorAll('.p-tabs button').forEach(b => b.addEventListener('click', limit));
-  }
-
-  function renderRecords(stats) {
-    const rows = CLASSES.filter(([k]) => stats['chess_' + k] && stats['chess_' + k].record).map(([k, label, icon]) => {
-      const s = stats['chess_' + k], r = s.record, total = r.win + r.loss + r.draw;
-      const pct = total ? Math.round(r.win / total * 100) : 0;
-      return `<tr><td>${icon} ${label}</td><td><b>${s.last.rating}</b></td><td>${s.best ? s.best.rating : '—'}</td>
-        <td>${total}</td><td><span class="up">${r.win}</span> / <span class="down">${r.loss}</span> / ${r.draw}</td><td>${pct}%</td></tr>`;
-    });
-    $('statsBox').innerHTML = rows.length
-      ? `<div class="table-wrap"><table class="games"><thead><tr><th>Type</th><th>Rating</th><th>Best</th><th>Games</th><th>W / L / D</th><th>Win %</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
-      : '<div class="empty">No records yet.</div>';
   }
 
   load();
