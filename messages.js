@@ -53,6 +53,15 @@
   const readDraft = () => { try { return sessionStorage.getItem(draftKey()) || ''; } catch { return ''; } };
   const why = e => /fetch|network|load failed/i.test(e.message || '') ? 'Check your connection and try again.' : e.message;
   const say = t => { $('msSay').textContent = ''; setTimeout(() => { $('msSay').textContent = t; }, 50); };
+  // Before update 035 a reply carries its quote in the text: a last line "> words of the message". It is shown as a quote
+  // only when an earlier message really starts with these words, so nobody can put words in someone's mouth
+  const QUOTE = /^([\s\S]*\S)\n> ([^\n]+)$/, flat = t => t.replace(/\s+/g, ' ').trim();
+  function split(m) {
+    const q = !m.deleted_at && !m.reply_to && QUOTE.exec(m.body); if (!q) return { text: m.body, to: m.reply_to };
+    for (let i = list.length - 1; i >= 0; i--) if (list[i].id < m.id && !list[i].deleted_at && flat(own(list[i])).startsWith(q[2])) return { text: q[1], to: list[i].id };
+    return { text: m.body, to: null };
+  }
+  const own = m => m.reply_to ? m.body : m.body.replace(QUOTE, '$1');
   const mineReact = m => m.sender === me ? m.sender_react : m.recipient_react;
 
   // A small question. Answers null when it is closed, otherwise { text, check }
@@ -68,9 +77,9 @@
 
   // ---------- Start ----------
   async function start() {
-    const { session } = await getMyProfile();
+    const { session, profile } = await getMyProfile();
     if (!session) return location.replace('account');
-    me = session.user.id;
+    me = session.user.id; hideMe = !!profile && !profile.last_seen_at;
     await checkUpdate();
     $('loading').hidden = true; $('chat').hidden = false;
     $('msFind').addEventListener('input', drawConvos);
@@ -104,6 +113,7 @@
     people[p.id] = p; openThread(p);
   }
   window.addEventListener('popstate', route);
+  window.addEventListener('pagehide', () => tell(false));
 
   // ---------- Conversations ----------
   async function loadConvos() {
@@ -133,7 +143,7 @@
     if (q) l = l.filter(c => (people[c.id].username + ' ' + (people[c.id].display_name || '')).toLowerCase().includes(q));
     const html = l.map(({ id, last: m, n }) => {
       const p = people[id], open = other && other.id === id;
-      const text = !m ? 'New conversation' : m.deleted_at ? 'Message deleted' : (m.sender === me ? 'You: ' : '') + m.body;
+      const text = !m ? 'New conversation' : m.deleted_at ? 'Message deleted' : (m.sender === me ? 'You: ' : '') + own(m);
       return `<a class="person${n && !open ? ' unread' : ''}" href="messages?u=${encodeURIComponent(p.username)}" data-id="${id}"${open ? ' aria-current="true"' : ''}>${avatarHTML(p, 40)}
         <span class="who"><b>${esc(p.username)}</b><span class="sub2">${blocked.has(id) ? 'Blocked' : (m && m.sender === me && !m.deleted_at ? msgTick(m) : '') + esc(text.slice(0, 120))}</span></span>
         <span class="ms-side">${m ? `<time>${timeAgo(m.created_at).replace(' ago', '')}</time>` : ''}${n && !open ? `<b class="ms-n" aria-label="${n} new">${n > 99 ? '99+' : n}</b>` : ''}</span></a>`;
@@ -152,13 +162,13 @@
 
   // ---------- One conversation ----------
   function closeThread() {
-    closeMenu(); other = null; list = []; reply = editing = pending = null;
+    closeMenu(); leaveTyping(); other = null; list = []; reply = editing = pending = null;
     $('chat').classList.remove('has-thread'); document.documentElement.classList.remove('ms-open');
     $('thread').innerHTML = '<div class="empty ms-mid">Choose a conversation, or start one from a player\'s profile or your <a href="friends">friends list</a>.</div>';
     if (me) drawConvos();
   }
   function openThread(p) {
-    closeMenu(); other = p; list = []; limit = PAGE; sig = ''; reply = editing = pending = null; missed = 0; quoted = {};
+    closeMenu(); leaveTyping(); other = p; list = []; limit = PAGE; sig = ''; reply = editing = pending = null; missed = 0; quoted = {};
     $('chat').classList.add('has-thread'); document.documentElement.classList.add('ms-open');
     const name = esc(p.username);
     $('thread').innerHTML = `<div class="thread-head"><a href="messages" class="ms-tool" id="back" aria-label="All conversations">${IC.back}</a>
@@ -175,7 +185,7 @@
     drawStatus(); drawFoot(); drawConvos(); loadThread(false);
     if (!touch.matches && $('body')) $('body').focus();
   }
-  function drawStatus() { if ($('msAv')) { $('msAv').innerHTML = avatarHTML(other, 38); $('msOn').textContent = lastOnlineText(other); } }
+  function drawStatus() { if ($('msAv')) { $('msAv').innerHTML = avatarHTML(other, 38); $('msOn').textContent = writes ? 'typing…' : lastOnlineText(other); $('msOn').classList.toggle('on', writes); } }
   const atEnd = () => { const b = $('bubbles'); return b.scrollHeight - b.scrollTop - b.clientHeight < 70; };
   function drawDown() {
     const b = $('msDown'); if (!b) return; if (atEnd()) missed = 0;
@@ -196,17 +206,44 @@
     const lost = [...new Set(next.map(m => m.reply_to).filter(id => id && !quoted[id] && !next.some(m => m.id === id)))];
     if (lost.length) { const { data: q } = await sb.from('messages').select('*').in('id', lost); (q || []).forEach(m => { quoted[m.id] = m; }); if (!other || other.id !== o.id) return; }
     list = next;
-    if (fresh.length) { if (!atEnd() || document.hidden) missed += fresh.length; say(`${o.username}: ${fresh[fresh.length - 1].body}`); }
+    if (fresh.length) { if (!atEnd() || document.hidden) missed += fresh.length; say(`${o.username}: ${own(fresh[fresh.length - 1])}`); typing(false); }
     drawThread(quiet === 'older' ? 'older' : quiet ? 'keep' : 'end');
+    joinTyping();
     if (next.some(m => m.recipient === me && !m.read_at) && !document.hidden) {
       const { error: e } = await sb.from('messages').update({ read_at: new Date().toISOString() }).eq('recipient', me).eq('sender', o.id).is('read_at', null);
       if (!e) { refreshBadges(); loadConvos(); }
     }
   }
 
+  // ---------- "… is typing": the two open pages tell each other directly, nothing is stored ----------
+  // The channel's name comes from the exact time of the first message, which only these two members can read
+  let line = null, lineFor = null, hideMe = false, writes = false, writesT = 0, toldAt = 0;
+  async function joinTyping() {
+    const o = other; if (!o || lineFor === o.id || !list.length || blocked.has(o.id) || !window.crypto || !crypto.subtle) return;
+    lineFor = o.id; let first = list[0];
+    if (list.length >= limit) { const { data } = await sb.from('messages').select('id, created_at').or(`and(sender.eq.${me},recipient.eq.${o.id}),and(sender.eq.${o.id},recipient.eq.${me})`).order('created_at').order('id').limit(1); first = data && data[0]; }
+    const h = first && await crypto.subtle.digest('SHA-256', new TextEncoder().encode(['typing', ...[me, o.id].sort(), first.id, first.created_at].join('|')));
+    if (!other || other.id !== o.id || lineFor !== o.id || line) return;
+    if (!h) { lineFor = null; return; }
+    const name = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
+    line = sb.channel('typing-' + name).on('broadcast', { event: 'typing' }, ({ payload: p }) => { if (p && other && p.id === other.id) typing(!!p.on); }); line.subscribe();
+  }
+  function leaveTyping() { tell(false); if (line) sb.removeChannel(line); line = lineFor = null; toldAt = 0; clearTimeout(writesT); writes = false; }
+  // Tell the other page, at most every 2.5 seconds. Members who hide when they are online don't show this either
+  function tell(on) {
+    if (!line || line.state !== 'joined' || hideMe || (on ? Date.now() - toldAt < 2500 : !toldAt)) return;
+    toldAt = on ? Date.now() : 0; line.send({ type: 'broadcast', event: 'typing', payload: { id: me, on } });
+  }
+  function typing(on) { clearTimeout(writesT); if (on) writesT = setTimeout(() => typing(false), 6000); if (on === writes) return; writes = on; drawStatus(); drawTyping(); }
+  function drawTyping() {
+    const box = $('bubbles'), old = $('msTyping'); if (!box || !!old === writes) return; const end = atEnd();
+    if (old) old.remove(); else box.insertAdjacentHTML('beforeend', `<div class="ms-row first last" id="msTyping"><div class="bubble ms-typing" role="img" aria-label="${esc(other.username)} is typing"><i></i><i></i><i></i></div></div>`);
+    if (end) box.scrollTop = box.scrollHeight;
+  }
+
   function quoteHTML(id) {
     const m = list.find(x => x.id === id) || quoted[id];
-    return `<button type="button" class="ms-q" data-go="${id}"><b>${esc(m ? nameOf(m.sender) : 'Message')}</b><span>${esc(!m ? 'Earlier message' : m.deleted_at ? 'Message deleted' : m.body.slice(0, 140))}</span></button>`;
+    return `<button type="button" class="ms-q" data-go="${id}"><b>${esc(m ? nameOf(m.sender) : 'Message')}</b><span>${esc(!m ? 'Earlier message' : m.deleted_at ? 'Message deleted' : own(m).slice(0, 140))}</span></button>`;
   }
   function reactHTML(m) {
     const a = m.sender_react, b = m.recipient_react; if (!REACT[a] && !REACT[b]) return '';
@@ -220,15 +257,16 @@
     const near = (a, b) => a && b && a.sender === b.sender && dayName(a.created_at) === dayName(b.created_at) && Math.abs(new Date(b.created_at) - new Date(a.created_at)) < 5 * 60e3;
     let day = '', html = list.length >= limit ? '<button type="button" class="btn small ghost ms-older" id="msOlder">Show earlier messages</button>' : '';
     list.forEach((m, i) => {
-      const d = dayName(m.created_at), mine = m.sender === me; if (d !== day) { day = d; html += `<div class="ms-day"><span>${esc(d)}</span></div>`; }
+      const d = dayName(m.created_at), mine = m.sender === me, { text, to } = split(m); if (d !== day) { day = d; html += `<div class="ms-day"><span>${esc(d)}</span></div>`; }
       const first = !near(list[i - 1], m), last = !near(m, list[i + 1]);
-      html += `<div class="ms-row${mine ? ' mine' : ''}${first ? ' first' : ''}${last ? ' last' : ''}" data-id="${m.id}"><div class="ms-line"><div class="bubble${mine ? ' mine' : ''}${m.deleted_at ? ' gone' : ''}" title="${esc(fullTime(m.created_at))}">${m.reply_to && !m.deleted_at ? quoteHTML(m.reply_to) : ''}${m.deleted_at ? 'Message deleted' : linked(m.body)}</div>
-        ${m.deleted_at ? '' : `<button type="button" class="ms-dots" aria-haspopup="menu" aria-label="Options for: ${esc(m.body.slice(0, 60))}">${IC.more}</button>`}</div>${m.deleted_at ? '' : reactHTML(m)}
+      html += `<div class="ms-row${mine ? ' mine' : ''}${first ? ' first' : ''}${last ? ' last' : ''}" data-id="${m.id}"><div class="ms-line"><div class="bubble${mine ? ' mine' : ''}${m.deleted_at ? ' gone' : ''}" title="${esc(fullTime(m.created_at))}">${to && !m.deleted_at ? quoteHTML(to) : ''}${m.deleted_at ? 'Message deleted' : linked(text)}</div>
+        ${m.deleted_at ? '' : `<button type="button" class="ms-dots" aria-haspopup="menu" aria-label="Options for: ${esc(text.slice(0, 60))}">${IC.more}</button>`}</div>${m.deleted_at ? '' : reactHTML(m)}
         ${last || m.edited_at ? `<div class="b-meta">${m.edited_at ? '<span>Edited</span>' : ''}<time>${clock(m.created_at)}</time>${mine && !m.deleted_at ? msgTick(m) : ''}</div>` : ''}</div>`;
     });
     if (pending) html += `<div class="ms-row mine first last"><div class="ms-line"><div class="bubble mine wait">${linked(pending)}</div></div><div class="b-meta"><span>Sending…</span></div></div>`;
     box.innerHTML = html || `<div class="empty ms-mid">Say hello to ${esc(other.username)}!</div>`;
     if ($('msOlder')) $('msOlder').onclick = e => { e.target.disabled = true; limit += PAGE; loadThread('older'); };
+    drawTyping();
     box.scrollTop = end ? box.scrollHeight : where === 'older' ? box.scrollHeight - height + top : top;
     if (menuFor) mark(menuFor);
     drawDown();
@@ -247,7 +285,7 @@
       <form class="composer" id="composer"><textarea id="body" rows="1" maxlength="2000" enterkeyhint="send" placeholder="Write a message" aria-label="Message to ${name}"></textarea>
       <span class="ms-left" id="msLeft" hidden></span><button class="btn ms-send" type="submit" aria-label="Send" title="Send">${IC.send}</button></form>`;
     const b = $('body'); b.value = readDraft(); grow();
-    b.addEventListener('input', () => { if (!editing) saveDraft(b.value); grow(); });
+    b.addEventListener('input', () => { if (!editing) { saveDraft(b.value); tell(!!b.value.trim()); } grow(); });
     b.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('composer').requestSubmit(); }
       if (e.key === 'Escape' && (reply || editing)) { e.preventDefault(); cancelCtx(); }
@@ -264,13 +302,14 @@
   function drawCtx() {
     const c = $('msCtx'), m = reply || editing; if (!c) return; const end = atEnd(), keep = () => { if (end) $('bubbles').scrollTop = $('bubbles').scrollHeight; };
     c.hidden = !m; if (!m) return keep();
-    c.innerHTML = `${editing ? IC.edit : IC.reply}<span><b>${editing ? 'Edit your message' : 'Reply to ' + esc(m.sender === me ? 'yourself' : other.username)}</b><span>${esc(m.body.slice(0, 140))}</span></span><button type="button" class="ms-tool" aria-label="Cancel">${IC.close}</button>`;
+    c.innerHTML = `${editing ? IC.edit : IC.reply}<span><b>${editing ? 'Edit your message' : 'Reply to ' + esc(m.sender === me ? 'yourself' : other.username)}</b><span>${esc(own(m).slice(0, 140))}</span></span><button type="button" class="ms-tool" aria-label="Cancel">${IC.close}</button>`;
     c.querySelector('button').onclick = cancelCtx; keep();
   }
   function startReply(m) { if (editing) cancelCtx(); reply = m; drawCtx(); $('body').focus(); }
   function startEdit(m) { reply = null; editing = m; $('body').value = m.body; drawCtx(); grow(); $('body').focus(); }
   function cancelCtx() { const was = editing; reply = editing = null; if (was) $('body').value = readDraft(); drawCtx(); grow(); $('body').focus(); }
 
+  function withQuote(text, m) { const q = [...flat(own(m))].slice(0, 100).join('').slice(0, 2000 - text.length - 3).trim(); return q.length > 2 || q === flat(own(m)) && q ? text + '\n> ' + q : text; }
   let busy = false;
   async function send(e) {
     e.preventDefault();
@@ -284,8 +323,8 @@
         if (editing === m) cancelCtx(); loadThread(true); loadConvos(); return;
       }
       // The field empties at once, so a second Enter can't send the same text again. If sending fails, the text comes back
-      const to = reply; b.value = ''; saveDraft(''); reply = null; drawCtx(); grow(); pending = text; drawThread('end');
-      const { error } = await sb.from('messages').insert({ recipient: o.id, body: text, ...(to ? { reply_to: to.id } : {}) });
+      const to = reply; tell(false); b.value = ''; saveDraft(''); reply = null; drawCtx(); grow(); pending = text; drawThread('end');
+      const { error } = await sb.from('messages').insert({ recipient: o.id, body: to && !full ? withQuote(text, to) : text, ...(to && full ? { reply_to: to.id } : {}) });
       if (!other || other.id !== o.id) { if (error) { try { const k = 'msDraft:' + me + ':' + o.id; sessionStorage.setItem(k, text); } catch { /* private window */ } showToast(`<div><p>Your message to ${esc(o.username)} wasn't sent. ${esc(why(error))}</p></div>`); } return; }
       pending = null;
       if (error) { const f = $('body'); if (f) { f.value = text + (f.value ? '\n' + f.value : ''); saveDraft(f.value); grow(); } reply = to; drawCtx(); drawThread('keep'); return fail('Not sent: ' + why(error)); }
@@ -320,7 +359,7 @@
     if (on && !sure && !await ask({ title: `Block ${o.username}?`, text: 'You won\'t be able to message each other. Your old messages stay. You can unblock at any time.', ok: 'Block', danger: true })) return;
     const { error } = await sb.rpc('block_player', { p_player: o.id, p_on: on }); if (error) return showToast('<div><p>' + esc(why(error)) + '</p></div>');
     on ? blocked.add(o.id) : blocked.delete(o.id); drawConvos();
-    if (other && other.id === o.id) { reply = editing = null; drawFoot(); say(on ? 'Blocked' : 'Unblocked'); if (!on && !touch.matches) $('body').focus(); }
+    if (other && other.id === o.id) { if (on) { typing(false); leaveTyping(); } else joinTyping(); reply = editing = null; drawFoot(); say(on ? 'Blocked' : 'Unblocked'); if (!on && !touch.matches) $('body').focus(); }
   }
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); say('Copied'); }
@@ -358,8 +397,8 @@
   }
   function msgMenu(m, at, back, px) {
     if (!m || m.deleted_at) return;
-    const mine = m.sender === me, open = full && !blocked.has(other.id), mineIs = mineReact(m);
-    const items = [open && ['reply', 'Reply', () => startReply(m)], ['copy', 'Copy text', () => copy(m.body)],
+    const mine = m.sender === me, free = !blocked.has(other.id), open = full && free, mineIs = mineReact(m);
+    const items = [free && ['reply', 'Reply', () => startReply(m)], ['copy', 'Copy text', () => copy(split(m).text)],
       open && canEdit(m) && ['edit', 'Edit', () => startEdit(m)], full && mine && ['trash', 'Delete for both', () => remove(m), true], full && !mine && ['flag', 'Report message', () => report(m), true]].filter(Boolean);
     const bar = open ? `<div class="ms-bar" role="group" aria-label="Reactions">${Object.keys(REACT).map(k => `<button type="button" role="menuitemradio" aria-checked="${mineIs === k}" data-react="${k}" aria-label="${REACT[k][0]}" title="${REACT[k][0]}">${rIcon(k)}</button>`).join('')}</div>` : '';
     openMenu(items, at, back, bar, px); menuFor = m.id; menuTop = $('bubbles').scrollTop; mark(m.id);

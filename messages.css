@@ -70,6 +70,12 @@
 .ms-ri{width:16px;height:16px;flex:none;display:block}
 .ms-down{position:absolute;right:18px;bottom:14px;display:inline-flex;align-items:center;gap:8px;min-width:42px;height:42px;padding:0 11px;border:1px solid var(--line-strong);border-radius:21px;background:var(--panel);color:var(--text);font:600 .86rem/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .ms-down:hover{background:var(--soft)}
+.ms-who small.on{color:var(--accent-text);font-weight:600}
+.ms .bubble.ms-typing{display:flex;align-items:center;gap:5px;padding:14px 16px}
+.ms-typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:msDot 1.2s ease-in-out infinite}
+.ms-typing i:nth-child(2){animation-delay:.18s}
+.ms-typing i:nth-child(3){animation-delay:.36s}
+@keyframes msDot{0%,60%,100%{transform:none;opacity:.45}30%{transform:translateY(-4px);opacity:1}}
 
 /* Writing */
 .ms .composer{align-items:flex-end;gap:8px;padding:12px 14px;position:relative}
@@ -141,4 +147,4 @@
   .ms .chat{height:calc(100dvh - 16px);min-height:240px}
   .ms .thread-head{padding-top:4px;padding-bottom:4px}
 }
-@media (prefers-reduced-motion:reduce){.ms-menu,.ms-row.flash .bubble{animation:none}.ms-row.flash .bubble{outline:2px solid var(--text)}}
+@media (prefers-reduced-motion:reduce){.ms-typing i{animation:none}.ms-menu,.ms-row.flash .bubble{animation:none}.ms-row.flash .bubble{outline:2px solid var(--text)}}
