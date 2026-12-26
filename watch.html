@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1'||innerWidth<1161)document.documentElement.dataset.nav='mini'}catch(e){}})();</script>
+<title>Watch — Chess Is A Vibe</title>
+<meta property="og:site_name" content="Chess Is A Vibe">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Watch — Chess Is A Vibe">
+<meta name="description" content="Watch live chess games between members of the club.">
+<meta property="og:description" content="Watch live chess games between members of the club.">
+<meta property="og:image" content="https://chessisavibe.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Chess Is A Vibe: a friendly online chess club">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fb8b1e">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="pages.css?v=99">
+<link rel="stylesheet" href="design.css?v=5">
+<link rel="stylesheet" href="nav.css?v=4">
+<style>
+.wt-bar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--line)}
+.wt-bar input{flex:1;min-width:0;margin:0}
+.wt-pick{position:relative;flex:none}
+.wt-pick>button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;background:none;border:1px solid var(--line);border-radius:var(--cv-r);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.wt-pick>button:hover{background:var(--soft)}
+.wt-pick .ar{width:16px;height:16px;transform:rotate(90deg)}
+.wt-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:180px;background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.wt-menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 16px;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.wt-menu button:last-child{border-bottom:0}
+.wt-menu button:hover,.wt-menu button:focus-visible{background:var(--soft)}
+.wt-menu [aria-checked=true]{font-weight:700;color:var(--accent-text)}
+.wt-ic,.wt-ic svg{display:block;width:22px;height:22px;flex:none}
+.wt-ic svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wt-ic{color:var(--accent-text)}
+.wt-row{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none}
+.wt-row:last-child{border-bottom:0}
+.wt-row:hover{background:var(--soft)}
+.wt-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.wt-two{flex:1;min-width:0;display:grid;gap:4px}
+.wt-p{display:flex;align-items:center;gap:8px;min-width:0}
+.wt-p b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wt-p i{width:10px;height:10px;flex:none;border:1px solid var(--muted);background:#fff}
+.wt-p i.b{background:#111}
+.wt-p span{color:var(--muted);font-variant-numeric:tabular-nums}
+.wt-tag{display:block;white-space:nowrap;font-size:.8rem;font-weight:600;color:var(--accent-text)}
+.wt-tc{flex:none;width:66px;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.wt-bar,.wt-row{padding-left:14px;padding-right:14px}.wt-row{gap:10px}.wt-bar{gap:8px}.wt-bar input{padding-left:10px;padding-right:6px}.wt-pick>button{padding:0 9px;gap:5px}}
+</style>
+</head>
+<body>
+
+<header class="site-nav"></header>
+<script src="nav.js?v=13"></script>
+
+<main class="wrap page" style="max-width:760px">
+  <h1>Watch</h1>
+  <p class="sub" id="count" role="status">Looking for live games…</p>
+  <section class="panel" aria-label="Live games">
+    <div class="wt-bar">
+      <input id="search" type="search" placeholder="Search by username" autocomplete="off" aria-label="Search live games by username">
+      <div class="wt-pick" id="pick">
+        <button type="button" id="pickBtn" aria-haspopup="menu" aria-expanded="false"></button>
+        <div class="wt-menu" id="pickMenu" role="menu" aria-label="Time control" hidden></div>
+      </div>
+    </div>
+    <div id="games"></div>
+  </section>
+</main>
+
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="auth.js?v=62"></script>
+<script src="guard.js?v=1"></script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  const $ = id => document.getElementById(id);
+  // Only games being played now between two members. Arena and knockout games have their own pages
+  const EVERY = 15e3, FRIEND = 300, TYPES = { all: 'All types', bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
+  const IC = {
+    bullet: '<svg viewBox="0 0 24 24"><path d="M9 7.5h5.5a4.5 4.5 0 0 1 0 9H9z"/><path d="M9 7.5v9M2.5 9.5h3.5M1.5 12h4.5M2.5 14.5h3.5"/></svg>',
+    blitz: '<svg viewBox="0 0 24 24"><path d="M13.5 2.5 4.5 13.5h6.5l-1 8 9-11h-6.5z"/></svg>',
+    rapid: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/></svg>'
+  };
+  const ic = k => IC[k] ? `<span class="wt-ic" aria-hidden="true">${IC[k]}</span>` : '';
+  let me = null, friends = new Set(), games = null, people = {}, type = 'all', busy = false, drawn = '', failed = false;
+
+  // The order: strong games first, close games before uneven ones, and games of your friends higher. Newer first when equal.
+  // Never add the computer's evaluation here: a game jumping up would tell the players that something just happened
+  const points = g => (g.white_rating + g.black_rating) / 2 - Math.abs(g.white_rating - g.black_rating) / 2
+    + (friends.has(g.white) || friends.has(g.black) ? FRIEND : 0);
+  const clock = g => { const m = g.base_seconds / 60, t = g.base_seconds < 60 ? g.base_seconds + ' sec' : m + ' min'; return g.increment_seconds ? `${g.base_seconds < 60 ? t : m} + ${g.increment_seconds}` : t; };
+
+  async function load() {
+    if (busy) return; busy = true;
+    try {
+      const { data, error } = await sb.from('games').select('id, white, black, white_rating, black_rating, base_seconds, increment_seconds, time_class, started_at, second:moves->1')
+        .eq('status', 'active').is('tournament_id', null).order('started_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      const list = data.filter(g => g.second != null);   // both players have made a move
+      const need = [...new Set(list.flatMap(g => [g.white, g.black]))].filter(id => !people[id]);
+      for (let i = 0; i < need.length; i += 100) {
+        const r = await sb.from('profiles').select('id, username, country').in('id', need.slice(i, i + 100));
+        if (r.error) throw r.error;
+        r.data.forEach(p => people[p.id] = p);
+      }
+      games = list.filter(g => people[g.white] && people[g.black]).sort((a, b) => points(b) - points(a) || b.id - a.id); failed = false;
+    } catch { failed = true; }   // no connection: what is shown stays
+    busy = false; draw();
+  }
+
+  function draw() {
+    if (!games) { if (failed) { $('count').textContent = 'The live games could not be loaded. Trying again…'; } return; }
+    const q = $('search').value.trim().toLowerCase(), has = id => people[id].username.toLowerCase().includes(q);
+    const show = games.filter(g => (type === 'all' || g.time_class === type) && (!q || has(g.white) || has(g.black)));
+    const n = failed ? 'No connection. Trying again…' : games.length ? `${games.length} live game${games.length === 1 ? '' : 's'}` : 'Live games between members';
+    if ($('count').textContent !== n) $('count').textContent = n;
+    const player = (id, r, c) => `<span class="wt-p"><i class="${c}"></i><b>${escapeHTML(people[id].username)}</b><span>(${r})</span>${flagHTML(people[id].country, 13)}</span>`;
+    const html = show.length ? show.map(g => {
+      const mine = me && (g.white === me || g.black === me), tag = mine ? 'Your game' : friends.has(g.white) || friends.has(g.black) ? 'Friend' : '';
+      return `<a class="wt-row" href="game?id=${g.id}" data-id="${g.id}" aria-label="${escapeHTML(`${mine ? 'Your game' : 'Watch'}: ${people[g.white].username} (${g.white_rating}) against ${people[g.black].username} (${g.black_rating}), ${TYPES[g.time_class] || ''} ${clock(g)}`)}">
+        <span class="wt-two">${player(g.white, g.white_rating, 'w')}${player(g.black, g.black_rating, 'b')}</span>${ic(g.time_class)}<span class="wt-tc">${clock(g)}${tag ? `<span class="wt-tag">${tag}</span>` : ''}</span></a>`;
+    }).join('') : games.length ? '<div class="empty">No live game matches your search.</div>'
+      : '<div class="empty">Nobody is playing right now. Games appear here by themselves.<br><a class="btn small" href="play">Play a game</a></div>';
+    if (html === drawn) return;   // nothing new: the list isn't touched while someone is about to click
+    const at = document.activeElement && document.activeElement.dataset.id; drawn = html; $('games').innerHTML = html;
+    if (at) { const a = $('games').querySelector(`[data-id="${at}"]`); if (a) a.focus({ preventScroll: true }); }
+  }
+
+  // ---------- Time control ----------
+  const btn = $('pickBtn'), menu = $('pickMenu'), items = () => [...menu.children];
+  function drawPick() {
+    btn.innerHTML = `${ic(type)}${TYPES[type]}${siteNav.sign('next').replace('cv-ic', 'cv-ic ar')}`;
+    btn.setAttribute('aria-label', 'Time control: ' + TYPES[type]);
+    menu.innerHTML = Object.keys(TYPES).map(k => `<button type="button" role="menuitemradio" tabindex="-1" aria-checked="${k === type}" data-t="${k}">${ic(k)}${TYPES[k]}</button>`).join('');
+  }
+  function open(on, back) { menu.hidden = !on; btn.setAttribute('aria-expanded', on); if (on) (menu.querySelector('[aria-checked=true]') || menu.firstChild).focus({ focusVisible: false }); else if (back) btn.focus(); }
+  btn.onclick = () => open(menu.hidden);
+  menu.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; type = b.dataset.t; drawPick(); open(false, true); draw(); };
+  $('pick').addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !menu.hidden) { open(false, true); return; }
+    if (menu.hidden) { if (e.key === 'ArrowDown') { e.preventDefault(); open(true); } return; }
+    const all = items(), i = all.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
+    if (to != null) { e.preventDefault(); all[(to + all.length) % all.length].focus(); }
+  });
+  $('pick').addEventListener('focusout', e => { if (e.relatedTarget && !$('pick').contains(e.relatedTarget)) open(false); });
+  document.addEventListener('pointerdown', e => { if (!menu.hidden && !$('pick').contains(e.target)) open(false); });
+
+  $('search').addEventListener('input', draw);
+  (async () => {
+    drawPick(); await load();
+    setInterval(() => { if (!document.hidden) load(); }, EVERY);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+    const { data: { session } } = await sb.auth.getSession(); if (!session) return;
+    me = session.user.id;
+    const { data } = await sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`);
+    friends = new Set((data || []).map(r => r.requester === me ? r.addressee : r.requester));
+    if (games) { games.sort((a, b) => points(b) - points(a) || b.id - a.id); draw(); }
+  })();
+</script>
+</body>
+</html>

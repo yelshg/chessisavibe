@@ -43,6 +43,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   const IC = {
     home: '<path d="M4 11.5 12 4.5l8 7M6.5 10v9.5h11V10"/>',
     play: '<path d="M9 20h8M10 20l.8-5.5h4.4L16 20M9.5 14.5h7"/><path d="M11 14.5 9.6 10a3.4 3.4 0 1 1 6.8 0L15 14.5"/>',
+    watch: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
     puzzles: '<path d="M5 9h3a2 2 0 1 1 4 0h3v3a2 2 0 1 1 0 4v3H12a2 2 0 1 0-4 0H5v-3a2 2 0 1 0 0-4z"/>',
     learn: '<path d="M3.5 6.5c2.8-1 5.6-.8 8.500 1v12c-2.900-1.800-5.700-2-8.500-1zM20.500 6.500c-2.800-1-5.600-.8-8.500 1v12c2.900-1.800 5.700-2 8.500-1z"/>',
     analysis: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.8 12.5l2-2.3 1.7 1.6 2.3-3"/>',
@@ -73,7 +74,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- The list ----------
-  // bar: also in the phone's bar, leading to that address. side: opens beside the menu, also when the menu is open
+  // near: in the phone's full menu it stands in that group. bar: also in the phone's bar, leading to that address. side: opens beside the menu, also when the menu is open
   const MENU = [
     { k: 'home', n: 'Home', h: '/', on: /^index$/, bar: '/' },
     { k: 'play', n: 'Play', bar: 'play', sub: [
@@ -81,6 +82,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
       ['computer', 'Play the computer', 'Eight opponents, or any level', 'computer', /^computer$/],
       ['tournaments', 'Tournaments', 'Arenas and knockouts', 'tournaments', /^(tournaments?|events?)$/]
     ] },
+    { k: 'watch', n: 'Watch', h: 'watch', on: /^watch$/, near: 'play', d: 'Live games between members' },
     { k: 'puzzles', n: 'Puzzles', h: 'puzzles', on: /^puzzles$/, bar: 'puzzles' },
     { k: 'learn', n: 'Learn', bar: 'learn', sub: [
       ['learnhome', 'Overview', 'Everything you can study', 'learn', /^learn$/],
@@ -301,12 +303,12 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   function fullMenu() {
     // The bar's own destinations are left out, unless the bar is hidden (during a game)
     const noBar = !phone.offsetParent && getComputedStyle(phone).display === 'none', inBar = h => !noBar && MENU.some(m => m.bar === h);
-    const part = (n, rows) => rows ? `<section><h3>${n}</h3>${rows}</section>` : '', T = tools(), one = m => m.act ? [m.k, m.n, '', null, null, m.act] : [m.k, m.n, '', m.h, m.on];
+    const part = (n, rows) => rows ? `<section><h3>${n}</h3>${rows}</section>` : '', T = tools(), one = m => m.act ? [m.k, m.n, '', null, null, m.act] : [m.k, m.n, m.d || '', m.h, m.on];
     const login = T.find(m => m.k === 'login'), inbox = T.find(m => m.row), acc = T.find(m => m.k === 'account' || m.k === 'settings');
     const d = sheet('Menu', `${login ? `<a class="cv-btn main nav-join" href="account">${login.n}</a>` : ''}<div class="cv-all">` +
       (inbox ? part('For you', inbox.row.map(s => line(s, true)).join('')) : '') +
-      MENU.filter(m => m.sub).map(m => part(m.n, m.sub.filter(s => !inBar(s[3])).map(s => line(s, true)).join(''))).join('') +
-      part('Club', [...MENU.filter(m => !m.sub && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join('')) +
+      MENU.filter(m => m.sub).map(m => part(m.n, [...m.sub, ...MENU.filter(x => x.near === m.k).map(one)].filter(s => !inBar(s[3])).map(s => line(s, true)).join(''))).join('') +
+      part('Club', [...MENU.filter(m => !m.sub && !m.near && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join('')) +
       part(acc.group || acc.n, [one(LOOK), ...acc.sub].map(s => line(s, true)).join('')) + '</div>');
     showBadges(); return d;
   }
