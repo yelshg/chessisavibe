@@ -409,7 +409,7 @@
   async function loadFriendsOpt() {
     if (!session) return;
     const { data, error } = await sb.rpc('my_friends_private');
-    if (error) return;   // before migration 037
+    if (error || data === null) return;   // before migration 037, and for everybody but the site owner
     $('friendsPrivate').checked = data === true; $('friendsOpt').hidden = false;
   }
   $('friendsPrivate').addEventListener('change', async e => {
