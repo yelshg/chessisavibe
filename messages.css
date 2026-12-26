@@ -1,0 +1,144 @@
+/* The Messages page (messages.html, messages.js). Colours: pages.css and design.css */
+.ms{--card:var(--panel)}
+.ms .chat{grid-template-columns:310px minmax(0,1fr);height:max(440px,calc(100dvh - 210px));min-height:0;max-height:860px;overflow:hidden}
+.ms .chat-list{display:flex;flex-direction:column;min-height:0;max-height:none;overflow:hidden}
+.ms-find{padding:12px 14px;border-bottom:1px solid var(--line)}
+.ms-find input{padding:9px 12px}
+#convos{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.ms .person{padding:12px 14px;position:relative}
+.ms .person .who{display:grid}
+.ms .person .who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ms .person[aria-current]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.ms .person.unread .sub2{color:var(--text);font-weight:600}
+.ms-side{display:grid;justify-items:end;gap:5px;align-self:start;padding-top:2px}
+.ms-side time{color:var(--muted);font-size:.75rem;white-space:nowrap}
+.ms-n{min-width:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:#1a0e02;font-size:.74rem;font-weight:700;line-height:20px;text-align:center}
+.ms .empty a{color:var(--accent-text)}
+.ms-mid{margin:auto}
+.ms-mid .btn{margin-top:14px}
+.ms .thread{min-height:0}
+.ms .thread-head{gap:8px;padding:10px 12px 10px 16px}
+.ms-who{display:flex;align-items:center;gap:12px;flex:1;min-width:0;color:var(--text)}
+.ms-who>span:last-child{display:grid;min-width:0;line-height:1.3}
+.ms-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.ms-who small{color:var(--muted);font-size:.8rem;font-weight:400}
+.ms-who small:empty{display:none}
+.ms-ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ms-tool{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:40px;height:40px;padding:0 9px;border:0;border-radius:3px;background:none;color:var(--muted);font:600 .88rem/1 inherit;font-family:inherit;cursor:pointer;flex:none}
+.ms-tool:hover{background:var(--soft);color:var(--text)}
+.ms-tool.wide{border:1px solid var(--line);color:var(--text);padding:0 13px}
+.ms #back{display:none}
+
+/* Messages */
+.ms-area{position:relative;flex:1;min-height:0;display:flex}
+.ms .bubbles{max-height:none;padding:18px 20px;gap:0;overscroll-behavior:contain}
+.ms .bubbles:focus-visible{outline-offset:-2px}
+.ms-older{align-self:center;margin-bottom:12px}
+.ms-day{display:flex;align-items:center;gap:14px;margin:18px 0 6px;color:var(--muted);font-size:.78rem;font-weight:600}
+.ms-day::before,.ms-day::after{content:"";flex:1;height:1px;background:var(--line)}
+.ms-day:first-child{margin-top:0}
+.ms-row{display:flex;flex-direction:column;align-items:flex-start;margin-top:3px}
+.ms-row.first{margin-top:12px}
+.ms-day + .ms-row{margin-top:4px}
+.ms-row.mine{align-items:flex-end}
+.ms-line{display:flex;align-items:center;gap:4px;max-width:min(82%,640px)}
+.ms-row.mine .ms-line{flex-direction:row-reverse}
+.ms .bubble{max-width:none;min-width:0;padding:9px 14px;border-radius:14px;line-height:1.45}
+.ms-row:not(.mine):not(.last) .bubble{border-bottom-left-radius:4px}
+.ms-row:not(.mine):not(.first) .bubble{border-top-left-radius:4px}
+.ms-row.mine:not(.last) .bubble{border-bottom-right-radius:4px}
+.ms-row.mine:not(.first) .bubble{border-top-right-radius:4px}
+.ms .bubble.mine{color:#1a0e02}
+.ms .bubble a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.ms .bubble.gone{background:none;border:1px dashed var(--line-strong);color:var(--muted);font-style:italic}
+.ms .bubble.wait{opacity:.7}
+.ms-row.picked .bubble{outline:2px solid var(--text);outline-offset:2px}
+.ms-row.flash .bubble{animation:msFlash 1.6s ease-out}
+@keyframes msFlash{0%,45%{outline:3px solid var(--text);outline-offset:2px}100%{outline:3px solid transparent;outline-offset:2px}}
+.ms .b-meta{justify-content:flex-start;margin:4px 4px 0;color:var(--muted);font-size:.74rem;gap:6px}
+.ms .b-meta .tick{color:var(--muted)}
+.ms .b-meta .tick.seen{color:var(--blue)}
+.ms-dots{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;opacity:0;flex:none}
+.ms-dots:hover{background:var(--soft2);color:var(--text)}
+.ms-line:hover .ms-dots,.ms-dots:focus-visible,.picked .ms-dots{opacity:1}
+.ms-q{display:grid;width:100%;margin:0 0 6px;padding:2px 0 2px 10px;border:0;border-left:3px solid currentColor;background:none;color:inherit;font:inherit;font-size:.82rem;line-height:1.35;text-align:left;cursor:pointer}
+.ms-q span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-pills{display:flex;gap:4px;margin:-5px 8px 0;position:relative}
+.ms-pill{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 7px;border:1px solid var(--line-strong);border-radius:13px;background:var(--panel);color:var(--text);font:600 .76rem/1 inherit;font-family:inherit;cursor:pointer}
+.ms-pill.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.ms-pill i{font-style:normal}
+.ms-ri{width:16px;height:16px;flex:none;display:block}
+.ms-down{position:absolute;right:18px;bottom:14px;display:inline-flex;align-items:center;gap:8px;min-width:42px;height:42px;padding:0 11px;border:1px solid var(--line-strong);border-radius:21px;background:var(--panel);color:var(--text);font:600 .86rem/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.ms-down:hover{background:var(--soft)}
+
+/* Writing */
+.ms .composer{align-items:flex-end;gap:8px;padding:12px 14px;position:relative}
+.ms .composer textarea{height:44px;resize:none;border-radius:14px;overflow-y:auto}
+.ms-send{width:46px;height:44px;padding:0;flex:none;border-radius:14px}
+.ms-left{position:absolute;right:72px;top:-10px;padding:2px 7px;border-radius:9px;background:var(--soft2);color:var(--text);font-size:.74rem}
+.ms-ctx{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;border-top:1px solid var(--line);color:var(--accent-text)}
+.ms-ctx + .composer{border-top:0;padding-top:4px}
+.ms-ctx[hidden] + .composer{border-top:1px solid var(--line);padding-top:12px}
+.ms-ctx>span{display:grid;flex:1;min-width:0;font-size:.84rem;line-height:1.4}
+.ms-ctx>span span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.ms #msFoot .msg{margin:0 14px 10px}
+.ms-blocked{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+
+/* The menu of a message */
+.ms-menu{position:fixed;z-index:70;display:grid;gap:6px;width:max-content;max-width:calc(100vw - 16px);animation:popIn .12s ease-out}
+.ms-bar,.ms-items{background:var(--panel);border:1px solid var(--line-strong);box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.ms-bar{display:flex;gap:2px;padding:5px 7px;border-radius:26px}
+.ms-bar button{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.ms-bar button:hover,.ms-bar button[aria-checked=true]{background:var(--soft2)}
+.ms-bar button[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.ms-bar .ms-ri{width:26px;height:26px;transition:transform .12s}
+.ms-bar button:hover .ms-ri{transform:scale(1.14)}
+.ms-items{min-width:210px;width:max-content;padding:5px;border-radius:12px;justify-self:start}
+.ms-menu.right .ms-items,.ms-menu.right .ms-bar{justify-self:end}
+.ms-items button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:8px 12px;border:0;border-radius:8px;background:none;color:var(--text);font:inherit;font-size:.92rem;text-align:left;cursor:pointer}
+.ms-items button:hover,.ms-items button:focus-visible{background:var(--soft)}
+.ms-items .bad{color:var(--danger)}
+.ms-menu :focus-visible{outline-offset:-2px}
+.ms-dialog{width:min(430px,calc(100vw - 28px));padding:24px;border:0;border-top:4px solid var(--accent);background:var(--panel);color:var(--text)}
+.ms-dialog::backdrop{background:rgba(6,7,8,.6)}
+.ms-dialog h2{margin:0;font-size:1.2rem}
+.ms-dialog p{margin:0;color:var(--muted);font-size:.93rem;line-height:1.55}
+.ms-dialog .check{margin:0}
+.ms-dialog .btn.danger{background:var(--danger);color:#fff;border-color:transparent}
+:root[data-theme=dark] .ms-dialog .btn.danger{color:#1d0404}
+.ms-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@media (hover:none){
+  .ms .bubble{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .ms-dots{pointer-events:none;width:0;overflow:hidden}
+  .ms-items button{min-height:46px}
+}
+/* Phones: a conversation uses the whole screen above the menu */
+@media (max-width:760px){
+  .ms .chat{display:block;height:auto;max-height:none;overflow:visible}
+  .ms .chat-list{border:0;overflow:visible}
+  #convos{overflow:visible}
+  .ms .thread{display:none}
+  .ms-open .ms > h1,.ms-open footer{display:none}
+  .ms-open .ms{padding:0}
+  .ms-open .ms .chat{display:flex;flex-direction:column;height:calc(100dvh - var(--navb));border:0}
+  .ms-open .ms .thread{display:flex;flex:1}
+  .ms .chat.has-thread .bubbles{height:auto;padding:14px 12px}
+  .ms-open.ms-keys .ms .chat{height:var(--ms-vh)}
+  .ms-open.ms-keys{--navb:0px}
+  .ms-open.ms-keys .cv-phone{display:none}
+  .ms #back{display:inline-flex}
+  .ms .thread-head{padding:7px 6px}
+  .ms-tool.wide{padding:0 10px}
+  .ms-tool.wide span{display:none}
+  .ms-line{max-width:86%}
+  .ms .composer{padding:8px 10px}
+  .ms-ctx[hidden] + .composer{padding-top:8px}
+}
+@media (max-height:500px){
+  .ms > h1{display:none}
+  .ms.page{padding-top:8px;padding-bottom:8px}
+  .ms .chat{height:calc(100dvh - 16px);min-height:240px}
+  .ms .thread-head{padding-top:4px;padding-bottom:4px}
+}
+@media (prefers-reduced-motion:reduce){.ms-menu,.ms-row.flash .bubble{animation:none}.ms-row.flash .bubble{outline:2px solid var(--text)}}

@@ -142,6 +142,11 @@
       <div class="panel-head"><h2>Latest reports</h2></div>
       <div class="table-wrap"><table class="games" id="reports"></table></div>
     </section>
+
+    <section class="panel" id="msgPanel" hidden>
+      <div class="panel-head"><h2>Reported messages</h2><label class="check" style="margin:0"><input type="checkbox" id="msgDone"> Show finished ones</label></div>
+      <div class="table-wrap"><table class="games" id="msgReports"></table></div>
+    </section>
     <p class="source">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser.</p>
   </div>
 </main>
@@ -168,8 +173,22 @@
     engine.onmessage = e => { if (onLine) onLine(String(e.data)); };
     $('toTools').hidden = $('app').hidden = false;
     if (location.hash === '#app') $('app').scrollIntoView();
-    await loadAll();
+    await loadAll(); loadMessages();
   }
+
+  // Private messages that members reported. Admins see the reported message only, never the conversation
+  async function loadMessages() {
+    const { data, error } = await sb.from('message_reports').select('*').order('created_at', { ascending: false }).limit(200);
+    $('msgPanel').hidden = !!error; if (error) return;   // before update 035
+    const miss = [...new Set(data.flatMap(r => [r.reporter, r.reported]))].filter(id => !people[id]);
+    if (miss.length) { const { data: ps } = await sb.from('profiles').select('id, username, avatar_url, display_name').in('id', miss); (ps || []).forEach(p => people[p.id] = p); }
+    const l = data.filter(r => $('msgDone').checked || !r.done_at);
+    $('msgReports').innerHTML = !l.length ? `<tbody><tr><td class="empty">${data.length ? 'Everything is finished.' : 'No reported messages.'}</td></tr></tbody>`
+      : '<thead><tr><th>From</th><th>Message</th><th>Reported by</th><th>Date</th><th></th></tr></thead><tbody>' + l.map(r => `<tr><td class="who"><a href="${playerURL(nm(r.reported))}">${escapeHTML(nm(r.reported))}</a></td><td style="white-space:pre-wrap;overflow-wrap:anywhere;min-width:220px">${escapeHTML(r.body)}</td>
+        <td>${escapeHTML(nm(r.reporter))}${r.reason ? `<div class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHTML(r.reason)}</div>` : ''}</td><td class="muted">${fmtDay(r.created_at)}</td><td><button class="btn small ghost" data-done="${r.id}" data-on="${r.done_at ? '' : 1}">${r.done_at ? 'Reopen' : 'Finish'}</button></td></tr>`).join('') + '</tbody>';
+    $('msgReports').querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { b.disabled = true; const { error: e } = await sb.rpc('message_report_done', { p_id: +b.dataset.done, p_done: !!b.dataset.on }); if (e) showToast('<div><p>' + escapeHTML(e.message) + '</p></div>'); loadMessages(); });
+  }
+  $('msgDone').onchange = loadMessages;
 
   async function loadAll() {
     const since = new Date(Date.now() - DAYS * 864e5).toISOString();
