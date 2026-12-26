@@ -172,13 +172,14 @@
       <div class="ar-grid xSetup">
         <div><label for="xWhen">Planned start <span class="meta">(optional)</span></label><input id="xWhen" type="datetime-local"></div>
         <div><label for="xMax">Most players</label><select id="xMax"></select></div>
-        <div><label for="xClock">Clock (minutes)</label><select id="xClock"></select></div>
-        <div><label for="xInc">Increment (seconds)</label><select id="xInc"></select></div>
-        <div><label for="xLen">Match arena length</label><select id="xLen"></select></div>
+        <div data-one><label for="xClock">Clock (minutes)</label><select id="xClock"></select></div>
+        <div data-one><label for="xInc">Increment (seconds)</label><select id="xInc"></select></div>
+        <div data-one><label for="xLen">Match arena length</label><select id="xLen"></select></div>
         <div><label for="xSeed">Seeding</label><select id="xSeed"><option value="rating">By rating (top seeds meet last)</option><option value="random">Random draw</option></select></div>
         <div><label for="xCodeDo">Entry code</label><select id="xCodeDo"></select></div>
         <div id="xCodeBox"><label for="xCode">New code</label><input id="xCode" maxlength="30" autocomplete="off"></div>
       </div>
+      <div class="xSetup"><div id="xParts"></div></div>
       <div class="ar-checks xSetup">
         <label class="check" id="xThirdBox"><input type="checkbox" id="xThird"> <span><b>Third-place match</b></span></label>
         <label class="check" id="xResetBox"><input type="checkbox" id="xReset"> <span><b>Grand final reset</b></span></label>
@@ -195,8 +196,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=60"></script>
-<script src="guard.js?v=1"></script>
-<script src="arena.js?v=4"></script>
+<script src="guard.js?v=2"></script>
+<script src="arena.js?v=5"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=37"></script>
 <script>
@@ -206,7 +207,7 @@
   const msg = (t, ok) => say('msg', t, ok);
   const eid = +new URLSearchParams(location.search).get('id');
   const PROFILE = 'id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
-  let club = null, inClub = false;
+  let club = null, inClub = false, canClocks = false, cols = EVENT_FIELDS;
   let ev = null, me = null, players = [], matches = [], arenas = {}, arenaScores = {}, people = {}, hasCode = false, offset = 0;
   const now = () => Date.now() + offset;
   const isOrg = () => me && ev && me === ev.created_by;
@@ -218,8 +219,9 @@
     const [{ session }, { data: srv }] = await Promise.all([getMyProfile(), sb.rpc('server_now')]);
     if (srv) offset = new Date(srv) - (t0 + Date.now()) / 2;
     me = session ? session.user.id : null;
+    canClocks = await clocksReady(); cols = await clockCols(EVENT_FIELDS);
     const [{ data }, { data: hc }] = await Promise.all([
-      sb.from('events').select(EVENT_FIELDS).eq('id', eid).maybeSingle(),
+      sb.from('events').select(cols).eq('id', eid).maybeSingle(),
       sb.rpc('event_has_code', { p_e: eid })
     ]);
     if (!data) return missing();
@@ -253,7 +255,7 @@
 
   async function refresh() {
     const [{ data: e }, { data: ps }, { data: ms }] = await Promise.all([
-      sb.from('events').select(EVENT_FIELDS).eq('id', eid).maybeSingle(),
+      sb.from('events').select(cols).eq('id', eid).maybeSingle(),
       sb.from('event_players').select('*').eq('event_id', eid),
       sb.from('event_matches').select('*').eq('event_id', eid).order('num')
     ]);
@@ -298,7 +300,7 @@
     const at = ev.finished_at && ev.status === 'finished' ? ['Finished', day(ev.finished_at)] : ev.started_at && ev.status !== 'registration' ? ['Started', `${day(ev.started_at)}, ${hour(ev.started_at)}`]
       : ['Planned start', ev.starts_at ? `${day(ev.starts_at)}, ${hour(ev.starts_at)}` : 'To be announced'];
     $('tiles').innerHTML = [at, ['Format', ev.format === 'double' ? 'Double elimination' : 'Single elimination'],
-      ['Time control', `${clockLabel(ev.base_seconds)}+${ev.increment_seconds} <small>${ev.time_class}, ${ev.rated ? 'rated' : 'casual'}</small>`],
+      ['Time control', `${clockText(ev)} <small>${ev.clocks ? '' : ev.time_class + ', '}${ev.rated ? 'rated' : 'casual'}</small>`],
       ['Players', ev.status === 'registration' ? `${players.length} <small>of ${ev.max_players}</small>` : players.length]]
       .map(([a, b]) => `<div class="ev-tile"><span>${a}</span><b>${b}</b></div>`).join('');
   }
@@ -310,7 +312,7 @@
       <li><span>Format</span><b>${ev.format === 'double' ? 'Double elimination' : 'Single elimination'}</b></li>
       ${ev.format === 'single' ? `<li><span>Third place</span><b>${ev.third_place ? 'Play-off between losing semi-finalists' : 'No play-off'}</b></li>` : `<li><span>Grand final</span><b>${ev.bracket_reset ? 'Reset if the losers\' bracket winner wins' : 'One match'}</b></li>`}
       <li><span>Seeding</span><b>${ev.seeding === 'rating' ? `By ${ev.time_class} rating` : 'Random draw'}</b></li>
-      <li><span>Matches</span><b>${ev.match_minutes}-minute arenas, ${clockLabel(ev.base_seconds)}+${ev.increment_seconds}</b></li>
+      <li><span>Matches</span><b>${ev.match_minutes}-minute arenas${ev.clocks ? ': ' + clockParts(ev) : ', ' + clockText(ev)}</b></li>
       <li><span>Going through</span><b>Higher arena score, then more wins, then the last decisive game</b></li>
       <li><span>Who can join</span><b>${club ? `Members of ${escapeHTML(club.name)}` : 'Any member'}${hasCode ? ` · ${siteNav.sign('lock')} entry code` : ''} · up to ${ev.max_players}</b></li></ul>`);
     $('about').innerHTML = items.join('');
@@ -673,27 +675,33 @@
     // A planned time within the next 24 hours is offered first
     const left = m && m.play_at ? Math.ceil((new Date(m.play_at) - now()) / 60000) : 0, plan = left > 0 && left <= 1440;
     const sel = (id, list, v) => `<select id="${prefix + id}">${list.map(([a, b]) => `<option value="${a}"${String(a) === String(v) ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
-    return `<div class="ar-grid">
-      <div><label for="${prefix}Clock">Clock (minutes)</label>${sel('Clock', ARENA_CLOCKS.map(s => [s, clockLabel(s)]), ev.base_seconds)}</div>
-      <div><label for="${prefix}Inc">Increment (seconds)</label>${sel('Inc', ARENA_INCS.map(s => [s, s]), ev.increment_seconds)}</div>
-      <div><label for="${prefix}Len">Arena length</label>${sel('Len', MATCH_LENGTHS.map(m => [m, m + ' minutes']), ev.match_minutes)}</div>
+    return `<div id="${prefix}Parts"></div><div class="ar-grid">
+      <div data-one><label for="${prefix}Clock">Clock (minutes)</label>${sel('Clock', ARENA_CLOCKS.map(s => [s, clockLabel(s)]), ev.base_seconds)}</div>
+      <div data-one><label for="${prefix}Inc">Increment (seconds)</label>${sel('Inc', ARENA_INCS.map(s => [s, s]), ev.increment_seconds)}</div>
+      <div data-one><label for="${prefix}Len">Arena length</label>${sel('Len', MATCH_LENGTHS.map(m => [m, m + ' minutes']), ev.match_minutes)}</div>
       <div><label for="${prefix}Start">Starts</label>${sel('Start', [...(plan ? [['plan', `As planned, ${hour(m.play_at)}`]] : []), [0, 'Right away'], [1, 'In 1 minute'], [2, 'In 2 minutes'], [5, 'In 5 minutes'], [10, 'In 10 minutes'], [15, 'In 15 minutes'], [30, 'In 30 minutes'], [60, 'In 1 hour']], plan ? 'plan' : 2)}</div></div>`;
   }
   const startIn = (p, m) => $(p + 'Start').value === 'plan' ? Math.max(0, Math.round((new Date(m.play_at) - now()) / 60000)) : +$(p + 'Start').value;
   const arenaArgs = (p, m) => ({ p_minutes: +$(p + 'Len').value, p_base: +$(p + 'Clock').value, p_inc: +$(p + 'Inc').value, p_start_in: startIn(p, m) });
+  const parts = {};
+  const mountParts = p => { parts[p] = canClocks ? clockEditor($(p + 'Parts'), ev.clocks, [...$(p + 'Parts').parentNode.querySelectorAll('[data-one]')]) : null; };
+  // One match, or without m every ready match
+  const makeArenas = (p, m) => parts[p] && parts[p].value ? sb.rpc('event_make_arenas_clocks', { p_e: eid, p_m: m ? m.id : null, p_clocks: parts[p].value, p_start_in: startIn(p, m) })
+    : m ? sb.rpc('event_make_arena', { p_m: m.id, ...arenaArgs(p, m) }) : sb.rpc('event_make_arenas', { p_e: eid, ...arenaArgs(p) });
   let bulkBuilt = false;
   function renderOrg() {
     const show = isOrg() && ev.status === 'running';
     $('orgPanel').hidden = !show;
     if (!show) return;
-    if (!bulkBuilt) { $('bulkForm').innerHTML = arenaFields('b'); bulkBuilt = true; }
+    if (!bulkBuilt) { $('bulkForm').innerHTML = arenaFields('b'); mountParts('b'); bulkBuilt = true; }
     const n = matches.filter(m => m.status === 'ready' && !m.arena_id).length;
     $('readyCount').textContent = n ? `${n} match${n === 1 ? '' : 'es'} ready` : '';
     $('bulkGo').disabled = !n;
   }
   $('bulkGo').onclick = async () => {
+    if (parts.b && parts.b.fault) return msg(parts.b.fault);
     $('bulkGo').disabled = true;
-    const { data, error } = await sb.rpc('event_make_arenas', { p_e: eid, ...arenaArgs('b') });
+    const { data, error } = await makeArenas('b');
     if (error) { $('bulkGo').disabled = false; return msg(error.message); }
     msg(`${data} arena${data === 1 ? '' : 's'} added. The players have been notified.`, true);
     refresh();
@@ -728,9 +736,11 @@
       if (error) { $('dPlan').disabled = false; return say('dlgMsg', error.message); }
       $('matchDlg').close(); msg(`${at ? `${matchName(m)} is planned for ${day(at)}, ${hour(at)}.` : `${matchName(m)} has no planned time now.`}${data ? ` ${data} player${data === 1 ? ' has' : 's have'} been told.` : ''}`, true); refresh();
     };
+    if ($('dArena')) mountParts('d');
     if ($('dArena')) $('dArena').onclick = async () => {
+      if (parts.d && parts.d.fault) return say('dlgMsg', parts.d.fault);
       $('dArena').disabled = true;
-      const { error } = await sb.rpc('event_make_arena', { p_m: m.id, ...arenaArgs('d', m) });
+      const { error } = await makeArenas('d', m);
       if (error) { $('dArena').disabled = false; return say('dlgMsg', error.message); }
       $('matchDlg').close(); msg(`Arena added for ${matchName(m)}. Both players have been notified.`, true); refresh();
     };
@@ -771,6 +781,7 @@
     fill('xClock', ARENA_CLOCKS.map(s => [s, clockLabel(s)]), ev.base_seconds);
     fill('xInc', ARENA_INCS.map(s => [s, String(s)]), ev.increment_seconds);
     fill('xLen', MATCH_LENGTHS.map(m => [m, m + ' minutes']), ev.match_minutes);
+    parts.x = canClocks && setup ? clockEditor($('xParts'), ev.clocks, [...document.querySelectorAll('#editForm [data-one]')]) : null;
     $('xSeed').value = ev.seeding; $('xRated').checked = ev.rated;
     $('xThird').checked = ev.third_place; $('xReset').checked = ev.format === 'double' ? ev.bracket_reset : true;
     $('xCodeDo').innerHTML = hasCode ? '<option value="keep">Keep the present code</option><option value="new">Set a new code</option><option value="none">Remove the code</option>'
@@ -790,13 +801,17 @@
       if (when && new Date(when) < now()) return no('The planned start is in the past.');
     }
     if (setup && todo === 'new' && !$('xCode').value.trim()) return no('Type the new entry code.');
+    const many = parts.x && parts.x.value;
+    if (parts.x && parts.x.fault) return no(parts.x.fault);
     $('xGo').disabled = true;
-    const { data, error } = await sb.rpc('event_update', {
+    let { data, error } = await sb.rpc('event_update', {
       p_e: eid, p_name: name, p_description: $('xDesc').value.trim() || null, p_format: xFmt(), p_third_place: $('xThird').checked,
       p_bracket_reset: $('xReset').checked, p_seeding: $('xSeed').value, p_rated: $('xRated').checked, p_max_players: +$('xMax').value,
       p_change_code: setup && todo !== 'keep', p_entry_code: todo === 'new' ? $('xCode').value.trim() : null, p_starts_at: when,
-      p_base_seconds: +$('xClock').value, p_increment_seconds: +$('xInc').value, p_match_minutes: +$('xLen').value
+      p_base_seconds: many ? many[0].b : +$('xClock').value, p_increment_seconds: many ? many[0].i : +$('xInc').value, p_match_minutes: many ? parts.x.total : +$('xLen').value
     });
+    const flat = c => JSON.stringify((c || []).map(p => [p.m, p.b, p.i]));
+    if (!error && parts.x && flat(many) !== flat(ev.clocks)) { const r = await sb.rpc('event_set_clocks', { p_e: eid, p_clocks: many }); error = r.error; data = Math.max(data || 0, r.data || 0); }
     if (error) { $('xGo').disabled = false; return no(error.message); }
     if (setup && todo !== 'keep') { hasCode = todo === 'new'; $('codeNote').textContent = hasCode ? 'This event needs an entry code: send it along with the link.' : ''; }
     $('editDlg').close(); document.title = `${name} — Events — Chess Is A Vibe`;

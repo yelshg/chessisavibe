@@ -28,12 +28,47 @@
   const EVENT_FIELDS = 'id, created_by, name, description, format, third_place, bracket_reset, seeding, time_class, rated, max_players, ' +
     'base_seconds, increment_seconds, match_minutes, starts_at, status, champion, started_at, finished_at, created_at, club_id';
 
+  // ---------- Several clocks in one match: [{ m: minutes, b: clock in seconds, i: increment }, ...] ----------
+  // The columns come with database update 034. Until then the pages ask for one clock, as before.
+  let ready;
+  const clocksReady = () => ready ||= sb.from('events').select('clocks').limit(1).then(({ error }) => !error, () => false);
+  const clockCols = async fields => fields + (await clocksReady() ? ', clocks' : '');
+  const oneClock = (b, i) => `${clockLabel(b)}+${i}`;
+  const clockText = x => x.clocks ? x.clocks.map(p => oneClock(p.b, p.i)).join(' → ') : oneClock(x.base_seconds, x.increment_seconds);
+  const clockParts = x => x.clocks.map(p => `${p.m} min of ${oneClock(p.b, p.i)}`).join(', then ');
+  // The choice in a form. hide: the fields for one clock, which are not needed while several are chosen
+  function clockEditor(box, value, hide) {
+    const PART = [3, 5, 8, 10, 12, 15, 20, 25, 30, 40, 45, 60, 90];
+    let list = (value || [{ m: 15, b: 300, i: 1 }, { m: 10, b: 180, i: 1 }, { m: 5, b: 60, i: 1 }]).map(p => ({ ...p })), on = !!value;
+    const sel = (k, n, all, v, text, name) => { if (!all.includes(v)) all = [...all, v].sort((a, b) => a - b); return `<select data-k="${k}" data-n="${n}" aria-label="Part ${n + 1}: ${name}">${all.map(a => `<option value="${a}"${a === v ? ' selected' : ''}>${text(a)}</option>`).join('')}</select>`; };
+    const total = () => list.reduce((s, p) => s + p.m, 0);
+    function draw() {
+      hide.forEach(e => e.hidden = on);
+      box.className = 'ck';
+      box.innerHTML = `<label class="check"><input type="checkbox" data-on${on ? ' checked' : ''}> <span><b>Several clocks in one match</b><br><span class="meta">The games get faster, for example 5+1, then 3+1, then 1+1</span></span></label>` + (on ? `
+        <div class="ck-row ck-top" aria-hidden="true"><span>Part (min)</span><span>Clock (min)</span><span>Increment (sec)</span><span></span></div>` + list.map((p, n) => `<div class="ck-row">${sel('m', n, PART, p.m, a => a, 'length in minutes')}${sel('b', n, ARENA_CLOCKS, p.b, clockLabel, 'clock in minutes')}${sel('i', n, ARENA_INCS, p.i, a => a, 'increment in seconds')}
+          <button type="button" data-del="${n}" aria-label="Remove part ${n + 1}"${list.length < 3 ? ' disabled' : ''}>✕</button></div>`).join('') + `
+        <div class="ck-end">${list.length < 4 ? '<button type="button" class="linkbtn" data-add>Add a part</button>' : '<span></span>'}<span class="meta">${total()} minutes: ${clockText({ clocks: list })}</span></div>` : '');
+      const q = s => [...box.querySelectorAll(s)];
+      q('[data-on]')[0].onchange = e => { on = e.target.checked; draw(); q('[data-on]')[0].focus(); };
+      q('select').forEach(x => x.onchange = () => { list[x.dataset.n][x.dataset.k] = +x.value; const { k, n } = x.dataset; draw(); q(`select[data-k="${k}"][data-n="${n}"]`)[0].focus(); });
+      q('[data-del]').forEach(x => x.onclick = () => { list.splice(+x.dataset.del, 1); draw(); });
+      q('[data-add]').forEach(x => x.onclick = () => { list.push({ ...list[list.length - 1] }); draw(); });
+    }
+    draw();
+    return {
+      get value() { return on ? list.map(p => ({ ...p })) : null; },
+      get total() { return total(); },
+      get fault() { return on && (total() > 120 ? 'The parts together can last at most 120 minutes.' : total() < 5 ? 'The parts together last at least 5 minutes.' : ''); }
+    };
+  }
+
   // Clubs
   const CLUB_FIELDS = 'id, slug, name, description, icon, color, location, owner, join_policy, time_class, min_rating, max_rating, ' +
     'min_rated_games, min_account_days, chat, member_count, created_at';
   const clubBadge = (c, size) => `<span class="club-badge" style="--cc:${/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#fb8b1e'};width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${escapeHTML(c.icon || '♞')}</span>`;
   const clubURL = c => 'club?c=' + encodeURIComponent(c.slug);
 
-  Object.assign(window, { CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
+  Object.assign(window, { clocksReady, clockCols, clockText, clockParts, clockEditor, CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
   if (!window.formatClock) window.formatClock = fmtClock;
 })();

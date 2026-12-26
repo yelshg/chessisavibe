@@ -123,7 +123,8 @@
             <details class="ar-more" open>
               <summary>Match arenas</summary>
               <p class="meta" style="margin:10px 0 0">Each match is a short arena between the two players: the higher score when it ends goes through.</p>
-              <div class="ar-grid" style="margin-top:12px">
+              <div id="eParts" style="margin-top:12px"></div>
+              <div class="ar-grid" style="margin-top:12px" id="eOne">
                 <div><label for="eClock">Clock initial time (minutes)</label><select id="eClock"></select></div>
                 <div><label for="eInc">Clock increment (seconds)</label><select id="eInc"></select></div>
                 <div><label for="eLen">Match arena length</label><select id="eLen"></select></div>
@@ -252,8 +253,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=60"></script>
-<script src="guard.js?v=1"></script>
-<script src="arena.js?v=4"></script>
+<script src="guard.js?v=2"></script>
+<script src="arena.js?v=5"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -384,7 +385,7 @@
   async function loadTourneys() {
     const since = new Date(Date.now() - 60 * 864e5).toISOString();
     const [{ data: es }, { data: ts }] = await Promise.all([
-      sb.from('events').select(EVENT_FIELDS).eq('club_id', club.id).or(`status.neq.finished,finished_at.gte.${since}`).order('created_at', { ascending: false }).limit(60),
+      sb.from('events').select(await clockCols(EVENT_FIELDS)).eq('club_id', club.id).or(`status.neq.finished,finished_at.gte.${since}`).order('created_at', { ascending: false }).limit(60),
       sb.from('tournaments').select(ARENA_FIELDS).eq('club_id', club.id).gte('ends_at', since).order('starts_at').limit(60)
     ]);
     events = es || []; arenas = ts || [];
@@ -405,7 +406,7 @@
       : e.status === 'running' ? `<span class="ar-live">● In progress</span><span class="sub2">${n} players</span>`
       : `<span>${siteNav.sign('trophy')} ${escapeHTML((people[e.champion] || {}).username || '—')}</span><span class="sub2">Finished ${timeAgo(e.finished_at)}</span>`;
     return `<a class="ar-row" href="event?id=${e.id}"><span class="ar-ico">${e.format === 'double' ? '⧉' : '⊢'}</span>
-      <span class="ar-main"><b>${escapeHTML(e.name)}</b><span class="sub2">Knockout · ${e.format === 'double' ? 'Double' : 'Single'} elimination · ${clockLabel(e.base_seconds)}+${e.increment_seconds} ${e.time_class}</span></span>
+      <span class="ar-main"><b>${escapeHTML(e.name)}</b><span class="sub2">Knockout · ${e.format === 'double' ? 'Double' : 'Single'} elimination · ${clockText(e)}${e.clocks ? '' : ' ' + e.time_class}</span></span>
       <span class="ar-when">${right}</span></a>`;
   };
   const arenaRow = t => {
@@ -441,6 +442,8 @@
     $('thirdBox').hidden = fmt() !== 'single'; $('resetBox').hidden = fmt() !== 'double';
   }
   ['eClock', 'eInc', 'eLen'].forEach(id => $(id).addEventListener('change', refreshEvent));
+  let parts = null;
+  clocksReady().then(ok => { if (ok) parts = clockEditor($('eParts'), null, [$('eOne'), $('tcSummary')]); });
   document.querySelectorAll('input[name=fmt]').forEach(r => r.addEventListener('change', refreshEvent));
   refreshEvent();
   $('newEventBtn').onclick = () => { $('eventPanel').hidden = false; $('eName').focus(); };
@@ -451,16 +454,23 @@
     if (name.length < 2) return show('eventMsg', 'Please give the event a name.');
     let when = null;
     if ($('eWhen').value) { when = new Date($('eWhen').value); if (when < new Date()) return show('eventMsg', 'The planned start is in the past.'); }
+    const many = parts && parts.value;
+    if (parts && parts.fault) return show('eventMsg', parts.fault);
     const btn = $('eventGo'); btn.disabled = true;
     const { data, error } = await sb.rpc('create_event', {
       p_club: club.id, p_name: name, p_description: $('eDesc').value.trim() || null, p_format: fmt(),
       p_third_place: $('eThird').checked, p_bracket_reset: $('eReset').checked, p_seeding: $('eSeed').value,
       p_rated: $('eRated').checked, p_max_players: +$('eMax').value, p_entry_code: $('eCode').value.trim() || null,
-      p_starts_at: when ? when.toISOString() : null, p_base_seconds: +$('eClock').value,
-      p_increment_seconds: +$('eInc').value, p_match_minutes: +$('eLen').value
+      p_starts_at: when ? when.toISOString() : null, p_base_seconds: many ? many[0].b : +$('eClock').value,
+      p_increment_seconds: many ? many[0].i : +$('eInc').value, p_match_minutes: many ? parts.total : +$('eLen').value
     });
+    if (error) { btn.disabled = false; return show('eventMsg', error.message); }
+    if (many) {
+      const r = await sb.rpc('event_set_clocks', { p_e: data, p_clocks: many });
+      // The event exists now, so don't offer to create it a second time
+      if (r.error) { show('eventMsg', 'The event was created, but its clocks were not saved. Open it in the list below and use Edit event.'); return loadTourneys(); }
+    }
     btn.disabled = false;
-    if (error) return show('eventMsg', error.message);
     location.href = 'event?id=' + data + '&new=1';
   });
 

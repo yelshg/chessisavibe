@@ -215,8 +215,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=60"></script>
-<script src="guard.js?v=1"></script>
-<script src="arena.js?v=4"></script>
+<script src="guard.js?v=2"></script>
+<script src="arena.js?v=5"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -304,8 +304,8 @@
     const [{ data: tsOpen }, { data: tsDone }, { data: evOpen }, { data: evDone }] = await Promise.all([
       sb.from('tournaments').select(ARENA_FIELDS).is('event_id', null).gt('ends_at', nowISO).order('starts_at', { ascending: true }).limit(1000),
       sb.from('tournaments').select(ARENA_FIELDS).is('event_id', null).lte('ends_at', nowISO).gte('ends_at', since).order('ends_at', { ascending: false }).limit(150),
-      sb.from('events').select(EVENT_FIELDS).neq('status', 'finished').order('created_at', { ascending: true }).limit(1000),
-      sb.from('events').select(EVENT_FIELDS).eq('status', 'finished').gte('finished_at', since).order('finished_at', { ascending: false }).limit(150)
+      sb.from('events').select(await clockCols(EVENT_FIELDS)).neq('status', 'finished').order('created_at', { ascending: true }).limit(1000),
+      sb.from('events').select(await clockCols(EVENT_FIELDS)).eq('status', 'finished').gte('finished_at', since).order('finished_at', { ascending: false }).limit(150)
     ]);
     const arenas = [...(tsOpen || []), ...(tsDone || [])], kos = [...(evOpen || []), ...(evDone || [])];
     // Games being played right now in each running arena (for "Watch")
@@ -349,7 +349,7 @@
           mine: t.created_by === me, winner: en <= now ? names[leaders[t.id]] : null, club: clubs[t.club_id],
           tags: [t.rated ? 'Rated' : 'Casual', t.berserkable && 'Berserk', t.allowed_usernames && 'Invite only'].filter(Boolean) };
       }),
-      ...kos.map(e => ({ kind: 'ko', key: 'k' + e.id, url: 'event?id=' + e.id, name: e.name, tc: e.time_class, base: e.base_seconds, inc: e.increment_seconds,
+      ...kos.map(e => ({ kind: 'ko', key: 'k' + e.id, url: 'event?id=' + e.id, name: e.name, tc: e.time_class, base: e.base_seconds, inc: e.increment_seconds, clocks: e.clocks,
         start: e.starts_at ? new Date(e.starts_at) : (e.started_at ? new Date(e.started_at) : null), end: e.finished_at ? new Date(e.finished_at) : null,
         state: e.status === 'running' ? 'live' : e.status === 'finished' ? 'done' : 'soon', players: ecounts[e.id] || 0, max: e.max_players, joined: joined.has('k' + e.id),
         mine: e.created_by === me, winner: e.champion ? names[e.champion] : null, club: clubs[e.club_id], format: e.format,
@@ -409,7 +409,7 @@
       html += `<a class="tz-row s-${t.state}" href="${t.url}">
         <span class="tz-time">${timeCell}</span>
         <span class="tz-name">${ico}<span><b>${escapeHTML(t.name)}</b><small><em>${fmt}</em>${t.club ? ' · ' + escapeHTML(t.club.name) : ''} · ${t.tags.join(' · ')}</small></span></span>
-        <span class="tz-gt" data-l="Game time">${gameTime(t.base, t.inc)}</span>
+        <span class="tz-gt" data-l="Game time">${t.clocks ? clockText(t) : gameTime(t.base, t.inc)}</span>
         <span class="tz-dur" data-l="Duration">${t.kind === 'ko' ? (t.max ? 'Up to ' + t.max : 'Bracket') : dur(t.minutes)}</span>
         <span class="tz-st">${status}${pct != null ? `<span class="tz-bar"><span style="width:${pct}%"></span></span>` : ''}</span>
         <span class="tz-pl" data-l="Players">${ICO_USER}${t.players}${t.kind === 'ko' && t.max ? `<span class="tz-muted">/${t.max}</span>` : ''}</span>
