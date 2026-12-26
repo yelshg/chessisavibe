@@ -63,7 +63,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=61"></script>
+<script src="auth.js?v=62"></script>
 <script src="guard.js?v=1"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=38"></script>
@@ -209,6 +209,7 @@
     if (row.status !== 'active') board.clearPremove('over');
     renderBars(); renderBanner(); renderButtons(); tick(); showLink();
     if (prevStatus === 'active' && row.status === 'finished') { refreshBadges(); playResult(myColor && (row.result === '1/2-1/2' ? 'draw' : (row.result === '1-0') === (myColor === 'white') ? 'win' : 'loss'), row.termination); if (myColor && row.moves.length >= 2) checker.finish(row.moves); }
+    if (prevStatus === 'active' && row.status === 'aborted' && row.aborted_by === me && me && !row.tournament_id && row.termination !== 'abortedwaiting') abortWarning(me);
     playPremove();
   }
   // Once per game, also after a reload
@@ -257,7 +258,7 @@
   function clockMs(color) {
     const base = color === 'white' ? g.white_ms : g.black_ms;
     if (base == null) return g.base_seconds * 1000;
-    const running = g.status === 'active' && g.moves.length >= 2 && (g.moves.length % 2 === 0) === (color === 'white');
+    const running = g.status === 'active' && g.moves.length >= (g.early_clock ? 1 : 2) && (g.moves.length % 2 === 0) === (color === 'white');   // early_clock: Black's clock starts with White's first move (036)
     // Your move has left: your clock stands still at that moment. What it really cost is what the server says a moment later
     return running ? base - ((sending ? sentAt : Date.now()) + offset - new Date(g.last_move_at)) : base;
   }
@@ -272,7 +273,7 @@
       // One warning beep when my own clock drops under 10 seconds
       if (color === myColor && toMove && ms < 10000 && ms > 0 && !lowWarned && g.base_seconds >= 60) { lowWarned = true; playSound('lowtime'); }
       // If a clock runs out, ask the server to end the game
-      if (toMove && ms <= 0 && myColor && g.moves.length >= 2 && Date.now() - lastClaim > 2000) {
+      if (toMove && ms <= 0 && myColor && g.moves.length >= (g.early_clock ? 1 : 2) && Date.now() - lastClaim > 2000) {
         lastClaim = Date.now();
         sb.rpc('claim_timeout', { p_game: gameId }).then(({ data }) => { if (data && data !== 'no') reload(); }, () => {});   // without then() Supabase never sends it
       }
@@ -285,6 +286,7 @@
       lastClaim = Date.now();
       sb.rpc('claim_timeout', { p_game: gameId }).then(({ data }) => { if (data && data !== 'no') reload(); }, () => {});
     }
+    const hurryAt = Math.min(30, (firstMoveSec || 0) / 2);
     const mineFirst = first && !sending && myColor && chess.turn() === myColor[0];
     // The countdown sits beside the name of the player who has to move
     for (const color of ['white', 'black']) {
@@ -294,9 +296,9 @@
       if (!on) continue;
       const text = `First move ${Math.floor(firstLeft / 60)}:${String(firstLeft % 60).padStart(2, '0')}`;
       if (el.textContent !== text) el.textContent = text;
-      el.classList.toggle('hurry', firstLeft <= 30);
+      el.classList.toggle('hurry', firstLeft <= hurryAt);
     }
-    if (mineFirst && !arena && firstLeft != null && firstLeft <= 30 && firstLeft > 0 && !firstWarned) {
+    if (mineFirst && !arena && firstLeft != null && firstLeft <= hurryAt && firstLeft > 0 && !firstWarned) {
       firstWarned = true; playSound('start'); msg(`Make your first move within ${firstLeft} seconds, or the game is aborted.`, null);
     }
     const now = g.status === 'active'
@@ -458,7 +460,7 @@
   let toolsKey = '', asking = null;
   function renderButtons() {
     const box = $('buttons'), playing = !!myColor && g.status === 'active', T = PlayUI.tool;
-    siteNav.focus(playing);
+    siteNav.focus(playing); Challenges.seen(playing);
     if (asking && !playing) { asking(); asking = null; toolsKey = ''; }
     if (asking) return;
     const canAbort = g.moves.length < 2, offered = g.draw_offer === me, earlyDraw = arena && g.moves.length < 60;

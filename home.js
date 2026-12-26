@@ -258,17 +258,6 @@ function showNext() {
   $('tcGo').classList.toggle('main', !top);
   $('meAlso').innerHTML = list.slice(1, 3).map(l => `<a class="cv-link" href="${escapeHTML(l[1])}">${escapeHTML(l[0])}</a>`).join('') + '<a class="cv-link" href="play">More time controls</a><a class="cv-link" href="play?view=friend">Play a friend</a>';
 }
-function showCalls() {
-  $('calls').innerHTML = live.filter(g => g.status === 'pending' && g.challenger !== ME.id).slice(0, 2).map(g => `<div class="hm-call"><span>${escapeHTML(g.opp)} challenges you<small>${mins(g)}, ${g.rated ? 'rated' : 'casual'}, you play ${g.white === ME.id ? 'White' : 'Black'}</small></span><button type="button" class="cv-btn main small" data-yes="${g.id}">Accept</button><button type="button" class="cv-btn small" data-no="${g.id}">Decline</button></div>`).join('');
-}
-$('calls').addEventListener('click', async e => {
-  const b = e.target.closest('button'); if (!b) return; b.disabled = true; const id = +(b.dataset.yes || b.dataset.no);
-  const { error } = await sb.rpc('respond_challenge', { p_game: id, p_accept: !!b.dataset.yes });
-  if (b.dataset.yes && !error) { location.href = 'game?id=' + id; return; }
-  live = live.filter(g => g.id !== id); showCalls(); refreshBadges();
-  if (error) $('calls').insertAdjacentHTML('beforeend', '<div class="hm-call" role="status">That challenge is no longer open.</div>');
-});
-
 // Ratings and puzzles: "not rated yet" until there are enough games
 function showMine() {
   if (!ME) return; const u = playerURL(ME.username) + '#stats', s = readStats();
@@ -292,7 +281,7 @@ async function loadMember(session, profile) {
   const ids = [...new Set([...(open.data || []), ...(online.data || [])].flatMap(g => [g.white, g.black]).concat(pals))], ppl = {};
   if (ids.length) { const { data } = await sb.from('profiles').select('id, username, display_name, avatar_url, country, last_seen_at, rating_blitz, games_blitz').in('id', ids); (data || []).forEach(p => ppl[p.id] = p); }
   const nameOf = g => (ppl[g.white === me ? g.black : g.white] || { username: 'a member' }).username;
-  live = (open.data || []).map(g => ({ ...g, opp: nameOf(g) })); await catalogue; showCalls(); showNext();
+  live = (open.data || []).map(g => ({ ...g, opp: nameOf(g) })); await catalogue; showNext();
 
   // The last games, online and against the computer
   const games = [

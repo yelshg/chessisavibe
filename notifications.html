@@ -42,7 +42,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=61"></script>
+<script src="auth.js?v=62"></script>
 <script src="guard.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -63,7 +63,7 @@
 
   async function render() {
     const { data } = await sb.from('notifications').select('id, actor, type, created_at, read_at, game_id, tournament_id, event_id, club_id')
-      .eq('user_id', me).order('created_at', { ascending: false }).limit(100);
+      .eq('user_id', me).neq('type', 'challenge').order('created_at', { ascending: false }).limit(100);   // challenges have their own banner (auth.js)
     const notes = data || [];
     const ids = [...new Set(notes.map(n => n.actor).filter(Boolean))];
     const people = {};

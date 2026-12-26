@@ -136,7 +136,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=61"></script>
+<script src="auth.js?v=62"></script>
 <script src="guard.js?v=1"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=38"></script>
@@ -204,14 +204,14 @@
   });
 
   // Each player's clock after every move (ms), worked out from the time spent on each move.
-  // Clocks start after each player's first move; a player who went berserk has half the time and no increment.
+  // Clocks start with White's first move (early_clock), in older games after each player's own first move; a player who went berserk has half the time and no increment.
   function clockTimes(g) {
     if (!g.move_ms || g.move_ms.length !== g.moves.length) return null;
     const left = [g.base_seconds * 1000 / (g.white_berserk ? 2 : 1), g.base_seconds * 1000 / (g.black_berserk ? 2 : 1)];
     const inc = [g.white_berserk ? 0 : g.increment_seconds * 1000, g.black_berserk ? 0 : g.increment_seconds * 1000];
     return g.move_ms.map((think, i) => {
       const s = i % 2;
-      if (i >= 2) left[s] = Math.max(0, left[s] - think) + inc[s];
+      if (i >= (g.early_clock ? 1 : 2)) left[s] = Math.max(0, left[s] - think) + inc[s];
       return left[s];
     });
   }

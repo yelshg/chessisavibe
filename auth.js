@@ -92,6 +92,12 @@ const PAGE_NAME = siteNav.page, pageOf = siteNav.pageOf;
   .toast .t-btn{display:inline-block;background:var(--toast-btn,linear-gradient(135deg,#ffa23a,#fb8b1e 45%,#ff6a3d));color:#1a0e02;font-weight:700;text-decoration:none;padding:7px 13px;border-radius:9px;border:0;cursor:pointer;font:inherit;font-size:.84rem;font-weight:700}
   .toast .t-btn.ghost{background:#2d2d33;color:#f4f3f0}
   .toast .t-x{margin-left:auto;background:none;border:0;color:#77767f;cursor:pointer;font-size:1.1rem;line-height:1;padding:0}
+  .ch-ban{display:flex;align-items:center;gap:12px;padding:12px;background:var(--cv-ivory,#f5efe4);color:var(--cv-ink,#141414);box-shadow:0 18px 40px rgba(0,0,0,.45);animation:ch-in .28s cubic-bezier(.2,.8,.2,1)}
+  .ch-ban>div{flex:1;min-width:0} .ch-ban p{margin:0;font-weight:600;line-height:1.3;overflow-wrap:anywhere} .ch-ban a{color:inherit} .ch-ban small{display:block;margin-top:2px;font-size:.8rem;line-height:1.35}
+  .ch-ban button{display:grid;place-items:center;flex:none;width:48px;height:48px;padding:0;border:2px solid currentColor;border-radius:2px;background:none;color:inherit;cursor:pointer}
+  .ch-ban button svg{width:24px;height:24px;stroke-width:2.4} .ch-ban button[data-yes]{background:var(--cv-orange,#ff8f1f);border-color:var(--cv-orange,#ff8f1f);color:#141414} .ch-ban button:disabled{opacity:.5} .ch-ban button:focus-visible{outline:3px solid var(--cv-ink,#141414);outline-offset:2px}
+  .ch-ban.warn{border-left:6px solid #e2a324} .ch-ban.warn button{width:40px;height:40px;border:0}
+  @keyframes ch-in{from{opacity:0;transform:translateY(16px)}} @media (prefers-reduced-motion:reduce){.ch-ban{animation:none}}
   `;
   const style = document.createElement('style');
   style.textContent = css;
@@ -207,7 +213,7 @@ async function popMessages(me) {
   return html || `<div class="pop-empty">${popUnread() ? 'No unread messages.' : 'No messages yet.'}</div>`;
 }
 async function popNotifications(me) {
-  let q = sb.from('notifications').select('id, actor, type, created_at, read_at, game_id, tournament_id, event_id, club_id').eq('user_id', me).order('created_at', { ascending: false }).limit(30);
+  let q = sb.from('notifications').select('id, actor, type, created_at, read_at, game_id, tournament_id, event_id, club_id').eq('user_id', me).neq('type', 'challenge').order('created_at', { ascending: false }).limit(30);
   if (popUnread()) q = q.is('read_at', null);
   const { data } = await q;
   const notes = data || [];
@@ -275,7 +281,7 @@ async function refreshBadges() {
   const me = session.user.id;
   const [msgs, notes] = await Promise.all([
     sb.from('messages').select('id', { count: 'exact', head: true }).eq('recipient', me).is('read_at', null),
-    sb.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', me).is('read_at', null)
+    sb.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', me).neq('type', 'challenge').is('read_at', null)
   ]);
   setBadge('messages', msgs.count || 0);
   if (msgs.count) markDelivered();
@@ -291,8 +297,8 @@ async function updateAuthLink() {
   // Parts of a page meant only for visitors who aren't members yet (e.g. "Create an account")
   document.querySelectorAll('[data-guest-only]').forEach(el => { el.hidden = !!session; });
   siteNav.account(session ? { in: true, name: profile ? profile.username : '', html: profile ? avatarHTML({ ...profile, last_seen_at: null }, 25) : '' } : { in: false, name: '', html: '', admin: false });
-  if (!session) closePop();
-  if (session) { refreshBadges(); listenForNotifications(); checkAdmin(); accountSync.useAccount(session.user.id); accountSync.start(); syncCourseProgress(); }
+  if (!session) { closePop(); Challenges.stop(); }
+  if (session) { refreshBadges(); listenForNotifications(); Challenges.start(session.user.id); checkAdmin(); accountSync.useAccount(session.user.id); accountSync.start(); syncCourseProgress(); }
 }
 window.updateAuthLink = updateAuthLink;
 
@@ -677,11 +683,15 @@ Object.assign(window, { syncCourseProgress, saveCourseProgress, deleteCourseProg
 // ---------- Pop-up notices for challenges ----------
 // During a game they wait, so nothing covers the clocks or the buttons; the menu's number shows them at once
 let toastsHeld = [];
-siteNav.waiting = () => { const l = toastsHeld.slice(-3); toastsHeld = []; l.forEach(t => showToast(...t)); };
-function showToast(html, wire) {
-  if (siteNav.isPlaying()) { toastsHeld.push([html, wire]); return; }
+siteNav.waiting = () => { const l = toastsHeld.slice(-3); toastsHeld = []; l.forEach(t => showToast(...t)); Challenges.sync(); };
+function toastBox() {
   let box = document.querySelector('.toasts');
   if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
+  return box;
+}
+function showToast(html, wire) {
+  if (siteNav.isPlaying()) { toastsHeld.push([html, wire]); return; }
+  const box = toastBox();
   const t = document.createElement('div');
   t.className = 'toast'; t.setAttribute('role', 'status');
   t.innerHTML = html + '<button class="t-x" aria-label="Close">×</button>';
@@ -692,7 +702,88 @@ function showToast(html, wire) {
 }
 window.showToast = showToast;
 
+// ---------- Challenges: a banner in the lower right corner ----------
+// It stays, on every page, until this member answers or the challenger cancels. Challenges aren't listed among the notifications.
+// During a live game against a member it waits for the end, so it never covers the clocks or the buttons.
+const Challenges = (() => {
+  const on = new Map(); let me = null, timer = 0, busy = false, again = false;
+  let live = PAGE_NAME === 'game';   // game page: held back until the page says whether a game is running (seen)
+  const cross = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>';
+  const held = () => live;
+  // The page shows this one itself: the challenge's own page, or a rematch offer after a game
+  const inPage = g => (PAGE_NAME === 'game' && +new URLSearchParams(location.search).get('id') === g.id)
+    || (typeof window.onGameNotice === 'function' && window.onGameNotice({ type: 'challenge', actor: g.challenger }, g));
+  function drop(id) { const x = on.get(id); if (!x) return; on.delete(id); x.el.remove(); sb.removeChannel(x.ch); dispatchEvent(new Event('challengeschange')); }
+  // The banner stays, so it moves up above a page's own bar at the bottom of the screen instead of covering its buttons
+  const BARS = '.pg-ctl,.op-go,.ls-ctl,.ls-acts,.pz-start,.rv-start,.st-nav,.eg-foot'; let tick = 0;
+  function lift() {
+    const box = document.querySelector('.toasts'), any = !!document.querySelector('.ch-ban');
+    if (any && !tick) tick = setInterval(lift, 700); else if (!any && tick) { clearInterval(tick); tick = 0; }
+    if (!box) return; if (!any) { box.style.bottom = ''; return; }
+    const old = box.style.bottom; box.style.bottom = ''; const own = box.getBoundingClientRect(); let end = own.bottom;
+    const bars = [...document.querySelectorAll(BARS)].map(x => x.getBoundingClientRect()).filter(r => r.height && r.width && r.right > own.left && r.left < own.right).sort((x, y) => y.bottom - x.bottom);
+    bars.forEach(r => { if (r.top < end && r.bottom > end - own.height && r.top - 8 - own.height > 8) end = r.top - 8; });
+    const now = end < own.bottom ? Math.round(innerHeight - end) + 'px' : ''; box.style.bottom = now; return old !== now;
+  }
+  function show(g, p) {
+    const el = document.createElement('div'), name = escapeHTML(p.username);
+    const tc = (g.base_seconds >= 60 ? +(g.base_seconds / 60).toFixed(1) : (g.base_seconds / 60).toFixed(1)) + '+' + g.increment_seconds;
+    el.className = 'ch-ban'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Challenge from ' + p.username);
+    el.innerHTML = avatarHTML(p, 40) + `<div role="status"><p><a href="${playerURL(p.username)}">${name}</a> challenges you</p><small>${tc} ${escapeHTML(g.time_class || '')}, ${g.rated ? 'rated' : 'casual'}. You play ${g.white === me ? 'White' : 'Black'}.</small></div>
+      <button type="button" data-yes aria-label="Accept" title="Accept">${check}</button><button type="button" data-no aria-label="Decline" title="Decline">${cross}</button>`;
+    const answer = async yes => {
+      el.querySelectorAll('button').forEach(b => b.disabled = true);
+      const { error } = await sb.rpc('respond_challenge', { p_game: g.id, p_accept: yes });
+      if (error) { el.querySelectorAll('button').forEach(b => b.disabled = false); showToast('<div><p>' + escapeHTML(error.message) + '</p></div>'); return sync(); }
+      drop(g.id); if (yes) location.href = 'game?id=' + g.id;
+    };
+    el.querySelector('[data-yes]').onclick = () => answer(true); el.querySelector('[data-no]').onclick = () => answer(false);
+    toastBox().appendChild(el);
+    const ch = sb.channel('challenge-' + g.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: 'id=eq.' + g.id }, x => { if (x.new.status !== 'pending') drop(g.id); }).subscribe();
+    on.set(g.id, { el, ch }); dispatchEvent(new Event('challengeschange'));
+  }
+  async function sync() {
+    if (!me) return; if (busy) { again = true; return; } busy = true;
+    try {
+      const { data, error } = await sb.from('games').select('id, white, black, challenger, base_seconds, increment_seconds, time_class, rated, status')
+        .or(`white.eq.${me},black.eq.${me}`).eq('status', 'pending').neq('challenger', me).order('created_at', { ascending: false }).limit(3);
+      if (error || !me) return;   // no connection: what is shown stays
+      const list = held() ? [] : data.filter(g => !inPage(g)), fresh = list.filter(g => !on.has(g.id));
+      [...on.keys()].forEach(id => { if (!list.some(g => g.id === id)) drop(id); });
+      if (fresh.length) {
+        const { data: ps } = await sb.from('profiles').select('id, username, display_name, avatar_url').in('id', fresh.map(g => g.challenger));
+        if (me && !held()) fresh.reverse().forEach(g => { const p = (ps || []).find(x => x.id === g.challenger); if (p && !on.has(g.id)) show(g, p); });
+      }
+      lift();
+    } finally {
+      busy = false; clearTimeout(timer); if (on.size) timer = setTimeout(sync, 20000);   // in case a live update was missed
+      if (again) { again = false; sync(); }
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  addEventListener('resize', lift); addEventListener('scroll', () => { if (tick) lift(); }, { passive: true });
+  if (live) setTimeout(() => { if (live && !siteNav.isPlaying()) { live = false; sync(); } }, 8000);   // a game that can't be opened
+  return { sync, lift, seen(playing) { if (live !== playing) { live = playing; sync(); } }, start(id) { if (me !== id) { [...on.keys()].forEach(drop); me = id; } sync(); }, stop() { me = null; [...on.keys()].forEach(drop); } };
+})();
+window.Challenges = Challenges;
+
+// ---------- Leaving games before they start ----------
+// The server's rule (028_first_move_draws.sql): 3 within an hour means a wait of 5 minutes, 5 longer for each further one, 30 at most.
+async function abortWarning(me) {
+  const { count, error } = await sb.from('games').select('id', { count: 'exact', head: true }).eq('aborted_by', me).is('tournament_id', null)
+    .in('termination', ['aborted', 'nofirstmove']).gt('ended_at', new Date(Date.now() - 3600e3).toISOString());
+  if (error || !(count >= 2)) return;
+  const old = document.querySelector('.ch-ban.warn'); if (old) old.remove();
+  const el = document.createElement('div'); el.className = 'ch-ban warn'; el.setAttribute('role', 'alert');
+  el.innerHTML = `<div><p>${count === 2 ? 'Careful: too many aborted games' : 'Too many aborted games'}</p><small>${count === 2 ? 'You left 2 games before they started. One more within the hour, and you wait 5 minutes before your next game.'
+    : `You left ${count} games before they started. You can start a new game in ${Math.min(30, (count - 2) * 5)} minutes.`}</small></div><button type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  el.querySelector('button').onclick = () => { el.remove(); Challenges.lift(); }; toastBox().appendChild(el); Challenges.lift();
+}
+window.abortWarning = abortWarning;
+
 async function onNewNotification(n) {
+  if (n.type === 'challenge') return Challenges.sync();
   refreshBadges();
   if (n.type === 'new_member' && n.actor) {
     const { data: who } = await sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle();
@@ -737,7 +828,7 @@ async function onNewNotification(n) {
       encodeURIComponent(c.slug) + tab + '">' + (n.type === 'club_request' ? 'Review' : 'Open club') + '</a></div></div>');
     return;
   }
-  if (!n.game_id || !['challenge', 'challenge_accepted'].includes(n.type)) return;
+  if (!n.game_id || n.type !== 'challenge_accepted') return;
   const [{ data: actor }, { data: g }] = await Promise.all([
     sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle(),
     sb.from('games').select('id, base_seconds, increment_seconds, rated, status').eq('id', n.game_id).maybeSingle()
@@ -747,18 +838,7 @@ async function onNewNotification(n) {
   const who = '<b>' + escapeHTML(actor.username) + '</b>';
   const here = PAGE_NAME;
   if (typeof window.onGameNotice === 'function' && window.onGameNotice(n, g)) return;   // the page shows it itself (a rematch offer)
-  if (n.type === 'challenge' && g.status === 'pending') {
-    showToast(avatarHTML(actor, 36) + '<div><p>' + who + ' challenged you to a ' + tc + ' ' + (g.rated ? 'rated' : 'casual') + ' game</p><div class="t-acts"><button class="t-btn" data-a="yes">Accept</button><button class="t-btn ghost" data-a="no">Decline</button></div></div>', t => {
-      t.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
-        b.disabled = true;
-        const { error } = await sb.rpc('respond_challenge', { p_game: g.id, p_accept: b.dataset.a === 'yes' });
-        t.remove();
-        if (error) showToast('<div><p>' + escapeHTML(error.message) + '</p></div>');
-        else if (b.dataset.a === 'yes') location.href = 'game?id=' + g.id;
-        refreshBadges();
-      });
-    });
-  } else if (n.type === 'challenge_accepted' && g.status === 'active' && !(here === 'game' && location.search.includes('id=' + g.id))) {
+  if (n.type === 'challenge_accepted' && g.status === 'active' && !(here === 'game' && location.search.includes('id=' + g.id))) {
     showToast(avatarHTML(actor, 36) + '<div><p>' + who + ' accepted your ' + tc + ' challenge</p><div class="t-acts"><a class="t-btn" href="game?id=' + g.id + '">Play now</a></div></div>');
   }
 }
