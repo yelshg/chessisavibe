@@ -1,4 +1,4 @@
-/* The compact panel beside the board on computers: Game Review and the Analysis Board. Loaded after study.css and review.css.
+/* The compact panel beside the board on computers: Game Review, Analysis Board, Opening Explorer and Board Editor. Loaded after study.css and review.css.
    Phones, tablets held upright and touch screens keep their own, larger sizes. */
 @media (min-width:861px) and (min-height:501px){
   /* One solid block of a sensible width, in the middle of the window together with the board */
@@ -58,4 +58,18 @@
   #coachBtn{display:inline-flex}
   .rv-cm:not([hidden]){display:block;position:absolute;right:12px;top:50px;z-index:6;width:min(300px,calc(100% - 24px));padding:14px 16px 16px;background:var(--cv-raised);border-top:4px solid var(--cv-orange)}
   .rv-cm b{display:block;margin-bottom:8px;font-size:var(--cv-t2);font-weight:600} #movesPanel .rv-cm .coach-pick{display:block;width:100%;max-width:none;min-height:44px;background-color:var(--cv-ink)} .rv-cm small{display:block;margin-top:8px;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.45}
+}
+
+/* Opening Explorer (its page and the tab on the Analysis Board) and Board Editor */
+@media (min-width:861px) and (min-height:501px){
+  .st-hd.wide{flex-wrap:nowrap} .st-line{max-height:84px;padding:4px 0}
+  .xp-top{padding-top:10px} .st-pn .xp-seg button,.st-pn .xp-fbtn{min-height:36px} .xp-head{padding:12px 0 8px} .xp-name{font-size:1.0625rem}
+  .st-pn :is(.xp-eng,.xp-partial){background:var(--cv-raised)} .xp-eng{min-height:48px;margin-bottom:10px;padding:4px 0 4px 10px} .st-pn .xp-engm{min-height:40px} .st-pn .xp-engm:hover{background:var(--cv-line)}
+  .st-pn .xp-table tbody tr:hover{background:var(--cv-raised)} .xp-skel i{height:36px} .xp-rep{margin:14px 0} .xp-rep summary{min-height:44px}
+  .st-edit .st-hd > div:first-child{padding:6px 0} .st-edit .st-hd p{white-space:normal}
+  .st-edit .st-pn > .ed-foot{margin:auto -16px 0;padding:12px 16px 10px;border-top:1px solid var(--cv-line);background:var(--cv-panel)} .ed-foot > .cv-btn,.ed-foot .ed-two :is(.cv-btn,select){min-height:44px}
+  .ed{gap:12px;padding-top:8px} .ed-tool{min-height:48px}
+}
+@media (min-width:861px) and (min-height:501px) and (pointer:fine){
+  .st-pn .xp-table :is(th,td){padding-top:4px;padding-bottom:4px} .st-pn .xp-table thead th{padding-top:0;padding-bottom:0} .xp-mv,.xp-save{min-height:34px} .xp-save{height:34px} .ed-rights fieldset label{min-height:36px}
 }
