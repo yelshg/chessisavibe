@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="nav.css?v=4">
 <link rel="stylesheet" href="learn.css?v=1">
 <link rel="stylesheet" href="study.css?v=2">
-<link rel="stylesheet" href="review.css?v=5">
+<link rel="stylesheet" href="review.css?v=6">
 <link rel="stylesheet" href="panel.css?v=2">
 </head>
 <body>
@@ -216,6 +216,29 @@
     });
   }
 
+  // game.clk: each clock at the start (from), after every move (after) and when the game ended (end), White first. Null without a clock.
+  // The end comes from the game itself: a clock that ran out shows zero.
+  function clockData(g) {
+    const after = clockTimes(g);
+    if (!after || !g.base_seconds) return null;
+    const from = [g.white_berserk, g.black_berserk].map(half => g.base_seconds * 1000 / (half ? 2 : 1));
+    return { from, after, end: [g.white_ms ?? from[0], g.black_ms ?? from[1]] };
+  }
+  // A game against the computer: its clocks are kept in the browser it was played in (computer.html)
+  const keptClock = (k, moves) => k && [k.from, k.after, k.end].every(Array.isArray) && k.after.length === moves.length && k.from.length === 2 && k.end.length === 2 && [...k.from, ...k.after, ...k.end].every(Number.isFinite) ? k : null;
+  // The clocks as they were at the move on the board; the side to move is lit, as in the game.
+  // While you try your own moves they stay at the move you started from
+  function drawClocks() {
+    const k = game.clk, p = ex ? ex.base : ply, over = !ex && p === fens.length - 1;
+    document.querySelectorAll('[data-clk]').forEach(el => {
+      const s = el.dataset.clk === 'white' ? 0 : 1; let i = p - 1; while (i >= 0 && i % 2 !== s) i--;
+      const ms = over ? k.end[s] : i < 0 ? k.from[s] : k.after[i];
+      el.textContent = formatClock(ms);
+      el.classList.toggle('on', !over && p % 2 === s); el.classList.toggle('low', ms < 20000);
+    });
+  }
+  const clockHTML = c => game.clk ? `<span class="cv-clock cv-num rv-clk" data-clk="${c}" title="${c === 'white' ? 'White' : 'Black'}'s clock at this move"></span>` : '';
+
   // ---------- Phone layout ----------
   // On a phone the page is one full screen at a time, so nothing needs scrolling to reach:
   // game (the final position) → check (Stockfish at work) → sum (accuracy and counts) → review (move by move).
@@ -387,7 +410,7 @@
         whiteRating: g.white_games >= RATED_AFTER ? g.white_rating : null, blackRating: g.black_games >= RATED_AFTER ? g.black_rating : null,
         orientation: me === g.black ? 'black' : 'white', back: `game?id=${g.id}`,
         me: me && me === g.white ? 'w' : me && me === g.black ? 'b' : null,
-        saveRef: { game_id: g.id }, moveMs: g.move_ms && g.move_ms.length === g.moves.length ? g.move_ms : null,
+        clk: clockData(g), saveRef: { game_id: g.id }, moveMs: g.move_ms && g.move_ms.length === g.moves.length ? g.move_ms : null,
         share: {
           link: 'review?id=' + g.id, date: g.ended_at || g.created_at,
           event: `${g.rated ? 'Rated' : 'Casual'} ${g.time_class} game`,
@@ -408,7 +431,7 @@
         moves: b.moves, result: b.result, reason: b.reason, key: 'review:bot:' + b.id,
         white: b.my_color === 'w' ? meP : botP, black: b.my_color === 'w' ? botP : meP,
         orientation: b.my_color === 'b' ? 'black' : 'white', back: '/#games', me: b.my_color,
-        saveRef: { bot_game_id: b.id },
+        saveRef: { bot_game_id: b.id }, clk: keptClock((JSON.parse(localStorage.getItem('botClocks') || '{}'))[b.id], b.moves),
         share: { date: b.created_at, event: `Game vs ${bc.name} (bot)` }
       };
       if (b.my_accuracy == null) game.saveAcc = acc => sb.from('bot_games').update({
@@ -444,6 +467,7 @@
         moves: saved.moves, result: saved.result, reason: saved.reason, key: 'review:local:' + saved.date,
         white: bot(saved.white), black: bot(saved.black),
         orientation: saved.myColor === 'b' ? 'black' : 'white', back: 'computer', me: saved.myColor === 'b' ? 'b' : 'w',
+        clk: keptClock(saved.clk, saved.moves),
         share: { date: saved.date, event: 'Game vs ' + (saved.myColor === 'b' ? saved.white : saved.black) }
       };
       game.saveAcc = acc => {
@@ -461,6 +485,7 @@
       fens.push(c.fen());
     }
     board.setOrientation(game.orientation);
+    $('view').classList.toggle('timed', !!game.clk);
     $('loading').hidden = true; $('view').hidden = false;
     document.body.classList.add('ph-rv'); document.documentElement.classList.add('ph-lock');
     $('phNew').href = game.white.bot || game.black.bot ? 'computer' : 'play';
@@ -1084,7 +1109,8 @@
   // The players in the review panel: rating, captured pieces and accuracy
   function renderAcc() {
     const a = game.acc;
-    $('accRow').innerHTML = ['white', 'black'].map(c => { const p = game[c], r = game[c + 'Rating']; return `<span><i class="${c[0]}"></i><b>${escapeHTML(p.username)}</b>${r ? `<small>${r}</small>` : ''}<span class="cv-taken" data-caps="${c}"></span><em title="Accuracy">${a ? a[c].toFixed(1) + '%' : '…'}<span class="cv-hide"> accuracy</span></em></span>`; }).join('');
+    $('accRow').innerHTML = ['white', 'black'].map(c => { const p = game[c], r = game[c + 'Rating']; return `<span><i class="${c[0]}"></i><b>${escapeHTML(p.username)}</b>${r ? `<small>${r}</small>` : ''}<span class="cv-taken" data-caps="${c}"></span><em title="Accuracy">${a ? a[c].toFixed(1) + '%' : '…'}<span class="cv-hide"> accuracy</span></em>${clockHTML(c)}</span>`; }).join('');
+    drawClocks();
     if (a) document.querySelectorAll('[data-acc]').forEach(el => { el.textContent = a[el.dataset.acc].toFixed(1) + '%'; });
   }
   function showReview() {
@@ -1122,7 +1148,7 @@
     const pic = p.char ? charAvatar(p.char, 40) : p.bot ? botPic(40) : avatarHTML(p, 40);
     const name = p.bot ? `<b title="${escapeHTML(p.username)}">${escapeHTML(p.username)}</b>` : `<a title="${escapeHTML(p.username)}" href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>`;
     const acc = `<span class="rv-pill" data-acc="${color}" title="Accuracy">${game.acc ? game.acc[color].toFixed(1) + '%' : ''}</span>`;
-    return `${pic}<div class="who">${name}<div class="sub2">${color === 'white' ? 'White' : 'Black'}${rating ? ', ' + rating : ''}</div><div class="caps" data-caps="${color}"></div></div>${acc}`;
+    return `${pic}<div class="who">${name}<div class="sub2">${color === 'white' ? 'White' : 'Black'}${rating ? ', ' + rating : ''}</div><div class="caps" data-caps="${color}"></div></div>${acc}${clockHTML(color)}`;
   }
 
   // A long name next to many captured pieces: one of each piece with its number, so the name keeps its room.
@@ -1153,7 +1179,7 @@
     const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';
     $('topBar').innerHTML = playerBar(top);
     $('bottomBar').innerHTML = playerBar(bottom);
-    updateCaptures(c); fitBars();
+    updateCaptures(c); drawClocks(); fitBars();
 
     // Evaluation bar
     const e = evals[ply];
@@ -1457,7 +1483,7 @@
     const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';
     $('topBar').innerHTML = playerBar(top);
     $('bottomBar').innerHTML = playerBar(bottom);
-    updateCaptures(c); fitBars();
+    updateCaptures(c); drawClocks(); fitBars();
     $('resume').hidden = false;
     const e = c.isCheckmate() ? { cp: c.turn() === 'w' ? -10000 : 10000, mate: 0 } : exEval;
     S.evalBar($('evalbar'), e, bottom === 'black');

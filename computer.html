@@ -272,6 +272,13 @@
     if (times.length && chess.turn() === color) ms -= (over ? endAt : clockNow()) - moveAt;
     return Math.max(0, ms);
   }
+  // Both clocks at the start, after every move and at the end, White first, for Game Review
+  function clockRecord() {
+    if (!tc || times.length !== chess.history().length) return null;
+    const from = [tc.base * 1000, tc.base * 1000], left = [...from];
+    const after = times.map((t, i) => left[i % 2] = Math.max(0, left[i % 2] + (i ? tc.inc * 1000 - t : 0)));
+    return { from, after, end: [timeLeft('w'), timeLeft('b')] };
+  }
   // A live game against a member pauses this one (guard.js): both clocks stand still, the bot stops thinking, and
   // everything goes on from the same position afterwards
   let heldAt = 0;
@@ -351,7 +358,15 @@
         const { data, error } = await sb.from('bot_games').insert({
           level: rec.level, my_color: rec.myColor, result: rec.result, reason: rec.reason || null, moves: rec.moves
         }).select('id').single();
-        if (!error && data) return { url: 'review?bot=' + data.id, guest: false };
+        if (!error && data) {
+          // The clocks for Game Review stay in this browser, for the latest 50 games
+          if (rec.clk) try {
+            const all = JSON.parse(localStorage.getItem('botClocks') || '{}'); all[data.id] = rec.clk;
+            Object.keys(all).sort((a, b) => b - a).slice(50).forEach(k => delete all[k]);
+            localStorage.setItem('botClocks', JSON.stringify(all));
+          } catch {}
+          return { url: 'review?bot=' + data.id, guest: false };
+        }
       }
     } catch {}
     return { url: 'review?local=1', guest: !session };
@@ -376,7 +391,7 @@
       const winner = outcome === 'draw' ? null : (outcome === 'win') === (myColor === 'w') ? 'w' : 'b';
       const rec = {
         moves: chess.history(), white: myColor === 'w' ? meName : bot, black: myColor === 'w' ? bot : meName,
-        result: winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2', reason, myColor, level, botId, date: new Date().toISOString()
+        result: winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2', reason, myColor, level, botId, date: new Date().toISOString(), clk: clockRecord()
       };
       localStorage.setItem('reviewGame', JSON.stringify(rec));
       // Members: saved in their account. Visitors: not kept, so suggest an account
