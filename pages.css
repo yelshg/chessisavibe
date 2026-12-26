@@ -80,6 +80,7 @@ textarea{resize:vertical}
 .social{display:grid;gap:20px;margin-bottom:20px}
 .btn.social-btn{width:100%;padding:11px 16px;background:var(--soft);color:var(--text);border-color:var(--line);font-weight:600;box-shadow:none}
 .btn.social-btn:hover{border-color:var(--line-strong);background:var(--soft2);filter:none}
+.google-real{display:flex;justify-content:center;min-height:44px;color-scheme:light}.google-real[hidden]{display:none}
 .divider{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:.75rem}
 .divider::before,.divider::after{content:"";flex:1;border-top:1px solid var(--line)}
 
