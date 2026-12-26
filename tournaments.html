@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=97">
+<link rel="stylesheet" href="pages.css?v=98">
 <link rel="stylesheet" href="design.css?v=4">
 <link rel="stylesheet" href="nav.css?v=4">
 <style>
@@ -127,7 +127,7 @@
     <div class="tz-title"><h1>Tournaments</h1><span class="tz-clock" id="clock"></span></div>
     <div class="tz-make">
       <button class="btn" id="newBtn" type="button">＋ Create arena</button>
-      <a class="btn ghost" href="events#new">Create knockout</a>
+      <a class="btn ghost" href="events#new" id="koBtn" hidden>Create knockout</a>
     </div>
   </div>
 
@@ -372,7 +372,7 @@
     let html = '<div class="tz-row tz-th" aria-hidden="true"><span>Time</span><span>Tournament</span><span>Game time</span><span>Duration</span><span>Status</span><span>Players</span><span></span></div>';
     if (!list.length) {
       html += `<div class="tz-empty"><span class="tz-trophy sm">${TC_IC.blitz}</span><b>${tab === 'schedule' ? 'Nothing scheduled right now' : tab === 'done' ? 'No finished tournaments in the last two weeks' : "You haven't joined any tournaments yet"}</b>
-        <span>${q || ft || ff ? 'Try clearing the search or filters.' : 'Create an arena and invite your friends, or start a knockout.'}</span></div>`;
+        <span>${q || ft || ff ? 'Try clearing the search or filters.' : 'Create an arena and invite your friends. Club admins can also create a knockout.'}</span></div>`;
       $('lists').innerHTML = html; return;
     }
     let lastDay = null, lastHour = null, nowDrawn = tab !== 'schedule';
@@ -441,6 +441,8 @@
     ({ session } = await getMyProfile());
     me = session ? session.user.id : null;
     if (!session) { $('createLogin').hidden = false; $('createForm').hidden = true; }
+    // Knockouts belong to a club: only its admins can create them
+    else sb.from('club_members').select('club_id').eq('player', me).in('role', ['owner', 'admin']).limit(1).then(({ data }) => { $('koBtn').hidden = !(data && data.length); });
     const cq = +new URLSearchParams(location.search).get('club');
     if (cq && session) {
       const [{ data: c }, { data: r }] = await Promise.all([

@@ -21,7 +21,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=97">
+<link rel="stylesheet" href="pages.css?v=98">
 <link rel="stylesheet" href="design.css?v=4">
 <link rel="stylesheet" href="nav.css?v=4">
 </head>
@@ -40,7 +40,6 @@
         <p class="eyebrow" style="margin:0 0 6px"><span id="clubLink"><a href="events" style="color:inherit;text-decoration:none">Events</a></span> · <span id="fmtLabel"></span></p>
         <h1 id="eName" style="margin:0 0 6px"></h1>
         <div class="meta" id="eInfo"></div>
-        <div class="meta" id="eBy" style="margin-top:4px"></div>
       </div>
       <div class="ar-clock">
         <span class="ar-clock-label" id="stLabel"></span>
@@ -48,61 +47,103 @@
       </div>
     </div>
 
-    <section class="panel" style="margin-bottom:20px">
+    <section class="panel ev-mine">
       <div class="panel-body">
         <div id="myBox"></div>
         <div class="msg" id="msg" role="status" style="margin-top:10px"></div>
       </div>
     </section>
 
-    <!-- Organizer tools while the bracket runs -->
-    <section class="panel" id="orgPanel" hidden style="margin-bottom:20px">
-      <div class="panel-head"><h2>Organizer</h2><span class="meta" id="readyCount"></span></div>
-      <div class="panel-body">
-        <p class="meta" style="margin:0 0 10px">Add an arena to every match that's ready (both players known, no arena yet). Players are entered automatically and get a notification.</p>
-        <div class="ev-arena-form" id="bulkForm"></div>
-        <div class="row" style="margin-top:12px"><button class="btn" id="bulkGo" type="button">Add arenas to ready matches</button>
-          <span class="meta">Click a match in the bracket to add its arena, set the winner yourself, or undo a result.</span></div>
-      </div>
-    </section>
+    <div class="ev-tabs" role="tablist" aria-label="Parts of this event" id="tabs">
+      <button type="button" role="tab" id="t-overview" data-tab="overview" aria-controls="p-overview" aria-selected="true">Overview</button>
+      <button type="button" role="tab" id="t-bracket" data-tab="bracket" aria-controls="p-bracket" aria-selected="false">Bracket</button>
+      <button type="button" role="tab" id="t-games" data-tab="games" aria-controls="p-games" aria-selected="false">Games</button>
+      <button type="button" role="tab" id="t-schedule" data-tab="schedule" aria-controls="p-schedule" aria-selected="false">Schedule</button>
+      <button type="button" role="tab" id="t-players" data-tab="players" aria-controls="p-players" aria-selected="false">Players</button>
+    </div>
 
-    <div id="podium"></div>
-
-    <section class="panel" id="bracketPanel" hidden style="margin-bottom:20px">
-      <div class="panel-head"><h2>Bracket</h2><span class="meta" id="bracketNote"></span></div>
-      <div id="brackets"></div>
-    </section>
-
-    <div class="ar-layout">
-      <div class="ar-left">
-        <section class="panel">
-          <div class="panel-head"><h2>Players</h2><span class="meta" id="countText"></span></div>
-          <div class="table-wrap"><table class="games ar-table">
-            <thead><tr><th style="width:48px" id="seedHead">#</th><th>Player</th><th style="text-align:right">Rating</th><th style="text-align:right" id="statusHead"></th></tr></thead>
-            <tbody id="players"></tbody>
-          </table></div>
-        </section>
+    <!-- Overview -->
+    <div role="tabpanel" id="p-overview" aria-labelledby="t-overview">
+      <div class="ev-tiles" id="tiles"></div>
+      <div id="podium"></div>
+      <div class="ar-layout">
+        <div class="ar-left">
+          <section class="panel" id="liveBox" hidden style="margin-bottom:20px">
+            <div class="panel-head"><h2>Live now</h2><button class="linkbtn" type="button" data-open="games">All games</button></div>
+            <div class="ev-boards" id="liveBoards"></div>
+          </section>
+          <section class="panel" id="nextBox">
+            <div class="panel-head"><h2 id="nextHead">Matches</h2><button class="linkbtn" type="button" data-open="schedule">Full schedule</button></div>
+            <div id="nextList"></div>
+          </section>
+        </div>
+        <div class="ar-right">
+          <section class="panel" id="invitePanel">
+            <div class="panel-head"><h2>Invite players</h2></div>
+            <div class="panel-body">
+              <label for="inviteLink">Invite link</label>
+              <div class="row" style="flex-wrap:nowrap"><input id="inviteLink" readonly><button class="btn small" id="copyLink" type="button">Copy</button></div>
+              <div class="help" id="codeNote"></div>
+              <button class="btn small ghost" id="shareBtn" type="button" hidden style="margin-top:8px">Share…</button>
+              <form id="inviteForm" novalidate style="margin-top:14px;gap:6px" hidden>
+                <label for="inviteUser" style="margin:0">Invite a club member</label>
+                <div class="row" style="flex-wrap:nowrap"><input id="inviteUser" list="friendList" placeholder="Username" autocomplete="off"><button class="btn small" type="submit">Invite</button></div>
+                <datalist id="friendList"></datalist>
+              </form>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>Format and rules</h2></div>
+            <div class="panel-body ar-about" id="about"></div>
+          </section>
+        </div>
       </div>
-      <div class="ar-right">
-        <section class="panel" id="invitePanel">
-          <div class="panel-head"><h2>Invite players</h2></div>
-          <div class="panel-body">
-            <label for="inviteLink">Invite link</label>
-            <div class="row" style="flex-wrap:nowrap"><input id="inviteLink" readonly><button class="btn small" id="copyLink" type="button">Copy</button></div>
-            <div class="help" id="codeNote"></div>
-            <button class="btn small ghost" id="shareBtn" type="button" hidden style="margin-top:8px">Share…</button>
-            <form id="inviteForm" novalidate style="margin-top:14px;gap:6px" hidden>
-              <label for="inviteUser" style="margin:0">Invite a club member</label>
-              <div class="row" style="flex-wrap:nowrap"><input id="inviteUser" list="friendList" placeholder="Username" autocomplete="off"><button class="btn small" type="submit">Invite</button></div>
-              <datalist id="friendList"></datalist>
-            </form>
-          </div>
-        </section>
-        <section class="panel">
-          <div class="panel-head"><h2>About this event</h2></div>
-          <div class="panel-body ar-about" id="about"></div>
-        </section>
+    </div>
+
+    <!-- Bracket -->
+    <div role="tabpanel" id="p-bracket" aria-labelledby="t-bracket" hidden>
+      <!-- Organizer tools while the bracket runs -->
+      <details class="panel ev-org" id="orgPanel" hidden>
+        <summary class="panel-head"><h2>Organizer tools</h2><span class="meta" id="readyCount"></span></summary>
+        <div class="panel-body">
+          <p class="meta" style="margin:0 0 10px">Add an arena to every match that's ready (both players known, no arena yet). Players are entered automatically and get a notification.</p>
+          <div class="ev-arena-form" id="bulkForm"></div>
+          <div class="row" style="margin-top:12px"><button class="btn" id="bulkGo" type="button">Add arenas to ready matches</button>
+            <span class="meta">Click a match in the bracket to plan its time, add its arena, set the winner yourself, or undo a result.</span></div>
+        </div>
+      </details>
+      <section class="panel" id="bracketPanel" hidden>
+        <div class="panel-head"><h2>Bracket</h2><span class="ev-move"><span class="meta" id="bracketNote"></span><button type="button" id="bkPrev" aria-label="Earlier rounds"><svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" id="bkNext" aria-label="Later rounds"><svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></span></div>
+        <div id="brackets"></div>
+      </section>
+      <div class="panel empty" id="noBracket">The bracket is drawn when the organizer starts the event.</div>
+    </div>
+
+    <!-- Games -->
+    <div role="tabpanel" id="p-games" aria-labelledby="t-games" hidden>
+      <div class="ev-tools">
+        <input id="gQ" type="search" placeholder="Search a player" aria-label="Search a player">
+        <select id="gRound" aria-label="Round"></select>
+        <label class="check"><input type="checkbox" id="gLive"> <span>Only live games</span></label>
+        <button class="btn small ghost" id="gPgn" type="button">Download PGN</button>
       </div>
+      <div id="games"></div>
+    </div>
+
+    <!-- Schedule -->
+    <div role="tabpanel" id="p-schedule" aria-labelledby="t-schedule" hidden>
+      <section class="panel">
+        <div class="panel-head"><h2>Schedule</h2><span class="meta" id="zone"></span></div>
+        <div id="schedule"></div>
+      </section>
+    </div>
+
+    <!-- Players -->
+    <div role="tabpanel" id="p-players" aria-labelledby="t-players" hidden>
+      <section class="panel">
+        <div class="panel-head"><h2>Players</h2><span class="meta" id="countText"></span></div>
+        <div class="ev-people" id="players"></div>
+      </section>
     </div>
   </div>
 </main>
@@ -156,6 +197,8 @@
 <script src="auth.js?v=60"></script>
 <script src="guard.js?v=1"></script>
 <script src="arena.js?v=4"></script>
+<script src="sound.js?v=2"></script>
+<script src="board.js?v=37"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -237,20 +280,27 @@
   const myMatch = () => matches.find(m => m.status === 'ready' && me && (m.p1 === me || m.p2 === me));
 
   function render() {
-    renderHead(); renderMine(); renderAbout(); renderPlayers(); renderBracket(); renderPodium(); renderOrg();
+    renderHead(); renderTiles(); renderMine(); renderAbout(); renderPlayers(); renderBracket(); renderPodium(); renderOrg(); renderSchedule(); loadGames();
     $('invitePanel').hidden = ev.status !== 'registration';
   }
 
   function renderHead() {
     $('fmtLabel').textContent = ev.format === 'double' ? 'Double elimination' : 'Single elimination';
     $('eName').textContent = ev.name;
-    $('eInfo').innerHTML = `Match arenas: <b>${clockLabel(ev.base_seconds)}+${ev.increment_seconds}</b> ${ev.time_class}, ${ev.match_minutes} minutes · ${ev.rated ? 'Rated' : 'Casual'} · Seeded ${ev.seeding === 'rating' ? 'by rating' : 'at random'}`;
-    $('eBy').innerHTML = `Organized by <a href="${playerURL((people[ev.created_by] || {}).username || '')}" style="color:var(--text)">${nm(ev.created_by)}</a>` +
-      (ev.starts_at && ev.status === 'registration' ? ` · Planned start ${new Date(ev.starts_at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '');
-    $('stLabel').textContent = ev.status === 'registration' ? 'Registration' : ev.status === 'running' ? 'In progress' : 'Champion';
+    $('eInfo').innerHTML = `Organized by <a href="${playerURL((people[ev.created_by] || {}).username || '')}" style="color:var(--text)">${nm(ev.created_by)}</a>`;
+    $('stLabel').textContent = ev.status === 'registration' ? 'Registration' : ev.status === 'running' ? 'Matches played' : 'Champion';
     $('stValue').innerHTML = ev.status === 'registration' ? `${players.length}/${ev.max_players}` : ev.status === 'running' ? `${matches.filter(m => ['done', 'bye'].includes(m.status)).length}/${matches.filter(m => m.status !== 'void').length}` : `${siteNav.sign('trophy')} ${nm(ev.champion)}`;
     $('stValue').classList.toggle('live', ev.status === 'running');
-    $('stValue').title = ev.status === 'running' ? 'Matches decided' : '';
+  }
+
+  // The four things everyone asks first
+  function renderTiles() {
+    const at = ev.finished_at && ev.status === 'finished' ? ['Finished', day(ev.finished_at)] : ev.started_at && ev.status !== 'registration' ? ['Started', `${day(ev.started_at)}, ${hour(ev.started_at)}`]
+      : ['Planned start', ev.starts_at ? `${day(ev.starts_at)}, ${hour(ev.starts_at)}` : 'To be announced'];
+    $('tiles').innerHTML = [at, ['Format', ev.format === 'double' ? 'Double elimination' : 'Single elimination'],
+      ['Time control', `${clockLabel(ev.base_seconds)}+${ev.increment_seconds} <small>${ev.time_class}, ${ev.rated ? 'rated' : 'casual'}</small>`],
+      ['Players', ev.status === 'registration' ? `${players.length} <small>of ${ev.max_players}</small>` : players.length]]
+      .map(([a, b]) => `<div class="ev-tile"><span>${a}</span><b>${b}</b></div>`).join('');
   }
 
   function renderAbout() {
@@ -289,7 +339,7 @@
       const m = myMatch();
       if (m) {
         const opp = m.p1 === me ? m.p2 : m.p1, a = m.arena_id && arenas[m.arena_id];
-        let sub = 'Waiting for the organizer to set up your arena.', btn = '';
+        let sub = m.play_at && new Date(m.play_at) > now() ? `Planned for ${day(m.play_at)}, ${hour(m.play_at)}. You'll get a notification when your arena is ready.` : 'Waiting for the organizer to set up your arena.', btn = '';
         if (a && new Date(a.ends_at) > now()) {
           const live = new Date(a.starts_at) <= now();
           sub = live ? `Your arena is live. ${countdown(new Date(a.ends_at) - now())} left.` : `Your arena starts in ${countdown(new Date(a.starts_at) - now())}. Be on the arena page to get paired.`;
@@ -298,8 +348,8 @@
         html = `<div class="ar-cta"><div><b>Your match ${matchName(m)}: vs ${nm(opp)}</b><div class="meta" data-live-sub>${sub}</div></div>${btn}</div>`;
       } else if (mine) {
         const out = lossesOf(me) >= (ev.format === 'double' ? 2 : 1);
-        html = `<div class="ar-cta"><div><b>${out ? 'You\'re out' : 'You\'re through, waiting for your next opponent'}</b><div class="meta">${out ? 'Thanks for playing! Follow the rest of the bracket below.' : 'Your next match appears here once your opponent is known.'}</div></div></div>`;
-      } else html = `<div class="ar-cta"><div><b>The event is in progress</b><div class="meta">Follow the bracket below. Matches update automatically.</div></div></div>`;
+        html = `<div class="ar-cta"><div><b>${out ? 'You\'re out' : 'You\'re through, waiting for your next opponent'}</b><div class="meta">${out ? 'Thanks for playing! Follow the rest in the Bracket tab.' : 'Your next match appears here once your opponent is known.'}</div></div></div>`;
+      } else html = `<div class="ar-cta"><div><b>The event is in progress</b><div class="meta">Follow it in the Bracket and Games tabs. Matches update automatically.</div></div></div>`;
       if (isOrg()) html += `<div class="ar-cta ev-org-row"><div><span class="meta">You're the organizer.</span></div><div class="row">${delBtn}</div></div>`;
     } else {
       const place = placeOf(me);
@@ -312,6 +362,7 @@
       const { error } = await sb.rpc('event_start', { p_e: eid });
       if (error) return msg(error.message);
       msg('The bracket is ready! Click a match to add its arena, or add arenas to all ready matches at once.', true);
+      openTab('bracket');
       refresh();
     });
     if ($('editBtn')) $('editBtn').onclick = openEdit;
@@ -370,22 +421,15 @@
   function renderPlayers() {
     const reg = ev.status === 'registration';
     $('countText').textContent = `${players.length}${reg ? ' / ' + ev.max_players : ''} player${players.length === 1 ? '' : 's'}`;
-    $('seedHead').textContent = reg ? '#' : 'Seed';
-    $('statusHead').textContent = reg ? '' : 'Status';
     const list = [...players].sort((a, b) => reg ? new Date(a.joined_at) - new Date(b.joined_at) : (a.seed || 99) - (b.seed || 99));
     const out = ev.format === 'double' ? 2 : 1;
-    $('players').innerHTML = list.length ? list.map((p, i) => {
-      const pr = people[p.player] || { username: 'Player' };
-      let status = '';
-      if (!reg) {
-        const l = lossesOf(p.player);
-        status = ev.champion === p.player ? `<b style="color:var(--accent-text)">${siteNav.sign('trophy')} Champion</b>` : l >= out ? '<span class="muted">Out</span>'
-          : ev.status === 'finished' ? '' : l === 1 ? '<span class="muted">Losers\' bracket</span>' : '<span style="color:var(--good)">Still in</span>';
-      } else if (isOrg() && p.player !== me) status = `<button class="linkbtn" data-remove="${p.player}" type="button">Remove</button>`;
-      return `<tr class="${p.player === me ? 'ar-me' : ''}"><td class="ar-rank">${reg ? i + 1 : p.seed || ''}</td>
-        <td><div class="ar-player">${avatarHTML(pr, 26)}<a href="${playerURL(pr.username)}">${escapeHTML(pr.username)}</a></div></td>
-        <td class="muted" style="text-align:right">${ratingOf(p.player)}</td><td style="text-align:right">${status}</td></tr>`;
-    }).join('') : `<tr><td colspan="4"><div class="empty" style="padding:20px">No players yet. Share the invite link!</div></td></tr>`;
+    $('players').innerHTML = list.length ? list.map(p => {
+      const pr = people[p.player] || { username: 'Player' }, l = reg ? 0 : lossesOf(p.player), won = ev.champion === p.player;
+      const status = reg ? (isOrg() && p.player !== me ? `<button class="linkbtn" data-remove="${p.player}" type="button" aria-label="Remove ${escapeHTML(pr.username)}">Remove</button>` : '')
+        : won ? `<b class="ev-won">${siteNav.sign('trophy')} Champion</b>` : l >= out ? 'Out' : ev.status === 'finished' ? '' : l === 1 ? 'Losers bracket' : '<span class="ev-in">Still in</span>';
+      return `<div class="ev-person${p.player === me ? ' me' : ''}${!reg && !won && l >= out ? ' out' : ''}">${avatarHTML(pr, 56)}<div><a href="${playerURL(pr.username)}">${escapeHTML(pr.display_name || pr.username)}</a>
+        <span class="meta">${p.seed ? `Seed ${p.seed} · ` : ''}${ratingOf(p.player)}</span><span class="meta">${status}</span></div></div>`;
+    }).join('') : '<div class="empty" style="grid-column:1/-1">No players yet. Share the invite link!</div>';
     document.querySelectorAll('[data-remove]').forEach(b => b.onclick = async () => {
       const { error } = await sb.rpc('event_leave', { p_e: eid, p_player: b.dataset.remove });
       if (error) return msg(error.message);
@@ -448,7 +492,7 @@
   }
 
   function renderBracket() {
-    $('bracketPanel').hidden = !matches.length;
+    $('bracketPanel').hidden = !matches.length; $('noBracket').hidden = !!matches.length;
     if (!matches.length) return;
     const groups = ev.format === 'double'
       ? [['W', 'Winners bracket'], ['L', 'Losers bracket'], ['GF', 'Grand final']]
@@ -471,7 +515,10 @@
           return `<div class="ev-round ${ri ? 'ev-fed' : ''}"><div class="ev-round-name">${roundName(b, r)}</div><div class="ev-matches">${cells.join('')}</div></div>`;
         }).join('') + `</div></div>`;
     }
+    const was = [...document.querySelectorAll('.ev-scroll')].map(x => x.scrollLeft);
     $('brackets').innerHTML = html;
+    document.querySelectorAll('.ev-scroll').forEach((x, i) => { x.scrollLeft = was[i] || 0; x.addEventListener('scroll', arrows, { passive: true }); });
+    arrows();
     $('bracketNote').textContent = ev.status === 'running' ? 'Updates automatically' : '';
     document.querySelectorAll('.ev-match').forEach(el => {
       if (el.classList.contains('st-void')) return;
@@ -480,16 +527,160 @@
     });
   }
 
+  function arrows() {
+    const all = [...document.querySelectorAll('.ev-scroll')], wide = all.some(x => x.scrollWidth > x.clientWidth + 2);
+    $('bkPrev').hidden = $('bkNext').hidden = !wide;
+    $('bkPrev').disabled = all.every(x => x.scrollLeft < 2);
+    $('bkNext').disabled = all.every(x => x.scrollLeft + x.clientWidth > x.scrollWidth - 2);
+  }
+  const slide = d => document.querySelectorAll('.ev-scroll').forEach(x => x.scrollBy({ left: d * 314, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+  $('bkPrev').onclick = () => slide(-1); $('bkNext').onclick = () => slide(1);
+  addEventListener('resize', arrows);
+
+  // ---------- Tabs: the address remembers the open one ----------
+  const TABS = ['overview', 'bracket', 'games', 'schedule', 'players'];
+  let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+  function openTab(k, quiet) {
+    tab = k;
+    TABS.forEach(x => { const on = x === k, b = $('t-' + x); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('p-' + x).hidden = !on; });
+    if (!quiet) { history.replaceState(null, '', location.pathname + location.search + (k === 'overview' ? '' : '#' + k)); if (ev) loadGames(); }
+    $('tabs').scrollLeft = $('t-' + k).offsetLeft - $('tabs').offsetLeft - 60;
+    arrows();
+  }
+  document.querySelectorAll('#tabs button').forEach((b, i) => {
+    b.onclick = () => openTab(b.dataset.tab);
+    b.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const k = TABS[(i + d + TABS.length) % TABS.length]; openTab(k); $('t-' + k).focus(); };
+  });
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { openTab(b.dataset.open); $('tabs').scrollIntoView({ block: 'nearest' }); });
+  addEventListener('hashchange', () => openTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview', true) || (ev && loadGames()));
+  openTab(tab, true);
+
+  // ---------- Schedule ----------
+  const day = d => new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const hour = d => new Date(d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const timeOf = m => m.arena_id && arenas[m.arena_id] ? arenas[m.arena_id].starts_at : m.play_at || null;
+  const phaseOf = m => {
+    if (m.status === 'done') return 'done';
+    const a = m.arena_id && arenas[m.arena_id];
+    if (a && new Date(a.ends_at) > now()) return new Date(a.starts_at) <= now() ? 'live' : 'soon';
+    return a ? 'over' : m.play_at ? 'planned' : 'open';
+  };
+  const sideName = (m, s) => {
+    const id = s === 1 ? m.p1 : m.p2;
+    if (id) return `<b class="${m.winner ? (m.winner === id ? 'win' : 'lose') : ''}">${nm(id)}</b>`;
+    const w = matches.find(x => x.win_to === m.id && x.win_side === s), l = matches.find(x => x.lose_to === m.id && x.lose_side === s);
+    return `<span class="faint">${w ? 'Winner of ' + matchName(w) : l ? 'Loser of ' + matchName(l) : 'To be decided'}</span>`;
+  };
+  function row(m) {
+    const at = timeOf(m), p = phaseOf(m), a = arenas[m.arena_id];
+    const say = { done: m.p1_score != null ? `${m.p1_score}–${m.p2_score}` : 'Finished', live: `<span class="ev-live">Live</span>`, soon: 'Arena is ready', over: escapeHTML(m.note || 'Deciding…'), planned: 'Planned', open: m.status === 'ready' ? 'Time not set' : 'Waiting for players' }[p];
+    return `<button type="button" class="ev-row" data-row="${m.id}"><span class="ev-when">${at ? `<b>${day(at)}</b> ${hour(at)}` : '<span class="faint">To be announced</span>'}</span>
+      <span class="ev-vs"><small>${matchName(m)} · ${roundName(m.bracket, m.rnd)}</small><span>${sideName(m, 1)} <i>vs</i> ${sideName(m, 2)}</span></span><span class="ev-say">${say}</span></button>`;
+  }
+  function renderSchedule() {
+    const list = matches.filter(m => ['pending', 'ready', 'done'].includes(m.status));
+    const byTime = (a, b) => (timeOf(a) ? new Date(timeOf(a)) : Infinity) - (timeOf(b) ? new Date(timeOf(b)) : Infinity) || a.num - b.num;
+    try { $('zone').textContent = 'Your time: ' + Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' '); } catch {}
+    const rounds = [...new Set(list.map(m => m.bracket + m.rnd))];
+    $('schedule').innerHTML = list.length ? rounds.map(r => { const ms = list.filter(m => m.bracket + m.rnd === r).sort((a, b) => a.num - b.num); return `<h3 class="ev-bk-title">${roundName(ms[0].bracket, ms[0].rnd)}</h3>${ms.map(row).join('')}`; }).join('')
+      : `<div class="empty">${ev.starts_at ? `The event is planned to start ${day(ev.starts_at)}, ${hour(ev.starts_at)}. ` : ''}Matches appear here once the organizer starts the event.</div>`;
+    // Overview: what is on and what comes next; after the end, the last results
+    const on = list.filter(m => ['live', 'soon', 'over', 'planned'].includes(phaseOf(m)) || m.status === 'ready').sort((a, b) => (phaseOf(b) === 'live') - (phaseOf(a) === 'live') || byTime(a, b)).slice(0, 5);
+    const done = list.filter(m => m.status === 'done').sort((a, b) => b.num - a.num).slice(0, 5);
+    $('nextHead').textContent = on.length ? 'Now and next' : done.length ? 'Latest results' : 'Matches';
+    $('nextList').innerHTML = (on.length ? on : done).map(row).join('') || `<div class="empty">${ev.status === 'registration' ? 'Matches appear here once the organizer starts the event.' : 'No matches to show.'}</div>`;
+    document.querySelectorAll('[data-row]').forEach(b => b.onclick = () => openMatch(+b.dataset.row));
+  }
+
+  // ---------- Games: every game of every match, grouped by match ----------
+  let games = {}, gamesAt = null, gamesBusy = false, pick = 0;
+  const G = 'id, white, black, result, status, fen, termination, tournament_id, white_rating, black_rating, started_at, ended_at';
+  async function loadGames() {
+    const aids = matches.map(m => m.arena_id).filter(Boolean), all = tab === 'games';
+    if (!['overview', 'games'].includes(tab)) return;
+    if (!aids.length) { games = {}; gamesAt = null; return renderGames(); }
+    if (gamesBusy) return;
+    gamesBusy = true;
+    // The first time everything, afterwards only what is live or has just ended
+    const since = new Date(now() - 60000).toISOString();
+    let q = sb.from('games').select(G).in('tournament_id', aids);
+    q = !all ? q.eq('status', 'active') : gamesAt ? q.or(`status.eq.active,ended_at.gte.${gamesAt}`) : q.in('status', ['active', 'finished']);
+    const { data, error } = await q.order('id', { ascending: false }).limit(1000);
+    gamesBusy = false;
+    if (error) return;
+    Object.values(games).forEach(g => { if (g.status === 'active') delete games[g.id]; });
+    data.filter(g => ['active', 'finished'].includes(g.status)).forEach(g => games[g.id] = g);
+    if (all) gamesAt = since;
+    renderGames();
+  }
+  const mini = fen => {
+    const out = [];
+    fen.split(' ')[0].split('/').forEach((r, y) => { let x = 0; for (const ch of r) {
+      const n = /\d/.test(ch) ? +ch : 1;
+      for (let i = 0; i < n; i++, x++) out.push(`<div class="${(x + y) % 2 ? 'd' : 'l'}">${n === 1 && !/\d/.test(ch) ? pieceImg((ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase()) : ''}</div>`);
+    } });
+    return `<div class="mini" aria-hidden="true">${out.join('')}</div>`;
+  };
+  function gameCard(g) {
+    const live = g.status === 'active', pt = w => live ? '' : g.result === '1/2-1/2' ? '½' : (g.result === '1-0') === w ? '1' : '0';
+    const line = w => { const id = w ? g.white : g.black; return `<span class="ev-gp${pt(w) === '1' ? ' win' : ''}"><i class="${w ? 'w' : 'b'}"></i><span>${nm(id)}</span><b>${pt(w)}</b></span>`; };
+    return `<a class="ev-game" href="${live ? 'game' : 'review'}?id=${g.id}" aria-label="${nm(g.white)} against ${nm(g.black)}, ${live ? 'live' : g.result === '1/2-1/2' ? 'draw' : g.result}">${line(false)}${mini(g.fen)}${line(true)}<span class="ev-gs">${live ? '<span class="ev-live">Live: watch</span>' : 'Review'}</span></a>`;
+  }
+  const chosen = () => {
+    const q = $('gQ').value.trim().toLowerCase(), r = $('gRound').value;
+    return matches.filter(m => m.arena_id && (!pick || m.id === pick) && (!r || m.bracket + m.rnd === r) && (!q || [m.p1, m.p2].some(id => { const p = people[id] || {}; return `${p.username || ''} ${p.display_name || ''}`.toLowerCase().includes(q); })))
+      .map(m => ({ m, gs: Object.values(games).filter(g => g.tournament_id === m.arena_id && (!$('gLive').checked || g.status === 'active')).sort((a, b) => a.id - b.id) })).filter(x => x.gs.length);
+  };
+  function renderGames() {
+    const live = Object.values(games).filter(g => g.status === 'active' && matches.some(m => m.arena_id === g.tournament_id));
+    $('liveBox').hidden = !live.length; $('liveBoards').innerHTML = live.slice(0, 4).map(gameCard).join('');
+    $('t-games').classList.toggle('on-air', !!live.length);
+    if (tab !== 'games') return;
+    const rounds = [...new Map(matches.filter(m => m.arena_id).map(m => [m.bracket + m.rnd, roundName(m.bracket, m.rnd)]))], was = $('gRound').value;
+    $('gRound').innerHTML = '<option value="">All rounds</option>' + rounds.map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); $('gRound').value = rounds.some(([k]) => k === was) ? was : '';
+    const list = chosen(), one = pick && matches.find(m => m.id === pick), shut = new Set([...document.querySelectorAll('#games details:not([open])')].map(d => d.dataset.g));
+    $('gPgn').disabled = !list.some(x => x.gs.some(g => g.status === 'finished'));
+    $('games').innerHTML = (one ? `<p class="meta">Only match ${matchName(one)}. <button type="button" class="linkbtn" id="gAll">Show all matches</button></p>` : '') + (list.map(({ m, gs }) => {
+      const sc = s => m.status === 'done' && m.p1_score != null ? (s === 1 ? m.p1_score : m.p2_score) : ((arenaScores[m.arena_id] || {})[s === 1 ? m.p1 : m.p2] ?? 0);
+      return `<details class="panel ev-set" data-g="${m.id}"${shut.has(String(m.id)) ? '' : ' open'}><summary><small>${matchName(m)} · ${roundName(m.bracket, m.rnd)} · ${gs.length} game${gs.length === 1 ? '' : 's'}</small><span class="ev-res">${sideName(m, 1)} <span title="Arena points">${sc(1)} – ${sc(2)}</span> ${sideName(m, 2)}</span></summary><div class="ev-boards">${gs.map(gameCard).join('')}</div></details>`;
+    }).join('') || `<div class="panel empty">${Object.keys(games).length ? 'No games match your search.' : 'No games yet. They appear here as soon as the first match arena starts.'}</div>`);
+    if ($('gAll')) $('gAll').onclick = () => { pick = 0; renderGames(); };
+  }
+  ['gQ', 'gRound', 'gLive'].forEach(i => $(i).addEventListener('input', renderGames));
+  // One file with every finished game that is shown
+  $('gPgn').onclick = async () => {
+    const b = $('gPgn'), list = chosen(), ids = list.flatMap(x => x.gs).filter(g => g.status === 'finished').map(g => g.id), mv = {};
+    b.disabled = true;
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await sb.from('games').select('id, moves, base_seconds, increment_seconds').in('id', ids.slice(i, i + 200));
+      if (error) { b.disabled = false; return msg('The games could not be loaded. Please try again.'); }
+      data.forEach(g => mv[g.id] = g);
+    }
+    const q = s => String(s).replace(/[\\"]/g, '\\$&'), un = id => (people[id] || {}).username || 'Player';
+    const text = list.flatMap(({ m, gs }) => gs.filter(g => g.status === 'finished' && mv[g.id]).map(g => {
+      const x = mv[g.id], tags = [['Event', ev.name], ['Site', 'https://chessisavibe.com/review?id=' + g.id], ['Date', (g.started_at || g.ended_at).slice(0, 10).replace(/-/g, '.')], ['Round', `${matchName(m)} ${roundName(m.bracket, m.rnd)}`], ['White', un(g.white)], ['Black', un(g.black)], ['Result', g.result],
+        ...(g.white_rating ? [['WhiteElo', g.white_rating]] : []), ...(g.black_rating ? [['BlackElo', g.black_rating]] : []), ['TimeControl', `${x.base_seconds}+${x.increment_seconds}`]];
+      const body = x.moves.map((s, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + s).join(' ');
+      return tags.map(([k, v]) => `[${k} "${q(v)}"]`).join('\n') + '\n\n' + (body + ' ' + g.result).trim().replace(/(.{1,78})(\s|$)/g, '$1\n');
+    })).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/x-chess-pgn' }));
+    a.download = (ev.name.replace(/[^\w -]+/g, '').trim() || 'event') + '.pgn'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    b.disabled = false;
+  };
+
   // ---------- Organizer: arenas for all ready matches ----------
-  function arenaFields(prefix) {
+  function arenaFields(prefix, m) {
+    // A planned time within the next 24 hours is offered first
+    const left = m && m.play_at ? Math.ceil((new Date(m.play_at) - now()) / 60000) : 0, plan = left > 0 && left <= 1440;
     const sel = (id, list, v) => `<select id="${prefix + id}">${list.map(([a, b]) => `<option value="${a}"${String(a) === String(v) ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
     return `<div class="ar-grid">
       <div><label for="${prefix}Clock">Clock (minutes)</label>${sel('Clock', ARENA_CLOCKS.map(s => [s, clockLabel(s)]), ev.base_seconds)}</div>
       <div><label for="${prefix}Inc">Increment (seconds)</label>${sel('Inc', ARENA_INCS.map(s => [s, s]), ev.increment_seconds)}</div>
       <div><label for="${prefix}Len">Arena length</label>${sel('Len', MATCH_LENGTHS.map(m => [m, m + ' minutes']), ev.match_minutes)}</div>
-      <div><label for="${prefix}Start">Starts</label>${sel('Start', [[0, 'Right away'], [1, 'In 1 minute'], [2, 'In 2 minutes'], [5, 'In 5 minutes'], [10, 'In 10 minutes'], [15, 'In 15 minutes'], [30, 'In 30 minutes'], [60, 'In 1 hour']], 2)}</div></div>`;
+      <div><label for="${prefix}Start">Starts</label>${sel('Start', [...(plan ? [['plan', `As planned, ${hour(m.play_at)}`]] : []), [0, 'Right away'], [1, 'In 1 minute'], [2, 'In 2 minutes'], [5, 'In 5 minutes'], [10, 'In 10 minutes'], [15, 'In 15 minutes'], [30, 'In 30 minutes'], [60, 'In 1 hour']], plan ? 'plan' : 2)}</div></div>`;
   }
-  const arenaArgs = p => ({ p_minutes: +$(p + 'Len').value, p_base: +$(p + 'Clock').value, p_inc: +$(p + 'Inc').value, p_start_in: +$(p + 'Start').value });
+  const startIn = (p, m) => $(p + 'Start').value === 'plan' ? Math.max(0, Math.round((new Date(m.play_at) - now()) / 60000)) : +$(p + 'Start').value;
+  const arenaArgs = (p, m) => ({ p_minutes: +$(p + 'Len').value, p_base: +$(p + 'Clock').value, p_inc: +$(p + 'Inc').value, p_start_in: startIn(p, m) });
   let bulkBuilt = false;
   function renderOrg() {
     const show = isOrg() && ev.status === 'running';
@@ -516,18 +707,30 @@
     const arenaOpen = a && new Date(a.ends_at) > now();
     $('dlgTitle').textContent = `${matchName(m)} · ${roundName(m.bracket, m.rnd)}`;
     let h = `<div class="ev-dlg-players">${slotHTML(m, 1)}${slotHTML(m, 2)}</div><p class="meta" style="margin:8px 0 14px">${arenaLine(m) || 'Nothing to play: no players reached this match.'}</p>`;
-    if (a) h += `<p style="margin:0 0 14px"><a class="btn small ghost" href="tournament?id=${a.id}">Open the match arena</a></p>`;
+    if (a) h += `<p class="row" style="margin:0 0 14px"><a class="btn small ghost" href="tournament?id=${a.id}">Open the match arena</a><button class="btn small ghost" id="dGames" type="button">Games of this match</button></p>`;
+    else if (m.play_at && m.status !== 'done') h += `<p style="margin:0 0 14px">Planned for <b>${day(m.play_at)}, ${hour(m.play_at)}</b></p>`;
+    // The column play_at comes with database update 033; without it there is nothing to plan
+    if (isOrg() && 'play_at' in m && ['pending', 'ready'].includes(m.status) && !arenaOpen) h += `<h3 class="ev-dlg-sub">Planned time</h3><div class="row"><input id="dAt" type="datetime-local" aria-label="Planned time" style="width:auto;flex:1 1 200px" value="${m.play_at ? localTime(m.play_at) : ''}"><button class="btn small" id="dPlan" type="button">Save time</button></div><p class="help">Players see it in the schedule and get a notification. Leave it empty to remove the time.</p>`;
     if (isOrg() && m.status === 'ready') {
-      if (!arenaOpen) h += `<h3 class="ev-dlg-sub">${a ? 'Add another arena' : 'Add an arena'}</h3>${arenaFields('d')}<button class="btn" id="dArena" type="button" style="margin-top:10px">${a ? 'Add a new arena' : 'Add arena'}</button>`;
+      if (!arenaOpen) h += `<h3 class="ev-dlg-sub">${a ? 'Add another arena' : 'Add an arena'}</h3>${arenaFields('d', m)}<button class="btn" id="dArena" type="button" style="margin-top:10px">${a ? 'Add a new arena' : 'Add arena'}</button>`;
       h += `<h3 class="ev-dlg-sub">Or set the winner yourself</h3><p class="meta" style="margin:0 0 8px">For a game played elsewhere, a no-show or a tie-break.</p>
         <div class="row"><button class="btn small ghost" data-win="${m.p1}" type="button">${nm(m.p1)} wins</button><button class="btn small ghost" data-win="${m.p2}" type="button">${nm(m.p2)} wins</button></div>`;
     }
     if (isOrg() && m.status === 'done') h += `<h3 class="ev-dlg-sub">Change the result</h3><p class="meta" style="margin:0 0 8px">Only possible while the next match${m.lose_to ? 'es haven\'t' : ' hasn\'t'} started.</p><button class="btn small ghost" id="dUndo" type="button">Undo this result</button>`;
     $('dlgBody').innerHTML = h;
     $('dlgMsg').className = 'msg';
+    if ($('dGames')) $('dGames').onclick = () => { pick = m.id; $('gQ').value = $('gRound').value = ''; $('gLive').checked = false; $('matchDlg').close(); openTab('games'); renderGames(); };
+    if ($('dPlan')) $('dPlan').onclick = async () => {
+      const v = $('dAt').value, at = v ? new Date(v).toISOString() : null;
+      if (at && new Date(at) < now()) return say('dlgMsg', 'This time is in the past.');
+      $('dPlan').disabled = true;
+      const { data, error } = await sb.rpc('event_plan', { p_m: m.id, p_at: at });
+      if (error) { $('dPlan').disabled = false; return say('dlgMsg', error.message); }
+      $('matchDlg').close(); msg(`${at ? `${matchName(m)} is planned for ${day(at)}, ${hour(at)}.` : `${matchName(m)} has no planned time now.`}${data ? ` ${data} player${data === 1 ? ' has' : 's have'} been told.` : ''}`, true); refresh();
+    };
     if ($('dArena')) $('dArena').onclick = async () => {
       $('dArena').disabled = true;
-      const { error } = await sb.rpc('event_make_arena', { p_m: m.id, ...arenaArgs('d') });
+      const { error } = await sb.rpc('event_make_arena', { p_m: m.id, ...arenaArgs('d', m) });
       if (error) { $('dArena').disabled = false; return say('dlgMsg', error.message); }
       $('matchDlg').close(); msg(`Arena added for ${matchName(m)}. Both players have been notified.`, true); refresh();
     };

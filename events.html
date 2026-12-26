@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=97">
+<link rel="stylesheet" href="pages.css?v=98">
 <link rel="stylesheet" href="design.css?v=4">
 <link rel="stylesheet" href="nav.css?v=4">
 </head>
@@ -35,7 +35,7 @@
 <main class="wrap page">
   <div class="row" style="justify-content:space-between;margin-bottom:8px">
     <h1 style="margin:0">Club events</h1>
-    <button class="btn" id="newBtn">＋ Create an event</button>
+    <button class="btn" id="newBtn" hidden>＋ Create an event</button>
   </div>
   <p class="meta" style="margin:0 0 24px;max-width:70ch">Knockout tournaments from every club: single and double elimination brackets where each match is a short arena between the two players. <a href="clubs" style="color:var(--accent-text)">Browse clubs</a></p>
 
@@ -127,6 +127,8 @@
 
   (async () => {
     ({ session } = await getMyProfile());
+    // Knockouts belong to a club: only its admins can create them
+    if (session) sb.from('club_members').select('club_id').eq('player', session.user.id).in('role', ['owner', 'admin']).limit(1).then(({ data }) => { $('newBtn').hidden = !(data && data.length); });
     if (location.hash === '#new') $('newBtn').click();
     loadLists();
     setInterval(() => { if (!document.hidden) loadLists(); }, 30000);
