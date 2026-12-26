@@ -21,7 +21,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=96">
+<link rel="stylesheet" href="pages.css?v=97">
 <link rel="stylesheet" href="design.css?v=4">
 <link rel="stylesheet" href="nav.css?v=4">
 </head>
@@ -42,7 +42,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=59"></script>
+<script src="auth.js?v=60"></script>
 <script src="guard.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -134,11 +134,11 @@
         const t = arenas[n.tournament_id];
         text = t ? `${name} invited you to the arena <a href="tournament?id=${t.id}">${escapeHTML(t.name)}</a>` : `${name} invited you to an arena that was cancelled`;
         if (t) acts = `<a class="btn small ${new Date(t.ends_at) > new Date() ? '' : 'ghost'}" href="tournament?id=${t.id}">${new Date(t.ends_at) > new Date() ? 'Open arena' : 'See results'}</a>`;
-      } else if (n.type === 'event_invite' || n.type === 'event_started') {
+      } else if (n.type === 'event_invite' || n.type === 'event_started' || n.type === 'event_changed') {
         const x = events[n.event_id];
         const link = x ? `<a href="event?id=${x.id}">${escapeHTML(x.name)}</a>` : 'an event that was deleted';
-        text = n.type === 'event_invite' ? `${name} invited you to the knockout event ${link}` : `The knockout event ${link} has started. The bracket is ready!`;
-        if (x) acts = `<a class="btn small ${x.status === 'finished' ? 'ghost' : ''}" href="event?id=${x.id}">${x.status === 'registration' ? 'Join' : x.status === 'running' ? 'See bracket' : 'See results'}</a>`;
+        text = n.type === 'event_invite' ? `${name} invited you to the knockout event ${link}` : n.type === 'event_changed' ? `The knockout event ${link} was changed. Please check the time and the rules` : `The knockout event ${link} has started. The bracket is ready!`;
+        if (x) acts = `<a class="btn small ${x.status === 'finished' ? 'ghost' : ''}" href="event?id=${x.id}">${x.status === 'registration' ? (n.type === 'event_changed' ? 'Open event' : 'Join') : x.status === 'running' ? 'See bracket' : 'See results'}</a>`;
       } else if (n.type.startsWith('club_')) {
         const c = clubs[n.club_id];
         const link = c ? `<a href="club?c=${encodeURIComponent(c.slug)}">${escapeHTML(c.name)}</a>` : 'a club that was deleted';

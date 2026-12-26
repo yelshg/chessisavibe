@@ -641,7 +641,7 @@ html:not([data-theme="light"]) .caps .cap-grp .cap-b:not(:last-child){margin-rig
 .ev-formats{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .ev-format{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:3px;padding:12px 14px;cursor:pointer;margin:0;color:var(--text)}
 .ev-format:has(input:checked){border-color:var(--accent);background:rgba(251,139,30,.06)}
-.ev-format input{margin-top:3px;accent-color:var(--accent)}
+.ev-format input{width:auto;flex:none;margin-top:3px;accent-color:var(--accent)}
 .ev-format b{display:block;font-weight:600}
 .ev-org-row{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
 .ev-bk-title{font-size:.76rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;margin:0;padding:16px 18px 0}
@@ -696,6 +696,7 @@ html:not([data-theme="light"]) .caps .cap-grp .cap-b:not(:last-child){margin-rig
 .ev-dlg-head h2{margin:0;font-size:1rem}
 .ev-dlg-sub{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 8px}
 .ev-dialog .msg{margin:0 20px 18px}
+.ev-edit{width:min(720px,96vw);max-height:92dvh}.ev-edit form{display:flex;flex-direction:column;gap:16px}.ev-edit [hidden]{display:none}.ev-edit .ev-dlg-head{padding:16px 20px 10px}
 .ev-banner{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:20px;color:var(--text);text-decoration:none;border-color:var(--accent)}.ev-banner > span:nth-child(2){display:flex;flex-direction:column}
 
 /* ---------- Clubs ---------- */

@@ -236,7 +236,8 @@ async function popNotifications(me) {
       case 'challenge_declined': sub = 'Declined your challenge'; break;
       case 'arena_invite': title = a ? escapeHTML(a.name) : 'Arena'; sub = `${who} invited you to this arena`; url = a ? 'tournament?id=' + a.id : 'tournaments'; break;
       case 'event_invite': title = e ? escapeHTML(e.name) : 'Knockout'; sub = `${who} invited you to this knockout`; url = e ? 'event?id=' + e.id : 'tournaments'; break;
-      case 'event_started': title = e ? escapeHTML(e.name) : 'Knockout'; sub = 'The bracket is ready'; url = e ? 'event?id=' + e.id : 'tournaments'; break;
+      case 'event_changed': title = e ? escapeHTML(e.name) : 'Knockout'; sub = 'Changed: please check the time and the rules'; url = e ? 'event?id=' + e.id : 'tournaments'; break;
+    case 'event_started': title = e ? escapeHTML(e.name) : 'Knockout'; sub = 'The bracket is ready'; url = e ? 'event?id=' + e.id : 'tournaments'; break;
       case 'club_invite': title = c ? escapeHTML(c.name) : 'Club'; sub = `${who} invited you to join`; url = clubURL; break;
       case 'club_request': title = c ? escapeHTML(c.name) : 'Club'; sub = `${who} asked to join`; url = clubURL + (c ? '&tab=settings' : ''); break;
       case 'club_accepted': title = c ? escapeHTML(c.name) : 'Club'; sub = "You're now a member"; url = clubURL; break;
@@ -708,7 +709,7 @@ async function onNewNotification(n) {
       escapeHTML(t.name) + '</b></p><div class="t-acts"><a class="t-btn" href="tournament?id=' + t.id + '">Open arena</a></div></div>');
     return;
   }
-  if ((n.type === 'event_invite' || n.type === 'event_started') && n.event_id) {
+  if ((n.type === 'event_invite' || n.type === 'event_started' || n.type === 'event_changed') && n.event_id) {
     const [{ data: actor }, { data: e }] = await Promise.all([
       sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle(),
       sb.from('events').select('id, name').eq('id', n.event_id).maybeSingle()
@@ -716,8 +717,9 @@ async function onNewNotification(n) {
     if (!actor || !e) return;
     showToast(avatarHTML(actor, 36) + '<div><p>' + (n.type === 'event_invite'
       ? '<b>' + escapeHTML(actor.username) + '</b> invited you to the knockout event <b>' + escapeHTML(e.name) + '</b>'
+      : n.type === 'event_changed' ? 'The knockout event <b>' + escapeHTML(e.name) + '</b> was changed. Please check the time and the rules.'
       : 'The knockout event <b>' + escapeHTML(e.name) + '</b> has started!') +
-      '</p><div class="t-acts"><a class="t-btn" href="event?id=' + e.id + '">' + (n.type === 'event_invite' ? 'Open event' : 'See bracket') + '</a></div></div>');
+      '</p><div class="t-acts"><a class="t-btn" href="event?id=' + e.id + '">' + (n.type === 'event_started' ? 'See bracket' : 'Open event') + '</a></div></div>');
     return;
   }
   if (n.type && n.type.startsWith('club_') && n.club_id) {

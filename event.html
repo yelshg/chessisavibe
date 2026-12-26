@@ -21,7 +21,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=96">
+<link rel="stylesheet" href="pages.css?v=97">
 <link rel="stylesheet" href="design.css?v=4">
 <link rel="stylesheet" href="nav.css?v=4">
 </head>
@@ -114,10 +114,46 @@
   <div class="msg" id="dlgMsg" role="status"></div>
 </dialog>
 
+<!-- The organizer changes the event -->
+<dialog class="ev-dialog ev-edit" id="editDlg">
+  <div class="ev-dlg-head"><h2>Edit event</h2><button class="linkbtn" id="editClose" type="button" aria-label="Close">✕</button></div>
+  <div>
+    <form id="editForm" novalidate>
+      <p class="meta" id="xNote" style="margin:0"></p>
+      <div><label for="xName">Name</label><input id="xName" maxlength="40"></div>
+      <div class="xSetup">
+        <label>Format</label>
+        <div class="ev-formats">
+          <label class="ev-format"><input type="radio" name="xfmt" value="single"> <span><b>Single elimination</b><span class="meta">Lose once and you're out.</span></span></label>
+          <label class="ev-format"><input type="radio" name="xfmt" value="double"> <span><b>Double elimination</b><span class="meta">Lose twice and you're out.</span></span></label>
+        </div>
+      </div>
+      <div class="ar-grid xSetup">
+        <div><label for="xWhen">Planned start <span class="meta">(optional)</span></label><input id="xWhen" type="datetime-local"></div>
+        <div><label for="xMax">Most players</label><select id="xMax"></select></div>
+        <div><label for="xClock">Clock (minutes)</label><select id="xClock"></select></div>
+        <div><label for="xInc">Increment (seconds)</label><select id="xInc"></select></div>
+        <div><label for="xLen">Match arena length</label><select id="xLen"></select></div>
+        <div><label for="xSeed">Seeding</label><select id="xSeed"><option value="rating">By rating (top seeds meet last)</option><option value="random">Random draw</option></select></div>
+        <div><label for="xCodeDo">Entry code</label><select id="xCodeDo"></select></div>
+        <div id="xCodeBox"><label for="xCode">New code</label><input id="xCode" maxlength="30" autocomplete="off"></div>
+      </div>
+      <div class="ar-checks xSetup">
+        <label class="check" id="xThirdBox"><input type="checkbox" id="xThird"> <span><b>Third-place match</b></span></label>
+        <label class="check" id="xResetBox"><input type="checkbox" id="xReset"> <span><b>Grand final reset</b></span></label>
+        <label class="check"><input type="checkbox" id="xRated"> <span><b>Rated</b><br><span class="meta">Match games change ratings</span></span></label>
+      </div>
+      <div><label for="xDesc">Description <span class="meta">(optional)</span></label><textarea id="xDesc" maxlength="600" rows="3"></textarea></div>
+      <div class="row"><button class="btn" type="submit" id="xGo">Save changes</button><button class="btn ghost" type="button" id="xCancel">Cancel</button></div>
+    </form>
+  </div>
+  <div class="msg" id="editMsg" role="status"></div>
+</dialog>
+
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=59"></script>
+<script src="auth.js?v=60"></script>
 <script src="guard.js?v=1"></script>
 <script src="arena.js?v=4"></script>
 <script>
@@ -232,7 +268,7 @@
 
   function renderMine() {
     const box = $('myBox'), mine = players.find(p => p.player === me);
-    const delBtn = isOrg() ? `<button class="btn small danger" id="delBtn" type="button">Delete event</button>` : '';
+    const delBtn = isOrg() ? `<button class="btn small ghost" id="editBtn" type="button">Edit event</button><button class="btn small danger" id="delBtn" type="button">Delete event</button>` : '';
     let html = '';
     if (ev.status === 'registration') {
       const n = players.length;
@@ -267,7 +303,7 @@
       if (isOrg()) html += `<div class="ar-cta ev-org-row"><div><span class="meta">You're the organizer.</span></div><div class="row">${delBtn}</div></div>`;
     } else {
       const place = placeOf(me);
-      html = `<div class="ar-cta"><div><b>${me && place ? `You finished ${place}` : 'This event is over'}</b><div class="meta">Champion: ${nm(ev.champion)}. Congratulations!</div></div>${isOrg() ? delBtn : ''}</div>`;
+      html = `<div class="ar-cta"><div><b>${me && place ? `You finished ${place}` : 'This event is over'}</b><div class="meta">Champion: ${nm(ev.champion)}. Congratulations!</div></div>${isOrg() ? `<div class="row">${delBtn}</div>` : ''}</div>`;
     }
     box.innerHTML = html;
     if ($('joinBtn')) $('joinBtn').onclick = join;
@@ -278,6 +314,7 @@
       msg('The bracket is ready! Click a match to add its arena, or add arenas to all ready matches at once.', true);
       refresh();
     });
+    if ($('editBtn')) $('editBtn').onclick = openEdit;
     if ($('delBtn')) $('delBtn').onclick = confirmBtn($('delBtn'), 'Really delete it?', async () => {
       const { error } = await sb.rpc('event_delete', { p_e: eid });
       if (error) return msg(error.message);
@@ -506,6 +543,63 @@
     });
     $('matchDlg').showModal();
   }
+
+  // ---------- The organizer changes the event ----------
+  // datetime-local wants the time as it is here, without a zone
+  const localTime = d => { d = new Date(d); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+  const xFmt = () => document.querySelector('input[name=xfmt]:checked').value;
+  function editChoices() {
+    $('xThirdBox').hidden = xFmt() !== 'single'; $('xResetBox').hidden = xFmt() !== 'double';
+    $('xCodeBox').hidden = $('xCodeDo').value !== 'new';
+  }
+  function openEdit() {
+    const fill = (id, list, v) => {
+      if (!list.some(([a]) => a === v)) list = [...list, [v, String(v)]].sort((a, b) => a[0] - b[0]);
+      $(id).innerHTML = list.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('');
+    };
+    const setup = ev.status === 'registration';
+    document.querySelectorAll('.xSetup').forEach(x => x.hidden = !setup);
+    $('xNote').textContent = setup ? (players.length ? 'Players who joined are told when the start, the time control, the match length, the format or rated changes.' : 'Nobody has joined yet: you can change everything.')
+      : 'The bracket has started, so only the name and the description can change. The clock is chosen when you add match arenas.';
+    $('xName').value = ev.name; $('xDesc').value = ev.description || '';
+    document.querySelector(`input[name=xfmt][value=${ev.format}]`).checked = true;
+    $('xWhen').value = ev.starts_at ? localTime(ev.starts_at) : ''; $('xWhen').dataset.was = $('xWhen').value;
+    fill('xMax', [4, 6, 8, 12, 16, 24, 32, 48, 64].filter(n => n >= players.length).map(n => [n, n + ' players']), ev.max_players);
+    fill('xClock', ARENA_CLOCKS.map(s => [s, clockLabel(s)]), ev.base_seconds);
+    fill('xInc', ARENA_INCS.map(s => [s, String(s)]), ev.increment_seconds);
+    fill('xLen', MATCH_LENGTHS.map(m => [m, m + ' minutes']), ev.match_minutes);
+    $('xSeed').value = ev.seeding; $('xRated').checked = ev.rated;
+    $('xThird').checked = ev.third_place; $('xReset').checked = ev.format === 'double' ? ev.bracket_reset : true;
+    $('xCodeDo').innerHTML = hasCode ? '<option value="keep">Keep the present code</option><option value="new">Set a new code</option><option value="none">Remove the code</option>'
+      : '<option value="keep">No code: any member can join</option><option value="new">Set a code</option>';
+    $('xCode').value = ''; $('editMsg').className = 'msg'; $('xGo').disabled = false;
+    editChoices(); $('editDlg').showModal(); $('xName').focus();
+  }
+  document.querySelectorAll('input[name=xfmt], #xCodeDo').forEach(x => x.addEventListener('change', editChoices));
+  $('editClose').onclick = $('xCancel').onclick = () => $('editDlg').close();
+  $('editForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const no = t => say('editMsg', t), setup = ev.status === 'registration', name = $('xName').value.trim(), todo = $('xCodeDo').value;
+    if (name.length < 2) return no('Please give the event a name.');
+    let when = ev.starts_at;   // untouched: exactly as it was, seconds included
+    if (setup && $('xWhen').value !== $('xWhen').dataset.was) {
+      when = $('xWhen').value ? new Date($('xWhen').value).toISOString() : null;
+      if (when && new Date(when) < now()) return no('The planned start is in the past.');
+    }
+    if (setup && todo === 'new' && !$('xCode').value.trim()) return no('Type the new entry code.');
+    $('xGo').disabled = true;
+    const { data, error } = await sb.rpc('event_update', {
+      p_e: eid, p_name: name, p_description: $('xDesc').value.trim() || null, p_format: xFmt(), p_third_place: $('xThird').checked,
+      p_bracket_reset: $('xReset').checked, p_seeding: $('xSeed').value, p_rated: $('xRated').checked, p_max_players: +$('xMax').value,
+      p_change_code: setup && todo !== 'keep', p_entry_code: todo === 'new' ? $('xCode').value.trim() : null, p_starts_at: when,
+      p_base_seconds: +$('xClock').value, p_increment_seconds: +$('xInc').value, p_match_minutes: +$('xLen').value
+    });
+    if (error) { $('xGo').disabled = false; return no(error.message); }
+    if (setup && todo !== 'keep') { hasCode = todo === 'new'; $('codeNote').textContent = hasCode ? 'This event needs an entry code: send it along with the link.' : ''; }
+    $('editDlg').close(); document.title = `${name} — Events — Chess Is A Vibe`;
+    msg('Saved.' + (data ? ` ${data} player${data === 1 ? ' has' : 's have'} been told.` : ''), true);
+    refresh();
+  });
 
   // Countdowns on the page
   function tickTimes() {
