@@ -28,7 +28,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=11"></script>
+<script src="nav.js?v=12"></script>
 
 <main class="wrap page">
   <p class="sub" id="loading">Loading player…</p>
@@ -182,7 +182,7 @@
     const ratingsReady = ratingStats.start(player, IC, player.id === me);
     route();
     await Promise.all([ratingsReady, loadFriends(), loadRelation(), loadClubGames(), loadLive(), loadTheme(), renderClubs()]);
-    setInterval(() => { if (!document.hidden) loadLive(); }, 30000);   // Watch appears and goes as games start and end
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) loadLive(); }); setInterval(() => { if (!document.hidden) loadLive(); }, 15000);   // Watch appears and goes as games start and end
   }
 
   // ---------- Profile picture (your own profile: hover to change) ----------
@@ -292,19 +292,20 @@
 
   // ---------- Watch: the game this player is playing right now ----------
   async function loadLive() {
-    const { data } = await sb.from('games').select('id').eq('status', 'active')
-      .or(`white.eq.${player.id},black.eq.${player.id}`).order('started_at', { ascending: false }).limit(1).maybeSingle();
-    const id = data ? data.id : null;
-    if (id === (liveGame && liveGame.id)) return;
-    liveGame = data; renderActions();
+    const live = await liveGames([player.id]); if (!live) return;   // no connection: what is shown stays
+    const now = live[player.id] || null;
+    if ((now && now.id) === (liveGame && liveGame.id)) return;
+    liveGame = now; renderActions();
   }
 
   function renderActions() {
     const box = $('pActions');
-    const watch = liveGame ? `<a class="btn ghost p-watch" href="game?id=${liveGame.id}" title="${me === player.id ? 'Open your game in progress' : 'Watch the game ' + escapeHTML(player.username) + ' is playing now'}"><span class="live-dot" aria-hidden="true"></span>${me === player.id ? 'Your game' : 'Watch'}</a>` : '';
+    const own = liveGame && [liveGame.white, liveGame.black].includes(me);   // my own game: go back to it
+    const watch = liveGame ? `<a class="btn ghost p-watch" href="game?id=${liveGame.id}" title="${own ? 'Open your game in progress' : 'Watch the game ' + escapeHTML(player.username) + ' is playing now'}"><span class="live-dot" aria-hidden="true"></span>${own ? 'Your game' : 'Watch'}</a>` : '';
     if (me === player.id) { box.innerHTML = watch + '<a class="btn ghost" href="profile">Edit profile</a>'; return; }
     if (!me) { box.innerHTML = watch + '<a class="btn" href="account">Log in to add friend</a>'; return; }
-    const message = `<a class="btn ghost" href="play?opponent=${encodeURIComponent(player.username)}">Challenge</a>` +
+    // While the player is in a game, Watch stands where Challenge was
+    const message = (watch || `<a class="btn ghost" href="play?opponent=${encodeURIComponent(player.username)}">Challenge</a>`) +
       `<a class="btn ghost" href="messages?u=${encodeURIComponent(player.username)}">Message</a>`;
     let friend;
     if (!relation) friend = '<button class="btn" data-act="add">Add friend</button>';
@@ -313,7 +314,7 @@
       : `<button class="btn ghost" data-act="ask-remove">${siteNav.sign('check')} Friends</button>`;
     else if (relation.requester === me) friend = '<button class="btn ghost" data-act="remove">Cancel request</button>';
     else friend = '<button class="btn" data-act="accept">Accept request</button><button class="btn ghost" data-act="remove">Decline</button>';
-    box.innerHTML = watch + friend + message;
+    box.innerHTML = friend + message;
     box.querySelectorAll('button').forEach(b => b.onclick = () => act(b.dataset.act, b));
   }
 

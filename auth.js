@@ -107,6 +107,7 @@ const PAGE_NAME = siteNav.page, pageOf = siteNav.pageOf;
 // ---------- Small panels for friends, messages and notifications ----------
 const POP_IC = {
   chat: '<svg viewBox="0 0 24 24"><path d="M4.5 5.5h15v10h-9l-4 3.5v-3.5h-2z"/></svg>',
+  eye: '<svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></svg>',
   swords: '<svg viewBox="0 0 24 24"><path d="M14.5 4.5H19.5V9.5L9 20l-5-5zM4 20l3-3M15 15l5 5M17.5 17.5 20 15"/></svg>'
 };
 let popEl = null, popKey = null, popBtn = null;
@@ -177,11 +178,15 @@ async function popFriends(me) {
   const ppl = await popProfiles([...new Set([...incoming.map(f => f.requester), ...friends.map(f => f.requester === me ? f.addressee : f.requester)])], ', rating_blitz, games_blitz');
   const list = friends.map(f => ppl[f.requester === me ? f.addressee : f.requester]).filter(Boolean)
     .sort((a, b) => isOnline(b) - isOnline(a) || new Date(b.last_seen_at || 0) - new Date(a.last_seen_at || 0));
+  const live = await liveGames(list.map(p => p.id)) || {};
+  const play = p => { const g = live[p.id], own = g && [g.white, g.black].includes(me), name = escapeHTML(p.username);
+    return g ? `<a class="pop-ic" href="game?id=${g.id}" title="${own ? 'Your game' : 'Watch'}" aria-label="${own ? 'Open your game with' : 'Watch the game of'} ${name}">${POP_IC.eye}</a>`
+      : `<a class="pop-ic" href="play?opponent=${encodeURIComponent(p.username)}" title="Challenge" aria-label="Challenge ${name}">${POP_IC.swords}</a>`; };
   let html = incoming.map(f => { const p = ppl[f.requester]; if (!p) return '';
     return popRow(playerURL(p.username), avatarHTML(p, 36), escapeHTML(p.username), 'Wants to be your friend', '', true,
       `<button class="pop-btn" data-fr-accept="${f.id}">Accept</button>`); }).join('');
-  html += list.map(p => popRow(playerURL(p.username), avatarHTML(p, 36), escapeHTML(p.username) + ' ' + flagHTML(p.country, 12), lastOnlineText(p) || 'Friend', '', false,
-    `<a class="pop-ic" href="messages?u=${encodeURIComponent(p.username)}" title="Message" aria-label="Message ${escapeHTML(p.username)}">${POP_IC.chat}</a><a class="pop-ic" href="play?opponent=${encodeURIComponent(p.username)}" title="Challenge" aria-label="Challenge ${escapeHTML(p.username)}">${POP_IC.swords}</a>`)).join('');
+  html += list.map(p => popRow(playerURL(p.username), avatarHTML(p, 36), escapeHTML(p.username) + ' ' + flagHTML(p.country, 12), live[p.id] ? 'Playing now' : lastOnlineText(p) || 'Friend', '', false,
+    `<a class="pop-ic" href="messages?u=${encodeURIComponent(p.username)}" title="Message" aria-label="Message ${escapeHTML(p.username)}">${POP_IC.chat}</a>${play(p)}`)).join('');
   return html || '<div class="pop-empty">No friends yet.<br><a href="friends">Find players to add</a></div>';
 }
 // Checks on a message you sent: one = sent, two = delivered, two in blue = seen
@@ -781,6 +786,20 @@ async function abortWarning(me) {
   el.querySelector('button').onclick = () => { el.remove(); Challenges.lift(); }; toastBox().appendChild(el); Challenges.lift();
 }
 window.abortWarning = abortWarning;
+
+// ---------- Who is playing right now ----------
+// The live games of these members against other members: { memberId: { id, white, black } }, or null without a connection.
+// Challenge buttons change to Watch with it. Games against the computer aren't in this table.
+async function liveGames(ids) {
+  if (!ids.length) return {};
+  const { data, error } = await sb.from('games').select('id, white, black').eq('status', 'active')
+    .or(`white.in.(${ids.join(',')}),black.in.(${ids.join(',')})`).order('started_at', { ascending: false });
+  if (error || !data) return null;
+  const out = {};
+  data.filter(g => g.id).forEach(g => [g.white, g.black].forEach(p => { if (ids.includes(p) && !out[p]) out[p] = g; }));
+  return out;
+}
+window.liveGames = liveGames;
 
 async function onNewNotification(n) {
   if (n.type === 'challenge') return Challenges.sync();

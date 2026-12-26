@@ -31,7 +31,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=11"></script>
+<script src="nav.js?v=12"></script>
 
 <main class="cv pg-main">
   <h1 class="cv-hide" id="pageName">Game</h1>
@@ -339,6 +339,18 @@
     pv.set(chess, g.move_ms); updateCaptures(chess); tick();
   }
 
+  // My challenge is waiting: say so when the other one is in a game, with a way to watch it
+  const WAIT = 'The game starts as soon as they accept. This page updates by itself.';
+  async function oppLive(id) {
+    clearTimeout(oppLive.timer); if (g.status !== 'pending') return;
+    oppLive.timer = setTimeout(() => oppLive(id), 10000);
+    if (document.hidden && oppLive.shown !== null) return;
+    const live = await liveGames([id]), box = $('oppLive'); if (!live || !box) return;
+    const now = live[id] ? live[id].id : 0; if (now === oppLive.shown) return; oppLive.shown = now;
+    box.innerHTML = now ? `<b>${escapeHTML(name(id))} is playing now</b>, and sees your challenge after the game.` : WAIT;
+    $('oppWatch').hidden = !now; if (now) $('oppWatch').href = 'game?id=' + now;
+  }
+
   function renderBanner() {
     const b = $('banner'); b.className = 'pg-over';
     const opp = myColor ? g[myColor === 'white' ? 'black' : 'white'] : null;
@@ -351,9 +363,10 @@
         $('acceptCh').onclick = () => respond(true);
         $('declineCh').onclick = () => respond(false);
       } else if (me === g.challenger) {
-        b.innerHTML = `<h2 class="cv-h3">Waiting for ${escapeHTML(name(invited))}</h2><p class="cv-sub">The game starts as soon as they accept. This page updates by itself.</p>
-          <div class="pg-acts"><button class="cv-btn" id="cancelCh">Cancel challenge</button></div>`;
+        b.innerHTML = `<h2 class="cv-h3">Waiting for ${escapeHTML(name(invited))}</h2><p class="cv-sub" id="oppLive" role="status">${WAIT}</p>
+          <div class="pg-acts"><a class="cv-btn main" id="oppWatch" hidden>Watch</a><button class="cv-btn" id="cancelCh">Cancel challenge</button></div>`;
         $('cancelCh').onclick = async () => { await sb.rpc('cancel_challenge', { p_game: gameId }); location.href = 'play'; };
+        oppLive.shown = null; oppLive(invited);
       } else b.innerHTML = '<h2 class="cv-h3">This game hasn\'t started yet</h2>';
       return;
     }

@@ -293,8 +293,16 @@ async function loadMember(session, profile) {
     : '<p class="cv-sub">No games yet. Your finished games will be listed here, each with a review.</p>';
 
   const on = pals.map(id => ppl[id]).filter(isOnline).sort((a, b) => a.username.localeCompare(b.username));
-  $('pals').innerHTML = on.length ? on.slice(0, 5).map(f => `<div class="hm-pal">${avatarHTML(f, 36)}<a href="${playerURL(f.username)}">${escapeHTML(f.username)}<small>Blitz ${(f.games_blitz || 0) >= RATED_AFTER ? f.rating_blitz : 'not rated yet'}</small></a><a class="cv-btn small" href="play?opponent=${encodeURIComponent(f.username)}">Challenge</a></div>`).join('')
+  $('pals').innerHTML = on.length ? on.slice(0, 5).map(f => `<div class="hm-pal">${avatarHTML(f, 36)}<a href="${playerURL(f.username)}">${escapeHTML(f.username)}<small>Blitz ${(f.games_blitz || 0) >= RATED_AFTER ? f.rating_blitz : 'not rated yet'}</small></a><a class="cv-btn small" data-pal="${f.id}" href="play?opponent=${encodeURIComponent(f.username)}">Challenge</a></div>`).join('')
     : `<p class="cv-sub">${pals.length ? 'None of your friends are online right now.' : 'No friends yet. Find members to add and play.'}</p>`;
+  // Challenge changes to Watch while the friend is playing
+  const shown = on.slice(0, 5), palsLive = async () => {
+    const now = await liveGames(shown.map(f => f.id)); if (!now) return;
+    shown.forEach(f => { const a = document.querySelector(`[data-pal="${f.id}"]`), g = now[f.id]; if (!a) return; const own = g && [g.white, g.black].includes(me);
+      const href = g ? 'game?id=' + g.id : 'play?opponent=' + encodeURIComponent(f.username); if (a.getAttribute('href') === href) return;
+      a.href = href; a.innerHTML = g ? '<span class="live-dot" aria-hidden="true"></span>' + (own ? 'Your game' : 'Watch') : 'Challenge'; });
+  };
+  if (shown.length) { palsLive(); clearInterval(showMine.timer); showMine.timer = setInterval(() => { if (!document.hidden) palsLive(); }, 15000); }
 }
 addEventListener('accountsync', e => {
   if (e.detail.some(k => k.startsWith('puzzle'))) { puzzle.refresh(); showMine(); }

@@ -104,7 +104,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
       { k: 'settings', n: 'Settings', side: true, sub: [[...SETTINGS.slice(0, 1), 'All settings', ...SETTINGS.slice(2)], SOUNDS, themeLine(), ['fairplay', 'Fair play', 'The rules, and how we check them', 'fairplay', /^fairplay$/], ['about', 'About the club', 'Who we are', '/#about', null]] },
       { k: 'login', n: 'Log in or sign up', short: 'Log in', h: 'account', on: /^account$/, cls: 'join' }];
     return [FIND, LOOK,
-      { k: 'inbox', row: [['friends', 'Friends', 'Who is online', 'friends', /^friends$/], ['messages', 'Messages', 'Talk to other members', 'messages', /^messages$/], ['notifications', 'Notifications', 'Challenges, requests and news', 'notifications', /^notifications$/]] },
+      { k: 'inbox', row: [['friends', 'Friends', 'Who is online', 'friends', /^friends$/], ['messages', 'Messages', 'Talk to other members', 'messages', /^messages$/], ['notifications', 'Notifications', 'Requests and club news', 'notifications', /^notifications$/]] },
       { k: 'account', n: who.name || 'Account', group: 'Account', side: true, sub: [
         ['me', 'My profile', 'Your games, ratings and progress', who.name ? 'player?u=' + encodeURIComponent(who.name) : 'profile', null],
         SETTINGS, SOUNDS, themeLine(),

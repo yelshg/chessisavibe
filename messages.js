@@ -23,7 +23,7 @@
     more: '<path d="M12 5.500v.01M12 12v.01M12 18.500v.01" stroke-width="2.800"/>', reply: '<path d="M9 6 4 11l5 5M4.500 11H14c3.500 0 6 2.500 6 6v1"/>',
     copy: '<path d="M9 9h11v11H9zM15 5.500V4H4v11h1.500"/>', edit: '<path d="M4 20l1-4.500L16 4.500 19.500 8 8.500 19zM13.500 7 17 10.500"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5.500M14 11v5.500"/>',
     flag: '<path d="M5 21V4M5 4.500h13l-3 4.300 3 4.200H5"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M14.500 5 7.500 12l7 7"/>', down: '<path d="M12 5v13.500M6 13l6 6 6-6"/>',
-    send: '<path d="M4 12 20 4.500 15.500 20l-4-6.500zM11.500 13.500 20 4.500"/>', swords: '<path d="M5 4h3l10 11M19 4h-3L6 15M4 14.500l5.500 5M20 14.500l-5.500 5M6 17.500 3.500 20M18 17.500l2.500 2.500"/>',
+    send: '<path d="M4 12 20 4.500 15.500 20l-4-6.500zM11.500 13.500 20 4.500"/>', eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', swords: '<path d="M5 4h3l10 11M19 4h-3L6 15M4 14.500l5.500 5M20 14.500l-5.500 5M6 17.500 3.500 20M18 17.500l2.500 2.500"/>',
     person: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/>', stop: '<circle cx="12" cy="12" r="8.500"/><path d="m6 6 12 12"/>'
   }).map(([k, v]) => [k, svg(v, 'ms-ic')]));
 
@@ -173,7 +173,7 @@
     const name = esc(p.username);
     $('thread').innerHTML = `<div class="thread-head"><a href="messages" class="ms-tool" id="back" aria-label="All conversations">${IC.back}</a>
         <a class="ms-who" href="${playerURL(p.username)}"><span id="msAv"></span><span><b>${name}</b><small id="msOn"></small></span></a>
-        <a class="ms-tool wide" href="play?opponent=${encodeURIComponent(p.username)}" aria-label="Challenge ${name} to a game" title="Challenge to a game">${IC.swords}<span>Challenge</span></a>
+        <a class="ms-tool wide" id="msPlay"></a>
         <button type="button" class="ms-tool" id="msMore" aria-haspopup="menu" aria-label="More options">${IC.more}</button></div>
       <div class="ms-area"><div class="bubbles" id="bubbles" tabindex="0" role="group" aria-label="Messages with ${name}"><div class="empty ms-mid">Loading…</div></div>
         <button type="button" class="ms-down" id="msDown" hidden></button></div>
@@ -182,9 +182,20 @@
     $('msMore').onclick = headMenu;
     $('msDown').onclick = () => { const b = $('bubbles'); b.scrollTop = b.scrollHeight; };
     $('bubbles').addEventListener('scroll', () => { if (menuFor && Math.abs($('bubbles').scrollTop - menuTop) > 24) closeMenu(); drawDown(); }, { passive: true });
-    drawStatus(); drawFoot(); drawConvos(); loadThread(false);
+    drawPlay(null); checkPlay(); drawStatus(); drawFoot(); drawConvos(); loadThread(false);
     if (!touch.matches && $('body')) $('body').focus();
   }
+  // Challenge, or Watch while the other one is playing
+  function drawPlay(g) {
+    const a = $('msPlay'); if (!a || !other) return; const now = other.id + ':' + (g ? g.id : ''); if (a.dataset.now === now) return;
+    a.dataset.now = now; const own = g && [g.white, g.black].includes(me), what = own ? 'Your game' : 'Watch';
+    a.href = g ? 'game?id=' + g.id : 'play?opponent=' + encodeURIComponent(other.username);
+    a.innerHTML = g ? `<i class="live-dot" aria-hidden="true"></i>${IC.eye}<span>${what}</span>` : IC.swords + '<span>Challenge</span>';
+    a.title = g ? (own ? 'Open your game in progress' : other.username + ' is playing now') : 'Challenge to a game';
+    a.setAttribute('aria-label', g ? (own ? 'Open your game with ' + other.username : `Watch the game ${other.username} is playing`) : `Challenge ${other.username} to a game`);
+  }
+  async function checkPlay() { const o = other; if (!o) return; const live = await liveGames([o.id]); if (live && other && other.id === o.id) drawPlay(live[o.id]); }
+  setInterval(() => { if (!document.hidden) checkPlay(); }, 15000);
   function drawStatus() { if ($('msAv')) { $('msAv').innerHTML = avatarHTML(other, 38); $('msOn').textContent = writes ? 'typing…' : lastOnlineText(other); $('msOn').classList.toggle('on', writes); } }
   const atEnd = () => { const b = $('bubbles'); return b.scrollHeight - b.scrollTop - b.clientHeight < 70; };
   function drawDown() {
