@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="nav.css?v=4">
 <link rel="stylesheet" href="learn.css?v=1">
 <link rel="stylesheet" href="study.css?v=2">
-<link rel="stylesheet" href="review.css?v=4">
+<link rel="stylesheet" href="review.css?v=5">
 <link rel="stylesheet" href="panel.css?v=2">
 </head>
 <body>
@@ -89,8 +89,9 @@
           <div class="st-gr" id="sumGraph"></div>
           <div id="summary"></div>
           <div id="progressBox">
-            <p class="meta" style="margin:0 0 8px" id="progressText">Stockfish is checking every move…</p>
-            <div class="rv-progress"><div id="progressBar"></div></div>
+            <div class="rv-pt"><b id="progressText" role="status">Initial analysis</b><button type="button" class="cv-btn small line" id="pauseBtn" hidden>Pause</button></div>
+            <div class="rv-progress" id="progressLine" role="progressbar" aria-label="Analysis" aria-valuemin="0"><div id="progressBar"></div></div>
+            <p id="progressNote">Stockfish is getting ready.</p>
           </div>
           <button class="btn rv-start" id="startReview" disabled>Start review</button>
         </div>
@@ -142,7 +143,7 @@
 <script src="coach.js?v=19"></script>
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
-<script src="gamecheck.js?v=3"></script>
+<script src="gamecheck.js?v=4"></script>
 <script src="studyui.js?v=3"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -517,13 +518,34 @@
     }
   }
 
-  async function analyseAll() {
-    const cached = savedCheck(game.key);
+  // What the check is doing, in numbers that were really counted. No time is promised: some positions take much longer than others.
+  // Pause: the engines finish the position they are on and then wait. What they found stays in memory, and so does the place where they were
+  const prog = { label: 'Initial analysis', n: 0, of: 0, note: '' };
+  let paused = false, unpause = null, gate = null;
+  const hold = () => { if (!paused) return null; drawProgress(); return gate; };
+  function drawProgress(p) {
+    Object.assign(prog, p);
+    const say = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+    say($('progressText'), !paused || settled ? prog.label : pool.some(h => h.busy) ? 'Pausing after this position…' : 'Analysis paused');
+    say($('progressNote'), prog.note + (!done || settled ? '' : paused ? ' What was found so far is kept while this page is open.' : ' You can review the moves now. Some grades may still change.'));
+    say($('pauseBtn'), paused ? 'Continue' : 'Pause');
+    $('pauseBtn').hidden = !done || settled; $('progressLine').hidden = settled;
+    $('progressBar').style.width = (prog.of ? prog.n / prog.of * 100 : 0) + '%';
+    $('progressLine').setAttribute('aria-valuemax', prog.of || 1); $('progressLine').setAttribute('aria-valuenow', prog.n); $('progressLine').setAttribute('aria-valuetext', prog.note);
+  }
+  $('pauseBtn').onclick = () => {
+    paused = !paused;
+    if (paused) gate = new Promise(ok => { unpause = ok; }); else unpause();
+    drawProgress();
+  };
+
+  async function analyseAll() {    const cached = savedCheck(game.key);
     if (cached && cached.length === fens.length) { pool.forEach(h => h.w.terminate()); evals = cached; return finishAnalysis(true); }
     // As many engines as this device can carry (gamecheck.js): the ratings are the same with one or with four
     const n = Math.max(1, Math.min(GameCheck.many(), Math.ceil(fens.length / 6)));
     fillPool(n);
     pool.splice(n).forEach(h => h.w.terminate());
+    pool.forEach(h => { h.hold = hold; });
     const pre = GameCheck.loadPre();
     GameCheck.start();
     evals = await checkGame(pool, pre, true);   // almost instant when the game was already checked while it was played
@@ -532,6 +554,7 @@
     pool.forEach(h => h.w.terminate()); GameCheck.stop();
     keepCheck(game.key, evals); GameCheck.clearPre();
     finishAnalysis(true);
+    drawProgress({ label: 'Analysis complete', note: `All ${fens.length} positions checked.` }); $('progressBox').hidden = false;
   }
 
   // Check every position and return the evaluations. While the quick look runs, `evals` fills up as it goes.
@@ -546,18 +569,26 @@
     const altFen = i => i < sans.length && E[i] ? GameCheck.altFen(Chess, fens[i], E[i].best, ucis[i]) : null;   // the position after Stockfish's choice
     const needsAlt = i => !!altFen(i) && (!E[i + 1] || GameCheck.mayHaveLost(E[i], E[i + 1], i % 2 === 0));
     let total = fens.length * 1.9, checked = 0, shownPct = 0;   // the later looks are guessed at first, then counted
+    // Shown to the member: first the positions, then (full check) the moves that are checked again
+    const seenPos = new Set(), all = fens.length, name = quick ? 'Initial analysis' : 'Deep analysis'; let again = null;
+    const show = () => {
+      if (again) return drawProgress({ label: `Deep analysis, step ${again.step} of 3`, n: again.looks, of: again.of, note: `${again.what}: ${again.looks} of ${again.of} checks done. These take longer.` });
+      const n = seenPos.size;
+      drawProgress({ label: quick ? name : name + ', step 1 of 3', n, of: all, note: n < all ? `${n} of ${all} positions checked, ${all - n} to go.` : `All ${all} positions checked. Comparing the last moves.` });
+    };
     const tick = i => {
-      checked++;
+      checked++; seenPos.add(i);
       const pct = shownPct = Math.max(shownPct, Math.min(99, Math.round(checked / total * 100)));   // never goes backwards
-      $('progressBar').style.width = pct + '%';
       if (quick) checkPct = pct;
-      $('progressText').textContent = quick ? `Stockfish is checking every move… ${pct}%` : `${done ? 'Ready to review. ' : ''}Looking deeper in the background… ${pct}%`;
+      if (again) again.looks++;
+      show();
       if (quick && stage !== 'check' && (checked % 8 === 0 || i === ply)) render();
     };
     // Each engine works through a run of consecutive positions (in the quick look, what it learned about one
     // makes the next one much quicker). An engine that finishes early takes the second half of the biggest run still left.
     // The full check goes by fixed groups instead (gamecheck.js), so the same game gets the same ratings on every device.
     // Every finished group is kept: a page that is closed or reloaded half-way carries on from there
+    show();
     const runs = helpers.map((_, k) => ({ next: Math.floor(k * fens.length / n), end: Math.floor((k + 1) * fens.length / n) }));
     const altDone = new Set();
     const doAlt = async (i, eng) => {
@@ -624,6 +655,7 @@
       const near = [];
       for (const i of flagged) if (near.length && near[near.length - 1].at(-1) === i - 1) near[near.length - 1].push(i); else near.push([i]);
       next = 0;
+      if (flagged.length) { again = { step: 2, what: 'A closer look at the moves that matter', looks: 0, of: flagged.length * 3 }; show(); }
       await Promise.all(helpers.map(async eng => {
         while (next < near.length) for (const [k, i] of near[next++].entries()) {
           if (!k) kept.delete(eng);
@@ -655,6 +687,7 @@
     }).filter(i => i >= 0).sort((a, b) => !!sacOf(b) - !!sacOf(a)).slice(0, 24);
     total = checked + seconds.length;
     next = 0;
+    if (!quick && seconds.length) { again = { step: 3, what: 'Looking for great moves', looks: 0, of: seconds.length }; show(); }
     await Promise.all(helpers.map(async eng => {
       while (next < seconds.length) {
         const i = seconds[next++];
@@ -692,7 +725,7 @@
       if (new Chess(fens[i]).moves().length === 1) { results[i] = { loss: 0, kind: 'best', why: null, acc: 100, forced: true }; continue; }
       const D = before.deep;
       const B = D || before, A = D && D.after ? D.after : after;
-      const isBest = B.best === ucis[i];
+      const isBest = GameCheck.isBest(B, ucis[i], A);
       // Compare with Stockfish's choice checked from the same side to move; fall back to the position before
       const wb = winPct(B.alt ? B.alt.cp : B.cp), wa = winPct(A.cp);
       const loss = isBest ? 0 : Math.max(0, white ? wb - wa : wa - wb);
@@ -1087,10 +1120,20 @@
     const p = game[color];
     const rating = color === 'white' ? game.whiteRating : game.blackRating;
     const pic = p.char ? charAvatar(p.char, 40) : p.bot ? botPic(40) : avatarHTML(p, 40);
-    const name = p.bot ? `<b>${escapeHTML(p.username)}</b>` : `<a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>`;
+    const name = p.bot ? `<b title="${escapeHTML(p.username)}">${escapeHTML(p.username)}</b>` : `<a title="${escapeHTML(p.username)}" href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>`;
     const acc = `<span class="rv-pill" data-acc="${color}" title="Accuracy">${game.acc ? game.acc[color].toFixed(1) + '%' : ''}</span>`;
     return `${pic}<div class="who">${name}<div class="sub2">${color === 'white' ? 'White' : 'Black'}${rating ? ', ' + rating : ''}</div><div class="caps" data-caps="${color}"></div></div>${acc}`;
   }
+
+  // A long name next to many captured pieces: one of each piece with its number, so the name keeps its room.
+  // Still too long: the name gets the whole line and the pieces go on the line below
+  function fitBars() {
+    for (const id of ['topBar', 'bottomBar']) {
+      const b = $(id), n = b.querySelector('.who > a, .who > b'); b.classList.remove('tight', 'stack');
+      for (const c of ['tight', 'stack']) if (n && n.scrollWidth > n.clientWidth) b.classList.add(c);
+    }
+  }
+  addEventListener('resize', () => { if (game && fens.length) fitBars(); });
 
   // The same line as on the analysis board: the grade, what it means, and the evaluation of the position on the board
   let settled = false;   // the full check is finished; before that, grades come from the first quick look
@@ -1110,7 +1153,7 @@
     const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';
     $('topBar').innerHTML = playerBar(top);
     $('bottomBar').innerHTML = playerBar(bottom);
-    updateCaptures(c);
+    updateCaptures(c); fitBars();
 
     // Evaluation bar
     const e = evals[ply];
@@ -1414,7 +1457,7 @@
     const bottom = board.orientation, top = bottom === 'white' ? 'black' : 'white';
     $('topBar').innerHTML = playerBar(top);
     $('bottomBar').innerHTML = playerBar(bottom);
-    updateCaptures(c);
+    updateCaptures(c); fitBars();
     $('resume').hidden = false;
     const e = c.isCheckmate() ? { cp: c.turn() === 'w' ? -10000 : 10000, mate: 0 } : exEval;
     S.evalBar($('evalbar'), e, bottom === 'black');

@@ -42,12 +42,14 @@
   function evaluate(Chess, eng, fen, go, fresh) {
     const job = async () => {
       await seen();
+      for (let h; eng.hold && (h = eng.hold());) await h;   // paused by the member: wait before starting, a search is never cut short
       const c = new Chess(fen);
       if (c.isCheckmate()) return { cp: c.turn() === 'w' ? -10000 : 10000, mate: 0, best: null };
       if (c.isDraw() || c.isStalemate()) return { cp: 0, mate: null, best: null };
       return new Promise(resolve => {
         let cp = 0, mate = null, pv = [], exact = false;
         const sign = c.turn() === 'w' ? 1 : -1;
+        eng.busy = true;
         eng.onLine = line => {
           if (line.startsWith('info') && line.includes(' score ')) {
             // A search stopped part-way reports only a bound, not a real score: keep the last finished one
@@ -63,7 +65,7 @@
               if (!pv.length || np[0] !== pv[0] || np.length >= pv.length) pv = np;
             }
           } else if (line.startsWith('bestmove')) {
-            eng.onLine = null;
+            eng.onLine = null; eng.busy = false;
             const best = line.split(' ')[1];
             resolve({ cp, mate, best: best && best !== '(none)' ? best : null, pv });
           }
@@ -75,6 +77,10 @@
     };
     return (eng.queue = eng.queue.then(job, job));
   }
+
+  // The best move: the engine's choice, or any move that is checkmate on the spot. Several moves can mate and the engine
+  // names only one. Moves that only lead to a mate later are compared as usual. after: the check of the position after the move
+  const isBest = (before, uci, after) => before.best === uci || !!after && after.mate === 0;
 
   // The position after the engine's choice, when the move played was something else
   function altFen(Chess, fen, best, played) {
@@ -213,5 +219,5 @@
     reset() { this.engines.forEach(e => e.w.terminate()); this.engines = []; this.known.clear(); this.busy.clear(); this.fens = []; this.ucis = []; this.unsaved = 0; }
   }
 
-  window.GameCheck = { FULL_GO, GROUP, HASH, checkGroup, handheld, many, start, stop, winPct, makeEngine, evaluate, altFen, mayHaveLost, sacrifice, isBrilliant, loadPre, savePre, clearPre, Background };
+  window.GameCheck = { FULL_GO, GROUP, HASH, checkGroup, handheld, many, start, stop, winPct, makeEngine, evaluate, isBest, altFen, mayHaveLost, sacrifice, isBrilliant, loadPre, savePre, clearPre, Background };
 })();
