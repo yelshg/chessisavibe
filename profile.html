@@ -116,7 +116,7 @@
 <body class="st">
 
 <header class="site-nav"></header>
-<script src="nav.js?v=9"></script>
+<script src="nav.js?v=10"></script>
 
 <main class="wrap">
   <h1 class="st-title">Settings</h1>
@@ -150,6 +150,7 @@
               </div>
               <div class="bp-list" id="bpList"></div>
             </div>
+            <label class="check" id="bpSite"><input type="checkbox"> Match the site's colour to my board</label>
             <div class="st-actions" id="bpActions">
               <button class="btn ghost" type="button" id="bpCancel">Cancel</button>
               <button class="btn" type="button" id="bpSave">Save</button>
@@ -289,7 +290,7 @@
   });
 
   // ---------- Board & Pieces ----------
-  const saved = () => ({ board: getBoardPrefs().board, pieces: getBoardPrefs().pieces });
+  const saved = () => ({ board: getBoardPrefs().board, pieces: getBoardPrefs().pieces, site: !!getBoardPrefs().site });
   let pending = saved(), tab = 'boards', panel = null;
   const swatch = t => {
     const v = themeVars(t);
@@ -310,6 +311,7 @@
     } else {
       $('bpNote').textContent = 'Sounds are saved as soon as you change them.';
     }
+    $('bpSite').hidden = tab !== 'boards'; $('bpSite').firstElementChild.checked = pending.site;
     $('bpActions').hidden = tab === 'sounds'; if (panel) { panel.stop(); panel = null; }
     if (tab === 'sounds') { $('bpList').innerHTML = '<div class="cv" style="background:none"></div>'; soundPanel().then(p => { if (tab === 'sounds' && !panel) panel = p.mount($('bpList').firstElementChild); }, () => {}); return; }
     $('bpList').innerHTML = h;
@@ -335,11 +337,12 @@
     else return;
     drawList(); drawPreview();
   });
+  $('bpSite').firstElementChild.onchange = e => { pending.site = e.target.checked; };
   addEventListener('soundprefs', () => { drawPreview(); drawGameplay(); });   // sound.js
   document.querySelectorAll('.bp-tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; drawList(); });
   $('bpCancel').onclick = () => { pending = saved(); drawList(); drawPreview(); flash('bpSaved', 'Changes undone'); };
   $('bpSave').onclick = async () => {
-    setBoardPrefs({ board: pending.board, pieces: pending.pieces });
+    setBoardPrefs({ board: pending.board, pieces: pending.pieces, site: pending.site }); markSite();
     const { error, local } = await saveSettingsToAccount();
     if (error) return msg('Saved on this device, but not to your account: ' + error.message);
     flash('bpSaved', local ? 'Saved on this device' : 'Saved');
@@ -360,7 +363,7 @@
   markSite();
   $('siteOpts').addEventListener('click', async e => {
     const b = e.target.closest('[data-site-pick]'); if (!b) return;
-    setBoardPrefs({ site: b.dataset.sitePick }); markSite();
+    setBoardPrefs({ site: b.dataset.sitePick }); markSite(); pending.site = !!b.dataset.sitePick; drawList();
     const { error, local } = await saveSettingsToAccount();
     if (error) return msg('Saved on this device, but not to your account: ' + error.message);
     flash('thSaved', local ? 'Saved on this device' : 'Saved');

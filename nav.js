@@ -14,21 +14,23 @@
     return [(x === r ? (g - b) / d + 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6, d / (1 - Math.abs(2 * l - 1)), l]; };
   const back = ([h, s, l]) => [0, 8, 4].map(n => { const k = (n + h * 2) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); });
   const move = (c, by) => { const [h, s, l] = hsl(c); return back([h, s, Math.max(0, Math.min(1, l + by))]); };
-  const until = (c, bg, need, by) => { bg = dec(bg); for (let i = 0; i < 100 && apart(c, bg) < need; i++) c = move(c, by); return c; };
+  const until = (c, bg, need, by) => { if (!bg.map) bg = dec(bg); for (let i = 0; i < 100 && apart(c, bg) < need; i++) c = move(c, by); return c; };
   window.siteColor = function (c) {
     if (c === undefined) try { c = JSON.parse(localStorage.getItem('boardPrefs') || '{}').site; } catch {}
     const on = /^#[0-9a-f]{6}$/i.test(c || ''); let st = document.getElementById('siteColor'); if (!on && !st) return;
     const bar = document.querySelector('meta[name="theme-color"]'); if (!on) { st.remove(); if (bar) bar.content = '#fb8b1e'; return; }
     if (!st) { st = document.createElement('style'); st.id = 'siteColor'; document.head.append(st); } else if (st.dataset.c === c) return;
     const f = until(dec(c), '#17191a', 4.5, .01), g = until(f, '#f5f1e8', 2.2, -.01), rgb = x => `rgb(${css(x)})`;
-    const text = until(f, '#232628', 4.5, .01), dark = until(dec(c), '#e6e3da', 4.5, -.01), study = until(f, '#1d4841', 4.5, .01);
-    const fill = x => `--orange-rgb:${css(x)};--cv-orange:${rgb(x)};--cv-orange-2:${rgb(move(x, .08))};--cv-orange-3:${rgb(move(x, .25))};--accent:${rgb(x)};--accent-2:${rgb(x)};--grad:${rgb(x)};--toast-btn:${rgb(x)};--cv-on-orange:#0d0e0f;--accent-ink:#0d0e0f;`;
+    const text = until(f, '#232628', 4.5, .01), dark = until(dec(c), '#e6e3da', 4.5, -.01);
+    // The learning sections, teal with the orange: a deep shade of the same colour, and a pale one for what is learned
+    const [h, s] = hsl(dec(c)), deep = (l, m = .45) => back([h, Math.min(s, m), l]), high = deep(.2), study = until(f, high, 4.5, .01);
+    const fill = x => `--orange-rgb:${css(x)};--cv-orange:${rgb(x)};--cv-orange-2:${rgb(move(x, .08))};--cv-orange-3:${rgb(move(x, .25))};--accent:${rgb(x)};--accent-2:${rgb(x)};--grad:${rgb(x)};--toast-btn:${rgb(x)};--cv-on-orange:#0d0e0f;--cv-on-orange-2:#383c3f;--accent-ink:#0d0e0f;`;
     st.dataset.c = c; if (bar) bar.content = rgb(f);
     st.textContent = `:root{${fill(f)}--accent-soft:rgba(${css(f)},.14);--accent-text:${rgb(text)}}
 html[data-theme="light"]{${fill(g)}--accent-soft:rgba(${css(g)},.16);--accent-text:${rgb(dark)}}
 :root,[data-cv="dark"],html[data-theme="light"] [data-cv="turn"]{--cv-accent:${rgb(text)}}
 html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-cv="turn"]{--cv-accent:${rgb(dark)}}
-[data-cv="study"],html[data-theme="light"] [data-cv="study"]{--cv-accent:${rgb(study)}}`;
+[data-cv="study"],html[data-theme="light"] [data-cv="study"]{--cv-ink:${rgb(deep(.125))};--cv-panel:${rgb(deep(.16))};--cv-raised:${rgb(high)};--cv-line:${rgb(deep(.31, .3))};--cv-sand:${rgb(deep(.8, .2))};--cv-dust:${rgb(until(deep(.66, .16), high, 4.5, .01))};--cv-teal:${rgb(deep(.86, .6))};--cv-done:${rgb(deep(.25))};--cv-next:${s < .22 ? '#f4eee3' : rgb(study)};--cv-accent:${rgb(study)}}`;   // a grey board: what comes next in ivory, or it would be the darkest line
   };
   siteColor();
   addEventListener('storage', e => { if (e.key === 'boardPrefs' && !window.applyBoardPrefs) siteColor(); });

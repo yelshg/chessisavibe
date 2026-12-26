@@ -96,7 +96,7 @@ html.member .hm-hero .cv-h1{font-size:clamp(2.5rem,4.6vw,4.6rem);overflow-wrap:a
 .hm-rev .hm-two{margin-top:24px;align-items:start}
 .hm-club{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;background:var(--cv-orange);color:var(--cv-on-orange)}
 .hm-club p{max-width:46ch;margin:20px 0 26px;font-size:clamp(1.05rem,1.5vw,1.3rem);line-height:1.45}
-.hm-club .cv-btn{background:var(--cv-on-orange);color:#f4eee3} .hm-club .cv-btn:hover{background:#3a2408}
+.hm-club .cv-btn{background:var(--cv-on-orange);color:#f4eee3} .hm-club .cv-btn:hover{background:var(--cv-on-orange-2,#3a2408)}
 .hm-club .cv-rows,.hm-club .cv-row{border-color:rgba(26,14,2,.35)}
 .hm-club .cv-row small,.hm-club a.cv-row:hover b{color:inherit}
 .hm-club :focus-visible{outline-color:var(--cv-on-orange)}

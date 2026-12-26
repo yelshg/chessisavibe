@@ -174,7 +174,7 @@ function showLearn() {
   if (!COURSES) return;
   const cur = current(), c = cur ? cur.c : COURSES.find(x => x.id === 'italian-game'), p = cur ? cur.p : {}, ids = lineIds(c), n = learned(p, ids);
   $('lrGo').href = 'course?c=' + c.id; $('lrGo').textContent = (n && n < ids.length ? 'Continue ' : n ? 'Review ' : 'Start ') + title(c);
-  $('lrText').textContent = cur ? `${c.name} for ${c.side === 'w' ? 'White' : 'Black'}: ${n} of ${ids.length} lines learned.` : 'Every branch is a reply you will meet. Lines you have learned turn teal, and you always know what comes next.';
+  $('lrText').textContent = cur ? `${c.name} for ${c.side === 'w' ? 'White' : 'Black'}: ${n} of ${ids.length} lines learned.` : 'Every branch is a reply you will meet. Lines you have learned light up, and you always know what comes next.';
   $('lrBar').hidden = !cur; $('lrBar').firstElementChild.style.width = n / ids.length * 100 + '%';
   const eg = Object.entries(progress('endgames')).filter(([k, v]) => !k.includes('.') && v && v.l).length, pr = Object.values(progress('practice')).filter(v => v && v.l).length;
   $('lrOpen').textContent = `${COURSES.length} courses for White and Black`;
@@ -199,7 +199,7 @@ function drawMap(el, c, p) {
   const G = order.map(r => { const ix = F.map((f, i) => f.r === r ? i : -1).filter(i => i >= 0); return { r, ix, y: ix.reduce((s, i) => s + y(i), 0) / ix.length }; }).filter(g => g.ix.length);
   const x1 = small ? 6 : 14, x2 = small ? 42 : W * .27, x3 = small ? 104 : W * .48, x4 = small ? 128 : W * .55, mid = Math.min(H - 60, G[0].y + (G.length > 1 ? 40 : 0));
   const elbow = (xa, ya, xb, yb) => { const d = Math.min(Math.abs(yb - ya), (xb - xa) * .45), k = Math.sign(yb - ya); return `M${xa} ${ya}V${yb - k * d}L${xa + d} ${yb}H${xb}`; };
-  const ln = (d, k, w) => `<path d="${d}" fill="none" stroke="var(--cv-${k})" stroke-width="${w}"/>`, col = f => f.now ? 'orange' : f.d ? 'teal' : 'dust', any = F.some(f => f.d), trunk = any ? 'teal' : 'ivory';
+  const ln = (d, k, w) => `<path d="${d}" fill="none" stroke="var(--cv-${k})" stroke-width="${w}"/>`, col = f => f.now ? 'next,var(--cv-orange)' : f.d ? 'teal' : 'dust', any = F.some(f => f.d), trunk = any ? 'teal' : 'ivory';
   let s = ln(`M${x1} ${mid}H${x2}`, trunk, small ? 7 : 9);
   G.slice().reverse().forEach(g => { s += ln(elbow(x2, mid, x3, g.y), g.ix.some(i => F[i].d) ? 'teal' : 'dust', 7); });
   G.forEach(g => g.ix.slice().sort((a, b) => (F[a].d > 0) - (F[b].d > 0) || !!F[a].now - !!F[b].now).forEach(i => { s += ln(elbow(x3, g.y, x4, y(i)), col(F[i]), Math.min(8, 2 + F[i].t / 5)); }));
