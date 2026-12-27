@@ -42,7 +42,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=64"></script>
+<script src="auth.js?v=65"></script>
 <script src="guard.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -135,8 +135,8 @@
         } else text = `${name} declined your ${tcText(x)} challenge`;
       } else if (n.type === 'arena_invite') {
         const t = arenas[n.tournament_id];
-        text = t ? `${name} invited you to the arena <a href="tournament?id=${t.id}">${escapeHTML(t.name)}</a>` : `${name} invited you to an arena that was cancelled`;
-        if (t) acts = `<a class="btn small ${new Date(t.ends_at) > new Date() ? '' : 'ghost'}" href="tournament?id=${t.id}">${new Date(t.ends_at) > new Date() ? 'Open arena' : 'See results'}</a>`;
+        text = t ? `${name} invited you to the tournament <a href="tournament?id=${t.id}">${escapeHTML(t.name)}</a>` : `${name} invited you to a tournament that was cancelled`;
+        if (t) acts = `<a class="btn small ${new Date(t.ends_at) > new Date() ? '' : 'ghost'}" href="tournament?id=${t.id}">${new Date(t.ends_at) > new Date() ? 'Open' : 'See results'}</a>`;
       } else if (n.type === 'event_invite' || n.type === 'event_started' || n.type === 'event_changed') {
         const x = events[n.event_id];
         const link = x ? `<a href="event?id=${x.id}">${escapeHTML(x.name)}</a>` : 'an event that was deleted';

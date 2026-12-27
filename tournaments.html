@@ -7,11 +7,11 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1'||innerWidth<1161)document.documentElement.dataset.nav='mini'}catch(e){}})();</script>
 <title>Tournaments — Chess Is A Vibe</title>
-<meta name="description" content="Arena tournaments at Chess Is A Vibe: join one or create your own.">
+<meta name="description" content="Arenas, Swiss tournaments, club battles and knockouts at Chess Is A Vibe: join one or create your own.">
 <meta property="og:site_name" content="Chess Is A Vibe">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Tournaments — Chess Is A Vibe">
-<meta property="og:description" content="Arena tournaments at Chess Is A Vibe: join one or create your own.">
+<meta property="og:description" content="Arenas, Swiss tournaments, club battles and knockouts at Chess Is A Vibe: join one or create your own.">
 <meta property="og:image" content="https://chessisavibe.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -27,93 +27,123 @@
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
 <style>
-  .tz-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:22px}
-  .tz-trophy{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:var(--grad);color:var(--accent-ink);flex:none;box-shadow:0 8px 24px rgba(var(--orange-rgb),.3),inset 0 -3px 0 rgba(0,0,0,.15)}
-  .tz-trophy svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-  .tz-trophy.sm{width:46px;height:46px;border-radius:14px;margin-bottom:4px}.tz-trophy.sm svg{width:24px;height:24px}
-  .tz-title{flex:1;min-width:180px}
-  .tz-title h1{margin:0;font-size:2rem}
-  .tz-clock{color:var(--muted);font-size:.84rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
-  .tz-make{display:flex;gap:8px;flex-wrap:wrap}
+/* Tournaments: one big "next up", then cards by time, a time line, live boards, club battles, results and your own record */
+.tn-head{display:flex;align-items:flex-end;gap:12px 20px;flex-wrap:wrap;margin-bottom:20px}
+.tn-head h1{margin:0}
+.tn-head>div{flex:1;min-width:220px}
+.tn-head p{margin:6px 0 0;color:var(--cv-sand);font-variant-numeric:tabular-nums}
+.tn-ic{display:block;flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-  .tz-head h1{overflow-wrap:anywhere;min-width:0;max-width:100%}
-  .tz-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-  .tz-tabs button{position:relative;background:none;border:0;color:var(--muted);font:inherit;font-weight:650;font-size:.95rem;padding:11px 14px 13px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
-  .tz-tabs button:hover{color:var(--text)}
-  .tz-tabs button[aria-selected="true"]{color:var(--text)}
-  .tz-tabs button[aria-selected="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--grad)}
-  .tz-tabs button[data-n]:not([data-n=""])::before{content:attr(data-n);order:2;min-width:20px;text-align:center;padding:1px 6px;border-radius:99px;background:var(--soft2);color:var(--muted);font-size:.72rem;line-height:1.5}
+.tn-next{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 32px;margin-bottom:24px;padding:24px 28px}
+.tn-next .t{min-width:4.2ch;font:800 clamp(2.6rem,6.5vw,4.6rem)/.95 var(--cv-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tn-next .l{display:block;margin-bottom:6px;color:var(--cv-sand);font:600 var(--cv-t2)/1.2 var(--cv-text)}
+.tn-next h2{margin:0 0 6px;font:800 var(--cv-t5)/1.1 var(--cv-display);letter-spacing:-.01em;overflow-wrap:anywhere}
+.tn-next p{margin:0;color:var(--cv-sand)}
 
-  .tz-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
-  .tz-search{position:relative;flex:1 1 240px;max-width:340px;margin:0}
-  .tz-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
-  .tz-search input{padding-left:38px}
-  .tz-tools select{width:auto;min-width:150px}
+.tn-bar{display:flex;align-items:flex-end;gap:20px;margin-bottom:14px;border-bottom:1px solid var(--cv-line)}
+.tn-tabs{flex:1;min-width:0;border:0} .tn-tabs button{flex:none}
+.tn-bar input{flex:0 0 220px;min-height:44px;margin:0 0 8px}
+.tn-new .cv-link{border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.tn-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px;scrollbar-width:none}
+.tn-chip{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 13px;border:1px solid var(--cv-line);border-radius:var(--cv-r);background:none;color:var(--cv-sand);font:600 var(--cv-t2)/1 var(--cv-text);cursor:pointer}
+.tn-chip:hover{color:var(--cv-ivory);border-color:var(--cv-dust)}
+.tn-chip[aria-pressed=true]{background:var(--cv-raised);color:var(--cv-ivory);border-color:var(--cv-accent)}
+.tn-chip[aria-pressed=true] .tn-ic{color:var(--cv-accent)}
+.tn-chip .tn-ic{width:18px;height:18px}
 
-  .tz-table{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
-  html[data-theme="light"] .tz-table{border-color:transparent}
-  .tz-row{display:grid;grid-template-columns:76px minmax(0,1fr) 90px 84px 180px 70px 186px;align-items:center;gap:10px;padding:0 16px 0 0;min-height:70px;
-    border-top:1px solid var(--line);color:var(--text);text-decoration:none;position:relative;transition:background .12s}
-  .tz-row:not(.tz-th):hover{background:var(--soft)}
-  .tz-th{min-height:42px;border-top:0;font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
-  .tz-th span:first-child{padding-left:16px}
-  .tz-time{align-self:stretch;display:flex;align-items:flex-start;padding:16px 0 0 16px;font-size:.8rem;font-weight:700;color:var(--muted);background:var(--soft);border-right:1px solid var(--line)}
-  .tz-th .tz-time,.tz-th > span:first-child{background:none;border:0}
-  .tz-name{display:flex;align-items:center;gap:13px;min-width:0;padding-left:6px}
-  .tz-name > span:last-child{min-width:0}
-  .tz-name b{display:block;font-size:.98rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .tz-name small{display:block;color:var(--muted);font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .tz-name em{font-style:normal;font-weight:700;color:var(--accent-text)}
-  .tz-ico{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;flex:none;color:var(--tint);background:color-mix(in srgb,var(--tint) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 30%,transparent)}
-  .tz-ico svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .tz-gt,.tz-dur{font-weight:650;font-size:.9rem;font-variant-numeric:tabular-nums}
-  .tz-dur{color:var(--muted)}
-  .tz-st{font-size:.86rem;font-weight:650;display:flex;flex-direction:column;gap:6px}
-  .tz-st svg,.tz-pl svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;vertical-align:-3px;margin-right:4px}
-  .tz-pl svg{fill:currentColor;stroke:none;opacity:.7}
-  .tz-live{display:inline-flex;align-items:center;gap:7px;color:var(--good);font-weight:750}
-  .tz-live i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 60%,transparent);animation:tzPulse 1.8s infinite}
-  @keyframes tzPulse{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
-  .tz-st > span:first-child{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  .tz-soon{color:var(--accent-text)}
-  .tz-muted{color:var(--muted);font-weight:550}
-  .tz-win{color:var(--text)}
-  .tz-bar{display:block;height:4px;border-radius:9px;background:var(--soft2);overflow:hidden;max-width:150px}
-  .tz-bar span{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--good),color-mix(in srgb,var(--good) 60%,#fff))}
-  .tz-pl{font-weight:650;font-size:.9rem;font-variant-numeric:tabular-nums}
-  .tz-go{display:flex;justify-content:flex-end;gap:6px}
-  .tz-act{min-width:84px}
-  .tz-watch{min-width:0;gap:5px}
-  .tz-watch svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .tz-in{color:var(--good) !important}
-  .tz-row.s-live .tz-time{box-shadow:inset 3px 0 0 var(--good)}
-  .tz-row.s-done{opacity:.85}
-  .tz-day{padding:10px 16px;border-top:1px solid var(--line);background:var(--soft);font-size:.76rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-  .tz-now{position:relative;height:0;border-top:2px solid var(--accent);z-index:1;box-shadow:0 0 12px rgba(var(--orange-rgb),.55)}
-  .tz-now span{position:absolute;left:8px;top:-12px;padding:2px 9px;border-radius:99px;background:var(--grad);color:var(--accent-ink);font-size:.72rem;font-weight:800;letter-spacing:.02em}
-  .tz-now + .tz-row,.tz-now + .tz-day{border-top-color:transparent}
-  .tz-empty{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:48px 20px;color:var(--muted);border-top:1px solid var(--line)}
-  .tz-empty b{color:var(--text);font-size:1.02rem}
-  .tz-rules{margin-top:24px}
-  .tz-rules summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:16px 20px}
-  .tz-rules summary::-webkit-details-marker{display:none}
-  .tz-rules summary h2{margin:0;font-size:1.05rem}
-  .tz-rules summary::after{content:"+";font-size:1.4rem;color:var(--muted);line-height:1}
-  .tz-rules[open] summary::after{content:"−"}
-  .tz-rules[open] summary{border-bottom:1px solid var(--line)}
+.tn-sec{margin-bottom:30px}
+.tn-sec>h2{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;font:600 var(--cv-t4)/1.25 var(--cv-text);letter-spacing:-.01em}
+.tn-sec>h2 span{color:var(--cv-dust);font-weight:500;font-size:var(--cv-t2)}
+.tn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+.tn-card{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;background:var(--cv-panel);border:1px solid var(--cv-line)}
+.tn-card:hover{border-color:var(--cv-dust)}
+.tn-card.on{border-top:4px solid var(--cv-good);padding-top:13px}
+.tn-top{display:flex;align-items:center;gap:8px;color:var(--cv-sand);font-size:var(--cv-t2);font-weight:600}
+.tn-top .tn-ic{color:var(--cv-accent)}
+.tn-top .w{margin-left:auto;color:var(--cv-ivory);text-align:right;font-variant-numeric:tabular-nums}
+.tn-top .w.good{color:var(--cv-good)}
+.tn-name{margin:0;font:600 1.12rem/1.3 var(--cv-text);letter-spacing:-.01em;overflow-wrap:anywhere}
+.tn-name a{color:inherit;text-decoration:none}
+.tn-name a::after{content:"";position:absolute;inset:0}          /* the whole card opens the tournament */
+.tn-card:hover .tn-name a{color:var(--cv-accent)}
+.tn-name a:focus-visible{outline:0} .tn-card:has(.tn-name a:focus-visible){outline:2px solid var(--cv-accent);outline-offset:2px}
+.tn-by{display:flex;align-items:center;gap:7px;margin:4px 0 0;color:var(--cv-sand);font-size:var(--cv-t2);font-weight:400}
+.tn-nums{display:flex;gap:4px 18px;flex-wrap:wrap;color:var(--cv-sand);font-size:var(--cv-t2);font-variant-numeric:tabular-nums}
+.tn-nums b{color:var(--cv-ivory)}
+.tn-foot{display:flex;align-items:center;gap:8px;margin-top:auto}
+.tn-foot .cv-btn{position:relative;z-index:1}
+.tn-foot span{color:var(--cv-dust);font-size:var(--cv-t2)}
+.tn-foot .in{display:inline-flex;align-items:center;gap:5px;color:var(--cv-good);font-weight:600}
+.tn-foot .cv-btn:last-child{margin-left:auto}
+.tn-empty{padding:40px 20px;border:1px dashed var(--cv-line);text-align:center;color:var(--cv-sand)}
+.tn-empty b{display:block;margin-bottom:4px;color:var(--cv-ivory);font-size:var(--cv-t4)}
+.tn-empty .cv-btn{margin-top:16px}
 
-  @media (max-width:1100px){.tz-row{grid-template-columns:64px minmax(0,1fr) 80px 160px 60px 180px}.tz-dur{display:none}.tz-th span:nth-child(4){display:none}}
-  @media (max-width:760px){
-    .tz-th{display:none}
-    .tz-row{grid-template-columns:auto 1fr auto;grid-template-areas:"name name go" "st st pl" "gt dur dur";gap:8px 12px;padding:14px 16px;min-height:0}
-    .tz-time{display:none}
-    .tz-name{grid-area:name;padding:0}.tz-go{grid-area:go}.tz-st{grid-area:st}.tz-pl{grid-area:pl;justify-self:end}
-    .tz-gt{grid-area:gt}.tz-dur{grid-area:dur;display:block}
-    .tz-gt::before,.tz-dur::before{content:attr(data-l) " ";color:var(--faint);font-weight:550;font-size:.78rem}
-    .tz-act{min-width:0}
-    .tz-tools select{flex:1;min-width:0}
-    .tz-search{max-width:none;flex-basis:100%}
-  }
+/* Time line: the name stands on a bar as long as the tournament */
+.tn-days{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
+.tn-line{position:relative;overflow-x:auto;border:1px solid var(--cv-line);background:var(--cv-panel)}
+.tn-in{position:relative}
+.tn-h{position:absolute;top:0;bottom:0;border-left:1px solid var(--cv-line);padding:9px 0 0 7px;color:var(--cv-dust);font-size:var(--cv-t1);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tn-h.half{border-left-style:dotted;opacity:.6}
+.tn-at{position:absolute;top:0;bottom:0;border-left:2px solid var(--cv-accent);pointer-events:none}
+.tn-at b{position:absolute;left:0;top:6px;padding:3px 7px;background:var(--cv-orange);color:var(--cv-on-orange);font-size:var(--cv-t1);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tn-b{position:absolute;z-index:1;height:52px;color:var(--cv-ivory);text-decoration:none}
+.tn-b :is(span,small){width:max-content;max-width:100%;padding-right:5px;background:var(--cv-panel)}
+.tn-b span{display:flex;align-items:center;gap:6px;height:22px;font-size:var(--cv-t2);font-weight:600;white-space:nowrap;overflow:hidden}
+.tn-b span .tn-ic{width:17px;height:17px;color:var(--cv-accent)}
+.tn-b span em{overflow:hidden;text-overflow:ellipsis;font-style:normal}
+.tn-b small{display:block;height:17px;color:var(--cv-sand);font-size:var(--cv-t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn-b i{display:block;height:6px;background:var(--cv-dust)}
+.tn-b.on i{background:var(--cv-good)} .tn-b.in i{background:var(--cv-orange)}
+.tn-b:hover em{color:var(--cv-accent)}
+.tn-key{display:flex;gap:6px 18px;flex-wrap:wrap;margin:10px 0 0;color:var(--cv-sand);font-size:var(--cv-t2)}
+.tn-key i{display:inline-block;width:18px;height:6px;margin-right:7px;vertical-align:2px;background:var(--cv-dust)}
+
+.tn-live{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr));gap:12px}
+.tn-w{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px;padding:14px;background:var(--cv-panel);border:1px solid var(--cv-line)}
+.tn-w .bd{display:grid;gap:5px;align-content:start;color:inherit;text-decoration:none;font-size:var(--cv-t2)}
+.tn-w .bd p{display:flex;justify-content:space-between;gap:6px;margin:0;font-weight:600} .tn-w .bd p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .tn-w .bd p i{font-style:normal;font-weight:400;color:var(--cv-dust)}
+.tn-w .none{display:grid;place-items:center;aspect-ratio:1;border:1px dashed var(--cv-line);padding:10px;color:var(--cv-dust);font-size:var(--cv-t2);text-align:center}
+.tn-w .rt{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tn-w h3{margin:0;font-size:1.06rem;line-height:1.3;overflow-wrap:anywhere} .tn-w h3 a{text-decoration:none;color:inherit} .tn-w h3 a:hover{color:var(--cv-accent)}
+.tn-w ol{margin:0;padding:0;list-style:none;font-size:var(--cv-t2)} .tn-w li{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--cv-line)} .tn-w li b{margin-left:auto}
+.tn-w li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tn-w .cv-btn{margin-top:auto;align-self:flex-start}
+
+.tn-vs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tn-vs .q{display:grid;place-items:center;width:38px;height:38px;border:1px dashed var(--cv-dust);color:var(--cv-dust);font-weight:700}
+.tn-enter{position:relative;z-index:1;display:flex;gap:8px;width:100%} .tn-enter select{flex:1;min-width:0;margin:0;min-height:44px}
+
+.tn-two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(270px,1fr);gap:32px;align-items:start}
+.tn-two h2{margin:0 0 12px;font:600 var(--cv-t4)/1.25 var(--cv-text)}
+.tn-res small span{white-space:nowrap}
+.tn-res .win{text-align:right;font-weight:600;overflow-wrap:anywhere} .tn-res .win small{font-weight:400}
+.tn-res .cv-row b{font-size:var(--cv-t3)}
+.tn-lb{width:100%;border-collapse:collapse;font-size:var(--cv-t2);font-variant-numeric:tabular-nums}
+.tn-lb :is(td,th){padding:9px 6px;border-bottom:1px solid var(--cv-line);text-align:right} .tn-lb th{color:var(--cv-dust);font-weight:500}
+.tn-lb :is(td,th):nth-child(-n+2){text-align:left} .tn-lb td:nth-child(2){max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600} .tn-lb a{text-decoration:none;color:inherit} .tn-lb a:hover{color:var(--cv-accent)}
+.tn-lb .me td{background:var(--cv-raised)}
+.tn-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:20px 12px;margin-bottom:32px;padding:20px 0;border:solid var(--cv-line);border-width:1px 0}
+.tn-pl{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;background:var(--cv-raised);font-weight:700;font-variant-numeric:tabular-nums} .tn-pl.p1{background:var(--cv-brass);color:var(--cv-ink)}
+
+/* Create */
+.tn-new{margin-bottom:30px;padding:24px;background:var(--cv-panel);border:1px solid var(--cv-line)}
+.tn-new>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px} .tn-new>header h2{margin:0}
+.tn-kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.tn-kinds :is(button,a){display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-content:start;padding:14px;border:1px solid var(--cv-line);border-radius:var(--cv-r);background:none;color:var(--cv-ivory);font:400 var(--cv-t2)/1.4 var(--cv-text);text-align:left;text-decoration:none;cursor:pointer}
+.tn-kinds :is(button,a):hover{border-color:var(--cv-dust)}
+.tn-kinds b{font-size:var(--cv-t3);align-self:center} .tn-kinds small{grid-column:1/-1;color:var(--cv-sand);font-size:var(--cv-t2)}
+.tn-kinds .tn-ic{color:var(--cv-accent)}
+.tn-kinds [aria-pressed=true]{background:var(--cv-raised);border-color:var(--cv-accent);box-shadow:inset 0 -4px 0 var(--cv-orange)}
+.tn-sum{margin:16px 0;padding:14px 16px;border-left:4px solid var(--cv-accent);background:var(--cv-raised);font-weight:600}
+.tn-rules{margin-top:34px} .tn-rules ul{margin:0 0 14px;padding-left:20px;list-style:disc} .tn-rules li{margin:5px 0} .tn-rules p{margin:0 0 10px;max-width:70ch} .tn-rules h3{margin:16px 0 6px;font-size:var(--cv-t3)}
+@media (max-width:900px){.tn-two{grid-template-columns:minmax(0,1fr)} .tn-kinds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  .tn-next{grid-template-columns:minmax(0,1fr);padding:18px;gap:14px} .tn-next .cv-btn{width:100%}
+  .tn-bar{display:block;border:0} .tn-tabs{border-bottom:1px solid var(--cv-line)} .tn-bar input{width:100%;margin:14px 0 0} .tn-chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px 22px;padding:0 14px}
+  .tn-w{grid-template-columns:124px minmax(0,1fr);gap:12px;padding:12px} .tn-new{padding:16px} .tn-tabs{gap:18px} .tn-head .cv-btn{width:100%}
+  .tn-kinds small{display:none} .tn-kinds :is(button,a){align-items:center;min-height:56px;padding:10px 12px}
+}
 </style>
 </head>
 <body>
@@ -122,344 +152,467 @@
 <script src="nav.js?v=13"></script>
 
 <main class="wrap page">
-  <div class="tz-head">
-    <span class="tz-trophy" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v3.5M8 20.5h8M9.5 17.5h5"/></svg></span>
-    <div class="tz-title"><h1>Tournaments</h1><span class="tz-clock" id="clock"></span></div>
-    <div class="tz-make">
-      <button class="btn" id="newBtn" type="button">＋ Create arena</button>
-      <a class="btn ghost" href="events#new" id="koBtn" hidden>Create knockout</a>
-    </div>
+  <div class="tn-head">
+    <div><h1>Tournaments</h1><p id="sum" role="status">Loading tournaments…</p></div>
+    <button class="cv-btn line" id="newBtn" type="button">Create a tournament</button>
   </div>
 
-  <div class="tz-tabs" role="tablist">
-    <button type="button" role="tab" data-tab="schedule" aria-selected="true">Schedule</button>
-    <button type="button" role="tab" data-tab="done" aria-selected="false">Finished</button>
-    <button type="button" role="tab" data-tab="mine" aria-selected="false">My tournaments</button>
-  </div>
-  <div class="tz-tools">
-    <label class="tz-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="search" placeholder="Search tournaments" aria-label="Search tournaments"></label>
-    <select id="fType" aria-label="Time control"><option value="">All types</option><option value="bullet">Bullet</option><option value="blitz">Blitz</option><option value="rapid">Rapid</option></select>
-    <select id="fFormat" aria-label="Format"><option value="">All formats</option><option value="arena">Arena</option><option value="ko">Knockout</option><option value="club">Club only</option></select>
-  </div>
-
-  <!-- Create an arena -->
-  <section class="panel" id="createPanel" hidden style="margin-bottom:24px">
-    <div class="panel-head"><h2>New arena</h2><button class="linkbtn" id="closeCreate" type="button">Close</button></div>
-    <div class="panel-body">
-      <p class="meta" id="createLogin" hidden>Log in to create an arena. <a href="account" style="color:var(--accent-text)">Log in</a></p>
-      <form id="createForm" novalidate>
-        <div class="ar-cta" id="clubNote" hidden></div>
-        <div class="ar-grid">
-          <div class="ar-wide"><label for="aName">Name</label><input id="aName" maxlength="40" placeholder="e.g. Friday Night Blitz" required></div>
-          <div><label for="aClock">Clock initial time (minutes)</label><select id="aClock"></select></div>
-          <div><label for="aInc">Clock increment (seconds)</label><select id="aInc"></select></div>
-          <div><label for="aMinutes">Arena length</label><select id="aMinutes"></select></div>
-          <div><label for="aStart">Starts</label><select id="aStart"></select></div>
-          <div id="aAtBox" hidden><label for="aAt">Start date and time</label><input id="aAt" type="datetime-local"></div>
-          <div><label for="aChat">Arena chat</label>
-            <select id="aChat"><option value="everyone">Everyone</option><option value="players">Only players in the arena</option><option value="none">No chat</option></select></div>
+  <section class="tn-new" id="createPanel" hidden aria-labelledby="newH">
+    <header><h2 id="newH">New tournament</h2><button class="cv-link" id="closeCreate" type="button">Close</button></header>
+    <p id="createLogin" hidden>You need to be logged in to create a tournament. <a class="cv-link" href="account">Log in</a></p>
+    <form id="createForm" novalidate>
+      <div class="tn-kinds" id="kinds" role="group" aria-label="Kind of tournament"></div>
+      <div class="ar-grid">
+        <div class="ar-wide"><label for="aName">Name</label><input id="aName" maxlength="40" placeholder="For example: Friday night blitz" required></div>
+        <div><label for="aClock">Minutes for each player</label><select id="aClock"></select></div>
+        <div><label for="aInc">Extra seconds per move</label><select id="aInc"></select></div>
+        <div data-k="arena battle"><label for="aMinutes">How long it lasts</label><select id="aMinutes"></select></div>
+        <div data-k="swiss"><label for="aRounds">Rounds</label><select id="aRounds"></select></div>
+        <div><label for="aStart">Starts</label><select id="aStart"></select></div>
+        <div id="aAtBox" hidden><label for="aAt">Start date and time</label><input id="aAt" type="datetime-local"></div>
+        <div id="aVariantBox" hidden><label for="aVariant">Kind of chess</label><select id="aVariant"><option value="standard">Standard</option><option value="chess960">Chess960 (mixed-up starting position)</option></select></div>
+        <div id="aForBox" hidden><label for="aFor" id="aForL">Who is it for</label><select id="aFor"></select></div>
+        <div id="aRepeatBox" hidden><label for="aRepeat">Repeat</label><select id="aRepeat"><option value="">Once</option><option value="daily">Every day</option><option value="weekly">Every week</option></select></div>
+        <div data-k="battle"><label for="aTop">Players who count for each club</label><select id="aTop"></select></div>
+        <div data-k="battle"><label for="aClubs">Clubs</label><select id="aClubs"></select></div>
+        <div data-k="battle"><label for="aOpen">Which clubs can enter</label><select id="aOpen"><option value="1">Any club (listed under Club battles)</option><option value="">Only clubs I invite</option></select></div>
+      </div>
+      <p class="tn-sum" id="tcSummary" role="status"></p>
+      <div class="ar-checks">
+        <label class="check" id="aRatedBox"><input type="checkbox" id="aRated" checked> <span><b>Rated</b><br><span class="meta">Games change club ratings</span></span></label>
+        <label class="check" data-k="arena battle"><input type="checkbox" id="aBerserk" checked> <span><b>Allow berserk</b><br><span class="meta">Halve your clock for an extra point on a win</span></span></label>
+        <label class="check" data-k="arena battle"><input type="checkbox" id="aStreaks" checked> <span><b>Streaks</b><br><span class="meta">After 2 wins in a row, points count double</span></span></label>
+      </div>
+      <details class="ar-more">
+        <summary>More options: description, chat, who can join</summary>
+        <div class="ar-grid" style="margin-top:12px">
+          <div class="ar-wide"><label for="aDesc">Description</label><textarea id="aDesc" maxlength="600" rows="3" placeholder="Anything players should know"></textarea></div>
+          <div><label for="aChat">Chat</label><select id="aChat"><option value="everyone">Everyone</option><option value="players">Only players</option><option value="none">No chat</option></select></div>
+          <div><label for="aCode">Entry code</label><input id="aCode" maxlength="30" autocomplete="off" placeholder="Leave empty for no code"></div>
+          <div><label for="aMinRating">Lowest rating</label><select id="aMinRating"></select></div>
+          <div><label for="aMaxRating">Highest rating</label><select id="aMaxRating"></select></div>
+          <div><label for="aMinGames">Rated games needed</label><select id="aMinGames"></select></div>
+          <div><label for="aAge">Account age</label><select id="aAge"></select></div>
+          <div class="ar-wide"><label for="aAllowed">Only these members</label><textarea id="aAllowed" rows="2" placeholder="Usernames, separated by commas. Leave empty to let anyone join."></textarea></div>
         </div>
-        <div class="ar-tc" id="tcSummary"></div>
-
-        <div class="ar-checks">
-          <label class="check"><input type="checkbox" id="aRated" checked> <span><b>Rated</b><br><span class="meta">Games change club ratings</span></span></label>
-          <label class="check"><input type="checkbox" id="aBerserk" checked> <span><b>Allow berserk</b><br><span class="meta">Halve your clock and lose the increment for an extra point on a win</span></span></label>
-          <label class="check"><input type="checkbox" id="aStreaks" checked> <span><b>Arena streaks</b><br><span class="meta">After 2 wins in a row, wins are worth 4 points and draws 2</span></span></label>
-        </div>
-
-        <div><label for="aDesc">Description <span class="meta">(optional)</span></label><textarea id="aDesc" maxlength="600" rows="3" placeholder="Anything players should know"></textarea></div>
-
-        <details class="ar-more">
-          <summary>Who can join</summary>
-          <div class="ar-grid" style="margin-top:12px">
-            <div><label for="aCode">Entry code <span class="meta">(optional)</span></label><input id="aCode" maxlength="30" autocomplete="off" placeholder="Leave empty for an open arena">
-              <div class="help">Players need this code to join. Share it with the people you invite.</div></div>
-            <div><label for="aMinGames">Minimum rated games in this time control</label><select id="aMinGames"></select></div>
-            <div><label for="aMinRating">Minimum rating</label><select id="aMinRating"></select></div>
-            <div><label for="aMaxRating">Maximum rating</label><select id="aMaxRating"></select></div>
-            <div><label for="aAge">Minimum account age</label><select id="aAge"></select></div>
-            <div class="ar-wide"><label for="aAllowed">Only these members <span class="meta">(optional)</span></label>
-              <textarea id="aAllowed" rows="2" placeholder="Usernames, separated by commas or new lines. Leave empty to let anyone join."></textarea></div>
-          </div>
-        </details>
-
-        <div class="row"><button class="btn" type="submit" id="createGo">Create arena</button><span class="meta">You can have up to 3 upcoming or running arenas.</span></div>
-        <div class="msg" id="createMsg" role="status"></div>
-      </form>
-    </div>
+      </details>
+      <div class="row"><button class="cv-btn main" type="submit" id="createGo">Create</button><span class="meta">You can have 3 upcoming or running tournaments at a time.</span></div>
+      <div class="msg" id="createMsg" role="status"></div>
+    </form>
   </section>
 
-  <div class="tz-table" id="lists">
-    <div class="tz-row tz-th" aria-hidden="true"><span>Time</span><span>Tournament</span><span>Game time</span><span>Duration</span><span>Status</span><span>Players</span><span></span></div>
-    <div class="tz-empty">Loading tournaments…</div>
-  </div>
+  <section class="tn-next" id="next" data-cv="turn" aria-label="Next up" hidden></section>
 
-  <details class="panel tz-rules">
-    <summary><h2>How arenas work</h2></summary>
-    <div class="panel-body ar-rules">
-      <p>Join any time while the arena runs. As soon as you finish a game you're paired again with someone near you in the standings. Play as many games as you can before the clock runs out.</p>
-      <ul>
-        <li><b>Points:</b> win 2, draw 1, loss 0.</li>
-        <li><b>Streaks <span data-ic="flame"></span>:</b> after two wins in a row, each win is worth 4 and each draw 2, until you don't win a game.</li>
-        <li><b>Berserk <span data-ic="bolt"></span>:</b> before your first move, halve your clock and give up the increment. Win and you get an extra point (if you played at least 7 moves).</li>
-        <li><b>Draws:</b> no draw offers before move 30. After a draw, a second draw in a row only scores if it lasted more than 30 moves.</li>
-        <li><b>Stay on the page:</b> you're only paired while the arena page is open. Make your first move within 30 seconds or the game is cancelled and you're paused.</li>
-        <li><b>The end:</b> games still going when the arena ends don't count. Ties are broken by performance rating.</li>
-      </ul>
-      <p class="meta" style="margin-bottom:0"><b>Knockouts</b> are brackets: players register, then meet in mini-matches and the loser is out (or drops to the losers' bracket in double elimination).</p>
-    </div>
+  <div class="tn-bar"><div class="cv-tabs tn-tabs" role="tablist" aria-label="Tournaments">
+    <button type="button" role="tab" data-tab="play" aria-selected="true">Play</button>
+    <button type="button" role="tab" data-tab="timeline" aria-selected="false">Timeline</button>
+    <button type="button" role="tab" data-tab="watch" aria-selected="false">Watch</button>
+    <button type="button" role="tab" data-tab="battles" aria-selected="false" hidden>Club battles</button>
+    <button type="button" role="tab" data-tab="results" aria-selected="false">Results</button>
+    <button type="button" role="tab" data-tab="you" aria-selected="false">You</button>
+  </div>
+    <input id="q" type="search" placeholder="Search by name" aria-label="Search tournaments by name" autocomplete="off">
+  </div>
+  <div class="tn-chips" id="chips" role="group" aria-label="Show only"></div>
+  <div id="lists" role="tabpanel" aria-label="Play"></div>
+
+  <details class="cv-fold tn-rules">
+    <summary>How tournaments work</summary>
+    <h3>Arena</h3>
+    <p>Play as many games as you can before the time runs out. When a game ends you get the next opponent at once, someone with about as many points as you.</p>
+    <ul>
+      <li>A win gives 2 points, a draw 1. After two wins in a row a win gives 4 and a draw 2, until you don't win a game.</li>
+      <li>Berserk: halve your clock before your first move and give up the extra seconds. A win then gives one more point, if you played at least 7 moves.</li>
+      <li>Make your first move within 30 seconds, or the game is cancelled and you are paused. No draw offers before move 30.</li>
+      <li>Games still going at the end don't count. Equal points: the better performance rating wins.</li>
+    </ul>
+    <h3>Swiss</h3>
+    <p>A fixed number of rounds. Everyone plays in every round against someone with about the same points, and never the same opponent twice while that is possible.</p>
+    <ul>
+      <li>A win gives 1 point, a draw ½. With an odd number of players, one of the lowest gets a free point.</li>
+      <li>The next round starts 20 seconds after the last game of the round. Keep the tournament page open.</li>
+      <li>Make your first move within a minute, or your opponent gets the point. You can join until half of the rounds have started.</li>
+      <li>Equal points: the player whose opponents scored more wins.</li>
+    </ul>
+    <h3>Club battle</h3>
+    <p>An arena between clubs. You only meet players of other clubs, and the points of each club's best players are added up. Club admins enter their club.</p>
+    <h3>Knockout</h3>
+    <p>Players meet in short matches and the loser is out, or gets a second chance in double elimination. Club admins create them.</p>
   </details>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=64"></script>
+<script src="auth.js?v=65"></script>
 <script src="guard.js?v=1"></script>
-<script src="arena.js?v=5"></script>
+<script src="arena.js?v=6"></script>
+<script src="board.js?v=39"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
-  const $ = id => document.getElementById(id);
-  const msg = (text, ok) => { const m = $('createMsg'); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); };
-  const opts = (el, list, sel) => { el.innerHTML = list.map(([v, t]) => `<option value="${v}"${String(v) === String(sel) ? ' selected' : ''}>${t}</option>`).join(''); };
-
-  // ---------- The create form (same choices as Lichess arenas) ----------
-  opts($('aClock'), ARENA_CLOCKS.map(s => [s, clockLabel(s)]), 180);
-  opts($('aInc'), ARENA_INCS.map(s => [s, s]), 0);
-  opts($('aMinutes'), ARENA_LENGTHS.map(m => [m, m < 60 ? m + ' minutes' : (m / 60) + (m === 60 ? ' hour' : ' hours')]), 45);
-  opts($('aStart'), [1, 2, 3, 5, 10, 15, 20, 30, 45, 60].map(m => ['in' + m, `In ${m} minute${m > 1 ? 's' : ''}`]).concat([['at', 'At a set date and time']]), 'in5');
-  opts($('aMinGames'), [0, 1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200].map(n => [n, n ? n + '+' : 'No minimum']), 0);
-  const ratings = []; for (let r = 800; r <= 2600; r += 100) ratings.push(r);
-  opts($('aMinRating'), [['', 'No minimum']].concat(ratings.map(r => [r, r + '+'])), '');
-  opts($('aMaxRating'), [['', 'No maximum']].concat(ratings.slice().reverse().map(r => [r, '≤ ' + r])), '');
-  opts($('aAge'), [0, 1, 3, 7, 14, 30, 60, 90, 180, 365].map(d => [d, d ? d + (d === 1 ? ' day' : ' days') : 'Any']), 0);
-
-  function tcSummary() {
-    const b = +$('aClock').value, i = +$('aInc').value;
-    $('tcSummary').innerHTML = `${clockLabel(b)}+${i} · <b>${timeClassOf(b, i)}</b>${$('aBerserk').checked ? ` · berserk: ${formatClock(b * 500)} with no increment` : ''}`;
-  }
-  ['aClock', 'aInc', 'aBerserk'].forEach(id => $(id).addEventListener('change', tcSummary));
-  tcSummary();
-  $('aStart').onchange = () => { $('aAtBox').hidden = $('aStart').value !== 'at'; };
-
-  let session = null, forClub = null;
-  $('newBtn').onclick = () => { $('createPanel').hidden = false; $('createPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('aName').focus(); };
-  $('closeCreate').onclick = () => { $('createPanel').hidden = true; };
-
-  $('createForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    if (!session) return msg('Please log in first.');
-    const name = $('aName').value.trim();
-    if (name.length < 2) return msg('Please give the arena a name.');
-    let startsAt;
-    if ($('aStart').value === 'at') {
-      if (!$('aAt').value) return msg('Pick a start date and time.');
-      startsAt = new Date($('aAt').value);
-      if (startsAt < new Date()) return msg('The start time is in the past.');
-    } else startsAt = new Date(Date.now() + +$('aStart').value.slice(2) * 60000);
-    const allowed = $('aAllowed').value.split(/[\s,]+/).map(s => s.trim().replace(/^@/, '')).filter(Boolean);
-    const btn = $('createGo'); btn.disabled = true;
-    const { data, error } = await sb.rpc('create_arena', {
-      p_name: name, p_description: $('aDesc').value.trim() || null,
-      p_base_seconds: +$('aClock').value, p_increment_seconds: +$('aInc').value, p_minutes: +$('aMinutes').value,
-      p_starts_at: startsAt.toISOString(), p_rated: $('aRated').checked, p_berserkable: $('aBerserk').checked,
-      p_streaks: $('aStreaks').checked, p_chat: $('aChat').value, p_entry_code: $('aCode').value.trim() || null,
-      p_min_rated_games: +$('aMinGames').value, p_min_rating: $('aMinRating').value ? +$('aMinRating').value : null,
-      p_max_rating: $('aMaxRating').value ? +$('aMaxRating').value : null, p_min_account_days: +$('aAge').value,
-      p_allowed: allowed.length ? allowed : null, p_club: forClub ? forClub.id : null
-    });
-    btn.disabled = false;
-    if (error) return msg(error.message);
-    location.href = 'tournament?id=' + data + '&new=1';
-  });
-
-  // ---------- Schedule: arenas and knockouts in one timeline ----------
-  const TC_IC = {
-    bullet: '<svg viewBox="0 0 24 24"><path d="M14.5 4.5c2.5-1 4.5-1 5-.5s.5 2.5-.5 5L12 17l-5-5z"/><path d="m7 12-2.5 2.5L9.5 19.5 12 17M5.5 18.5 3 21"/></svg>',
-    blitz: '<svg viewBox="0 0 24 24"><path d="M13 2.5 4.5 14H11l-1 7.5L18.5 10H12z"/></svg>',
-    rapid: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2.5M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/></svg>',
-    ko: '<svg viewBox="0 0 24 24"><path d="M3 5h5v5H3M3 14h5v5H3M8 7.5h3v9H8M11 12h4M15 9.5h6v5h-6z"/></svg>'
+  const $ = id => document.getElementById(id), E = escapeHTML;
+  const svg = p => `<svg class="tn-ic" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+  const IC = {
+    bullet: svg('<path d="M9 7.5h5.5a4.5 4.5 0 0 1 0 9H9z"/><path d="M9 7.5v9M2.5 9.5h3.5M1.5 12h4.5M2.5 14.5h3.5"/>'),
+    blitz: svg('<path d="M13.5 2.5 4.5 13.5h6.5l-1 8 9-11h-6.5z"/>'),
+    rapid: svg('<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6M18.5 6.500l1.5-1.5"/>'),
+    arena: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3"/><circle cx="12" cy="12" r="2.500"/>'),
+    swiss: svg('<path d="M4 20V14h5v6M9 20V9.500h6V20M15 20v-8h5v8M3 20h18"/><path d="M12 3v3.500"/>'),
+    battle: svg('<path d="M6 21V4h7l-1.500 3L13 10H6M18 21v-9"/><path d="M13 13h5M18 13l2.500 2.500L18 18"/>'),
+    ko: svg('<path d="M3 5h5v5H3M3 14h5v5H3M8 7.500h3v9H8M11 12h4M15 9.500h6v5h-6z"/>')
   };
-  const TC_TINT = { bullet: '#f2b53a', blitz: '#fb8b1e', rapid: '#81b64c' };
-  const ICO_USER = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0z"/></svg>';
-  const ICO_CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+  const TYPES = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
   const timeFmt = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  const hourFmt = d => d.toLocaleTimeString(undefined, { hour: 'numeric' });
-  const dayKey = d => d.toDateString();
-  const dayFmt = d => {
-    const t = new Date(); t.setHours(0, 0, 0, 0);
-    const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - t) / 864e5);
-    const date = d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-    return diff === 0 ? 'Today · ' + date : diff === 1 ? 'Tomorrow · ' + date : diff === -1 ? 'Yesterday · ' + date : date;
+  const day0 = (d, n = 0) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() + n); return +x; };
+  const dateFmt = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const dayFmt = d => day0(d) === day0(Date.now()) ? 'Today' : day0(d) === day0(Date.now(), 1) ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  const dur = m => m < 60 ? m + ' min' : (m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : m / 60 + (m === 60 ? ' hour' : ' hours'));
+  const inTime = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? m + ' min' : m < 1440 ? `${Math.floor(m / 60)} h${m % 60 && m < 360 ? ` ${m % 60} min` : ''}` : Math.round(m / 1440) + (m < 2160 ? ' day' : ' days'); };
+  const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+  let me = null, profile = null, ready = false, siteAdmin = false, myClubs = [], items = null, tab = 'play', day = 0, failed = false, drawn = '';
+  let games = {}, clubs = {}, names = {}, results = null, board = null, boardDays = 30, record = null, hosted = 0;
+  const f = { q: '', types: new Set(), kinds: new Set(), nine: false, open: false };
+
+  // ---------- What is on ----------
+  const need = async ids => { const n = [...new Set(ids)].filter(i => i && !names[i]); for (let i = 0; i < n.length; i += 100) ((await sb.from('profiles').select('id, username').in('id', n.slice(i, i + 100))).data || []).forEach(p => names[p.id] = p.username); };
+  const needClubs = async ids => { const n = [...new Set(ids)].filter(i => i && !clubs[i]); for (let i = 0; i < n.length; i += 100) ((await sb.from('clubs').select(CLUB_FIELDS).in('id', n.slice(i, i + 100))).data || []).forEach(c => clubs[c.id] = c); };
+  const inBatches = async (table, cols, col, ids) => {
+    const out = [];
+    for (let i = 0; i < ids.length; i += 50) { const { data, error } = await sb.from(table).select(cols).in(col, ids.slice(i, i + 50)); if (error) throw error; out.push(...data); }
+    return out;
   };
-  const gameTime = (b, i) => i ? `${clockLabel(b)} + ${i}` : `${clockLabel(b)} min`;
-  const dur = m => m < 60 ? m + ' min' : m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : m / 60 + (m === 60 ? ' hr' : ' hrs');
-  const minsLeft = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + ' min' : (m < 120 ? '1 hr ' + (m - 60 ? (m - 60) + ' min' : '') : Math.round(m / 60) + ' hrs'); };
-
-  let items = [], tab = 'schedule', me = null;
-
-  async function loadLists() {
-    // Every running and upcoming tournament on the site, plus the last 30 days of finished ones
-    const nowISO = new Date().toISOString(), since = new Date(Date.now() - 30 * 864e5).toISOString();
-    const [{ data: tsOpen }, { data: tsDone }, { data: evOpen }, { data: evDone }] = await Promise.all([
-      sb.from('tournaments').select(ARENA_FIELDS).is('event_id', null).gt('ends_at', nowISO).order('starts_at', { ascending: true }).limit(1000),
-      sb.from('tournaments').select(ARENA_FIELDS).is('event_id', null).lte('ends_at', nowISO).gte('ends_at', since).order('ends_at', { ascending: false }).limit(150),
-      sb.from('events').select(await clockCols(EVENT_FIELDS)).neq('status', 'finished').order('created_at', { ascending: true }).limit(1000),
-      sb.from('events').select(await clockCols(EVENT_FIELDS)).eq('status', 'finished').gte('finished_at', since).order('finished_at', { ascending: false }).limit(150)
+  const get = async q => { const { data, error } = await q; if (error) throw error; return data; };
+  // Players, places and clubs of these arenas and knockouts, in one form for every list
+  async function dress(arenas, kos) {
+    const aid = arenas.map(t => t.id), kid = kos.map(e => e.id), battles = arenas.filter(t => t.format === 'battle').map(t => t.id);
+    const [tp, ep, tc] = await Promise.all([
+      inBatches('tournament_players', 'tournament_id, player, score, games, wins, losses, opp_rating_sum, joined_at' + (ready ? ', tiebreak, club_id' : ''), 'tournament_id', aid),
+      inBatches('event_players', 'event_id, player', 'event_id', kid),
+      battles.length ? inBatches('tournament_clubs', 'tournament_id, club_id, entered', 'tournament_id', battles) : []
     ]);
-    const arenas = [...(tsOpen || []), ...(tsDone || [])], kos = [...(evOpen || []), ...(evDone || [])];
-    // Games being played right now in each running arena (for "Watch")
-    const liveIds = arenas.filter(t => new Date(t.starts_at) <= Date.now() && new Date(t.ends_at) > Date.now()).map(t => t.id);
-    const liveGames = {};
-    if (liveIds.length) {
-      const { data: lg } = await sb.from('games').select('tournament_id').in('tournament_id', liveIds).eq('status', 'active');
-      (lg || []).forEach(g => liveGames[g.tournament_id] = (liveGames[g.tournament_id] || 0) + 1);
+    const now = Date.now(), by = {}; tp.forEach(r => (by[r.tournament_id] ||= []).push(r)); Object.values(by).forEach(l => l.sort(byPlace));
+    await Promise.all([need([...arenas.flatMap(t => (by[t.id] || []).slice(0, 3).map(r => r.player)), ...kos.map(e => e.champion)]),
+      needClubs([...arenas, ...kos].map(t => t.club_id).concat(tc.map(c => c.club_id)))]);
+    return [...arenas.map(t => {
+      const st = new Date(t.starts_at), en = new Date(t.ends_at), P = by[t.id] || [], state = st > now ? 'soon' : en > now ? 'live' : 'done', kind = t.format || 'arena';
+      const asked = tc.filter(c => c.tournament_id === t.id), cl = clubScores(t, P, asked.filter(c => c.entered).map(c => c.club_id)), top = P[0] && P[0].games ? P[0] : null;
+      return { ...t, kind, key: 'a' + t.id, url: 'tournament?id=' + t.id, tc: t.time_class, start: st, end: en, state, players: P.length, leaders: P.slice(0, 3), clubsIn: cl, asked: asked.map(c => c.club_id),
+        joined: P.some(r => r.player === me), mine: t.created_by === me, club: clubs[t.club_id],
+        winner: state !== 'done' ? null : kind === 'battle' ? cl[0] && cl[0].score ? (clubs[cl[0].id] || {}).name : null : top && names[top.player] };
+    }), ...kos.map(e => {
+      const P = ep.filter(r => r.event_id === e.id);
+      return { ...e, kind: 'ko', key: 'k' + e.id, url: 'event?id=' + e.id, tc: e.time_class, start: e.starts_at || e.started_at ? new Date(e.starts_at || e.started_at) : null, end: e.finished_at ? new Date(e.finished_at) : null,
+        state: e.status === 'running' ? 'live' : e.status === 'finished' ? 'done' : 'soon', players: P.length, leaders: [], clubsIn: [], asked: [], joined: P.some(r => r.player === me), mine: e.created_by === me, club: clubs[e.club_id], winner: names[e.champion] };
+    })];
+  }
+  let busy = false;
+  async function load() {
+    if (busy) return; busy = true;
+    try {
+      const nowISO = new Date().toISOString();
+      const [ts, es] = await Promise.all([
+        get(sb.from('tournaments').select(await kindCols(ARENA_FIELDS)).is('event_id', null).gt('ends_at', nowISO).order('starts_at').limit(500)),
+        get(sb.from('events').select(await clockCols(EVENT_FIELDS)).neq('status', 'finished').order('created_at').limit(300))
+      ]);
+      const list = await dress(ts, es), live = list.filter(t => t.state === 'live' && t.kind !== 'ko').map(t => t.id), g = {};
+      if (live.length) (await get(sb.from('games').select('id, tournament_id, white, black, fen, white_rating, black_rating').in('tournament_id', live).eq('status', 'active').limit(500))).forEach(x => (g[x.tournament_id] ||= []).push(x));
+      Object.values(g).forEach(l => l.sort((a, b) => b.white_rating + b.black_rating - a.white_rating - a.black_rating));
+      await need(Object.values(g).flatMap(l => [l[0].white, l[0].black]));
+      games = g; items = list; failed = false;
+    } catch { failed = true; }   // no connection: what is shown stays
+    busy = false; render();
+  }
+
+  // ---------- Filters ----------
+  const rating = t => ((profile['games_' + t.tc] || 0) >= 5 ? profile['rating_' + t.tc] : null);
+  function openToMe(t) {
+    if (t.state === 'done' || t.joined) return t.joined && t.state !== 'done';
+    if (t.kind === 'ko' && t.state !== 'soon') return false;
+    if (t.club_id && !myClubs.some(c => c.club_id === t.club_id)) return false;
+    if (t.kind === 'battle' && !t.clubsIn.some(c => myClubs.some(m => m.club_id === c.id))) return false;
+    if (t.allowed_usernames && !t.mine && !t.allowed_usernames.includes(profile.username.toLowerCase())) return false;
+    if (t.kind === 'swiss' && t.round > t.rounds / 2) return false;
+    if (t.min_rated_games && (profile['games_' + t.tc] || 0) < t.min_rated_games) return false;
+    const r = rating(t); return !(t.min_rating && (r === null || r < t.min_rating)) && !(t.max_rating && r !== null && r > t.max_rating);
+  }
+  const fits = t => (!f.q || t.name.toLowerCase().includes(f.q) || (t.club && t.club.name.toLowerCase().includes(f.q))) && (!f.types.size || f.types.has(t.tc)) && (!f.kinds.size || f.kinds.has(t.kind)) && (!f.nine || t.variant === 'chess960') && (!f.open || openToMe(t));
+  const filtered = () => f.q || f.types.size || f.kinds.size || f.nine || f.open;
+  function drawChips() {
+    const chip = (k, v, text, ic, on) => `<button type="button" class="tn-chip" data-c="${k}" data-v="${v}" aria-pressed="${!!on}">${ic || ''}${text}</button>`;
+    $('chips').innerHTML = (me && tab !== 'results' ? chip('open', '', 'Open to me', '', f.open) : '') + Object.keys(TYPES).map(k => chip('types', k, TYPES[k], IC[k], f.types.has(k))).join('') +
+      (tab === 'battles' ? [] : ['arena', ...(ready ? ['swiss', 'battle'] : []), 'ko']).map(k => chip('kinds', k, KIND[k], IC[k], f.kinds.has(k))).join('') + (ready ? chip('nine', '', 'Chess960', '', f.nine) : '');
+  }
+  $('chips').onclick = e => {
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    const s = f[b.dataset.c], v = b.dataset.v;
+    if (s instanceof Set) s.has(v) ? s.delete(v) : s.add(v); else f[b.dataset.c] = !s;
+    b.setAttribute('aria-pressed', s instanceof Set ? s.has(v) : !s); changed();
+  };
+  let typing; $('q').oninput = () => { f.q = $('q').value.trim().toLowerCase(); clearTimeout(typing); if (tab === 'results') typing = setTimeout(changed, 300); else changed(); };
+  function changed() { if (tab === 'results') { results = null; render(); loadResults(); } else render(); }
+
+  // ---------- Pieces of the page ----------
+  const gt = t => `<b class="tz-gt">${t.clocks ? clockText(t) : `${clockLabel(t.base_seconds)}+${t.increment_seconds}`}</b>`;
+  const long = t => t.kind === 'swiss' ? many(t.rounds, 'round') : t.kind === 'ko' ? (t.max_players ? `up to ${t.max_players} players` : 'bracket') : dur(t.minutes);
+  const tags = t => [t.variant === 'chess960' && 'Chess960', t.rated ? 'Rated' : 'Casual', t.repeats && (t.repeats === 'daily' ? 'Every day' : 'Every week'), (t.min_rating || t.max_rating) && (t.min_rating && t.max_rating ? `${t.min_rating} to ${t.max_rating}` : t.min_rating ? `${t.min_rating} and up` : `up to ${t.max_rating}`)].filter(Boolean).join(' · ');
+  const when = t => t.state === 'live' ? (t.kind === 'swiss' ? (t.round ? `Round ${t.round} of ${t.rounds}` : 'Starting') : t.kind === 'ko' ? 'Playing' : inTime(t.end - Date.now()) + ' left')
+    : !t.start ? 'Sign up now' : t.start - Date.now() < 36e5 ? 'in ' + inTime(t.start - Date.now()) : timeFmt(t.start);
+  const act = t => t.state === 'live' && !t.joined && !openToMe(t) || (t.state === 'live' && !me && t.kind === 'ko') ? 'Watch' : t.joined ? 'Open' : me && !openToMe(t) ? 'Details' : 'Join';
+  const goTo = t => t.url + (act(t) === 'Watch' && t.kind !== 'ko' ? '#watch' : '');
+  function card(t) {
+    const a = act(t);
+    return `<article class="tn-card ${t.state === 'live' ? 'on' : ''}" data-key="${t.key}">
+      <div class="tn-top">${IC[t.kind]}<span>${KIND[t.kind]}</span><span class="w ${t.state === 'live' ? 'good' : ''}">${when(t)}</span></div>
+      <div><h3 class="tn-name"><a href="${t.url}">${E(t.name)}</a></h3>${t.club ? `<p class="tn-by">${clubBadge(t.club, 20)}${E(t.club.name)}</p>` : t.kind === 'battle' ? `<p class="tn-by">${t.clubsIn.map(c => clubs[c.id] ? E(clubs[c.id].name) : '').filter(Boolean).join(' against ') || 'Waiting for clubs'}</p>` : ''}</div>
+      <div class="tn-nums"><span>${gt(t)} ${TYPES[t.tc].toLowerCase()}</span><span>${long(t)}</span><span><b>${t.players}</b> player${t.players === 1 ? '' : 's'}</span></div>
+      <div class="tn-foot">${t.joined ? `<span class="in">${siteNav.sign('check')}You're in</span>` : `<span>${tags(t)}</span>`}<a class="cv-btn small" href="${goTo(t)}" aria-label="${a}: ${E(t.name)}">${a}</a></div>
+      ${t.state === 'live' && t.kind !== 'ko' && t.kind !== 'swiss' ? `<div class="cv-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.max(2, Math.round(100 * (Date.now() - t.start) / (t.end - t.start))))}%"></i></div>` : ''}</article>`;
+  }
+  const empty = (title, text, btn) => `<div class="tn-empty"><b>${title}</b>${text}${btn ? `<br>${btn}` : ''}</div>`;
+  const createBtn = '<button type="button" class="cv-btn main" data-new>Create a tournament</button>';
+  const nothing = () => filtered() ? empty('Nothing matches', 'Try fewer filters or another word.', '<button type="button" class="cv-btn" data-clear>Clear filters</button>') : empty('Nothing planned yet', 'Create one and invite your friends. It takes a minute.', createBtn);
+  const byStart = (a, b) => (a.start ? +a.start : 9e15) - (b.start ? +b.start : 9e15);
+  const mini = fen => {
+    let h = ''; (fen || '8/8/8/8/8/8/8/8').split(' ')[0].split('/').forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) for (let i = 0; i < +ch; i++) h += `<span class="${(r + c++) % 2 ? 'd' : 'l'}"></span>`; else h += `<span class="${(r + c++) % 2 ? 'd' : 'l'}">${pieceImg((ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase())}</span>`; } });
+    return `<span class="cv-board" aria-hidden="true">${h}</span>`;
+  };
+
+  // ---------- The views ----------
+  const V = {
+    play() {
+      const now = Date.now(), list = items.filter(t => t.state !== 'done').filter(fits).sort(byStart), out = [];
+      const sec = (title, l) => { if (l.length) out.push(`<section class="tn-sec"><h2>${title} <span>${l.length}</span></h2><div class="tn-grid">${l.map(card).join('')}</div></section>`); };
+      const soon = list.filter(t => t.state === 'soon'), near = t => t.start && t.start - now < 36e5;
+      sec('Running now', list.filter(t => t.state === 'live')); sec('Within the hour', soon.filter(near));
+      const rest = {}; soon.filter(t => t.start && !near(t)).forEach(t => (rest[day0(t.start)] ||= []).push(t));
+      Object.keys(rest).sort((a, b) => a - b).forEach(d => sec(+d === day0(now) ? 'Later today' : dayFmt(new Date(+d)), rest[d]));
+      sec('Sign up now, no date yet', soon.filter(t => !t.start));
+      return out.join('') || nothing();
+    },
+    timeline() {
+      const now = Date.now(), H = 36e5, W = innerWidth < 640 ? 110 : 132, from = day ? day0(now, day) : Math.floor(now / H) * H, hours = 24, to = from + hours * H;
+      const all = items.filter(t => t.state !== 'done' && t.start).filter(fits), endOf = t => +(t.end || Math.max(+t.start + H, t.state === 'live' ? now + H / 2 : 0));
+      const list = all.filter(t => endOf(t) > from && +t.start < to).sort(byStart), lanes = [];
+      const days = Array.from({ length: 8 }, (_, n) => n).filter(n => !n || n === day || all.some(t => day0(t.start) === day0(now, n) && +t.start >= now));
+      const bars = list.map(t => {
+        const x = Math.max(0, (t.start - from) / H * W), w = Math.max(10, (endOf(t) - from) / H * W - x), lab = Math.max(w, 200);
+        let n = lanes.findIndex(e => e <= x); if (n < 0) n = lanes.length; lanes[n] = x + lab + 12;
+        return `<a class="tn-b ${t.joined ? 'in' : t.state === 'live' ? 'on' : ''}" href="${t.url}" data-key="${t.key}" style="left:${x.toFixed(1)}px;top:${44 + n * 64}px;width:${lab.toFixed(1)}px" aria-label="${E(`${t.name}, ${KIND[t.kind]}, ${dayFmt(t.start)} ${timeFmt(t.start)}, ${long(t)}`)}">
+          <span>${IC[t.kind]}<em>${E(t.name)}</em></span><small>${timeFmt(t.start)} · ${t.clocks ? clockText(t) : `${clockLabel(t.base_seconds)}+${t.increment_seconds}`} · ${many(t.players, 'player')}</small><i style="width:${w.toFixed(1)}px"></i></a>`;
+      }).join('');
+      const width = hours * W + 200, high = Math.max(3, lanes.length) * 64 + 56;
+      const nowX = day ? -99 : (now - from) / H * W;
+      const marks = Array.from({ length: hours + 1 }, (_, i) => `<span class="tn-h" style="left:${i * W}px">${Math.abs(i * W - nowX) < 48 ? '' : new Date(from + i * H).toLocaleTimeString(undefined, { hour: 'numeric' })}</span><span class="tn-h half" style="left:${(i + .5) * W}px"></span>`).join('');
+      return `<div class="tn-days" role="group" aria-label="Day">${days.map(n => `<button type="button" class="tn-chip" data-day="${n}" aria-pressed="${n === day}">${n ? n === 1 ? 'Tomorrow' : new Date(day0(now, n)).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }) : 'Next 24 hours'}</button>`).join('')}</div>` +
+        (list.length ? `<div class="tn-line" tabindex="0" role="group" aria-label="Time line, scrolls sideways"><div class="tn-in" style="width:${width}px;height:${high}px">${marks}${!day ? `<div class="tn-at" style="left:${nowX.toFixed(0)}px"><b>Now</b></div>` : ''}${bars}</div></div>
+          <p class="tn-key"><span><i style="background:var(--cv-good)"></i>Running</span><span><i></i>Coming up</span>${me ? '<span><i style="background:var(--cv-orange)"></i>You\'re in</span>' : ''}</p>` : nothing());
+    },
+    watch() {
+      const list = items.filter(t => t.state === 'live').filter(fits).sort((a, b) => b.players - a.players || byStart(a, b));
+      if (!list.length) return filtered() ? nothing() : empty('Nothing to watch right now', 'Running tournaments appear here with their best game.', '<a class="cv-btn" href="watch">Watch other games</a>');
+      return `<div class="tn-live">${list.map(t => {
+        const l = games[t.id] || [], g = l[0], p = (id, r) => `<p><span>${E(names[id] || 'Player')}</span><i>${r ?? ''}</i></p>`;
+        const lead = t.kind === 'battle' ? t.clubsIn.slice(0, 3).map(c => `<li><span>${E((clubs[c.id] || {}).name || 'Club')}</span><b>${c.score}</b></li>`) : t.leaders.map((x, i) => `<li>${i + 1}. <span>${E(names[x.player] || 'Player')}</span><b>${pointsText(t, x.score)}</b></li>`);
+        return `<article class="tn-w" data-key="${t.key}">${g ? `<a class="bd" href="game?id=${g.id}" aria-label="Watch ${E(names[g.white] || 'White')} against ${E(names[g.black] || 'Black')}">${p(g.black, g.black_rating)}${mini(g.fen)}${p(g.white, g.white_rating)}</a>` : `<div class="none">${t.kind === 'ko' ? 'See the bracket for the matches' : 'The next games are about to start'}</div>`}
+          <div class="rt"><div><h3><a href="${t.url}">${E(t.name)}</a></h3><p class="tn-by">${KIND[t.kind]} · ${when(t)}${l.length ? ` · ${many(l.length, 'game')}` : ''}</p></div>${lead.length ? `<ol>${lead.join('')}</ol>` : ''}<a class="cv-btn small" href="${t.url}${t.kind === 'ko' ? '' : '#watch'}">${t.kind === 'ko' ? 'Open the bracket' : 'All games'}</a></div></article>`;
+      }).join('')}</div>`;
+    },
+    battles() {
+      const list = items.filter(t => t.kind === 'battle' && t.state !== 'done').filter(t => fits({ ...t, kind: 'battle' })).sort(byStart), admin = myClubs.filter(c => c.role !== 'member');
+      const free = t => t.clubsIn.length < t.max_clubs && t.open_clubs;
+      const one = t => {
+        const can = admin.filter(c => !t.clubsIn.some(x => x.id === c.club_id) && (free(t) || t.asked.includes(c.club_id) && t.clubsIn.length < t.max_clubs));
+        return `<article class="tn-card ${t.state === 'live' ? 'on' : ''}" data-key="${t.key}"><div class="tn-top">${IC.battle}<span>${tags(t)}</span><span class="w">${t.state === 'soon' && t.start - Date.now() > 36e5 ? dayFmt(t.start) + ', ' : ''}${when(t)}</span></div>
+          <div class="tn-vs">${t.clubsIn.map(c => clubs[c.id] ? clubBadge(clubs[c.id], 38) : '').join('')}${Array.from({ length: Math.min(4, t.max_clubs - t.clubsIn.length) }, () => '<span class="q" title="Free place">?</span>').join('')}</div>
+          <div><h3 class="tn-name"><a href="${t.url}">${E(t.name)}</a></h3><p class="tn-by">${t.clubsIn.map(c => clubs[c.id] ? E(clubs[c.id].name) : '').join(' against ')}</p></div>
+          <div class="tn-nums"><span>${gt(t)} ${TYPES[t.tc].toLowerCase()}</span><span>${long(t)}</span><span>best <b>${t.top_n}</b> of each club count</span></div>
+          <div class="tn-foot">${can.length ? `<form class="tn-enter" data-enter="${t.id}">${can.length > 1 ? `<select aria-label="Your club">${can.map(c => `<option value="${c.club_id}">${E((clubs[c.club_id] || {}).name || 'Club')}</option>`).join('')}</select>` : `<input type="hidden" value="${can[0].club_id}">`}<button class="cv-btn small main">Enter ${can.length > 1 ? 'club' : E((clubs[can[0].club_id] || {}).name || 'your club')}</button></form>` : `<span>${free(t) ? 'Club admins can enter' : ''}</span><a class="cv-btn small ${act(t) === 'Join' && openToMe(t) ? 'main' : ''}" href="${t.url}">${openToMe(t) && !t.joined ? 'Join' : 'Open'}</a>`}</div></article>`;
+      };
+      const open = list.filter(free), rest = list.filter(t => !free(t)), sec = (h, l) => l.length ? `<section class="tn-sec"><h2>${h} <span>${l.length}</span></h2><div class="tn-grid">${l.map(one).join('')}</div></section>` : '';
+      const start = admin.length ? '<button type="button" class="cv-btn line" data-new="battle">Challenge other clubs</button>' : '';
+      return (list.length && start ? `<p style="margin:0 0 20px">${start}</p>` : '') + (sec('Looking for a club to play', open) + sec('Clubs are set', rest) || (filtered() ? nothing() : empty('No club battles yet', admin.length ? 'Put up a challenge and any club can take it.' : 'Club admins can put up a challenge here, and other clubs can take it.', start || '<a class="cv-btn" href="clubs">Find a club</a>')));
+    },
+    results() {
+      const row = t => `<a class="cv-row" href="${t.url}" data-key="${t.key}"><span><b>${E(t.name)}</b><small>${[KIND[t.kind], t.clocks ? clockText(t) : `${clockLabel(t.base_seconds)}+${t.increment_seconds}`, t.variant === 'chess960' && 'Chess960', many(t.players, 'player'), t.end && dateFmt(t.end)].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ')}</small></span><span class="win">${t.winner ? `<small>Winner</small>${E(t.winner)}` : '<small>No winner</small>'}</span></a>`;
+      const list = results && results.list.filter(t => !results.from || +t.end >= results.from).filter(fits);
+      return `<div class="${ready ? 'tn-two' : ''}"><section class="tn-res"><h2>Finished tournaments</h2>${!results ? '<div class="cv-load"><i></i></div>' : list.length ? `<div class="cv-rows">${list.map(row).join('')}</div>` : filtered() ? nothing() : empty('No results yet', 'Finished tournaments appear here.')}
+        ${results && results.more ? '<button type="button" class="cv-btn" data-more style="margin-top:18px">Show older ones</button>' : ''}</section>
+        ${ready ? `<section><h2>Leaderboard</h2><div class="cv-pick" role="group" aria-label="Period" style="margin-bottom:12px"><button type="button" data-days="30" aria-pressed="${boardDays === 30}">Last 30 days</button><button type="button" data-days="0" aria-pressed="${!boardDays}">All time</button></div>
+          ${!board ? '<div class="cv-load"><i></i></div>' : board.length ? `<table class="tn-lb"><thead><tr><th>#</th><th>Player</th><th title="First places">1st</th><th title="Second places">2nd</th><th title="Third places">3rd</th><th>Points</th></tr></thead><tbody>${board.slice(0, 20).map((p, i) => `<tr class="${p.player === me ? 'me' : ''}"><td>${i + 1}</td><td><a href="${playerURL(p.username)}">${E(p.username)}</a></td><td>${p.first || ''}</td><td>${p.second || ''}</td><td>${p.third || ''}</td><td><b>${p.points}</b></td></tr>`).join('')}</tbody></table><p class="cv-tiny" style="margin-top:10px">10, 6 and 4 points for the first three places, 1 point down to tenth. Tournaments with three players or more.</p>` : '<p class="cv-sub">Nobody has points in this period yet.</p>'}</section>` : ''}</div>`;
+    },
+    you() {
+      if (!me) return empty('Log in to see your tournaments', 'Your upcoming tournaments and your results appear here.', '<a class="cv-btn main" href="account">Log in</a>');
+      const mine = items.filter(t => t.state !== 'done' && (t.joined || t.mine)).sort(byStart), R = record, sum = k => R.reduce((n, r) => n + r[k], 0), won = n => R.filter(r => r.place === n && r.field > 1).length;
+      const st = (n, l) => `<div class="cv-stat"><b>${n}</b><span>${l}</span></div>`;
+      return (mine.length ? `<section class="tn-sec"><h2>Coming up for you <span>${mine.length}</span></h2><div class="tn-grid">${mine.map(card).join('')}</div></section>` : '') +
+        (!ready ? (mine.length ? '' : empty('You haven\'t joined a tournament yet', 'Pick one under Play, or create your own.', createBtn)) : R === null ? '<div class="cv-load"><i></i></div>' : !R.length ? (mine.length ? '' : empty('You haven\'t played a tournament yet', 'Pick one under Play, or create your own.', createBtn))
+        : `<section class="tn-sec"><h2>Your record</h2><div class="tn-stats">${st(R.length, 'played')}${st(won(1), 'first places')}${st(won(2), 'second places')}${st(won(3), 'third places')}${st(sum('wins'), 'games won')}${st(sum('draws'), 'games drawn')}${st(sum('losses'), 'games lost')}${st(hosted, 'created by you')}</div>
+          <div class="cv-rows">${R.map(r => `<a class="cv-row" href="tournament?id=${r.tournament_id}"><span><b>${E(r.name)}</b><small>${KIND[r.format]} · ${dateFmt(new Date(r.ended))} · ${pointsText(r, r.score)} point${r.score === (r.format === 'swiss' ? 2 : 1) ? '' : 's'} · ${r.wins} won, ${r.draws} drawn, ${r.losses} lost</small></span><span><span class="tn-pl ${r.place === 1 ? 'p1' : ''}">${r.place}</span> <small style="display:inline">of ${r.field}</small></span></a>`).join('')}</div></section>`);
     }
-    const counts = {}, leaders = {}, joined = new Set(), ecounts = {};
-    // Ask in batches so a long list of tournaments doesn't make one huge request
-    const inBatches = async (table, cols, col, ids, order) => {
-      const out = [];
-      for (let i = 0; i < ids.length; i += 100) {
-        let q = sb.from(table).select(cols).in(col, ids.slice(i, i + 100));
-        if (order) q = q.order(order, { ascending: false });
-        const { data } = await q; out.push(...(data || []));
-      }
-      return { data: out };
-    };
-    const [tpRes, epRes] = await Promise.all([
-      inBatches('tournament_players', 'tournament_id, player, score', 'tournament_id', arenas.map(t => t.id), 'score'),
-      inBatches('event_players', 'event_id, player', 'event_id', kos.map(e => e.id))
-    ]);
-    (tpRes.data || []).sort((a, b) => b.score - a.score);
-    (tpRes.data || []).forEach(r => { counts[r.tournament_id] = (counts[r.tournament_id] || 0) + 1; if (!leaders[r.tournament_id]) leaders[r.tournament_id] = r.player; if (r.player === me) joined.add('a' + r.tournament_id); });
-    (epRes.data || []).forEach(r => { ecounts[r.event_id] = (ecounts[r.event_id] || 0) + 1; if (r.player === me) joined.add('k' + r.event_id); });
-    const now = Date.now();
-    // Names of winners, and clubs
-    const pids = [...new Set([...arenas.filter(t => new Date(t.ends_at) <= now).map(t => leaders[t.id]), ...kos.map(e => e.champion)].filter(Boolean))];
-    const names = {};
-    if (pids.length) { const { data: ps } = await sb.from('profiles').select('id, username').in('id', pids); (ps || []).forEach(p => names[p.id] = p.username); }
-    const cids = [...new Set([...arenas, ...kos].map(t => t.club_id).filter(Boolean))], clubs = {};
-    if (cids.length) { const { data: cs } = await sb.from('clubs').select(CLUB_FIELDS).in('id', cids); (cs || []).forEach(c => clubs[c.id] = c); }
+  };
 
-    items = [
-      ...arenas.map(t => {
-        const st = new Date(t.starts_at), en = new Date(t.ends_at);
-        return { kind: 'arena', key: 'a' + t.id, url: 'tournament?id=' + t.id, name: t.name, tc: t.time_class, base: t.base_seconds, inc: t.increment_seconds,
-          start: st, end: en, minutes: t.minutes, state: st > now ? 'soon' : en > now ? 'live' : 'done', players: counts[t.id] || 0, joined: joined.has('a' + t.id), games: liveGames[t.id] || 0,
-          mine: t.created_by === me, winner: en <= now ? names[leaders[t.id]] : null, club: clubs[t.club_id],
-          tags: [t.rated ? 'Rated' : 'Casual', t.berserkable && 'Berserk', t.allowed_usernames && 'Invite only'].filter(Boolean) };
-      }),
-      ...kos.map(e => ({ kind: 'ko', key: 'k' + e.id, url: 'event?id=' + e.id, name: e.name, tc: e.time_class, base: e.base_seconds, inc: e.increment_seconds, clocks: e.clocks,
-        start: e.starts_at ? new Date(e.starts_at) : (e.started_at ? new Date(e.started_at) : null), end: e.finished_at ? new Date(e.finished_at) : null,
-        state: e.status === 'running' ? 'live' : e.status === 'finished' ? 'done' : 'soon', players: ecounts[e.id] || 0, max: e.max_players, joined: joined.has('k' + e.id),
-        mine: e.created_by === me, winner: e.champion ? names[e.champion] : null, club: clubs[e.club_id], format: e.format,
-        tags: [e.format === 'double' ? 'Double elimination' : 'Single elimination', e.rated ? 'Rated' : 'Casual'] }))
-    ];
+  // Finished ones: the newest 30, then older ones on request. The search looks through all of them
+  async function loadResults(more) {
+    const my = loadResults.n = (loadResults.n || 0) + 1, old = more && results ? results : null, nowISO = new Date().toISOString(), like = f.q && '%' + f.q.replace(/[\\%_]/g, '\\$&') + '%', N = 30;
+    try {
+      let a = sb.from('tournaments').select(await kindCols(ARENA_FIELDS)).is('event_id', null).lte('ends_at', old ? old.a : nowISO), k = sb.from('events').select(await clockCols(EVENT_FIELDS)).eq('status', 'finished').lte('finished_at', old ? old.k : nowISO);
+      if (like) { a = a.ilike('name', like); k = k.ilike('name', like); }
+      if (f.types.size) { a = a.in('time_class', [...f.types]); k = k.in('time_class', [...f.types]); }
+      const [ts, es] = await Promise.all([get(a.order('ends_at', { ascending: false }).limit(N + 1)), get(k.order('finished_at', { ascending: false }).limit(N + 1))]);
+      const moreA = ts.length > N, moreK = es.length > N; ts.splice(N); es.splice(N);
+      const add = await dress(ts, es);
+      if (my !== loadResults.n) return;   // a newer search is on its way
+      const seen = new Set(old ? old.list.map(t => t.key) : []), list = [...(old ? old.list : []), ...add.filter(t => !seen.has(t.key))].sort((x, y) => (y.end || 0) - (x.end || 0));
+      results = { list, more: moreA || moreK, a: ts.length ? ts[ts.length - 1].ends_at : old ? old.a : nowISO, k: es.length ? es[es.length - 1].finished_at : old ? old.k : nowISO }; failed = false;
+      results.from = Math.max(moreA ? +new Date(results.a) : 0, moreK ? +new Date(results.k) : 0);   // older than this the list still has gaps
+    } catch { if (my === loadResults.n) { results = old || { list: [], more: false }; failed = true; } }
     render();
   }
+  async function loadBoard() { if (!ready) return; const d = boardDays, { data } = await sb.rpc('tournament_board', { p_days: d || null }); if (d === boardDays) { board = data || []; render(); } }
+  async function loadRecord() {
+    if (!ready || !me) return;
+    const [{ data }, { count }] = await Promise.all([sb.rpc('tournament_record', { p_player: me }), sb.from('tournaments').select('id', { count: 'exact', head: true }).eq('created_by', me).is('event_id', null)]);
+    record = data || []; hosted = count || 0; render();
+  }
+
+  // ---------- The big one on top ----------
+  let hero = null;
+  function drawNext() {
+    const live = items.filter(t => t.state === 'live'), soon = items.filter(t => t.state === 'soon' && t.start).sort(byStart), open = t => !me || openToMe(t);
+    hero = live.find(t => t.joined) || soon.find(t => t.joined && t.start - Date.now() < 36e5) || live.filter(t => t.kind !== 'ko' && open(t)).sort((a, b) => b.players - a.players)[0] || soon.find(open) || null;
+    $('next').hidden = !hero || !['play', 'timeline'].includes(tab) || !$('createPanel').hidden;
+    if (!hero) return;
+    const t = hero, a = act(t), html = `<div><span class="l" id="nl"></span><span class="t" id="nt"></span></div><div><h2>${E(t.name)}</h2><p>${KIND[t.kind]} · ${t.clocks ? clockText(t) : `${clockLabel(t.base_seconds)}+${t.increment_seconds}`} ${TYPES[t.tc].toLowerCase()} · ${tags(t)} · ${many(t.players, 'player')}</p></div><a class="cv-btn main" href="${goTo(t)}">${a === 'Open' ? (t.state === 'live' ? 'Go to your tournament' : 'You\'re in. Open') : a === 'Join' ? 'Join' : 'Watch'}</a>`;
+    if (drawNext.last !== html) { drawNext.last = html; $('next').innerHTML = html; } tickNext();
+  }
+  function tickNext() {
+    if (!hero || !$('nt')) return;
+    const left = (hero.state === 'live' ? hero.end : hero.start) - Date.now(), rounds = hero.state === 'live' && hero.kind === 'swiss';
+    const l = hero.state === 'live' ? (rounds ? 'Round' : hero.kind === 'ko' ? 'Playing' : 'Running now, ends in') : left > 864e5 ? dayFmt(hero.start) + ' at' : 'Next up, starts in', v = rounds ? `${hero.round || 1} of ${hero.rounds}` : hero.state === 'live' && hero.kind === 'ko' ? 'Now' : left > 864e5 ? timeFmt(hero.start) : countdown(left);
+    if ($('nl').textContent !== l) $('nl').textContent = l; if ($('nt').textContent !== v) $('nt').textContent = v;
+    if (left <= 0 && !tickNext.asked) { tickNext.asked = true; setTimeout(() => { tickNext.asked = false; load(); }, 1500); }
+  }
+  setInterval(tickNext, 500);
 
   function render() {
-    const now = Date.now(), q = $('q').value.trim().toLowerCase(), ft = $('fType').value, ff = $('fFormat').value;
-    let list = items.filter(t => (!q || t.name.toLowerCase().includes(q)) && (!ft || t.tc === ft) &&
-      (!ff || (ff === 'club' ? !!t.club : t.kind === ff)));
-    const counts = { schedule: list.filter(t => t.state !== 'done').length, done: list.filter(t => t.state === 'done').length, mine: list.filter(t => t.joined || t.mine).length };
-    document.querySelectorAll('.tz-tabs button').forEach(b => b.dataset.n = counts[b.dataset.tab] || '');
-    const byStart = (a, b) => (a.start ? +a.start : 9e15) - (b.start ? +b.start : 9e15);
-    if (tab === 'schedule') list = [...list.filter(t => t.state === 'live').sort(byStart), ...list.filter(t => t.state === 'soon').sort(byStart)];
-    else if (tab === 'done') list = list.filter(t => t.state === 'done').sort((a, b) => (b.end || b.start || 0) - (a.end || a.start || 0));
-    else list = list.filter(t => t.joined || t.mine).sort((a, b) => ({ live: 0, soon: 1, done: 2 })[a.state] - ({ live: 0, soon: 1, done: 2 })[b.state] || byStart(a, b));
-
-    let html = '<div class="tz-row tz-th" aria-hidden="true"><span>Time</span><span>Tournament</span><span>Game time</span><span>Duration</span><span>Status</span><span>Players</span><span></span></div>';
-    if (!list.length) {
-      html += `<div class="tz-empty"><span class="tz-trophy sm">${TC_IC.blitz}</span><b>${tab === 'schedule' ? 'Nothing scheduled right now' : tab === 'done' ? 'No finished tournaments in the last two weeks' : "You haven't joined any tournaments yet"}</b>
-        <span>${q || ft || ff ? 'Try clearing the search or filters.' : 'Create an arena and invite your friends. Club admins can also create a knockout.'}</span></div>`;
-      $('lists').innerHTML = html; return;
-    }
-    let lastDay = null, lastHour = null, nowDrawn = tab !== 'schedule';
-    const nowLine = () => `<div class="tz-now" role="separator" aria-label="Now"><span>${timeFmt(new Date())}</span></div>`;
-    for (const t of list) {
-      const ref = tab === 'done' ? (t.end || t.start) : t.start;
-      if (!nowDrawn && t.state === 'soon') { html += nowLine(); nowDrawn = true; lastHour = null; }
-      if (ref && dayKey(ref) !== lastDay && (tab !== 'schedule' || dayKey(ref) !== dayKey(new Date()) || lastDay)) {
-        html += `<div class="tz-day">${dayFmt(ref)}</div>`; lastHour = null;
-      }
-      if (ref) lastDay = dayKey(ref);
-      const hour = ref ? ref.getHours() + '|' + lastDay : 'none';
-      const timeCell = hour !== lastHour ? (ref ? hourFmt(ref) : '—') : '';
-      lastHour = hour;
-
-      let status, pct = null;
-      if (t.state === 'live') {
-        if (t.end) { pct = Math.min(100, Math.max(2, 100 * (now - t.start) / (t.end - t.start))); status = `<span class="tz-live"><i></i>Live</span> <span class="tz-muted">${minsLeft(t.end - now)} left${t.games ? ` · ${t.games} game${t.games === 1 ? '' : 's'}` : ''}</span>`; }
-        else status = `<span class="tz-live"><i></i>In progress</span>`;
-      } else if (t.state === 'soon') {
-        status = !t.start ? '<span class="tz-soon">Registration open</span>'
-          : t.start - now < 3600e3 ? `<span class="tz-soon">${ICO_CLOCK}Starts in ${Math.max(1, Math.round((t.start - now) / 60000))} min</span>`
-          : `<span class="tz-muted">${ICO_CLOCK}Starts ${timeFmt(t.start)}</span>`;
-      } else status = t.winner ? `<span class="tz-win">${siteNav.sign('trophy')} ${escapeHTML(t.winner)}</span>` : '<span class="tz-muted">Finished</span>';
-
-      const ico = t.club ? clubBadge(t.club, 38) : `<span class="tz-ico" style="--tint:${TC_TINT[t.tc] || '#fb8b1e'}">${t.kind === 'ko' ? TC_IC.ko : TC_IC[t.tc] || TC_IC.blitz}</span>`;
-      const fmt = t.kind === 'ko' ? 'Knockout' : 'Arena';
-      // Running tournaments: anyone can watch; arenas can also be joined while they run
-      const watch = t.state === 'live' ? `<span class="btn ghost small tz-act tz-watch" data-go="${t.url}${t.kind === 'arena' ? '#watch' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>Watch</span>` : '';
-      const action = t.state === 'done' ? '<span class="btn ghost small tz-act">Results</span>'
-        : t.joined ? `${watch}<span class="btn ghost small tz-act tz-in">${siteNav.sign('check')} Joined</span>`
-        : t.state === 'live' && t.kind === 'ko' ? watch.replace('btn ghost', 'btn')
-        : `${watch}<span class="btn small tz-act${t.state === 'live' ? '' : ' ghost'}">${t.kind === 'ko' ? 'Register' : 'Join'}</span>`;
-      html += `<a class="tz-row s-${t.state}" href="${t.url}">
-        <span class="tz-time">${timeCell}</span>
-        <span class="tz-name">${ico}<span><b>${escapeHTML(t.name)}</b><small><em>${fmt}</em>${t.club ? ' · ' + escapeHTML(t.club.name) : ''} · ${t.tags.join(' · ')}</small></span></span>
-        <span class="tz-gt" data-l="Game time">${t.clocks ? clockText(t) : gameTime(t.base, t.inc)}</span>
-        <span class="tz-dur" data-l="Duration">${t.kind === 'ko' ? (t.max ? 'Up to ' + t.max : 'Bracket') : dur(t.minutes)}</span>
-        <span class="tz-st">${status}${pct != null ? `<span class="tz-bar"><span style="width:${pct}%"></span></span>` : ''}</span>
-        <span class="tz-pl" data-l="Players">${ICO_USER}${t.players}${t.kind === 'ko' && t.max ? `<span class="tz-muted">/${t.max}</span>` : ''}</span>
-        <span class="tz-go">${action}</span></a>`;
-    }
-    if (!nowDrawn) html += nowLine();
-    $('lists').innerHTML = html;
+    if (!items) { if (failed) $('sum').textContent = 'The tournaments could not be loaded. Trying again…'; return; }
+    items.forEach(t => { if (t.kind !== 'ko') t.state = t.start > Date.now() ? 'soon' : t.end > Date.now() ? 'live' : 'done'; });
+    const live = items.filter(t => t.state === 'live').length, soon = items.filter(t => t.state === 'soon').length, tz = (new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(new Date()).find(p => p.type === 'timeZoneName') || {}).value || '';
+    const s = failed ? 'No connection. Trying again…' : `${live ? many(live, 'tournament') + ' running' : 'Nothing running right now'}, ${soon || 'none'} coming up. Your time: ${timeFmt(new Date())} ${tz}`;
+    if ($('sum').textContent !== s) $('sum').textContent = s;
+    drawNext();
+    const html = V[tab](); if (html === drawn) return;   // nothing new: the page isn't touched while someone is about to click
+    const box = $('lists'), first = drawn === '' || box.dataset.v !== tab + day, at = box.contains(document.activeElement) && document.activeElement, key = at && at.closest('[data-key]')?.dataset.key, pick = at && ['day', 'days'].map(k => k in at.dataset && `[data-${k}="${at.dataset[k]}"]`).find(Boolean), x = box.querySelector('.tn-line')?.scrollLeft;
+    const held = at && at.closest('[data-enter]') ? at.closest('[data-enter]') : null; if (held && at.tagName === 'SELECT') return;   // someone is choosing a club
+    drawn = html; box.innerHTML = html; box.dataset.v = tab + day;
+    const line = box.querySelector('.tn-line'); if (line) line.scrollLeft = first ? (day ? firstBar(line) : 0) : x || 0;
+    const back = pick ? box.querySelector(pick) : key ? box.querySelector(`[data-key="${key}"]`) : null; if (back) (back.matches('a,button') ? back : back.querySelector('a'))?.focus({ preventScroll: true });
   }
+  const firstBar = line => Math.max(0, Math.min(...[...line.querySelectorAll('.tn-b')].map(b => parseFloat(b.style.left))) - 40);
 
-  // Header clock with time zone
-  function tick() {
-    const d = new Date();
-    const tz = (new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(d).find(p => p.type === 'timeZoneName') || {}).value || '';
-    $('clock').textContent = `${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${timeFmt(d)} ${tz}`;
-  }
-  tick(); setInterval(tick, 15000);
-  document.querySelectorAll('.tz-tabs button').forEach(b => b.onclick = () => {
-    tab = b.dataset.tab;
-    document.querySelectorAll('.tz-tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  function show(k, keep) {
+    const b = document.querySelector(`.tn-tabs [data-tab="${k}"]`); if (!b || b.hidden) k = 'play';
+    if (k === 'battles') f.kinds.clear(); if (k === 'results') f.open = false;   // these filters aren't offered there
+    tab = k; document.querySelectorAll('.tn-tabs button').forEach(x => { const on = x.dataset.tab === k; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; if (on) { $('lists').setAttribute('aria-label', x.textContent); if (keep) x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+    $('q').hidden = $('chips').hidden = k === 'you'; drawChips();
+    if (keep) history.replaceState(history.state, '', location.pathname + location.search + (k === 'play' ? '' : '#' + k));
+    drawn = ''; if (k === 'results') { results = null; loadResults(); if (!board) loadBoard(); } if (k === 'you' && !record) loadRecord();
     render();
-  });
-  ['q', 'fType', 'fFormat'].forEach(id => $(id).addEventListener('input', render));
-  $('lists').addEventListener('click', e => {
-    const w = e.target.closest('[data-go]');
-    if (w) { e.preventDefault(); location.href = w.dataset.go; }
-  });
+  }
+  document.querySelector('.tn-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) show(b.dataset.tab, true); };
+  document.querySelector('.tn-tabs').onkeydown = e => {
+    const all = [...document.querySelectorAll('.tn-tabs button:not([hidden])')], i = all.findIndex(b => b.dataset.tab === tab), n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key];
+    if (n === undefined) return; e.preventDefault(); const b = all[(n + all.length) % all.length]; show(b.dataset.tab, true); b.focus();
+  };
+  $('lists').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if ('new' in d) openCreate(d.new || 'arena'); else if ('day' in d) { day = +d.day; render(); } else if ('days' in d) { boardDays = +d.days; board = null; render(); loadBoard(); }
+    else if ('more' in d) { b.disabled = true; loadResults(true); } else if ('clear' in d) { f.q = $('q').value = ''; f.types.clear(); f.kinds.clear(); f.nine = f.open = false; drawChips(); changed(); $('q').focus(); }
+  };
+  $('lists').onsubmit = async e => {
+    const form = e.target.closest('[data-enter]'); if (!form) return; e.preventDefault();
+    const b = form.querySelector('button'); b.disabled = true;
+    const { error } = await sb.rpc('battle_enter', { p_t: +form.dataset.enter, p_club: +form.querySelector('select,input').value });
+    if (error) { b.disabled = false; return showToast(`<div><p>${E(error.message)}</p></div>`); }
+    location.href = 'tournament?id=' + form.dataset.enter;
+  };
+
+  // ---------- Create ----------
+  const opts = (el, list, sel) => { el.innerHTML = list.map(([v, t]) => `<option value="${v}"${String(v) === String(sel) ? ' selected' : ''}>${E(String(t))}</option>`).join(''); };
+  const msg = text => { $('createMsg').textContent = text; $('createMsg').className = 'msg show err'; };
+  const ratings = Array.from({ length: 19 }, (_, i) => 800 + i * 100), nums = (l, w) => l.map(n => [n, n ? n + ' ' + w : 'Any']);
+  opts($('aClock'), ARENA_CLOCKS.map(s => [s, clockLabel(s)]), 180); opts($('aInc'), ARENA_INCS.map(s => [s, s]), 0);
+  opts($('aMinutes'), ARENA_LENGTHS.map(m => [m, dur(m)]), 45); opts($('aRounds'), [3, 4, 5, 6, 7, 8, 9, 10, 11].map(n => [n, n]), 5);
+  opts($('aStart'), [1, 2, 3, 5, 10, 15, 20, 30, 45, 60].map(m => ['in' + m, `In ${many(m, 'minute')}`]).concat([['at', 'On a date and time I choose']]), 'in10');
+  opts($('aTop'), [1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map(n => [n, 'Best ' + n]), 5); opts($('aClubs'), [2, 3, 4, 5, 6, 8, 10].map(n => [n, n === 2 ? '2 (one against one)' : 'Up to ' + n]), 2);
+  opts($('aMinGames'), nums([0, 1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200], 'or more'), 0); opts($('aAge'), nums([0, 1, 3, 7, 14, 30, 60, 90, 180, 365], 'days or more'), 0);
+  opts($('aMinRating'), [['', 'Any'], ...ratings.map(r => [r, r])], ''); opts($('aMaxRating'), [['', 'Any'], ...ratings.slice().reverse().map(r => [r, r])], '');
+  let kind = 'arena';
+  const ABOUT = { arena: 'Play as many games as you can before the time runs out', swiss: 'A set number of rounds, everyone plays every round', battle: 'An arena between clubs', ko: 'A bracket: the loser is out' };
+  function drawKinds() {
+    const admin = myClubs.some(c => c.role !== 'member'), b = k => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${IC[k]}<b>${KIND[k]}</b><small>${ABOUT[k]}</small></button>`;
+    $('kinds').innerHTML = b('arena') + (ready ? b('swiss') + (admin ? b('battle') : '') : '') + (admin ? `<a id="koBtn" href="events#new">${IC.ko}<b>${KIND.ko}</b><small>${ABOUT.ko}</small></a>` : '');
+  }
+  function setKind(k) {
+    kind = k; drawKinds();
+    document.querySelectorAll('#createForm [data-k]').forEach(e => e.hidden = !e.dataset.k.split(' ').includes(k));
+    const own = myClubs.filter(c => c.role !== 'member' && clubs[c.club_id]), was = $('aFor').value || new URLSearchParams(location.search).get('club') || '';
+    opts($('aFor'), [...(k === 'battle' ? [] : [['', 'Everyone']]), ...own.map(c => [c.club_id, k === 'battle' ? clubs[c.club_id].name : `Only ${clubs[c.club_id].name}`])], was);
+    $('aForBox').hidden = !own.length; $('aForL').textContent = k === 'battle' ? 'Your club' : 'Who is it for';
+    $('aVariantBox').hidden = !ready; sumUp();
+  }
+  function sumUp() {
+    const b = +$('aClock').value, i = +$('aInc').value, nine = ready && $('aVariant').value === 'chess960', n = +$('aRounds').value;
+    $('aRated').disabled = nine; if (nine) $('aRated').checked = false; $('aRatedBox').style.opacity = nine ? .5 : '';
+    $('aRepeatBox').hidden = !ready || kind === 'battle' || !($('aFor').value || siteAdmin); $('aAtBox').hidden = $('aStart').value !== 'at';
+    const most = Math.max(20, Math.ceil(n * (2 * b + 120 * i + 90) / 60));
+    $('tcSummary').textContent = `${KIND[kind]}, ${clockLabel(b)}+${i} ${timeClassOf(b, i)}${nine ? ', Chess960' : ''}: ` + (kind === 'swiss' ? `${n} rounds, at most about ${dur(most)}` : dur(+$('aMinutes').value)) + (nine ? '. Chess960 is always casual.' : '');
+  }
+  $('kinds').onclick = e => { const b = e.target.closest('[data-kind]'); if (b) { setKind(b.dataset.kind); $('kinds').querySelector(`[data-kind="${kind}"]`).focus(); } };
+  $('createForm').onchange = sumUp;
+  function openCreate(k) {
+    setKind(ready || k === 'arena' ? k : 'arena'); $('createPanel').hidden = false; $('next').hidden = true;
+    $('createPanel').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); if (me && innerWidth > 640) $('aName').focus({ preventScroll: true });
+  }
+  $('newBtn').onclick = () => openCreate(kind);
+  $('closeCreate').onclick = () => { $('createPanel').hidden = true; if (items) drawNext(); $('newBtn').focus(); };
+  $('createForm').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('aName').value.trim(), v = id => $(id).value, num = id => v(id) ? +v(id) : null;
+    if (!me) return msg('Please log in first.');
+    if (name.length < 2) { $('aName').focus(); return msg('Please give the tournament a name.'); }
+    let at = new Date(Date.now() + parseInt(v('aStart').slice(2)) * 60000);
+    if (v('aStart') === 'at') { if (!v('aAt')) return msg('Choose a start date and time.'); at = new Date(v('aAt')); if (at < new Date()) return msg('The start time is in the past.'); }
+    const allowed = v('aAllowed').split(/[\s,]+/).map(s => s.trim().replace(/^@/, '')).filter(Boolean), club = num('aFor');
+    $('createGo').disabled = true;
+    const { data, error } = ready ? await sb.rpc('create_tournament', { p: {
+      format: kind, variant: v('aVariant'), name, description: v('aDesc').trim() || null, base: +v('aClock'), inc: +v('aInc'), minutes: +v('aMinutes'), rounds: kind === 'swiss' ? +v('aRounds') : null, starts_at: at.toISOString(),
+      rated: $('aRated').checked, berserk: $('aBerserk').checked, streaks: $('aStreaks').checked, chat: v('aChat'), code: v('aCode').trim() || null, min_games: +v('aMinGames'), min_rating: num('aMinRating'), max_rating: num('aMaxRating'), min_days: +v('aAge'),
+      allowed: allowed.length ? allowed : null, club, repeats: $('aRepeatBox').hidden ? null : v('aRepeat') || null, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, top_n: +v('aTop'), max_clubs: +v('aClubs'), open_clubs: !!v('aOpen') } })
+      : await sb.rpc('create_arena', { p_name: name, p_description: v('aDesc').trim() || null, p_base_seconds: +v('aClock'), p_increment_seconds: +v('aInc'), p_minutes: +v('aMinutes'), p_starts_at: at.toISOString(), p_rated: $('aRated').checked, p_berserkable: $('aBerserk').checked, p_streaks: $('aStreaks').checked, p_chat: v('aChat'), p_entry_code: v('aCode').trim() || null,
+        p_min_rated_games: +v('aMinGames'), p_min_rating: num('aMinRating'), p_max_rating: num('aMaxRating'), p_min_account_days: +v('aAge'), p_allowed: allowed.length ? allowed : null, p_club: club });
+    $('createGo').disabled = false;
+    if (error) return msg(error.message);
+    location.href = 'tournament?id=' + data + '&new=1';
+  };
 
   (async () => {
-    ({ session } = await getMyProfile());
-    me = session ? session.user.id : null;
-    if (!session) { $('createLogin').hidden = false; $('createForm').hidden = true; }
-    // Knockouts belong to a club: only its admins can create them
-    else sb.from('club_members').select('club_id').eq('player', me).in('role', ['owner', 'admin']).limit(1).then(({ data }) => { $('koBtn').hidden = !(data && data.length); });
-    const cq = +new URLSearchParams(location.search).get('club');
-    if (cq && session) {
-      const [{ data: c }, { data: r }] = await Promise.all([
-        sb.from('clubs').select(CLUB_FIELDS).eq('id', cq).maybeSingle(),
-        sb.from('club_members').select('role').eq('club_id', cq).eq('player', session.user.id).maybeSingle()
-      ]);
-      if (c && r && r.role !== 'member') {
-        forClub = c;
-        $('clubNote').hidden = false;
-        $('clubNote').innerHTML = `<div class="row">${clubBadge(c, 36)}<div><b>Club arena for ${escapeHTML(c.name)}</b><div class="meta">Only club members can join. All members get a notification.</div></div></div><a class="linkbtn" href="${clubURL(c)}&tab=tournaments">Back to club</a>`;
-        document.querySelector('#createPanel h2').textContent = 'New club arena';
-      }
+    const [{ session, profile: p }, r] = await Promise.all([getMyProfile(), kindsReady()]);
+    me = session ? session.user.id : null; profile = p; ready = r;
+    $('createLogin').hidden = !!me; $('createForm').hidden = !me;
+    document.querySelector('[data-tab=battles]').hidden = !ready;
+    profile ||= { username: '' };
+    if (me) {
+      const [{ data: mc }, { data: ad }] = await Promise.all([sb.from('club_members').select('club_id, role').eq('player', me), ready ? sb.rpc('is_admin') : { data: false }]);
+      myClubs = mc || []; siteAdmin = !!ad; await needClubs(myClubs.map(c => c.club_id));
     }
-    if (location.hash === '#new') $('newBtn').click();
-    loadLists();
-    setInterval(() => { if (!document.hidden) loadLists(); }, 30000);
-    setInterval(() => { if (!document.hidden && items.length) render(); }, 10000);
+    drawChips(); drawKinds();
+    const h = location.hash.slice(1); if (V[h]) show(h); else if (h === 'new') openCreate('arena');
+    await load();
+    if (ready) sb.rpc('tournaments_upkeep').then(({ data }) => { if (data) load(); }, () => {});   // makes the next one of a repeating tournament
+    setInterval(() => { if (!document.hidden) load(); }, 20000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
   })();
 </script>
 </body>

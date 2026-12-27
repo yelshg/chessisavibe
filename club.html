@@ -90,7 +90,7 @@
     <div data-pane="tournaments" hidden>
       <div class="row" id="adminTourney" hidden style="margin-bottom:18px">
         <button class="btn" id="newEventBtn" type="button">＋ Knockout event</button>
-        <a class="btn ghost" id="newArenaBtn" href="#">＋ Club arena</a>
+        <a class="btn ghost" id="newArenaBtn" href="#">＋ Club tournament</a>
         <span class="meta">Only club members can join club tournaments, and members are notified when you create one.</span>
       </div>
 
@@ -252,9 +252,9 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=64"></script>
+<script src="auth.js?v=65"></script>
 <script src="guard.js?v=1"></script>
-<script src="arena.js?v=5"></script>
+<script src="arena.js?v=6"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -386,9 +386,14 @@
     const since = new Date(Date.now() - 60 * 864e5).toISOString();
     const [{ data: es }, { data: ts }] = await Promise.all([
       sb.from('events').select(await clockCols(EVENT_FIELDS)).eq('club_id', club.id).or(`status.neq.finished,finished_at.gte.${since}`).order('created_at', { ascending: false }).limit(60),
-      sb.from('tournaments').select(ARENA_FIELDS).eq('club_id', club.id).gte('ends_at', since).order('starts_at').limit(60)
+      sb.from('tournaments').select(await kindCols(ARENA_FIELDS)).eq('club_id', club.id).gte('ends_at', since).order('starts_at').limit(60)
     ]);
     events = es || []; arenas = ts || [];
+    // Battles this club takes part in belong to several clubs
+    if (await kindsReady()) {
+      const { data: tc } = await sb.from('tournament_clubs').select('tournament_id').eq('club_id', club.id).eq('entered', true).order('tournament_id', { ascending: false }).limit(60);
+      if (tc && tc.length) arenas = arenas.concat((await sb.from('tournaments').select(await kindCols(ARENA_FIELDS)).in('id', tc.map(x => x.tournament_id)).gte('ends_at', since)).data || []);
+    }
     eventCounts = {}; arenaCounts = {};
     const [{ data: ep }, { data: tp }] = await Promise.all([
       events.length ? sb.from('event_players').select('event_id').in('event_id', events.map(e => e.id)) : { data: [] },
@@ -414,7 +419,7 @@
     const right = now < s ? `<span>Starts ${whenText(s)}</span><span class="sub2">${n} joined</span>`
       : now < en ? `<span class="ar-live">● Live</span><span class="sub2">${n} playing</span>` : `<span>Finished</span><span class="sub2">${timeAgo(t.ends_at)}</span>`;
     return `<a class="ar-row" href="tournament?id=${t.id}"><span class="ar-ico">${siteNav.sign('bolt')}</span>
-      <span class="ar-main"><b>${escapeHTML(t.name)}</b><span class="sub2">Arena · ${clockLabel(t.base_seconds)}+${t.increment_seconds} ${t.time_class} · ${t.minutes} min</span></span>
+      <span class="ar-main"><b>${escapeHTML(t.name)}</b><span class="sub2">${KIND[t.format] || 'Arena'} · ${clockLabel(t.base_seconds)}+${t.increment_seconds} ${t.time_class}${t.variant === 'chess960' ? ' · Chess960' : ''} · ${t.format === 'swiss' ? t.rounds + ' rounds' : t.minutes + ' min'}</span></span>
       <span class="ar-when">${right}</span></a>`;
   };
   function renderTourneys() {

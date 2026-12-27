@@ -76,12 +76,30 @@
     };
   }
 
+  // ---------- Kinds of tournaments: arena, Swiss, club battle, Chess960 ----------
+  // The columns come with database update 039. Until then every tournament is an ordinary arena, as before.
+  let kinds;
+  const kindsReady = () => kinds ||= sb.from('tournaments').select('format').limit(1).then(({ error }) => !error, () => false);
+  const kindCols = async fields => fields + (await kindsReady() ? ', format, variant, rounds, round, round_at, top_n, max_clubs, open_clubs, repeats, series' : '');
+  const KIND = { arena: 'Arena', swiss: 'Swiss', battle: 'Club battle', ko: 'Knockout' };
+  // Swiss points are stored double, so that there are no half numbers in the database
+  const pointsText = (t, n) => t.format === 'swiss' ? (n >> 1 || (n % 2 ? '' : '0')) + (n % 2 ? '½' : '') : String(n);
+  // First place first: points, then the opponents' points (Swiss) or the performance rating (arena)
+  const byPlace = (a, b) => b.score - a.score || (b.tiebreak || 0) - (a.tiebreak || 0) || arenaPerf(b) - arenaPerf(a) || new Date(a.joined_at) - new Date(b.joined_at);
+  // Club battles: the points of each club's best players added up, the leading club first
+  function clubScores(t, players, clubs) {
+    return clubs.map(id => {
+      const own = players.filter(p => p.club_id === id).sort((a, b) => b.score - a.score);
+      return { id, players: own.length, score: own.slice(0, t.top_n || 5).reduce((s, p) => s + p.score, 0) };
+    }).sort((a, b) => b.score - a.score || b.players - a.players);
+  }
+
   // Clubs
   const CLUB_FIELDS = 'id, slug, name, description, icon, color, location, owner, join_policy, time_class, min_rating, max_rating, ' +
     'min_rated_games, min_account_days, chat, member_count, created_at';
   const clubBadge = (c, size) => `<span class="club-badge" style="--cc:${/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#fb8b1e'};width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${escapeHTML(c.icon || '♞')}</span>`;
   const clubURL = c => 'club?c=' + encodeURIComponent(c.slug);
 
-  Object.assign(window, { clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
+  Object.assign(window, { kindsReady, kindCols, KIND, pointsText, byPlace, clubScores, clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
   if (!window.formatClock) window.formatClock = fmtClock;
 })();

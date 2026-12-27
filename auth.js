@@ -246,7 +246,7 @@ async function popNotifications(me) {
         if (g && g.status === 'pending') acts = `<button class="pop-btn" data-ch-accept="${g.id}">Accept</button>`; break;
       case 'challenge_accepted': sub = g ? `Accepted your ${tc(g)} challenge` : 'Accepted your challenge'; url = g ? 'game?id=' + g.id : url; break;
       case 'challenge_declined': sub = 'Declined your challenge'; break;
-      case 'arena_invite': title = a ? escapeHTML(a.name) : 'Arena'; sub = `${who} invited you to this arena`; url = a ? 'tournament?id=' + a.id : 'tournaments'; break;
+      case 'arena_invite': title = a ? escapeHTML(a.name) : 'Tournament'; sub = `${who} invited you to this tournament`; url = a ? 'tournament?id=' + a.id : 'tournaments'; break;
       case 'event_invite': title = e ? escapeHTML(e.name) : 'Knockout'; sub = `${who} invited you to this knockout`; url = e ? 'event?id=' + e.id : 'tournaments'; break;
       case 'event_changed': title = e ? escapeHTML(e.name) : 'Knockout'; sub = 'Changed: please check the time and the rules'; url = e ? 'event?id=' + e.id : 'tournaments'; break;
     case 'event_started': title = e ? escapeHTML(e.name) : 'Knockout'; sub = 'The bracket is ready'; url = e ? 'event?id=' + e.id : 'tournaments'; break;
@@ -825,8 +825,8 @@ async function onNewNotification(n) {
       sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle(),
       sb.from('tournaments').select('id, name').eq('id', n.tournament_id).maybeSingle()
     ]);
-    if (actor && t) showToast(avatarHTML(actor, 36) + '<div><p><b>' + escapeHTML(actor.username) + '</b> invited you to the arena <b>' +
-      escapeHTML(t.name) + '</b></p><div class="t-acts"><a class="t-btn" href="tournament?id=' + t.id + '">Open arena</a></div></div>');
+    if (actor && t) showToast(avatarHTML(actor, 36) + '<div><p><b>' + escapeHTML(actor.username) + '</b> invited you to the tournament <b>' +
+      escapeHTML(t.name) + '</b></p><div class="t-acts"><a class="t-btn" href="tournament?id=' + t.id + '">Open</a></div></div>');
     return;
   }
   if ((n.type === 'event_invite' || n.type === 'event_started' || n.type === 'event_changed') && n.event_id) {

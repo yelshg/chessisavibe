@@ -64,7 +64,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=64"></script>
+<script src="auth.js?v=65"></script>
 <script src="guard.js?v=1"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=39"></script>
@@ -115,6 +115,8 @@
     else {
       const { data: t } = await sb.from('tournaments').select('id, name, berserkable, ends_at, event_id').eq('id', data.tournament_id).maybeSingle();
       arena = t || null; firstMoveSec = 30;   // arena games are cancelled by the arena itself (011_arena.sql)
+      // Swiss tournaments give a minute (039_tournaments.sql). Before that update there is no such column, and this finds nothing
+      if (arena && !arena.event_id) { const { data: k } = await sb.from('tournaments').select('format').eq('id', arena.id).maybeSingle(); if (k && k.format === 'swiss') { arena.swiss = true; firstMoveSec = 60; } else if (k && k.format === 'battle') arena.battle = true; }
     }
     myColor = me === data.white ? 'white' : me === data.black ? 'black' : null;
     board.setOrientation(myColor || 'white');
@@ -433,9 +435,9 @@
       sb.from('tournaments').select('ends_at').eq('id', arena.id).maybeSingle().then(go, () => go());
       return;
     }
-    const back = arena.event_id ? 'Back to the match' : 'Back to the arena';
+    const back = arena.event_id ? 'Back to the match' : arena.swiss ? 'Back to the tournament' : arena.battle ? 'Back to the battle' : 'Back to the arena';
     const running = new Date(arena.ends_at) > new Date(Date.now() + offset);
-    let title = 'Game aborted', sub = 'No result: someone didn\'t make their first move in time.';
+    let title = 'Game aborted', sub = arena.swiss ? 'A first move didn\'t come in time, so the opponent gets the point.' : 'No result: someone didn\'t make their first move in time.';
     if (g.status === 'finished') {
       const winner = g.result === '1-0' ? 'white' : g.result === '0-1' ? 'black' : null;
       title = !winner ? 'Draw' : myColor ? (winner === myColor ? 'You won' : 'You lost') : `${escapeHTML(name(g[winner]))} won`;
