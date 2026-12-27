@@ -115,6 +115,7 @@
       </details>
       <section class="panel" id="bracketPanel" hidden>
         <div class="panel-head"><h2>Bracket</h2><span class="ev-move"><span class="meta" id="bracketNote"></span><button type="button" id="bkPrev" aria-label="Earlier rounds"><svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" id="bkNext" aria-label="Later rounds"><svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></span></div>
+        <p class="meta" id="planNote" hidden style="margin:0;padding:14px 20px 0"></p>
         <div id="brackets"></div>
       </section>
       <div class="panel empty" id="noBracket">The bracket is drawn when the event starts.</div>
@@ -135,6 +136,7 @@
     <div role="tabpanel" id="p-schedule" aria-labelledby="t-schedule" hidden>
       <section class="panel">
         <div class="panel-head"><h2>Schedule</h2><span class="meta" id="zone"></span></div>
+        <p class="meta" id="planTimes" hidden style="margin:0;padding:14px 20px 0"></p>
         <div id="schedule"></div>
       </section>
     </div>
@@ -264,6 +266,8 @@
     ]);
     if (!e) return missing();
     ev = e; players = ps || []; matches = ms || [];
+    plan = ev.status === 'registration' && !matches.length;
+    if (plan) matches = planned();
     const need = [...new Set(players.map(p => p.player).concat([ev.created_by, ev.champion]).filter(id => id && !people[id]))];
     if (need.length) { const { data: pr } = await sb.from('profiles').select(PROFILE).in('id', need); (pr || []).forEach(p => people[p.id] = p); }
     const aids = matches.map(m => m.arena_id).filter(Boolean);
@@ -276,6 +280,55 @@
       arenaScores = {}; (tps || []).forEach(r => (arenaScores[r.tournament_id] ||= {})[r.player] = r.score);
     }
     render();
+  }
+
+  // ---------- Before the start: the bracket for all places, drawn the way the server does it (event_start) ----------
+  let plan = false;
+  function planned() {
+    const max = ev.max_players, dbl = ev.format === 'double', out = [];
+    let k = 1; while (1 << k < max) k++;
+    const size = 1 << k;
+    let ord = [1]; while (ord.length < size) ord = ord.flatMap(x => [x, 2 * ord.length + 1 - x]);
+    const add = (bracket, rnd, slot) => out.push({ id: -out.length - 1, num: out.length + 1, bracket, rnd, slot, status: 'pending', p1: null, p2: null, p1_ready: false, p2_ready: false });
+    const at = (b, r, s) => out.find(m => m.bracket === b && m.rnd === r && m.slot === s);
+    const link = (m, how, to, side) => { m[how + '_to'] = to.id; m[how + '_side'] = side; };
+    for (let r = 1; r <= k; r++) for (let i = 0; i < size >> r; i++) add('W', r, i);
+    const ml = 2 * (k - 1);
+    if (dbl) {
+      for (let r = 1; r <= ml; r++) for (let i = 0; i < size >> (((r + 1) >> 1) + 1); i++) add('L', r, i);
+      add('GF', 1, 0); if (ev.bracket_reset) add('GF', 2, 0);
+    } else if (ev.third_place && k >= 2) add('P3', 1, 0);
+    for (const m of out) {
+      if (m.bracket === 'W') {
+        if (m.rnd < k) link(m, 'win', at('W', m.rnd + 1, m.slot >> 1), m.slot % 2 + 1); else if (dbl) link(m, 'win', at('GF', 1, 0), 1);
+        if (dbl && k === 1) link(m, 'lose', at('GF', 1, 0), 2);
+        else if (dbl && m.rnd === 1) link(m, 'lose', at('L', 1, m.slot >> 1), m.slot % 2 + 1);
+        else if (dbl) { const j = m.rnd - 1; link(m, 'lose', at('L', 2 * j, j % 2 ? (size >> m.rnd) - 1 - m.slot : m.slot), 2); }
+        else if (m.rnd === k - 1 && at('P3', 1, 0)) link(m, 'lose', at('P3', 1, 0), m.slot % 2 + 1);
+      } else if (m.bracket === 'L') {
+        if (m.rnd === ml) link(m, 'win', at('GF', 1, 0), 2);
+        else if (m.rnd % 2) link(m, 'win', at('L', m.rnd + 1, m.slot), 1);
+        else link(m, 'win', at('L', m.rnd + 1, m.slot >> 1), m.slot % 2 + 1);
+      } else if (m.bracket === 'GF' && m.rnd === 1 && ev.bracket_reset) { link(m, 'win', at('GF', 2, 0), 2); link(m, 'lose', at('GF', 2, 0), 1); }
+    }
+    // Who sits where: a seed, nobody (free), or whoever comes from another match
+    const put = (id, side, x) => { const m = out.find(y => y.id === id); if (m) { m['seat' + side] = x; if (x === 'free') m['p' + side + '_ready'] = true; } };
+    for (const m of out) {
+      if (m.bracket === 'W' && m.rnd === 1) [1, 2].forEach(s => { const n = ord[2 * m.slot + s - 1]; put(m.id, s, n > max ? 'free' : ev.seeding === 'rating' ? 'Seed ' + n : 'Open place'); });
+      const a = m.seat1 === 'free', b = m.seat2 === 'free';
+      if (!a && !b) continue;
+      m.status = a && b ? 'void' : 'bye';
+      put(m.win_to, m.win_side, a && b ? 'free' : a ? m.seat2 : m.seat1); put(m.lose_to, m.lose_side, 'free');
+    }
+    return out;
+  }
+  // Roughly when a match begins, for knockouts that run by themselves
+  function about(m) {
+    if (!ev.auto || (plan && (!ev.starts_at || asked()))) return null;
+    const memo = {}, length = (ev.match_minutes + breakMinutes(ev)) * 60000;
+    const begin = x => memo[x.id] ??= timeOf(x) ? +new Date(timeOf(x)) : Math.max(now(), plan ? +new Date(ev.starts_at) : 0, ...matches.filter(y => y.win_to === x.id || y.lose_to === x.id).map(end)) + (['bye', 'void'].includes(x.status) ? 0 : 120000);
+    const end = x => x.status === 'done' ? +new Date(x.updated_at) : ['bye', 'void'].includes(x.status) ? begin(x) : begin(x) + length;
+    return new Date(Math.round(begin(m) / 300000) * 300000);
   }
 
   // ---------- Rendering ----------
@@ -477,7 +530,7 @@
     if (m.status === 'bye') return '<span class="muted">Bye</span>';
     if (m.status === 'void') return '';
     if (m.status === 'done') return `<span class="muted">${escapeHTML(m.note || '')}</span>`;
-    if (m.status === 'pending') return '<span class="faint">Waiting for players</span>';
+    if (m.status === 'pending') { const at = about(m); return `<span class="faint">${at ? 'About ' + hour(at) : 'Waiting for players'}</span>`; }
     if (a && new Date(a.ends_at) > now()) {
       return new Date(a.starts_at) <= now()
         ? `<a class="ev-live" href="tournament?id=${a.id}">● ${m.extra ? 'Extra match' : 'Arena'} live · <span data-cd="${a.ends_at}">${countdown(new Date(a.ends_at) - now())}</span> left</a>`
@@ -494,8 +547,10 @@
     const score = m.status === 'done' && m.p1_score != null ? (side === 1 ? m.p1_score : m.p2_score) : a && id && a[id] != null && new Date(arenas[m.arena_id].starts_at) <= now() ? a[id] : '';
     const cls = !id ? 'ev-empty' : m.winner ? (m.winner === id ? 'win' : 'lose') : '';
     let label;
+    const seat = m['seat' + side];
     if (id) label = nm(id);
     else if (ready) label = 'Bye';
+    else if (seat) label = seat;
     else {
       // Who will come here: "Winner of M3" / "Loser of M5"
       const fw = matches.find(x => x.win_to === m.id && x.win_side === side), fl = matches.find(x => x.lose_to === m.id && x.lose_side === side);
@@ -540,7 +595,9 @@
     $('brackets').innerHTML = html;
     document.querySelectorAll('.ev-scroll').forEach((x, i) => { x.scrollLeft = was[i] || 0; x.addEventListener('scroll', arrows, { passive: true }); });
     arrows();
-    $('bracketNote').textContent = ev.status === 'running' ? 'Updates automatically' : '';
+    $('bracketNote').textContent = ev.status === 'running' ? 'Updates automatically' : plan ? `Preview for ${ev.max_players} places` : '';
+    $('planNote').hidden = !plan;
+    if (plan) $('planNote').textContent = `${ev.max_players} is the most that can play; it can start with ${ev.auto ? AUTO_MIN : ev.format === 'double' ? 3 : 2}. The real bracket is drawn at the start for the players who joined, so with fewer players it can be smaller${ev.seeding === 'rating' ? ' or the top seeds skip a round. Seed 1 is the highest rated player.' : ' or some players skip a round. The draw is random.'}`;
     document.querySelectorAll('.ev-match').forEach(el => {
       if (el.classList.contains('st-void')) return;
       el.addEventListener('click', e => { if (e.target.closest('a')) return; openMatch(+el.dataset.m); });
@@ -589,13 +646,14 @@
   const sideName = (m, s) => {
     const id = s === 1 ? m.p1 : m.p2;
     if (id) return `<b class="${m.winner ? (m.winner === id ? 'win' : 'lose') : ''}">${nm(id)}</b>`;
+    if (m['seat' + s]) return `<span class="faint">${m['seat' + s]}</span>`;
     const w = matches.find(x => x.win_to === m.id && x.win_side === s), l = matches.find(x => x.lose_to === m.id && x.lose_side === s);
     return `<span class="faint">${w ? 'Winner of ' + matchName(w) : l ? 'Loser of ' + matchName(l) : 'To be decided'}</span>`;
   };
   function row(m) {
-    const at = timeOf(m), p = phaseOf(m), a = arenas[m.arena_id];
-    const say = { done: m.p1_score != null ? `${m.p1_score}–${m.p2_score}` : 'Finished', live: `<span class="ev-live">Live</span>`, soon: 'Arena is ready', over: escapeHTML(m.note || 'Deciding…'), planned: 'Planned', open: m.status === 'ready' ? 'Time not set' : 'Waiting for players' }[p];
-    return `<button type="button" class="ev-row" data-row="${m.id}"><span class="ev-when">${at ? `<b>${day(at)}</b> ${hour(at)}` : '<span class="faint">To be announced</span>'}</span>
+    const at = timeOf(m), p = phaseOf(m), a = arenas[m.arena_id], guess = at ? null : ['GF2'].includes(m.bracket + m.rnd) ? null : about(m);
+    const say = { done: m.p1_score != null ? `${m.p1_score}–${m.p2_score}` : 'Finished', live: `<span class="ev-live">Live</span>`, soon: 'Arena is ready', over: escapeHTML(m.note || 'Deciding…'), planned: 'Planned', open: plan ? '' : m.status === 'ready' ? 'Time not set' : 'Waiting for players' }[p];
+    return `<button type="button" class="ev-row" data-row="${m.id}"><span class="ev-when">${at ? `<b>${day(at)}</b> ${hour(at)}` : guess ? `<b>${day(guess)}</b> <span style="white-space:nowrap">about ${hour(guess)}</span>` : `<span class="faint">${m.bracket + m.rnd === 'GF2' ? 'Only if needed' : 'To be announced'}</span>`}</span>
       <span class="ev-vs"><small>${matchName(m)} · ${roundName(m.bracket, m.rnd)}</small><span>${sideName(m, 1)} <i>vs</i> ${sideName(m, 2)}</span></span><span class="ev-say">${say}</span></button>`;
   }
   function renderSchedule() {
@@ -605,10 +663,12 @@
     const rounds = [...new Set(list.map(m => m.bracket + m.rnd))];
     $('schedule').innerHTML = list.length ? rounds.map(r => { const ms = list.filter(m => m.bracket + m.rnd === r).sort((a, b) => a.num - b.num); return `<h3 class="ev-bk-title">${roundName(ms[0].bracket, ms[0].rnd)}</h3>${ms.map(row).join('')}`; }).join('')
       : `<div class="empty">${ev.starts_at ? `The event is planned to start ${day(ev.starts_at)}, ${hour(ev.starts_at)}. ` : ''}Matches appear here once the event starts.</div>`;
+    $('planTimes').hidden = !plan;
+    if (plan) $('planTimes').textContent = `${ev.starts_at ? `Starts ${day(ev.starts_at)}, ${hour(ev.starts_at)}. ` : ''}Each match: ${ev.clocks ? clockParts(ev) : `${ev.match_minutes} min of ${clockText(ev)}`}. ${ev.auto ? `The times are estimates for ${ev.max_players} players: a round begins about 2 minutes after both players are known.` : 'The organizer sets the match times after the start.'}`;
     // Overview: what is on and what comes next; after the end, the last results
-    const on = list.filter(m => ['live', 'soon', 'over', 'planned'].includes(phaseOf(m)) || m.status === 'ready').sort((a, b) => (phaseOf(b) === 'live') - (phaseOf(a) === 'live') || byTime(a, b)).slice(0, 5);
+    const on = plan ? list.slice(0, 5) : list.filter(m => ['live', 'soon', 'over', 'planned'].includes(phaseOf(m)) || m.status === 'ready').sort((a, b) => (phaseOf(b) === 'live') - (phaseOf(a) === 'live') || byTime(a, b)).slice(0, 5);
     const done = list.filter(m => m.status === 'done').sort((a, b) => b.num - a.num).slice(0, 5);
-    $('nextHead').textContent = on.length ? 'Now and next' : done.length ? 'Latest results' : 'Matches';
+    $('nextHead').textContent = plan ? 'First matches' : on.length ? 'Now and next' : done.length ? 'Latest results' : 'Matches';
     $('nextList').innerHTML = (on.length ? on : done).map(row).join('') || `<div class="empty">${ev.status === 'registration' ? 'Matches appear here once the event starts.' : 'No matches to show.'}</div>`;
     document.querySelectorAll('[data-row]').forEach(b => b.onclick = () => openMatch(+b.dataset.row));
   }
