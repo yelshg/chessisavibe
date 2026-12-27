@@ -74,7 +74,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- The list ----------
-  // near: in the phone's full menu it stands in that group. bar: also in the phone's bar, leading to that address. side: opens beside the menu, also when the menu is open
+  // near: in the phone's full menu it stands in that group. bar: also in the phone's bar, leading to that address.
   const MENU = [
     { k: 'home', n: 'Home', h: '/', on: /^index$/, bar: '/' },
     { k: 'play', n: 'Play', bar: 'play', sub: [
@@ -103,11 +103,11 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   const themeLine = () => ['theme', document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode', 'Change how the site looks', null, null, 'theme'];
   function tools() {
     if (!who.in) return [FIND, LOOK,
-      { k: 'settings', n: 'Settings', side: true, sub: [[...SETTINGS.slice(0, 1), 'All settings', ...SETTINGS.slice(2)], SOUNDS, themeLine(), ['fairplay', 'Fair play', 'The rules, and how we check them', 'fairplay', /^fairplay$/], ['about', 'About the club', 'Who we are', '/#about', null]] },
+      { k: 'settings', n: 'Settings', sub: [[...SETTINGS.slice(0, 1), 'All settings', ...SETTINGS.slice(2)], SOUNDS, themeLine(), ['fairplay', 'Fair play', 'The rules, and how we check them', 'fairplay', /^fairplay$/], ['about', 'About the club', 'Who we are', '/#about', null]] },
       { k: 'login', n: 'Log in or sign up', short: 'Log in', h: 'account', on: /^account$/, cls: 'join' }];
     return [FIND, LOOK,
       { k: 'inbox', row: [['friends', 'Friends', 'Who is online', 'friends', /^friends$/], ['messages', 'Messages', 'Talk to other members', 'messages', /^messages$/], ['notifications', 'Notifications', 'Requests and club news', 'notifications', /^notifications$/]] },
-      { k: 'account', n: who.name || 'Account', group: 'Account', side: true, sub: [
+      { k: 'account', n: who.name || 'Account', group: 'Account', sub: [
         ['me', 'My profile', 'Your games, ratings and progress', who.name ? 'player?u=' + encodeURIComponent(who.name) : 'profile', null],
         SETTINGS, SOUNDS, themeLine(),
         ['fairplay', 'Fair play', who.admin ? 'The rules, and reports for admins' : 'The rules, and how we check them', 'fairplay', /^fairplay$/],
@@ -135,10 +135,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   const narrow = matchMedia('(max-width:1160px)');   // here the open menu lies over the page, for a moment only
   let wantMini = get('navMini') === '1', peek = false;
   const mini = () => narrow.matches ? !peek : wantMini;
-  // Which groups are folded out: the member's own choice, and always the one you are in
-  const readGroups = () => new Set((get('navGroups') ?? 'play').split(',').filter(Boolean));
-  let groups = readGroups(); const openNow = new Set(groups);
-  MENU.forEach(m => { if (m.sub && holdsHere(m)) openNow.add(m.k); });
+
 
   // ---------- Drawing ----------
   header.innerHTML = '<a class="cv-skip" href="#content">Skip to the page</a><nav class="cv cv-rail" data-cv="dark" aria-label="Site"></nav><div class="nav-scrim" hidden></div><nav class="cv cv-phone" data-cv="dark" aria-label="Site, phone"></nav>';
@@ -163,14 +160,13 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
       const body = `${face}<span class="t">${esc(m.n)}</span>`, name = ` aria-label="${esc(m.group && m.n !== m.group ? m.group + ', ' + m.n : m.n)}"`;
       const cls = `cv-it${on ? ' on' : ''}${m.cls ? ' ' + m.cls : ''}`;
       if (!m.sub) return `<div class="${cls}" data-k="${m.k}">${m.act ? `<button type="button" class="go" data-act="${m.act}"${name}>${body}</button>` : `<a class="go" href="${m.h}"${name}${CUR(on, m.h)}${OFF(m.h)}>${body}</a>`}</div>`;
-      const side = m0 || m.side, open = !side && openNow.has(m.k);
-      return `<div class="${cls}" data-k="${m.k}"><button type="button" class="go" data-group="${m.k}" aria-expanded="${open}"${side ? ' aria-haspopup="true"' : ` aria-controls="nav-${m.k}"`}${name}${side && on ? ' aria-current="true"' : ''}>${body}<span class="t nav-ar">${icon('next')}</span></button></div>${side ? '' : `<div class="cv-sub1" id="nav-${m.k}" role="group" aria-label="${esc(m.group || m.n)}"${open ? '' : ' hidden'}>${m.sub.map(s => line(s)).join('')}</div>`}`;
+      return `<div class="${cls}" data-k="${m.k}"><button type="button" class="go" data-group="${m.k}" aria-expanded="false" aria-haspopup="true"${name}${on ? ' aria-current="true"' : ''}>${body}<span class="t nav-ar">${icon('next')}</span></button></div>`;
     };
     rail.innerHTML = `<a class="cv-mark" href="/" aria-label="Chess Is A Vibe, home"><img src="pieces/boxwood/wN.webp" alt="" width="44" height="44"><span class="t">Chess Is A Vibe</span></a>
       <div class="cv-list">${MENU.map(item).join('')}</div>
       <div class="cv-list">${tools().map(item).join('')}<div class="cv-it" data-k="fold"><button type="button" class="go" data-act="fold" aria-expanded="${!m0}" aria-label="${m0 ? 'Expand menu' : 'Collapse menu'}">${icon(m0 ? 'unfold' : 'fold')}<span class="t">Collapse menu</span></button></div></div>`;
     // Low windows: keep the list where it was, and the current page in sight
-    const list = rail.querySelector('.cv-list'), now = list.querySelector('.cv-sub1 [aria-current]') || list.querySelector('[aria-current]');
+    const list = rail.querySelector('.cv-list'), now = list.querySelector('[aria-current]');
     list.scrollTop = top || 0;
     if (top == null && now) { const a = now.getBoundingClientRect(), b = list.getBoundingClientRect(); if (a.bottom > b.bottom) list.scrollTop = a.bottom - b.bottom + 8; }
     showBadges();
@@ -200,9 +196,9 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   const endPeek = () => { if (peek) { peek = false; redraw(true); } };
   scrim.addEventListener('click', endPeek);
   narrow.addEventListener('change', () => { peek = false; redraw(); });
-  addEventListener('storage', e => { if (e.key === 'navMini' || e.key === 'navGroups') sync(); });   // changed in another tab
+  addEventListener('storage', e => { if (e.key === 'navMini') sync(); });   // changed in another tab
   function sync() {
-    const was = mini(); wantMini = get('navMini') === '1'; groups = readGroups(); groups.forEach(g => openNow.add(g));
+    const was = mini(); wantMini = get('navMini') === '1';
     redraw(true); if (was !== mini()) dispatchEvent(new Event('resize'));
   }
 
@@ -219,33 +215,43 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   // and a piece must land on the square the player aimed at
   const soon = fn => { if (!playing) return fn(); const go = () => { removeEventListener('pointerup', go); removeEventListener('pointercancel', go); setTimeout(fn, 30); }; addEventListener('pointerup', go); addEventListener('pointercancel', go); };
 
-  // ---------- Beside the closed menu ----------
-  // A name appears on hover and focus and lets clicks through. Sub-menus open only when pressed, so the pointer passing
-  // by never covers the board
-  let fly = null, tip = null;
+  // ---------- Beside the menu ----------
+  // A name appears on hover and focus and lets clicks through. Sub-menus open when a mouse rests on them for a moment, and
+  // close soon after it has left; pressed, they stay open (held). During a game only pressing opens them, so that the
+  // pointer passing by never covers the board
+  let fly = null, tip = null, held = false, wait = 0;
+  const later = (ms, fn) => { clearTimeout(wait); wait = setTimeout(fn, ms); };
   const place = (el, it) => { const r = it.getBoundingClientRect(); el.style.top = Math.max(8, Math.min(el === tip ? r.top + (r.height - 36) / 2 : r.top - 6, innerHeight - el.offsetHeight - 8)) + 'px'; };
   const noTip = () => { if (tip) { tip.remove(); tip = null; } };
   function shut(back) {
-    noTip(); if (!fly) return;
+    clearTimeout(wait); noTip(); if (!fly) return;
     const b = fly.parentElement && fly.parentElement.querySelector('.go'); fly.remove(); fly = null; room(0);
     if (b) { b.setAttribute('aria-expanded', 'false'); if (back) b.focus(); }
   }
   const find = k => [...MENU, ...tools()].find(m => m.k === k);
   function showTip(it) {
     if (tip && tip.parentElement === it) return; noTip();
-    const go = it.querySelector('.go'); if (!go || (fly && fly.parentElement === it) || (!mini() && !it.closest('.nav-row'))) return;
+    const go = it.querySelector('.go'); if (!go || (go.dataset.group && !playing && matchMedia('(hover:hover)').matches && !go.matches(':focus-visible')) || (fly && fly.parentElement === it) || (!mini() && !it.closest('.nav-row'))) return;
     tip = document.createElement('div'); tip.className = 'cv-fly tip'; tip.setAttribute('role', 'tooltip');
     tip.textContent = go.getAttribute('aria-label'); it.append(tip); place(tip, it);
     if (!mini()) { const r = it.getBoundingClientRect(); tip.style.left = r.left + 'px'; tip.style.top = r.top - 40 + 'px'; }   // open menu: over the three small pictures
   }
-  function showFly(it, byKey) {
-    const m = find(it.dataset.k), same = fly && fly.parentElement === it; shut(); if (same || !m) return;
+  function showFly(it, byKey, byHover) {
+    const m = find(it.dataset.k), same = fly && fly.parentElement === it; shut(); if (same || !m) return; held = !byHover;
     fly = document.createElement('div'); fly.className = 'cv-fly'; fly.setAttribute('role', 'group'); fly.setAttribute('aria-label', m.group || m.n);
     fly.innerHTML = `<b class="h">${esc(m.group || m.n)}</b><button type="button" class="nav-x" data-shut aria-label="Close">${icon('close')}</button>` + m.sub.map(s => line(s, true)).join('');
     it.append(fly); it.querySelector('.go').setAttribute('aria-expanded', 'true'); place(fly, it);
     room(fly.offsetWidth);
     if (byKey) fly.querySelector('a,button:not(.nav-x)').focus();
   }
+  rail.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse' || e.buttons || playing) return;
+    const it = e.target.closest('.cv-it'), own = fly && fly.parentElement === it;
+    if (own) clearTimeout(wait);
+    else if (it && it.querySelector(':scope > [data-group]')) later(fly ? 200 : 110, () => { if (it.isConnected && !playing && !(fly && fly.parentElement === it)) showFly(it, false, true); });   // longer when one is open: the way into it may cross others
+    else if (fly && !held) later(200, shut); else clearTimeout(wait);
+  });
+  rail.addEventListener('pointerleave', () => { clearTimeout(wait); if (fly && !held) later(300, shut); });
   rail.addEventListener('pointerover', e => { const it = e.target.closest('.cv-it'); if (it && e.pointerType === 'mouse' && !e.buttons && !e.target.closest('.cv-fly:not(.tip)')) showTip(it); else noTip(); });
   rail.addEventListener('pointerleave', noTip);
   rail.addEventListener('focusin', e => { const it = e.target.closest('.cv-it'); if (fly && !fly.contains(e.target) && fly.parentElement !== it) shut(); if (it && e.target.matches('.go:focus-visible')) showTip(it); else noTip(); });
@@ -256,10 +262,8 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   rail.addEventListener('click', e => {
     if (e.target.closest('[data-shut]')) return shut(true);
     const g = e.target.closest('[data-group]'); if (!g) return;
-    const k = g.dataset.group; if (mini() || find(k).side) return showFly(g.closest('.cv-it'), !e.detail);
-    const on = !openNow.has(k); openNow[on ? 'add' : 'delete'](k); groups[on ? 'add' : 'delete'](k); put('navGroups', [...groups].join(','));
-    g.setAttribute('aria-expanded', on); const sub = document.getElementById('nav-' + k); sub.hidden = !on;
-    if (on) sub.scrollIntoView({ block: 'nearest' });
+    const it = g.closest('.cv-it'); if (fly && fly.parentElement === it && !held) { held = true; return; }   // opened by hovering: pressing keeps it
+    showFly(it, !e.detail);
   });
   // Up, Down, Home and End walk through the menu. Nothing pressed here reaches the board behind it
   rail.addEventListener('keydown', e => {

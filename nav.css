@@ -16,7 +16,7 @@ body{padding-left:var(--navw);padding-bottom:var(--navb)}
 .site-nav .go{position:relative;width:100%}
 .site-nav .go .t{overflow:hidden;text-overflow:ellipsis}
 .nav-ar{margin-left:auto;padding-right:16px} .nav-ar .cv-ic{display:block;width:17px !important;height:17px !important;transition:transform var(--cv-fast)}
-.go[aria-expanded="true"] .nav-ar .cv-ic{transform:rotate(90deg)}
+.go[aria-expanded="true"] .nav-ar .cv-ic{transform:translateX(3px)}
 .cv-sub1 button,.cv-fly button{display:flex;align-items:center;width:100%;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
 .cv-sub1 button{min-height:var(--cv-tap);padding:0 0 0 63px;font:500 var(--cv-t2)/1.2 var(--cv-text)}
 .cv-fly button{min-height:54px;padding:8px 18px;font:600 var(--cv-t3)/1.2 var(--cv-text)}
