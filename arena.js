@@ -129,13 +129,38 @@
 
   // Clubs
   const CLUB_FIELDS = 'id, slug, name, description, icon, color, location, owner, join_policy, time_class, min_rating, max_rating, ' +
-    'min_rated_games, min_account_days, chat, member_count, created_at, verified_at';
-  const clubBadge = (c, size) => `<span class="club-badge" style="--cc:${/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#fb8b1e'};width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${escapeHTML(c.icon || '♞')}</span>`;
+    'min_rated_games, min_account_days, chat, member_count, created_at, verified_at, picture';
+  // A club's picture is a file in our own storage, named <club>/<time>.jpg. Under it stays the icon, for when it can't be loaded.
+  const clubPicture = c => /^\d+\/\d+\.jpg$/.test(c.picture || '') ? sb.storage.from('club-pictures').getPublicUrl(c.picture).data.publicUrl : '';
+  const clubBadge = (c, size) => { const pic = clubPicture(c); return `<span class="club-badge" style="--cc:${/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#fb8b1e'};width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${escapeHTML(c.icon || '♞')}${pic ? `<img src="${escapeHTML(pic)}" alt="" onerror="this.remove()">` : ''}</span>`; };
+  // Any picture becomes a 512 x 512 square (the middle of it) before it is uploaded
+  const squarePicture = file => new Promise((resolve, reject) => {
+    if (file.size > 15 * 1024 * 1024) return reject(new Error('That picture is too big. Please choose one under 15 MB.'));
+    const img = new Image();
+    img.onload = () => {
+      const size = Math.min(img.width, img.height), c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = c.height = 512; x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 512); x.imageSmoothingQuality = 'high';
+      x.drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 512, 512); URL.revokeObjectURL(img.src);
+      c.toBlob(b => b ? resolve(b) : reject(new Error('Could not read that picture')), 'image/jpeg', .9);
+    };
+    img.onerror = () => reject(new Error('That file isn\'t a picture we can read'));
+    img.src = URL.createObjectURL(file);
+  });
+  // Uploads a new picture for the club (or removes it, without a file), then deletes the older files
+  async function saveClubPicture(club, file) {
+    const box = sb.storage.from('club-pictures'); let path = null;
+    if (file) { path = `${club}/${Date.now()}.jpg`; const { error } = await box.upload(path, await squarePicture(file), { contentType: 'image/jpeg' }); if (error) throw error; }
+    const { error } = await sb.rpc('club_set_picture', { p_club: club, p_picture: path });
+    if (error) { if (path) await box.remove([path]); throw error; }
+    const { data } = await box.list(String(club)), old = (data || []).map(f => `${club}/${f.name}`).filter(p => p !== path);
+    if (old.length) await box.remove(old);
+    return path;
+  }
   // The checkmark of a verified club (given by the site admin): an orange seal with the tick cut out. As a button it can explain itself.
   const SEAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M21.75 12L22.45 14.96Q22.81 16.48 21.48 17.3L18.89 18.89L17.3 21.48Q16.48 22.81 14.96 22.45L12 21.75L9.04 22.45Q7.52 22.81 6.7 21.48L5.11 18.89L2.52 17.3Q1.19 16.48 1.55 14.96L2.25 12L1.55 9.04Q1.19 7.52 2.52 6.7L5.11 5.11L6.7 2.52Q7.52 1.19 9.04 1.55L12 2.25L14.96 1.55Q16.48 1.19 17.3 2.52L18.89 5.11L21.48 6.7Q22.81 7.52 22.45 9.04ZM6.42 10.78L4.58 12.62L10.2 18.24L19.42 9.02L17.58 7.18L10.2 14.56Z"/></svg>';
   const clubCheck = (c, button) => !c || !c.verified_at ? '' : button ? `<button type="button" class="ck" id="ckBtn" aria-label="Verified club: what does this mean?" aria-expanded="false">${SEAL}</button>` : `<span class="ck" role="img" aria-label="Verified club" title="Verified club">${SEAL}</span>`;
   const clubURL = c => 'club?c=' + encodeURIComponent(c.slug);
 
-  Object.assign(window, { kindsReady, kindCols, KIND, pointsText, swissRounds, roundsText, byPlace, clubScores, weekendReady, weekendDays, weekendNote, isWeekend, myZone, autoReady, AUTO_MIN, clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, clubCheck, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
+  Object.assign(window, { kindsReady, kindCols, KIND, pointsText, swissRounds, roundsText, byPlace, clubScores, weekendReady, weekendDays, weekendNote, isWeekend, myZone, autoReady, AUTO_MIN, clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, squarePicture, saveClubPicture, clubCheck, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
   if (!window.formatClock) window.formatClock = fmtClock;
 })();

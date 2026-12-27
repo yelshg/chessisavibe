@@ -25,7 +25,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=101">
+<link rel="stylesheet" href="pages.css?v=102">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
 </head>
@@ -35,15 +35,11 @@
 <script src="nav.js?v=14"></script>
 
 <main class="wrap page">
-  <div class="row" style="justify-content:space-between;margin-bottom:8px">
-    <h1 style="margin:0">Clubs</h1>
-    <button class="btn" id="newBtn">＋ Create a club</button>
-  </div>
-  <p class="meta" style="margin:0 0 24px;max-width:70ch">Clubs bring players together: members chat, read announcements and play the club's own arenas and knockout events. <a href="events" style="color:var(--accent-text)">See all club events</a></p>
+  <div class="cl-top"><h1>Clubs</h1><a class="btn" href="#new" id="newBtn">Create a club</a></div>
 
   <!-- Create a club -->
   <section class="panel" id="createPanel" hidden style="margin-bottom:24px">
-    <div class="panel-head"><h2>New club</h2><button class="linkbtn" id="closeCreate" type="button">Close</button></div>
+    <div class="panel-head"><h2>New club</h2><button class="linkbtn" id="closeCreate" type="button">Cancel</button></div>
     <div class="panel-body">
       <p class="meta" id="createLogin" hidden>Log in to create a club. <a href="account" style="color:var(--accent-text)">Log in</a></p>
       <form id="createForm" novalidate>
@@ -52,14 +48,22 @@
         <div class="ar-grid">
           <div><label for="cName">Club name</label><input id="cName" maxlength="40" placeholder="e.g. Friday Night Blitz" required></div>
           <div><label for="cSlug">Club address</label>
-            <div class="slug-field"><span>club?c=</span><input id="cSlug" maxlength="30" autocomplete="off" spellcheck="false" placeholder="friday-night-blitz"></div></div>
+            <div class="slug-field"><span>club/</span><input id="cSlug" maxlength="30" autocomplete="off" spellcheck="false" placeholder="friday-night-blitz"></div></div>
           <div><label for="cLoc">Location <span class="meta">(optional)</span></label><input id="cLoc" maxlength="60" placeholder="e.g. London, or Online"></div>
         </div>
 
-        <div class="ar-grid">
-          <div><label>Icon</label><div class="club-icons" id="icons"></div></div>
-          <div><label>Colour</label><div class="club-colors" id="colors"></div></div>
+        <div class="cl-pic">
+          <div><label for="cPic">Picture <span class="meta">(optional)</span></label>
+            <div class="row"><label class="btn ghost small cl-file">Choose a picture<input type="file" id="cPic" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="linkbtn" type="button" id="cPicOff" hidden>Remove</button></div>
+            <p class="meta">Your logo or a photo. A square picture works best.</p></div>
         </div>
+        <details class="ar-more" id="iconBox">
+          <summary>No picture? Choose an icon</summary>
+          <div class="ar-grid" style="margin-top:12px">
+            <div><label>Icon</label><div class="club-icons" id="icons"></div></div>
+            <div><label>Colour</label><div class="club-colors" id="colors"></div></div>
+          </div>
+        </details>
 
         <div>
           <label>Who can join</label>
@@ -98,20 +102,42 @@
     </div>
   </section>
 
-  <div id="mine"></div>
-
-  <section class="panel">
-    <div class="panel-head"><h2>All clubs</h2><input id="search" class="club-search" type="search" placeholder="Search clubs" aria-label="Search clubs"></div>
-    <div id="all"><div class="empty">Loading clubs…</div></div>
-  </section>
+  <div class="cl-home" id="home">
+    <div class="cl-main">
+      <section class="panel" id="mine" hidden></section>
+      <section class="panel" id="discover">
+        <div class="panel-head"><h2>Discover clubs</h2><span class="meta" id="found"></span></div>
+        <div class="cl-find">
+          <label class="cl-search"><span data-ic="search"></span><input id="search" type="search" placeholder="Search by name, place or description" aria-label="Search clubs"></label>
+          <button class="btn ghost" id="filterBtn" type="button" aria-expanded="false" aria-controls="filters"><span data-ic="settings"></span>Filters<span class="club-count" id="filterCount" hidden></span></button>
+        </div>
+        <div class="cl-filters" id="filters" hidden>
+          <label>Sort by <select id="fSort"><option value="members">Most members</option><option value="new">Newest</option><option value="name">Name (A–Z)</option></select></label>
+          <label>Who can join <select id="fJoin"><option value="">Any</option><option value="open">Open to all</option><option value="request">Join by request</option><option value="invite">Invite only</option></select></label>
+          <label>Show <select id="fShow"><option value="">All clubs</option><option value="verified">Verified clubs</option><option value="friends">Clubs with my friends</option></select></label>
+          <button class="linkbtn" id="fReset" type="button">Reset</button>
+        </div>
+        <div id="all"><div class="empty">Loading clubs…</div></div>
+      </section>
+    </div>
+    <aside class="cl-side">
+      <section class="panel" id="asks" hidden></section>
+      <nav class="panel cl-menu" aria-label="Clubs">
+        <a href="events"><span data-ic="trophy"></span>Club knockouts</a>
+        <a href="tournaments"><span data-ic="bolt"></span>Tournaments and club battles</a>
+      </nav>
+      <section class="panel" id="soonBox" hidden><div class="panel-head"><h2>Coming up in clubs</h2></div><div id="soon"></div></section>
+      <section class="panel"><div class="panel-head"><h2>Verified clubs</h2></div><div class="panel-body cl-about" id="aboutCheck"></div></section>
+    </aside>
+  </div>
 </main>
 
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=67"></script>
+<script src="auth.js?v=68"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=11"></script>
+<script src="arena.js?v=12"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -120,7 +146,7 @@
 
   const CLUB_ICONS = ['♞', '♛', '♜', '♝', '♚', '♟', '⚡', '🔥', '🏆', '👑', '🎯', '🌙', '☕', '🧠', '🦉', '🐺'];
   const CLUB_COLORS = ['#fb8b1e', '#e5484d', '#e93d82', '#8e4ec6', '#3e63dd', '#0090ff', '#12a594', '#30a46c', '#99a1ad', '#c2a55b'];
-  let icon = CLUB_ICONS[0], color = CLUB_COLORS[0];
+  let icon = CLUB_ICONS[0], color = CLUB_COLORS[0], picFile = null, picURL = '';
   $('icons').innerHTML = CLUB_ICONS.map(i => `<button type="button" class="club-pick" data-i="${i}" aria-label="Icon ${i}">${i}</button>`).join('');
   $('colors').innerHTML = CLUB_COLORS.map(c => `<button type="button" class="club-swatch" data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
   const RATINGS = [['', 'None']].concat(Array.from({ length: 27 }, (_, k) => [k * 100 + 400, k * 100 + 400]));
@@ -135,7 +161,7 @@
     document.querySelectorAll('.club-pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === icon));
     document.querySelectorAll('.club-swatch').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === color));
     const pol = document.querySelector('input[name=pol]:checked').value;
-    $('preview').innerHTML = `${clubBadge({ icon, color }, 64)}<div><b>${escapeHTML($('cName').value.trim() || 'Your club')}</b>
+    $('preview').innerHTML = `${picURL ? `<img class="cl-pre" src="${picURL}" alt="">` : clubBadge({ icon, color }, 72)}<div><b>${escapeHTML($('cName').value.trim() || 'Your club')}</b>
       <span class="sub2">${escapeHTML($('cLoc').value.trim() || 'Online')} · 1 member · ${policyText[pol]}</span></div>`;
   }
   $('icons').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { icon = b.dataset.i; refresh(); } };
@@ -147,8 +173,20 @@
   refresh();
 
   let session = null;
-  $('newBtn').onclick = () => { $('createPanel').hidden = false; $('createPanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('cName').focus(); };
-  $('closeCreate').onclick = () => { $('createPanel').hidden = true; };
+  // "Create a club" is a view of its own, so the browser's Back leads to the list
+  function view() {
+    const on = location.hash === '#new';
+    $('createPanel').hidden = !on; $('home').hidden = on; $('newBtn').hidden = on;
+    if (on) { scrollTo(0, 0); if (session) $('cName').focus({ preventScroll: true }); }
+  }
+  window.addEventListener('hashchange', view);
+  $('closeCreate').onclick = () => { history.pushState(null, '', location.pathname + location.search); view(); };
+  $('cPic').onchange = async () => {
+    const f = $('cPic').files[0]; $('cPic').value = ''; if (!f) return;
+    try { const b = await squarePicture(f); if (picURL) URL.revokeObjectURL(picURL); picFile = f; picURL = URL.createObjectURL(b); $('cPicOff').hidden = false; $('createMsg').classList.remove('show'); refresh(); }
+    catch (e) { msg(e.message); }
+  };
+  $('cPicOff').onclick = () => { URL.revokeObjectURL(picURL); picFile = null; picURL = ''; $('cPicOff').hidden = true; refresh(); };
 
   $('createForm').addEventListener('submit', async e => {
     e.preventDefault();
@@ -165,41 +203,99 @@
       p_entry_code: $('cCode').value.trim() || null, p_time_class: $('cTc').value, p_min_rating: min, p_max_rating: max,
       p_min_rated_games: +$('cGames').value, p_min_account_days: +$('cDays').value, p_chat: $('cChat').checked
     });
-    btn.disabled = false;
-    if (error) return msg(error.message);
-    location.href = 'club?c=' + encodeURIComponent(data) + '&new=1';
+    if (error) { btn.disabled = false; return msg(error.message); }
+    // The club exists now: a picture that fails can be added later, on the club's page
+    let pic = '';
+    if (picFile) try { const { data: c } = await sb.from('clubs').select('id').eq('slug', data).single(); await saveClubPicture(c.id, picFile); } catch { pic = '&pic=0'; }
+    location.href = 'club?c=' + encodeURIComponent(data) + '&new=1' + pic;
   });
 
   // ---------- Lists ----------
-  let all = [], myIds = new Map();
-  const row = c => `<a class="ar-row club-row" href="${clubURL(c)}">
-      ${clubBadge(c, 44)}
-      <span class="ar-main"><b>${escapeHTML(c.name)}${clubCheck(c)}</b><span class="sub2">${escapeHTML(c.location || 'Online')} · ${policyText[c.join_policy]}${c.min_rating ? ' · ' + c.min_rating + '+ ' + c.time_class : ''}</span></span>
-      <span class="ar-when"><span>${c.member_count} member${c.member_count === 1 ? '' : 's'}</span>${myIds.has(c.id) ? `<span class="sub2">${myIds.get(c.id) === 'member' ? 'Member' : myIds.get(c.id) === 'owner' ? 'Owner' : 'Admin'}</span>` : ''}</span></a>`;
+  let all = [], myIds = new Map(), friendsIn = {}, shown = 20, allMine = false;
+  const roleText = { owner: 'Owner', admin: 'Admin', member: 'Member' };
+  const members = c => `${c.member_count.toLocaleString()} member${c.member_count === 1 ? '' : 's'}`;
+  const title = c => `<b class="cl-name">${clubCheck(c)}${escapeHTML(c.name)}</b>`;
+  const row = c => `<a class="cl-row club-row" href="${clubURL(c)}">${clubBadge(c, 88)}
+      <span class="cl-text">${title(c)}
+        <span class="cl-facts"><span>${siteNav.sign('clubs')}${members(c)}</span><span>${siteNav.sign('place')}${escapeHTML(c.location || 'Online')}</span>${c.min_rating ? `<span>${c.min_rating}+ ${c.time_class}</span>` : ''}</span>
+        ${c.description ? `<span class="cl-desc">${escapeHTML(c.description.replace(/\s+/g, ' ').slice(0, 220))}</span>` : ''}
+        ${friendsIn[c.id] ? `<span class="cl-friends">${siteNav.sign('friends')}${friendsIn[c.id]} friend${friendsIn[c.id] === 1 ? '' : 's'}</span>` : ''}</span>
+      <span class="cl-tag ${myIds.has(c.id) ? 'mine' : ''}">${myIds.has(c.id) ? roleText[myIds.get(c.id)] : policyText[c.join_policy]}</span></a>`;
   function renderAll() {
-    const q = $('search').value.trim().toLowerCase();
-    const list = q ? all.filter(c => (c.name + ' ' + (c.location || '') + ' ' + (c.description || '')).toLowerCase().includes(q)) : all;
-    $('all').innerHTML = list.length ? list.map(row).join('') : `<div class="empty">${q ? 'No clubs match your search.' : 'No clubs yet. Create the first one!'}</div>`;
+    const q = $('search').value.trim().toLowerCase(), join = $('fJoin').value, show = $('fShow').value, sort = $('fSort').value;
+    const used = [join, show, sort !== 'members'].filter(Boolean).length;
+    $('filterCount').hidden = !used; $('filterCount').textContent = used; $('fReset').hidden = !used;
+    let list = all.filter(c => (!q || (c.name + ' ' + (c.location || '') + ' ' + (c.description || '')).toLowerCase().includes(q)) &&
+      (!join || c.join_policy === join) && (show !== 'verified' || c.verified_at) && (show !== 'friends' || friendsIn[c.id]));
+    if (sort === 'new') list = list.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    if (sort === 'name') list = list.slice().sort((a, b) => a.name.localeCompare(b.name));
+    $('found').textContent = list.length ? `${list.length} club${list.length === 1 ? '' : 's'}` : '';
+    const none = !all.length ? 'No clubs yet. Create the first one!' : show === 'friends' && !session ? 'Log in to see the clubs your friends are in.' : 'No clubs match. Try another word or fewer filters.';
+    $('all').innerHTML = list.length ? list.slice(0, shown).map(row).join('') + (list.length > shown ? '<button class="cl-more" id="moreBtn" type="button">Show more clubs</button>' : '') : `<div class="empty">${none}</div>`;
+    if ($('moreBtn')) $('moreBtn').onclick = () => { shown += 20; renderAll(); };
   }
-  $('search').addEventListener('input', renderAll);
+  function renderMine() {
+    const mine = all.filter(c => myIds.has(c.id)); $('mine').hidden = !mine.length; if (!mine.length) return;
+    $('mine').innerHTML = `<div class="panel-head"><h2>Your clubs</h2></div><div class="cl-cards">${mine.slice(0, allMine ? mine.length : 3).map(c => `<a class="cl-card" href="${clubURL(c)}">${clubBadge(c, 180)}
+      <span class="cl-text">${title(c)}<span class="cl-facts"><span>${siteNav.sign('clubs')}${members(c)}</span>${myIds.get(c.id) !== 'member' ? `<span>${roleText[myIds.get(c.id)]}</span>` : ''}</span></span></a>`).join('')}</div>` +
+      (mine.length > 3 ? `<button class="cl-more" id="mineBtn" type="button">${allMine ? 'Show fewer' : `All your clubs (${mine.length})`}</button>` : '');
+    if ($('mineBtn')) $('mineBtn').onclick = () => { allMine = !allMine; renderMine(); };
+  }
+  $('search').addEventListener('input', () => { shown = 20; renderAll(); });
+  ['fSort', 'fJoin', 'fShow'].forEach(id => $(id).addEventListener('change', () => { shown = 20; renderAll(); }));
+  $('filterBtn').onclick = () => { const on = $('filters').hidden; $('filters').hidden = !on; $('filterBtn').setAttribute('aria-expanded', on); };
+  $('fReset').onclick = () => { $('fSort').value = 'members'; $('fJoin').value = $('fShow').value = ''; renderAll(); $('filterBtn').focus(); };
+
+  // The next things to play in any club
+  async function loadSoon() {
+    const now = new Date().toISOString();
+    const [{ data: es }, { data: ts }] = await Promise.all([
+      sb.from('events').select('id, name, club_id, starts_at, status').not('club_id', 'is', null).neq('status', 'finished').order('starts_at').limit(8),
+      sb.from('tournaments').select('id, name, club_id, starts_at, ends_at').not('club_id', 'is', null).is('event_id', null).gt('ends_at', now).order('starts_at').limit(8)
+    ]);
+    const live = x => x.status ? x.status === 'running' : new Date(x.starts_at) <= new Date();
+    const list = [...(es || []).filter(e => e.status === 'running' || (e.starts_at && e.starts_at > now)).map(e => ({ ...e, url: 'event?id=' + e.id })), ...(ts || []).map(x => ({ ...x, url: 'tournament?id=' + x.id }))]
+      .sort((a, b) => live(b) - live(a) || new Date(a.starts_at) - new Date(b.starts_at)).slice(0, 4);
+    $('soonBox').hidden = !list.length;
+    $('soon').innerHTML = list.map(x => { const c = all.find(k => k.id === x.club_id);
+      return `<a class="cl-soon" href="${x.url}">${c ? clubBadge(c, 38) : ''}<span><b>${escapeHTML(x.name)}</b><span class="meta">${live(x) ? '<span class="ar-live">Live now</span>' : new Date(x.starts_at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${c ? ' · ' + escapeHTML(c.name) : ''}</span></span></a>`; }).join('');
+  }
+  function renderCheck() {
+    const mine = all.filter(c => myIds.get(c.id) === 'owner' && !c.verified_at);
+    $('aboutCheck').innerHTML = `<p>${clubCheck({ verified_at: 1 })} means that Chess Is A Vibe has checked that a club is real and who runs it.</p>` +
+      (mine.length ? `<p class="meta">Ask for it in your club's settings:</p>${mine.map(c => `<a class="btn ghost small" href="${clubURL(c)}&tab=settings#checkmark">${escapeHTML(c.name)}</a>`).join('')}` : `<p class="meta">Club owners can ask for it in their club's settings.</p>`);
+  }
+  // Only the site admin gets any rows here (the database sees to that)
+  async function loadAsks() {
+    if ((await sb.rpc('is_admin')).data !== true) return;
+    const { data } = await sb.from('club_checks').select('club_id, asked_at').eq('status', 'waiting').order('asked_at');
+    $('asks').hidden = !(data && data.length); if ($('asks').hidden) return;
+    $('asks').innerHTML = `<div class="panel-head"><h2>Checkmark requests</h2><span class="club-count">${data.length}</span></div>` + data.map(r => { const c = all.find(k => k.id === r.club_id);
+      return c ? `<a class="cl-soon" href="${clubURL(c)}">${clubBadge(c, 38)}<span><b>${escapeHTML(c.name)}</b><span class="meta">Asked ${timeAgo(r.asked_at)}</span></span></a>` : ''; }).join('');
+  }
 
   async function load() {
-    const { data } = await sb.from('clubs').select(CLUB_FIELDS).order('member_count', { ascending: false }).order('created_at').limit(300);
-    all = data || [];
-    if (session) {
-      const { data: mem } = await sb.from('club_members').select('club_id, role').eq('player', session.user.id);
-      myIds = new Map((mem || []).map(r => [r.club_id, r.role]));
-      const mine = all.filter(c => myIds.has(c.id));
-      $('mine').innerHTML = mine.length ? `<section class="panel" style="margin-bottom:20px"><div class="panel-head"><h2>Your clubs</h2><span class="meta">${mine.length}</span></div>${mine.map(row).join('')}</section>` : '';
-    }
+    const me = session ? session.user.id : null;
+    const [{ data, error }, mem, fr] = await Promise.all([
+      sb.from('clubs').select(CLUB_FIELDS).order('member_count', { ascending: false }).order('created_at').limit(300),
+      me ? sb.from('club_members').select('club_id, role').eq('player', me) : { data: [] },
+      me ? sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`) : { data: [] }
+    ]);
+    if (error) { $('all').innerHTML = '<div class="empty">The clubs could not be loaded. Please reload the page.</div>'; return; }
+    all = data || []; myIds = new Map((mem.data || []).map(r => [r.club_id, r.role]));
+    renderMine(); renderAll(); renderCheck(); loadSoon();
+    if (!me) return;
+    loadAsks();
+    const ids = (fr.data || []).map(f => f.requester === me ? f.addressee : f.requester);
+    if (!ids.length) return;
+    for (let i = 0; i < ids.length; i += 100) ((await sb.from('club_members').select('club_id').in('player', ids.slice(i, i + 100))).data || []).forEach(r => friendsIn[r.club_id] = (friendsIn[r.club_id] || 0) + 1);
     renderAll();
   }
 
   (async () => {
     ({ session } = await getMyProfile());
     if (!session) { $('createLogin').hidden = false; $('createForm').hidden = true; }
-    if (location.hash === '#new') $('newBtn').click();
-    load();
+    view(); load();
   })();
 </script>
 </body>

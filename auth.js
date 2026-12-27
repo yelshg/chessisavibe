@@ -226,7 +226,7 @@ async function popNotifications(me) {
   const pick = async (table, cols, list) => { const o = {}; if (list.length) { const { data: r } = await sb.from(table).select(cols).in('id', list); (r || []).forEach(x => o[x.id] = x); } return o; };
   const [ppl, games, arenas, events, clubs, pend] = await Promise.all([
     popProfiles(ids('actor')), pick('games', 'id, status, base_seconds, increment_seconds, rated, variant', ids('game_id')), pick('tournaments', 'id, name', ids('tournament_id')),
-    pick('events', 'id, name', ids('event_id')), pick('clubs', 'id, slug, name', ids('club_id')),
+    pick('events', 'id, name', ids('event_id')), pick('clubs', 'id, slug, name, icon, color, picture', ids('club_id')),
     sb.from('friendships').select('id, requester').eq('addressee', me).eq('status', 'pending')
   ]);
   const pendingBy = {}; (pend.data || []).forEach(r => pendingBy[r.requester] = r.id);
@@ -254,6 +254,9 @@ async function popNotifications(me) {
       case 'club_invite': title = c ? escapeHTML(c.name) : 'Club'; sub = `${who} invited you to join`; url = clubURL; break;
       case 'club_request': title = c ? escapeHTML(c.name) : 'Club'; sub = `${who} asked to join`; url = clubURL + (c ? '&tab=settings' : ''); break;
       case 'club_accepted': title = c ? escapeHTML(c.name) : 'Club'; sub = "You're now a member"; url = clubURL; break;
+      case 'club_check_asked': title = c ? escapeHTML(c.name) : 'Club'; sub = `${who} asks for the checkmark`; url = clubURL; break;
+      case 'club_check_yes': title = c ? escapeHTML(c.name) : 'Club'; sub = 'Your club is now a verified club'; url = clubURL; break;
+      case 'club_check_no': title = c ? escapeHTML(c.name) : 'Club'; sub = 'No checkmark yet. See why'; url = clubURL + (c ? '&tab=settings#checkmark' : ''); break;
       case 'club_post': title = c ? escapeHTML(c.name) : 'Club'; sub = `New announcement from ${who}`; url = clubURL; break;
       default: sub = escapeHTML(String(n.type).replace(/_/g, ' '));
     }
@@ -854,10 +857,14 @@ async function onNewNotification(n) {
       sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle(),
       sb.from('clubs').select('id, slug, name').eq('id', n.club_id).maybeSingle()
     ]);
+    if (c && (n.type === 'club_check_yes' || n.type === 'club_check_no')) {   // an answer from the site: no player's name or picture
+      const yes = n.type === 'club_check_yes';
+      return showToast('<div><p><b>' + escapeHTML(c.name) + '</b> ' + (yes ? 'is now a verified club' : 'did not get the checkmark yet') + '</p><div class="t-acts"><a class="t-btn" href="club?c=' + encodeURIComponent(c.slug) + (yes ? '' : '&tab=settings#checkmark') + '">' + (yes ? 'Open club' : 'See why') + '</a></div></div>');
+    }
     if (!actor || !c) return;
     const who = '<b>' + escapeHTML(actor.username) + '</b>', club = '<b>' + escapeHTML(c.name) + '</b>';
     const text = { club_invite: who + ' invited you to join the club ' + club, club_request: who + ' asked to join ' + club,
-      club_accepted: 'Welcome! You\'re now a member of ' + club, club_post: who + ' posted an announcement in ' + club }[n.type];
+      club_check_asked: who + ' asks for the checkmark for ' + club, club_accepted: 'Welcome! You\'re now a member of ' + club, club_post: who + ' posted an announcement in ' + club }[n.type];
     if (!text) return;
     const tab = n.type === 'club_request' ? '&tab=settings' : '';
     showToast(avatarHTML(actor, 36) + '<div><p>' + text + '</p><div class="t-acts"><a class="t-btn" href="club?c=' +

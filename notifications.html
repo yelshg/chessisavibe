@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=101">
+<link rel="stylesheet" href="pages.css?v=102">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
 </head>
@@ -44,7 +44,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=67"></script>
+<script src="auth.js?v=68"></script>
 <script src="guard.js?v=2"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -109,7 +109,7 @@
 
     $('clear').hidden = !notes.length;
     $('list').innerHTML = notes.length ? notes.map(n => {
-      const p = people[n.actor] || { username: 'A player' };
+      const p = people[n.actor] || { username: /^club_check/.test(n.type) ? 'Chess Is A Vibe' : 'A player' };
       const name = p.id ? `<a href="${playerURL(p.username)}">${escapeHTML(p.username)}</a>` : escapeHTML(p.username);
       let text = '', acts = '';
       if (n.type === 'friend_request') {
@@ -155,6 +155,9 @@
         if (n.type === 'club_invite') { text = `${name} invited you to join the club ${link}`; if (c) acts = c.member ? `<a class="btn small ghost" href="${url}">Open club</a>` : `<a class="btn small" href="${url}">Join</a>`; }
         else if (n.type === 'club_request') { text = `${name} asked to join ${link}`; if (c) acts = `<a class="btn small" href="${url}&tab=settings">Review</a>`; }
         else if (n.type === 'club_accepted') { text = `Your request was accepted: you're now a member of ${link}`; if (c) acts = `<a class="btn small ghost" href="${url}">Open club</a>`; }
+        else if (n.type === 'club_check_asked') { text = `${name} asks for the checkmark for ${link}`; if (c) acts = `<a class="btn small" href="${url}">Review</a>`; }
+        else if (n.type === 'club_check_yes') { text = `${link} is now a verified club`; if (c) acts = `<a class="btn small ghost" href="${url}">Open club</a>`; }
+        else if (n.type === 'club_check_no') { text = `${link} did not get the checkmark yet`; if (c) acts = `<a class="btn small ghost" href="${url}&tab=settings#checkmark">See why</a>`; }
         else if (n.type === 'club_post') { text = `${name} posted an announcement in ${link}`; if (c) acts = `<a class="btn small ghost" href="${url}">Read</a>`; }
         else text = escapeHTML(n.type.replace(/_/g, ' '));
       } else text = escapeHTML(n.type.replace(/_/g, ' '));

@@ -24,7 +24,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=101">
+<link rel="stylesheet" href="pages.css?v=102">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
 </head>
@@ -52,6 +52,10 @@
     <!-- Overview -->
     <div data-pane="overview" class="club-grid">
       <div>
+        <section class="panel" style="margin-bottom:20px">
+          <div class="panel-head"><h2>Coming up</h2><button class="linkbtn" data-go="tournaments" type="button">All tournaments</button></div>
+          <div id="upNext"></div>
+        </section>
         <section class="panel" id="newPostPanel" hidden style="margin-bottom:20px">
           <div class="panel-head"><h2>New announcement</h2></div>
           <div class="panel-body">
@@ -82,11 +86,12 @@
           <div class="panel-body" id="about"></div>
         </section>
         <section class="panel" style="margin-bottom:20px">
-          <div class="panel-head"><h2>Up next</h2><button class="linkbtn" data-go="tournaments" type="button">All tournaments</button></div>
-          <div id="upNext"></div>
+          <div class="panel-head"><h2>Admins</h2></div>
+          <div id="admins"></div>
         </section>
         <section class="panel">
-          <div class="panel-head"><h2>Top players</h2><button class="linkbtn" data-go="members" type="button">All members</button></div>
+          <div class="panel-head"><h2>Leaderboard</h2><button class="linkbtn" data-go="members" type="button">All members</button></div>
+          <div class="cl-switch" id="topTc" role="group" aria-label="Rating"><button type="button" data-tc="bullet">Bullet</button><button type="button" data-tc="blitz">Blitz</button><button type="button" data-tc="rapid">Rapid</button></div>
           <div id="topPlayers"></div>
         </section>
       </div>
@@ -211,10 +216,17 @@
               <div><label for="sName">Club name</label><input id="sName" maxlength="40" aria-describedby="sNameNote"><p class="meta" id="sNameNote" hidden>A new name removes the checkmark until the club is checked again.</p></div>
               <div><label for="sLoc">Location</label><input id="sLoc" maxlength="60"></div>
             </div>
-            <div class="ar-grid">
-              <div><label>Icon</label><div class="club-icons" id="sIcons"></div></div>
-              <div><label>Colour</label><div class="club-colors" id="sColors"></div></div>
-            </div>
+            <div class="cl-pic"><span id="sPicNow"></span>
+              <div><label for="sPic">Picture</label>
+                <div class="row"><label class="btn ghost small cl-file">Choose a picture<input type="file" id="sPic" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="linkbtn" type="button" id="sPicOff" hidden>Remove picture</button></div>
+                <p class="meta" id="sPicNote" role="status">Your logo or a photo. A square picture works best. It is saved straight away.</p></div></div>
+            <details class="ar-more"><summary>Icon and colour</summary>
+              <p class="meta" style="margin:10px 0 0">The icon shows when the club has no picture. The colour is also used at the top of the club's page.</p>
+              <div class="ar-grid" style="margin-top:12px">
+                <div><label>Icon</label><div class="club-icons" id="sIcons"></div></div>
+                <div><label>Colour</label><div class="club-colors" id="sColors"></div></div>
+              </div>
+            </details>
             <div>
               <label>Who can join</label>
               <div class="ev-formats ev-formats-3">
@@ -239,6 +251,11 @@
         </div>
       </section>
 
+      <section class="panel" id="checkmark" style="margin-bottom:20px" hidden>
+        <div class="panel-head"><h2>Checkmark</h2><span class="meta" id="askState"></span></div>
+        <div class="panel-body" id="askBody"></div>
+      </section>
+
       <section class="panel" style="margin-bottom:20px">
         <div class="panel-head"><h2>Banned players</h2></div>
         <div id="bans"></div>
@@ -260,9 +277,9 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=67"></script>
+<script src="auth.js?v=68"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=11"></script>
+<script src="arena.js?v=12"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -306,11 +323,27 @@
     document.querySelectorAll('#tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
     document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t);
     const u = new URL(location); if (t === 'overview') u.searchParams.delete('tab'); else u.searchParams.set('tab', t);
-    u.searchParams.delete('new'); history.replaceState(null, '', u);
+    u.searchParams.delete('new'); u.searchParams.delete('pic'); history.replaceState(null, '', u);
     if (t === 'chat') openChat();
   }
   $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab); };
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => setTab(b.dataset.go));
+
+  // ---------- The club's picture ----------
+  const CAMERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>';
+  let picBusy = false;
+  async function changePicture(file) {
+    if (picBusy) return; picBusy = true;
+    const note = t => { $('sPicNote').textContent = t; }, box = $('hero').querySelector('.cl-edit'); if (box) box.classList.add('busy'); note('Saving…');
+    try {
+      club.picture = await saveClubPicture(club.id, file);
+      renderHero(); renderPicture(); note(file ? 'The new picture is saved.' : 'The picture is removed.'); show('joinMsg', file ? 'The new picture is saved.' : 'The picture is removed.', true);
+    } catch (e) { renderHero(); const x = "The picture couldn't be saved: " + (e.message || e); note(x); show('joinMsg', x); }
+    picBusy = false;
+  }
+  function renderPicture() { $('sPicNow').innerHTML = clubBadge(club, 72); $('sPicOff').hidden = !club.picture; }
+  $('sPic').onchange = () => { const f = $('sPic').files[0]; $('sPic').value = ''; if (f) changePicture(f); };
+  $('sPicOff').onclick = () => confirmClick($('sPicOff'), 'Remove picture', () => changePicture(null));
 
   // ---------- Header and joining ----------
   function renderHero() {
@@ -331,13 +364,21 @@
       action = `<div class="club-join">${note}<div class="row">${codeBox}<button class="btn" id="joinBtn">${invited ? 'Accept invite' : club.join_policy === 'request' ? 'Ask to join' : 'Join club'}</button></div></div>`;
     }
     $('hero').style.setProperty('--cc', club.color);
-    $('hero').innerHTML = `${clubBadge(club, 96)}
+    const lead = (club.description || '').split('\n').map(x => x.trim()).find(Boolean) || '';
+    $('hero').innerHTML = `${isAdmin() ? `<label class="cl-edit" title="Change the club's picture">${clubBadge(club, 132)}<span class="cl-cam">${CAMERA}</span><input type="file" id="hPic" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Change the club's picture"></label>` : clubBadge(club, 132)}
       <div class="club-hero-main">
         <h1>${escapeHTML(club.name)}${clubCheck(club, true)}</h1>
         <div class="club-facts"><span>${siteNav.sign('place')} ${escapeHTML(club.location || 'Online')}</span><span>${siteNav.sign('clubs')} ${club.member_count} member${club.member_count === 1 ? '' : 's'}</span><span>${siteNav.sign('key')} ${policyText[club.join_policy]}${hasCode ? ' · entry code' : ''}</span><span>Since ${new Date(club.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span></div>
+        ${lead ? `<p class="cl-lead">${escapeHTML(lead)}</p>` : ''}
         ${reqs.length ? `<div class="meta">Requirements: ${reqs.join(' · ')}</div>` : ''}
-      </div>
-      <div class="club-hero-act">${action}</div>`;
+        <div class="club-hero-act">${action}<button class="btn ghost small" id="shareBtn" type="button">Share</button></div>
+      </div>`;
+    if ($('hPic')) $('hPic').onchange = () => { const f = $('hPic').files[0]; if (f) changePicture(f); };
+    $('shareBtn').onclick = async () => {
+      const url = location.origin + cleanURL('/club?c=' + encodeURIComponent(club.slug)), b = $('shareBtn');
+      if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: club.name, url }); } catch {} return; }
+      try { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; setTimeout(() => { b.textContent = 'Share'; }, 2500); } catch { show('joinMsg', url, true); }
+    };
     if ($('ckBtn')) $('ckBtn').onclick = e => { e.stopPropagation(); ckPop(!document.querySelector('.ck-pop')); };
     const j = $('joinBtn');
     if (j) j.onclick = async () => {
@@ -406,7 +447,18 @@
       ? `<p style="margin-top:0">This club has the checkmark since ${new Date(club.verified_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}.</p><button class="btn ghost small" id="ckGo" type="button">Remove checkmark</button>`
       : `<div class="ck-list">${['I know who runs this club', 'The name is not misleading', 'It is active, with no fair play problems'].map(x => `<label><input type="checkbox">${x}</label>`).join('')}</div><p class="meta">Now: ${facts}</p><button class="btn small" id="ckGo" type="button" disabled>Give checkmark</button>`;
     $('ckBody').insertAdjacentHTML('beforeend', '<p class="meta" style="margin-bottom:0">It goes away by itself if the club changes its name or owner.</p><div class="msg" id="ckMsg" role="status"></div>');
-    const go = $('ckGo'), boxes = [...$('ckBody').querySelectorAll('input')], save = async on => {
+    if (ask && ask.status === 'waiting') {
+      $('ckBody').insertAdjacentHTML('afterbegin', `<div class="cl-ask"><b>${nameLink(people[ask.asked_by])} asked ${timeAgo(ask.asked_at)}</b><dl>${askFacts()}</dl></div>`);
+      $('ckMsg').insertAdjacentHTML('beforebegin', `<details class="ar-more cl-no"><summary>Say no for now</summary><label for="ckWhy">What should they do? The owner reads this.</label><textarea id="ckWhy" rows="3" maxlength="300"></textarea><button class="btn ghost small" id="ckNo" type="button">Send answer</button></details>`);
+      $('ckNo').onclick = async () => {
+        if ($('ckWhy').value.trim().length < 5) return show('ckMsg', 'Write a short reason, so the owner knows what to do.');
+        $('ckNo').disabled = true; const { error } = await sb.rpc('club_decline_check', { p_club: club.id, p_reason: $('ckWhy').value });
+        if (error) { $('ckNo').disabled = false; return show('ckMsg', error.message); }
+        await reload(); show('joinMsg', 'Your answer is sent to the owner.', true);
+      };
+    }
+    if (siteAdmin && club.picture && !isAdmin()) { $('ckMsg').insertAdjacentHTML('beforebegin', '<p style="margin-bottom:0"><button class="linkbtn" id="ckPic" type="button">Remove the picture</button></p>'); $('ckPic').onclick = () => confirmClick($('ckPic'), 'Remove the picture', () => changePicture(null)); }
+    const go = $('ckGo'), boxes = [...$('ckBody').querySelectorAll('.ck-list input')], save = async on => {
       go.disabled = true;
       const { error } = await sb.rpc('verify_club', { p_club: club.id, p_on: on });
       if (error) { go.disabled = false; return show('ckMsg', error.message); }
@@ -414,6 +466,54 @@
     };
     boxes.forEach(b => b.onchange = () => { go.disabled = !boxes.every(x => x.checked); });
     go.onclick = () => club.verified_at ? confirmClick(go, 'Remove checkmark', () => save(false)) : save(true);
+  }
+
+  // ---------- Asking for the checkmark (the club's owner) ----------
+  const KINDS = { in_person: 'Meets in person', online: 'Online club', school: 'School or university', creator: "Streamer's or creator's club" };
+  let ask = null, askable = false;
+  const askFacts = () => [['Club', KINDS[ask.kind]], ['Contact', escapeHTML(ask.contact)], ['Link', ask.link && /^https?:/i.test(ask.link) ? `<a href="${escapeHTML(ask.link)}" target="_blank" rel="noopener noreferrer nofollow">${escapeHTML(ask.link)}</a>` : 'None given'], ['About', escapeHTML(ask.about)]].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  async function loadAsk() {
+    ask = null; askable = false; if (myRole !== 'owner' && !siteAdmin) return;
+    const { data, error } = await sb.from('club_checks').select('*').eq('club_id', club.id).maybeSingle();
+    askable = !error; ask = data || null;
+  }
+  async function renderAsk() {
+    const box = $('checkmark'); box.hidden = myRole !== 'owner' || !askable; if (box.hidden) return;
+    const day = d => new Date(d).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+    if (club.verified_at) { $('askState').textContent = 'Verified'; $('askBody').innerHTML = `<p style="margin:0">${clubCheck(club)} Your club has the checkmark since ${day(club.verified_at)}. It goes away if the club changes its name or owner.</p>`; return; }
+    if (ask && ask.status === 'waiting') {
+      $('askState').textContent = 'Waiting for an answer';
+      $('askBody').innerHTML = `<p style="margin-top:0">You asked on ${day(ask.asked_at)}. We look at every request ourselves, usually within a week. You get a notification with the answer.</p><div class="cl-ask"><dl>${askFacts()}</dl></div><button class="btn ghost small" id="askBack" type="button">Take the request back</button><div class="msg" id="askMsg" role="status"></div>`;
+      $('askBack').onclick = () => confirmClick($('askBack'), 'Take the request back', async () => { const { error } = await sb.rpc('club_unask_check', { p_club: club.id }); if (error) return show('askMsg', error.message); await loadAsk(); renderAsk(); });
+      return;
+    }
+    $('askState').textContent = '';
+    const [{ data: e }, { data: a }] = await Promise.all([sb.from('events').select('id').eq('club_id', club.id).eq('status', 'finished').limit(1), sb.from('tournaments').select('id').eq('club_id', club.id).is('event_id', null).lt('ends_at', new Date().toISOString()).limit(1)]);
+    const days = Math.floor((Date.now() - new Date(club.created_at)) / 864e5), had = !!((e && e.length) || (a && a.length)), no = ask && ask.status === 'declined', wait = no ? new Date(ask.answered_at).getTime() + 864e5 : 0;
+    const points = [[club.member_count >= 10, 'At least 10 members', `now ${club.member_count}`], [days >= 30, 'At least 30 days old', `now ${days}`], [had, 'One finished club tournament', had ? 'done' : 'none yet'], [!!club.description, 'A text about the club', club.description ? 'done' : 'missing']];
+    $('askBody').innerHTML = `${no ? `<div class="cl-answer"><b>Not yet</b><p>${escapeHTML(ask.reason)}</p><span class="meta">Answered on ${day(ask.answered_at)}</span></div>` : ''}
+      <p style="margin-top:0">The checkmark tells players that Chess Is A Vibe has checked that your club is real and who runs it. It is free.</p>
+      <ul class="cl-points">${points.map(([ok, x, now]) => `<li class="${ok ? 'ok' : ''}"><span>${ok ? siteNav.sign('check') : ''}</span>${x} <span class="meta">${now}</span></li>`).join('')}</ul>
+      <p class="meta">Well-known clubs can ask before all points are met. Clubs with fair play problems don't get the checkmark.</p>
+      <form id="askForm" novalidate>
+        <div class="ar-grid"><div><label for="aKind">What kind of club is it?</label><select id="aKind"><option value="">Choose</option>${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+          <div><label for="aWho">Your name and role in the club</label><input id="aWho" maxlength="80" placeholder="e.g. Ann Smith, president"></div></div>
+        <div><label for="aLink">The club's website or social page <span class="meta">(if it has one)</span></label><input id="aLink" type="url" inputmode="url" maxlength="200" placeholder="https://"><p class="meta">Put this link on that page, so we can see that it is yours: <b>${escapeHTML(location.host + cleanURL('/club?c=' + encodeURIComponent(club.slug)))}</b></p></div>
+        <div><label for="aText">Tell us about the club</label><textarea id="aText" rows="4" maxlength="600" placeholder="Who is it for, when and where do you play, how long has it existed?"></textarea></div>
+        <div class="row"><button class="btn" id="askGo" type="submit">Ask for the checkmark</button><span class="meta">Only you and the site owner can read this.</span></div>
+        <div class="msg" id="askMsg" role="status"></div></form>`;
+    if (no) { $('aKind').value = ask.kind; $('aWho').value = ask.contact; $('aLink').value = ask.link || ''; $('aText').value = ask.about; }
+    if (wait > Date.now()) { $('askGo').disabled = true; $('askGo').nextElementSibling.textContent = `You can ask again from ${whenText(new Date(wait))}.`; }
+    $('askForm').onsubmit = async ev => {
+      ev.preventDefault();
+      let link = $('aLink').value.trim(); if (link && !/^[a-z]+:/i.test(link)) link = 'https://' + link;
+      const bad = !$('aKind').value ? ['aKind', 'Choose what kind of club it is.'] : $('aWho').value.trim().length < 3 ? ['aWho', 'Tell us who you are.'] : link && !/^https?:\/\/\S+\.\S+$/i.test(link) ? ['aLink', 'That link is not a full web address.'] : $('aText').value.trim().length < 20 ? ['aText', 'Tell us a little more about the club (at least 20 characters).'] : null;
+      if (bad) { show('askMsg', bad[1]); return $(bad[0]).focus(); }
+      $('askGo').disabled = true;
+      const { error } = await sb.rpc('club_ask_check', { p_club: club.id, p_kind: $('aKind').value, p_contact: $('aWho').value, p_link: link || null, p_about: $('aText').value });
+      if (error) { $('askGo').disabled = false; return show('askMsg', error.message); }
+      await loadAsk(); await renderAsk(); show('askMsg', 'Your request is sent.', true);
+    };
   }
 
   function renderAbout() {
@@ -546,12 +646,23 @@
     const rank = m => { const p = people[m.player]; return gamesOf(p) >= RATED_AFTER ? ratingOf(p) : -1; };
     members.sort((a, b) => rank(b) - rank(a) || (people[a.player]?.username || '').localeCompare(people[b.player]?.username || ''));
     renderMembers();
-    const ranked = members.filter(m => rank(m) > 0).slice(0, 5);
-    $('topPlayers').innerHTML = ranked.length ? ranked.map((m, i) => { const p = people[m.player];
-      return `<div class="person"><span class="club-rank">${i + 1}</span>${avatarHTML(p, 32)}<div class="who">${nameLink(p)}<div class="sub2">@${escapeHTML(p.username)}</div></div><b>${ratingOf(p)}</b></div>`; }).join('')
-      : `<div class="empty">No rated ${club.time_class} players yet.</div>`;
+    renderTop(); renderAdmins();
     renderAbout();
     if (myRole === 'owner') opts($('xferTo'), members.filter(m => m.player !== me).map(m => [m.player, escapeHTML(people[m.player]?.username || '?') + ' (' + roleText[m.role] + ')']), '');
+  }
+  let topTc = null;
+  function renderTop() {
+    const tc = topTc || club.time_class, r = m => { const p = people[m.player]; return p && (p['games_' + tc] || 0) >= RATED_AFTER ? p['rating_' + tc] : 0; };
+    document.querySelectorAll('#topTc button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tc === tc));
+    const ranked = members.filter(m => r(m) > 0).sort((a, b) => r(b) - r(a)).slice(0, 5);
+    $('topPlayers').innerHTML = ranked.length ? ranked.map((m, i) => { const p = people[m.player];
+      return `<div class="person"><span class="club-rank">${i + 1}</span>${avatarHTML(p, 32)}<div class="who">${nameLink(p)}<div class="sub2">@${escapeHTML(p.username)}</div></div><b>${r(m)}</b></div>`; }).join('')
+      : `<div class="empty">No rated ${tc} players yet.</div>`;
+  }
+  $('topTc').onclick = e => { const b = e.target.closest('[data-tc]'); if (b) { topTc = b.dataset.tc; renderTop(); } };
+  function renderAdmins() {
+    const list = members.filter(m => m.role !== 'member').sort((a, b) => (b.role === 'owner') - (a.role === 'owner'));
+    $('admins').innerHTML = list.slice(0, 8).map(m => `<div class="person">${avatarHTML(people[m.player] || {}, 36)}<div class="who">${nameLink(people[m.player])}<div class="sub2">${roleText[m.role]}</div></div></div>`).join('');
   }
   let friends = null;   // Set of friend ids, once loaded
   async function loadFriends() {
@@ -758,6 +869,7 @@
     await reload(); setTab('overview');
   });
   $('deleteGo').onclick = () => confirmClick($('deleteGo'), 'Delete club', async () => {
+    if (club.picture) try { await saveClubPicture(club.id, null); } catch {}   // its file too, while we still may
     const { error } = await sb.rpc('club_delete', { p_club: club.id });
     if (error) return show('ownerMsg', error.message);
     location.href = 'clubs';
@@ -776,7 +888,7 @@
     ]);
     hasCode = !!code; myRole = mine.data ? mine.data.role : null; invited = !!(inv.data && inv.data.length); requested = !!req.data;
     $('club').hidden = false;
-    renderHero(); renderVerify();
+    renderHero();
     $('settingsTab').hidden = !isAdmin();
     $('chatTab').hidden = !club.chat;
     $('newPostBtn').hidden = !isAdmin();
@@ -784,9 +896,10 @@
     $('newArenaBtn').href = 'tournaments?club=' + club.id + '#new';
     $('invitePanel').hidden = !(myRole && (club.join_policy === 'open' || isAdmin()));
     $('ownerPanel').hidden = myRole !== 'owner';
-    await loadMembers();
+    await Promise.all([loadMembers(), loadAsk()]);
+    renderVerify();
     loadPosts(); loadTourneys();
-    if (isAdmin()) { fillSettings(); loadAdmin(); }
+    if (isAdmin()) { fillSettings(); renderPicture(); renderAsk(); loadAdmin(); }
     if (chatOpen && !myRole) { chatOpen = false; if (chatChannel) sb.removeChannel(chatChannel); }
     return true;
   }
@@ -798,7 +911,8 @@
     if (me) siteAdmin = (await sb.rpc('is_admin')).data === true;
     if (!await reload()) return;
     setTab(params.get('tab') || 'overview');
-    if (params.get('new')) show('joinMsg', 'Your club is ready! Post a welcome announcement and invite players from the Members tab.', true);
+    if (params.get('new')) show('joinMsg', 'Your club is ready! Post a welcome announcement and invite players from the Members tab.' + (params.get('pic') ? " Only the picture couldn't be saved: choose it again here." : ''), true);
+    if (location.hash === '#checkmark' && !$('checkmark').hidden) $('checkmark').scrollIntoView();
     setInterval(() => { if (!document.hidden) loadTourneys(); }, 30000);
   })();
 </script>
