@@ -11,10 +11,10 @@
     ms = Math.max(0, ms); const s = Math.floor(ms / 1000), m = Math.floor(s / 60);
     return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`;
   });
-  // "1:23:45" / "12:05" countdown
+  // Countdown: "13d 5h 08m 07s", "5h 08m 07s", and under an hour "12:05"
   const countdown = ms => {
-    ms = Math.max(0, ms); const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
-    return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`;
+    const s = Math.floor(Math.max(0, ms) / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), two = n => String(n).padStart(2, '0');
+    return d || h ? `${d ? d + 'd ' : ''}${h}h ${two(m)}m ${two(s % 60)}s` : `${m}:${two(s % 60)}`;
   };
   // Tie-break: performance rating (average opponent rating + 500 × (wins − losses) / games)
   const arenaPerf = p => p.games ? Math.round(p.opp_rating_sum / p.games + 500 * (p.wins - p.losses) / p.games) : 0;
