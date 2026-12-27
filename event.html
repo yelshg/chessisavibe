@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=99">
+<link rel="stylesheet" href="pages.css?v=100">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
 <link rel="stylesheet" href="winners.css?v=2">
@@ -273,6 +273,8 @@
     if (plan) matches = planned();
     const need = [...new Set(players.map(p => p.player).concat([ev.created_by, ev.champion]).filter(id => id && !people[id]))];
     if (need.length) { const { data: pr } = await sb.from('profiles').select(PROFILE).in('id', need); (pr || []).forEach(p => people[p.id] = p); }
+    // Before the start: who would get which seed now (highest rating first, as event_start does it)
+    expected = plan && ev.seeding === 'rating' ? players.map(p => p.player).sort((a, b) => ((people[b] || {})['rating_' + ev.time_class] || 0) - ((people[a] || {})['rating_' + ev.time_class] || 0)) : [];
     const aids = matches.map(m => m.arena_id).filter(Boolean);
     if (aids.length) {
       const [{ data: ts }, { data: tps }] = await Promise.all([
@@ -286,7 +288,8 @@
   }
 
   // ---------- Before the start: the bracket for all places, drawn the way the server does it (event_start) ----------
-  let plan = false;
+  let plan = false, expected = [];
+  const expectedAt = (m, side) => { const n = /^Seed (\d+)$/.exec(m['seat' + side] || ''); return n ? expected[n[1] - 1] || null : null; };
   function planned() {
     const max = ev.max_players, dbl = ev.format === 'double', out = [];
     let k = 1; while (1 << k < max) k++;
@@ -552,7 +555,7 @@
   }
 
   function slotHTML(m, side) {
-    const id = side === 1 ? m.p1 : m.p2, ready = side === 1 ? m.p1_ready : m.p2_ready;
+    const id = (side === 1 ? m.p1 : m.p2) || expectedAt(m, side), ready = side === 1 ? m.p1_ready : m.p2_ready;
     const a = m.arena_id && arenaScores[m.arena_id];
     const score = m.status === 'done' && m.p1_score != null ? (side === 1 ? m.p1_score : m.p2_score) : a && id && a[id] != null && new Date(arenas[m.arena_id].starts_at) <= now() ? a[id] : '';
     const cls = !id ? 'ev-empty' : m.winner ? (m.winner === id ? 'win' : 'lose') : '';
@@ -568,7 +571,7 @@
     }
     // Broadcast-style bar: photo, name (links to the profile), score box
     if (id) {
-      const pr = people[id] || { username: 'Player' }, big = pr.display_name || pr.username, seed = seedOf(id);
+      const pr = people[id] || { username: 'Player' }, big = pr.display_name || pr.username, seed = seedOf(id) || expected.indexOf(id) + 1;
       return `<div class="ev-slot ${cls} ${id === me ? 'me' : ''}"><span class="ev-bar">
         <span class="ev-av">${avatarHTML(pr, 42)}${seed ? `<i class="ev-seed">${seed}</i>` : ''}</span>
         <span class="ev-name"><a href="${playerURL(pr.username)}">${escapeHTML(big)}</a>${pr.display_name ? `<small>@${escapeHTML(pr.username)}</small>` : ''}</span>
@@ -607,7 +610,7 @@
     arrows();
     $('bracketNote').textContent = ev.status === 'running' ? 'Updates automatically' : plan ? `Preview for ${ev.max_players} places` : '';
     $('planNote').hidden = !plan;
-    if (plan) $('planNote').textContent = `${ev.max_players} is the most that can play; it can start with ${ev.auto ? AUTO_MIN : ev.format === 'double' ? 3 : 2}. The real bracket is drawn at the start for the players who joined, so with fewer players it can be smaller${ev.seeding === 'rating' ? ' or the top seeds skip a round. Seed 1 is the highest rated player.' : ' or some players skip a round. The draw is random.'}`;
+    if (plan) $('planNote').textContent = `${ev.max_players} is the most that can play; it can start with ${ev.auto ? AUTO_MIN : ev.format === 'double' ? 3 : 2}. The real bracket is drawn at the start for the players who joined, so with fewer players it can be smaller${ev.seeding === 'rating' ? ' or the top seeds skip a round. Seed 1 is the highest rated player. Players appear here as they join, and their places can change until the start.' : ' or some players skip a round. The draw is random.'}`;
     document.querySelectorAll('.ev-match').forEach(el => {
       if (el.classList.contains('st-void')) return;
       el.addEventListener('click', e => { if (e.target.closest('a')) return; openMatch(+el.dataset.m); });
@@ -654,7 +657,7 @@
     return a ? 'over' : m.play_at ? 'planned' : 'open';
   };
   const sideName = (m, s) => {
-    const id = s === 1 ? m.p1 : m.p2;
+    const id = (s === 1 ? m.p1 : m.p2) || expectedAt(m, s);
     if (id) return `<b class="${m.winner ? (m.winner === id ? 'win' : 'lose') : ''}">${nm(id)}</b>`;
     if (m['seat' + s]) return `<span class="faint">${m['seat' + s]}</span>`;
     const w = matches.find(x => x.win_to === m.id && x.win_side === s), l = matches.find(x => x.lose_to === m.id && x.lose_side === s);
@@ -662,7 +665,7 @@
   };
   function row(m) {
     const at = timeOf(m), p = phaseOf(m), a = arenas[m.arena_id], guess = at ? null : ['GF2'].includes(m.bracket + m.rnd) ? null : about(m);
-    const say = { done: m.p1_score != null ? `${m.p1_score}–${m.p2_score}` : 'Finished', live: `<span class="ev-live">Live</span>`, soon: 'Arena is ready', over: escapeHTML(m.note || 'Deciding…'), planned: plan ? '' : 'Planned', open: plan ? '' : m.status === 'ready' ? 'Time not set' : 'Waiting for players' }[p];
+    const say = { done: `${m.p1_score != null ? `<b>${m.p1_score}–${m.p2_score}</b>` : ''}<span class="ev-tag">Completed</span>`, live: `<span class="ev-tag on">Playing now</span>`, soon: 'Arena is ready', over: escapeHTML(m.note || 'Deciding…'), planned: plan ? '' : 'Planned', open: plan ? '' : m.status === 'ready' ? 'Time not set' : 'Waiting for players' }[p];
     return `<button type="button" class="ev-row" data-row="${m.id}"><span class="ev-when">${at ? `<b>${day(at)}</b> ${hour(at)}` : guess ? `<b>${day(guess)}</b> <span style="white-space:nowrap">about ${hour(guess)}</span>` : `<span class="faint">${m.bracket + m.rnd === 'GF2' ? 'Only if needed' : 'To be announced'}</span>`}</span>
       <span class="ev-vs"><small>${matchName(m)} · ${roundName(m.bracket, m.rnd)}</small><span>${sideName(m, 1)} <i>vs</i> ${sideName(m, 2)}</span></span><span class="ev-say">${say}</span></button>`;
   }
