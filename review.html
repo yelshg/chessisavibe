@@ -146,7 +146,7 @@
 <script src="coach.js?v=19"></script>
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
-<script src="gamecheck.js?v=5"></script>
+<script src="gamecheck.js?v=6"></script>
 <script src="studyui.js?v=4"></script>
 <script type="module">
   import { Chess, is960 } from './chess960.js?v=1';
@@ -432,7 +432,7 @@
       const bc = charByLevel(b.level);   // each level is one of the club's characters
       const meP = profile || { username: 'You' }, botP = { username: bc.name, bot: true, char: bc.id };
       game = {
-        moves: b.moves, result: b.result, reason: b.reason, key: 'review:bot:' + b.id,
+        moves: b.moves, start: b.start_fen, result: b.result, reason: b.reason, key: 'review:bot:' + b.id,
         white: b.my_color === 'w' ? meP : botP, black: b.my_color === 'w' ? botP : meP,
         orientation: b.my_color === 'b' ? 'black' : 'white', back: '/#games', me: b.my_color,
         saveRef: { bot_game_id: b.id }, clk: keptClock((JSON.parse(localStorage.getItem('botClocks') || '{}'))[b.id], b.moves),
@@ -469,7 +469,7 @@
         : CHARACTERS[saved.botId] ? { username: n, bot: true, char: saved.botId }
         : { username: n, bot: true, char: saved.level ? charByLevel(saved.level).id : null };
       game = {
-        moves: saved.moves, result: saved.result, reason: saved.reason, key: 'review:local:' + saved.date,
+        moves: saved.moves, start: saved.start, result: saved.result, reason: saved.reason, key: 'review:local:' + saved.date,
         white: bot(saved.white), black: bot(saved.black),
         orientation: saved.myColor === 'b' ? 'black' : 'white', back: 'computer', me: saved.myColor === 'b' ? 'b' : 'w',
         clk: keptClock(saved.clk, saved.moves),

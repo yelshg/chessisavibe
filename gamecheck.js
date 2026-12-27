@@ -161,9 +161,9 @@
       const c = new this.Chess(start || undefined); this.fens = [c.fen()]; this.ucis = [];
       try { for (const s of moves) { const m = c.move(s); this.ucis.push(m.from + m.to + (m.promotion || '')); this.fens.push(c.fen()); } } catch {}
     }
-    follow(moves) {
+    follow(moves, start) {
       // Leave the bot (and small devices) enough room: one engine, and only on a computer with processor cores to spare
-      this.setGame(moves); this.over = false;
+      this.setGame(moves, start); this.over = false;
       this.run(!handheld && (navigator.hardwareConcurrency || 2) >= 4 ? 1 : 0);
     }
     finish(moves, start) {

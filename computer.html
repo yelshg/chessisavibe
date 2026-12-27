@@ -27,6 +27,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
+<link rel="modulepreload" href="chess960.js?v=1">
 <link rel="stylesheet" href="pages.css?v=102">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=5">
@@ -47,10 +48,11 @@
         <div id="resumeBox" hidden></div>
         <div><p class="lab" id="lColor">Your colour</p><div class="cv-pick" id="colors" role="group" aria-labelledby="lColor"><button type="button" data-color="white">White</button><button type="button" data-color="random">Random</button><button type="button" data-color="black">Black</button></div></div>
         <div><p class="lab" id="lTime">Time</p><div class="cv-pick" id="tcs" role="group" aria-labelledby="lTime"></div><div class="op-tcs" id="tcAll" hidden></div></div>
+        <div class="op-fen" style="margin-top:0"><p class="lab" id="lStart">Starting position</p><div class="cv-pick" id="varList" role="group" aria-labelledby="lStart"><button type="button" data-var="standard">Standard</button><button type="button" data-var="chess960">Chess960</button><button type="button" data-var="custom">Custom</button></div>
+          <p class="cv-sub" id="nineNote" role="status" style="margin-top:8px;font-size:var(--cv-t2)" hidden>The back row is shuffled, new for every game.</p>
+          <div class="cv-field" id="fenBox" style="margin-top:10px" hidden><input id="fenIn" type="text" placeholder="Paste a position (FEN)" aria-label="Position (FEN)" autocomplete="off" spellcheck="false"><small id="fenNote" role="status"></small></div></div>
         <div id="togs"></div>
-        <details class="cv-fold" id="optList"><summary>More options<span id="optSum"></span></summary><div><div id="togs2"></div>
-          <div class="op-fen"><p class="lab" id="lStart">Starting position</p><div class="cv-pick" id="varList" role="group" aria-labelledby="lStart"><button type="button" data-var="standard">Standard</button><button type="button" data-var="custom">Custom</button></div>
-          <div class="cv-field" id="fenBox" style="margin-top:10px" hidden><input id="fenIn" type="text" placeholder="Paste a position (FEN)" aria-label="Position (FEN)" autocomplete="off" spellcheck="false"><small id="fenNote" role="status"></small></div></div></div></details>
+        <details class="cv-fold" id="optList"><summary>More options<span id="optSum"></span></summary><div><div id="togs2"></div></div></details>
         <button class="cv-btn main op-go" id="newGame" type="button">Play</button>
       </div>
     </div>
@@ -94,10 +96,10 @@
 <script src="board.js?v=39"></script>
 <script src="playview.js?v=7"></script>
 <script src="coach.js?v=19"></script>
-<script src="gamecheck.js?v=5"></script>
+<script src="gamecheck.js?v=6"></script>
 <script src="playui.js?v=2"></script>
 <script type="module">
-  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+  import { Chess, is960, start960 } from './chess960.js?v=1';
   // Practising a position has its own page now; old links (computer?fen=…) go there
   if (pageQuery().get('fen')) location.replace('practice' + location.search);
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -124,6 +126,7 @@
   const CH = () => CHARACTERS[botId];
   // Practice from a position (from Analysis): new games start there again, and the side to move is yours
   let practiceFen = null;
+  let startFen = null;   // Chess960: the starting position drawn for this game
 
   // ---------- Options (kept on this device) ----------
   // tc: the clock, { base, inc } in seconds, or null for no timer. The rest are the switches under Options.
@@ -332,7 +335,7 @@
 
   function refresh() {
     if (setup) return;
-    $('gameView').classList.toggle('done', over); $('gameTitle').textContent = tc ? tcText(tc.base / 60, tc.inc) : 'No clock';
+    $('gameView').classList.toggle('done', over); $('gameTitle').textContent = (startFen ? 'Chess960, ' : '') + (tc ? tcText(tc.base / 60, tc.inc) : startFen ? 'no clock' : 'No clock');
     pv.set(chess, tc ? times : []);
     if (!over) { $('meRes').innerHTML = ''; $('botRes').innerHTML = ''; }
     $('meCaps').dataset.caps = myColor === 'w' ? 'white' : 'black';
@@ -347,7 +350,7 @@
     else $('status').textContent = chess.turn() === myColor ? 'Your move' : '';
     tick();
     assist();
-    if (!setup && !over && !practiceFen && chess.history().length) checker.follow(chess.history());
+    if (!setup && !over && !practiceFen && chess.history().length) checker.follow(chess.history(), startFen);
   }
 
   // Members' games are saved in their account. Visitors' games aren't kept: they can still review
@@ -358,7 +361,8 @@
       ({ data: { session } } = await sb.auth.getSession());
       if (session) {
         const { data, error } = await sb.from('bot_games').insert({
-          level: rec.level, my_color: rec.myColor, result: rec.result, reason: rec.reason || null, moves: rec.moves
+          level: rec.level, my_color: rec.myColor, result: rec.result, reason: rec.reason || null, moves: rec.moves,
+          ...(rec.start ? { start_fen: rec.start } : {})
         }).select('id').single();
         if (!error && data) {
           // The clocks for Game Review stay in this browser, for the latest 50 games
@@ -386,13 +390,13 @@
     const title = outcome === 'win' ? 'You won' : outcome === 'loss' ? `${CH().name} won` : 'Draw';
     say(outcome === 'win' ? 'lose' : outcome === 'loss' ? 'win' : 'draw', true);
     // Keep the finished game so it can be reviewed
-    const canReview = !practiceFen && chess.history().length >= 2;   // Game Review needs games from the normal start
+    const canReview = !practiceFen && chess.history().length >= 2;   // Game Review needs whole games
     if (canReview) {
-      checker.finish(chess.history());
+      checker.finish(chess.history(), startFen);
       const meName = $('meName').textContent, bot = CH().name;
       const winner = outcome === 'draw' ? null : (outcome === 'win') === (myColor === 'w') ? 'w' : 'b';
       const rec = {
-        moves: chess.history(), white: myColor === 'w' ? meName : bot, black: myColor === 'w' ? bot : meName,
+        moves: chess.history(), start: startFen, white: myColor === 'w' ? meName : bot, black: myColor === 'w' ? bot : meName,
         result: winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2', reason, myColor, level, botId, date: new Date().toISOString(), clk: clockRecord()
       };
       localStorage.setItem('reviewGame', JSON.stringify(rec));
@@ -418,7 +422,7 @@
   // Choose an opponent and colour: the board waits at the start, the side panel shows the characters
   function showSetup() {
     board.clearPremove('new'); cancelSearch(); over = false; setMode(true); clearHelp();
-    chess = new Chess(); times = []; tc = null;
+    chess = new Chess(); startFen = null; times = []; tc = null;
     $('botChat').hidden = true; $('over').hidden = true;
     // An unfinished game from before: offer to carry on with it (starting a new game replaces it)
     const s = loadSaved(), rb = $('resumeBox');
@@ -435,7 +439,8 @@
   function newGame() {
     board.clearPremove('new'); board.sel = null; cancelSearch(); over = false; setMode(false); clearHelp(); drawTools(); scrollTo(0, 0);
     tc = opt.tc; lowSaid = false;
-    chess = practiceFen ? new Chess(practiceFen) : new Chess();
+    startFen = variant === 'chess960' && !practiceFen ? start960(Math.floor(Math.random() * 960)) : null;
+    chess = new Chess(practiceFen || startFen || undefined);
     myColor = practiceFen ? chess.turn() : pickColor === 'random' ? (Math.random() < .5 ? 'w' : 'b') : pickColor[0];
     if (practiceFen) note('Practising from your analysis position. You play ' + (myColor === 'w' ? 'White' : 'Black') + '.');
     orient(myColor === 'w' ? 'white' : 'black');
@@ -448,12 +453,13 @@
     save();
     say('hello');
     playSound('start');
+    if (startFen) note('Chess960: to castle, move your king onto your rook.', 9000);
     engineMove();
   }
 
   function save() {
     if (over || setup) return;
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ pgn: chess.pgn(), level, botId, myColor, practiceFen, times, tc }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ pgn: chess.pgn(), level, botId, myColor, practiceFen, startFen, times, tc }));
   }
 
   // ---------- Controls ----------
@@ -517,11 +523,11 @@
   $('togs').innerHTML = TOGS.slice(0, 2).map(tog).join(''); $('togs2').innerHTML = TOGS.slice(2).map(tog).join(''); optSum();
   $('setup').addEventListener('change', e => { const k = e.target.dataset.opt; if (!k) return; opt[k] = e.target.checked; saveOpt(); optSum(); });
 
-  // Standard start, or a position you paste in (that opens on the practice page, which has its own tools)
+  // Standard start, Chess960 (a new position is drawn for every game), or a position you paste in (that opens on the practice page, which has its own tools)
   let variant = 'standard';
   function setVariant(v) {
     variant = v; $('varList').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.var === v));
-    $('fenBox').hidden = v !== 'custom'; fenNote();
+    $('fenBox').hidden = v !== 'custom'; $('nineNote').hidden = v !== 'chess960'; fenNote();
   }
   const fenNote = err => { $('fenNote').textContent = err || 'Opens on the practice page, without a clock.'; $('fenNote').classList.toggle('err', !!err); };
   $('varList').addEventListener('click', e => { const b = e.target.closest('[data-var]'); if (!b) return; setVariant(b.dataset.var); if (variant === 'custom') $('fenIn').focus(); });
@@ -529,7 +535,8 @@
   $('fenIn').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
   function startGame() {
     if (variant !== 'custom') return newGame();
-    let fen; try { fen = new Chess($('fenIn').value.trim()).fen(); } catch { $('optList').open = true; fenNote('That position isn\'t valid. Check the FEN and try again.'); $('fenIn').focus(); return; }
+    let fen; try { fen = new Chess($('fenIn').value.trim()).fen(); } catch { fenNote('That position isn\'t valid. Check the FEN and try again.'); $('fenIn').focus(); return; }
+    if (is960(fen)) { fenNote('Positions with Chess960 castling can\'t be practised yet. Choose Chess960 above for a new game.'); return; }
     const col = pickColor === 'random' ? (Math.random() < .5 ? 'white' : 'black') : pickColor;
     location.href = `practice?fen=${encodeURIComponent(fen)}&bot=${botId}&color=${col}`;
   }
@@ -640,7 +647,7 @@
     if (chess.turn() !== myColor) { refresh(); return engineMove(); }
     refresh(); save();
   }
-  const note = text => { const m = $('msg'); m.textContent = text; m.className = 'msg show'; clearTimeout(note.t); note.t = setTimeout(() => m.className = 'msg', 4000); };
+  const note = (text, ms = 4000) => { const m = $('msg'); m.textContent = text; m.className = 'msg show'; clearTimeout(note.t); note.t = setTimeout(() => m.className = 'msg', ms); };
   let asking = null;
   function drawTools() {
     if (asking) { asking(); asking = null; }
@@ -712,7 +719,8 @@
   function resumeSaved(s) {
     board.clearPremove('new'); cancelSearch(); over = false; setMode(false); drawTools(); scrollTo(0, 0);
     chess = new Chess();
-    try { chess.loadPgn(s.pgn); myColor = s.myColor; } catch { chess = new Chess(); }
+    startFen = null; try { chess.loadPgn(s.pgn); myColor = s.myColor; startFen = s.startFen || null; } catch { chess = new Chess(); }
+    setVariant(startFen ? 'chess960' : 'standard');   // a rematch is the same kind of game
     tc = s.tc && s.tc.base > 0 ? s.tc : null; lowSaid = false; clearHelp();
     times = Array.isArray(s.times) ? s.times.slice(0, chess.history().length) : []; moveAt = Date.now();
     practiceFen = null;
