@@ -157,8 +157,8 @@
       this.Chess = Chess; this.known = new Map(); this.busy = new Set(); this.engines = []; this.fens = []; this.ucis = []; this.unsaved = 0; this.wanted = 0;
       addEventListener('pagehide', () => this.save());
     }
-    setGame(moves) {
-      const c = new this.Chess(); this.fens = [c.fen()]; this.ucis = [];
+    setGame(moves, start) {   // start: another starting position (Chess960)
+      const c = new this.Chess(start || undefined); this.fens = [c.fen()]; this.ucis = [];
       try { for (const s of moves) { const m = c.move(s); this.ucis.push(m.from + m.to + (m.promotion || '')); this.fens.push(c.fen()); } } catch {}
     }
     follow(moves) {
@@ -166,8 +166,8 @@
       this.setGame(moves); this.over = false;
       this.run(!handheld && (navigator.hardwareConcurrency || 2) >= 4 ? 1 : 0);
     }
-    finish(moves) {
-      this.setGame(moves); this.over = true;
+    finish(moves, start) {
+      this.setGame(moves, start); this.over = true;
       this.run(Math.max(1, Math.min(many(), Math.ceil(this.fens.length / 6))));
     }
     run(n) {

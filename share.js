@@ -1,6 +1,6 @@
 // Chess Is A Vibe: the Share window in game review (link, PGN + FEN, image, animated GIF, embed code).
 // GIFs are made in the browser with gifenc by Matt DesLauriers (MIT licence, github.com/mattdesl/gifenc).
-import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+import { Chess } from './chess960.js?v=1';
 const GIFENC = 'https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js';
 
 const $ = (root, sel) => root.querySelector(sel);
@@ -44,6 +44,7 @@ export function shareLink(game) {
   if (game.reason) p.set('why', game.reason);
   const d = isoDate(game.share && game.share.date); if (d) p.set('d', d);
   if (game.orientation === 'black') p.set('o', 'b');
+  if (game.start) p.set('f', game.start);   // Chess960
   return absURL('review?' + p);
 }
 
@@ -57,6 +58,7 @@ export function buildPGN(game, withClocks) {
   if (s.blackElo) tags.push(['BlackElo', String(s.blackElo)]);
   tags.push(['TimeControl', s.timeControl || '-']);
   if (game.reason) tags.push(['Termination', REASONS[game.reason] || 'Normal']);
+  if (game.start) tags.push(['Variant', 'Chess960'], ['SetUp', '1'], ['FEN', game.start]);
   tags.push(['Link', shareLink(game)]);
   const head = tags.map(([k, v]) => `[${k} "${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`).join('\n');
   const tokens = [];
@@ -109,12 +111,11 @@ function drawBoard(ctx, size, fen, o) {
     }
   }
 }
-function lastMoveOf(fens, ucis, ply) { return ply ? { from: ucis[ply - 1].slice(0, 2), to: ucis[ply - 1].slice(2, 4) } : null; }
 
 // ---------- The window ----------
 let dlg = null;
 export async function openShare(ctx) {
-  // ctx: { game, fens, ucis, view(): { fen, lastMove, ply } }
+  // ctx: { game, fens, lit (each move's squares), view(): { fen, lastMove, ply } }
   const { game } = ctx;
   if (dlg) dlg.remove();
   const prefs = window.getBoardPrefs(), link = shareLink(game);
@@ -202,7 +203,7 @@ export async function openShare(ctx) {
     const c2 = cv.getContext('2d', { willReadFrequently: true });
     const gif = GIFEncoder(); let palette = null;
     for (let i = 0; i < ctx.fens.length; i++) {
-      drawBoard(c2, size, ctx.fens[i], { orientation: ctx.orientation, lastMove: lastMoveOf(ctx.fens, ctx.ucis, i), coords: prefs.coords, theme, pieces });
+      drawBoard(c2, size, ctx.fens[i], { orientation: ctx.orientation, lastMove: i ? ctx.lit[i - 1] : null, coords: prefs.coords, theme, pieces });
       const { data } = c2.getImageData(0, 0, size, size);
       if (!palette) palette = quantize(data, 256);
       const last = i === ctx.fens.length - 1;
@@ -222,6 +223,7 @@ export async function openShare(ctx) {
     const p = new URLSearchParams({ moves: game.moves.join('.'), w: game.white.username, b: game.black.username, r: game.result || '*',
       board: $(dlg, '#shBoard').value, pieces: $(dlg, '#shPieces').value, coords: $(dlg, '#shCoords').checked ? '1' : '0' });
     if (ctx.orientation === 'black') p.set('o', 'b');
+    if (game.start) p.set('f', game.start);
     if ($(dlg, '#shAtMove').checked && view.ply) p.set('ply', view.ply);
     return absURL('embed?' + p);
   };

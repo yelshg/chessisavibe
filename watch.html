@@ -77,7 +77,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=63"></script>
+<script src="auth.js?v=64"></script>
 <script src="guard.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -102,7 +102,7 @@
   async function load() {
     if (busy) return; busy = true;
     try {
-      const { data, error } = await sb.from('games').select('id, white, black, white_rating, black_rating, base_seconds, increment_seconds, time_class, started_at, second:moves->1')
+      const { data, error } = await sb.from('games').select('id, white, black, white_rating, black_rating, base_seconds, increment_seconds, time_class, variant, started_at, second:moves->1')
         .eq('status', 'active').is('tournament_id', null).order('started_at', { ascending: false }).limit(200);
       if (error) throw error;
       const list = data.filter(g => g.second != null);   // both players have made a move
@@ -126,8 +126,8 @@
     const player = (id, r, c) => `<span class="wt-p"><i class="${c}"></i><b>${escapeHTML(people[id].username)}</b><span>(${r})</span>${flagHTML(people[id].country, 13)}</span>`;
     const html = show.length ? show.map(g => {
       const mine = me && (g.white === me || g.black === me), tag = mine ? 'Your game' : known(friends, g) ? 'Friend' : known(followed, g) ? 'Following' : '';
-      return `<a class="wt-row" href="game?id=${g.id}" data-id="${g.id}" aria-label="${escapeHTML(`${mine ? 'Your game' : 'Watch'}: ${people[g.white].username} (${g.white_rating}) against ${people[g.black].username} (${g.black_rating}), ${TYPES[g.time_class] || ''} ${clock(g)}`)}">
-        <span class="wt-two">${player(g.white, g.white_rating, 'w')}${player(g.black, g.black_rating, 'b')}</span>${ic(g.time_class)}<span class="wt-tc">${clock(g)}${tag ? `<span class="wt-tag">${tag}</span>` : ''}</span></a>`;
+      return `<a class="wt-row" href="game?id=${g.id}" data-id="${g.id}" aria-label="${escapeHTML(`${mine ? 'Your game' : 'Watch'}: ${people[g.white].username} (${g.white_rating}) against ${people[g.black].username} (${g.black_rating}), ${g.variant === 'chess960' ? 'Chess960 ' : ''}${TYPES[g.time_class] || ''} ${clock(g)}`)}">
+        <span class="wt-two">${player(g.white, g.white_rating, 'w')}${player(g.black, g.black_rating, 'b')}</span>${ic(g.time_class)}<span class="wt-tc">${clock(g)}${g.variant === 'chess960' ? '<span class="wt-tag">Chess960</span>' : ''}${tag ? `<span class="wt-tag">${tag}</span>` : ''}</span></a>`;
     }).join('') : games.length ? '<div class="empty">No live game matches your search.</div>'
       : '<div class="empty">Nobody is playing right now. Games appear here by themselves.<br><a class="btn small" href="play">Play a game</a></div>';
     if (html === drawn) return;   // nothing new: the list isn't touched while someone is about to click

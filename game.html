@@ -23,10 +23,11 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
+<link rel="modulepreload" href="chess960.js?v=1">
 <link rel="stylesheet" href="pages.css?v=99">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
-<link rel="stylesheet" href="play.css?v=4">
+<link rel="stylesheet" href="play.css?v=5">
 </head>
 <body>
 
@@ -63,20 +64,21 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=63"></script>
+<script src="auth.js?v=64"></script>
 <script src="guard.js?v=1"></script>
 <script src="sound.js?v=2"></script>
-<script src="board.js?v=38"></script>
-<script src="playview.js?v=6"></script>
-<script src="gamecheck.js?v=4"></script>
+<script src="board.js?v=39"></script>
+<script src="playview.js?v=7"></script>
+<script src="gamecheck.js?v=5"></script>
 <script src="playui.js?v=2"></script>
 <script type="module">
-  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+  import { Chess } from './chess960.js?v=1';
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
-  const msg = (text, ok) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok === null ? '' : ok ? 'ok' : 'err'); clearTimeout(msg.t); msg.t = setTimeout(() => m.className = 'msg', 5000); };
+  const msg = (text, ok, ms = 5000) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok === null ? '' : ok ? 'ok' : 'err'); clearTimeout(msg.t); msg.t = setTimeout(() => m.className = 'msg', ms); };
   const gameId = +new URLSearchParams(location.search).get('id');
-  let me = null, g = null, players = {}, arena = null, backTimer = null, myColor = null, chess = new Chess(), offset = 0, sending = false, lastClaim = 0, soundPly = -1, lowWarned = false, firstMoveSec = null, firstWarned = false, heardMove = '';
+  const nine = () => !!g && g.variant === 'chess960';
+  let me = null, g = null, players = {}, arena = null, backTimer = null, myColor = null, chess = new Chess(), startOf = '', offset = 0, sending = false, lastClaim = 0, soundPly = -1, lowWarned = false, firstMoveSec = null, firstWarned = false, heardMove = '';
 
   // sending: your move is on its way to the server. sentAt: when it left, sendNo: which one it is
   let sentAt = 0, sentPly = 0, sendNo = 0;
@@ -189,8 +191,8 @@
     const prevStatus = g && g.status;
     g = row; FairPlay.tell(row, !!myColor);
     if (sending && row.moves.length > sentPly) sending = false;   // my move is in
-    if (chess.history().length !== row.moves.length || chess.history().some((m, i) => m !== row.moves[i])) {
-      chess = new Chess();
+    if (chess.history().length !== row.moves.length || chess.history().some((m, i) => m !== row.moves[i]) || (row.start_fen || '') !== startOf) {
+      startOf = row.start_fen || ''; chess = new Chess(row.start_fen || undefined);   // Chess960: the position is drawn when the game starts
       try { row.moves.forEach(m => chess.move(m)); } catch { chess = new Chess(row.fen); }
     }
     const hist = chess.history({ verbose: true }), last = hist[hist.length - 1];
@@ -203,17 +205,17 @@
     if (row.status === 'active' && myColor && !hist.length) startSound(row.id);
     pv.set(chess, row.move_ms);
     const tc = `${row.base_seconds / 60 >= 1 ? row.base_seconds / 60 : (row.base_seconds / 60).toFixed(1)}+${row.increment_seconds}`;
-    $('gameTitle').innerHTML = `${tc} ${row.time_class}, ${row.rated ? 'rated' : 'casual'}` + (arena ? `. <a href="tournament?id=${arena.id}">${escapeHTML(arena.name)}</a>` : '');
+    $('gameTitle').innerHTML = `${tc} ${nine() ? 'Chess960 ' : ''}${row.time_class}, ${row.rated ? 'rated' : 'casual'}` + (arena ? `. <a href="tournament?id=${arena.id}">${escapeHTML(arena.name)}</a>` : '');
     document.title = `${name(row.white)} vs ${name(row.black)} — Chess Is A Vibe`; $('pageName').textContent = `${name(row.white)} against ${name(row.black)}`;
     $('gameView').classList.toggle('done', ['finished', 'aborted'].includes(row.status));
     if (row.status !== 'active') board.clearPremove('over');
     renderBars(); renderBanner(); renderButtons(); tick(); showLink();
-    if (prevStatus === 'active' && row.status === 'finished') { refreshBadges(); playResult(myColor && (row.result === '1/2-1/2' ? 'draw' : (row.result === '1-0') === (myColor === 'white') ? 'win' : 'loss'), row.termination); if (myColor && row.moves.length >= 2) checker.finish(row.moves); }
+    if (prevStatus === 'active' && row.status === 'finished') { refreshBadges(); playResult(myColor && (row.result === '1/2-1/2' ? 'draw' : (row.result === '1-0') === (myColor === 'white') ? 'win' : 'loss'), row.termination); if (myColor && row.moves.length >= 2) checker.finish(row.moves, row.start_fen); }
     if (prevStatus === 'active' && row.status === 'aborted' && row.aborted_by === me && me && !row.tournament_id && row.termination !== 'abortedwaiting') abortWarning(me);
     playPremove();
   }
   // Once per game, also after a reload
-  function startSound(id) { try { if (sessionStorage.getItem('begun') === id + '') return; sessionStorage.setItem('begun', id); } catch {} playSound('start'); }
+  function startSound(id) { try { if (sessionStorage.getItem('begun') === id + '') return; sessionStorage.setItem('begun', id); } catch {} playSound('start'); if (nine()) msg('Chess960: the pieces start on shuffled squares. To castle, move your king onto your rook.', null, 15000); }
   // Your turn: play the premove if there is one. The board hands it over once only, and the server refuses a second
   // move for the same turn. While my last move is still on its way it waits; apply() runs again when that has arrived
   function playPremove() {
@@ -335,7 +337,7 @@
   }
   // The move wasn't accepted or never arrived: show the last position the server confirmed, so you can try again
   function undoLocal() {
-    chess = new Chess(); g.moves.forEach(m => chess.move(m)); soundPly = g.moves.length;
+    chess = new Chess(g.start_fen || undefined); g.moves.forEach(m => chess.move(m)); soundPly = g.moves.length;
     pv.set(chess, g.move_ms); updateCaptures(chess); tick();
   }
 
@@ -358,7 +360,7 @@
       const invited = g.white === g.challenger ? g.black : g.white;
       b.hidden = false;
       if (me === invited) {
-        b.innerHTML = `<h2 class="cv-h3">${escapeHTML(name(g.challenger))} challenged you</h2><p class="cv-sub">Accept to start the game.</p>
+        b.innerHTML = `<h2 class="cv-h3">${escapeHTML(name(g.challenger))} challenged you</h2><p class="cv-sub">${nine() ? 'This is Chess960: the starting position is drawn when you accept.' : 'Accept to start the game.'}</p>
           <div class="pg-acts"><button class="cv-btn main" id="acceptCh">Accept</button><button class="cv-btn" id="declineCh">Decline</button></div>`;
         $('acceptCh').onclick = () => respond(true);
         $('declineCh').onclick = () => respond(false);
@@ -616,7 +618,7 @@
     rm.busy = true; rm.note = ''; renderRematch();
     const { data, error } = await sb.rpc('create_challenge', {
       p_opponent: oppId(), p_base_seconds: g.base_seconds, p_increment_seconds: g.increment_seconds,
-      p_color: myColor === 'white' ? 'black' : 'white', p_rated: g.rated
+      p_color: myColor === 'white' ? 'black' : 'white', p_rated: g.rated, ...(nine() ? { p_variant: 'chess960' } : {})
     });
     rm.busy = false;
     if (error) { msg(error.message); return renderRematch(); }

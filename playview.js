@@ -64,10 +64,10 @@
       if (key !== this.drawn || (this.live && this.board.chess !== this.chess)) {
         // One move on or back: the piece glides there. Quick, and the board can be used meanwhile
         const back = this.hist[at];
-        if (key !== this.drawn && this.at === at - 1) this.board.anim = { from: last.from, to: last.to, ms: 170 };
-        else if (this.at === at + 1 && back) this.board.anim = { from: back.to, to: back.from, ms: 170 };
+        if (key !== this.drawn && this.at === at - 1) this.board.anim = { ...moveGlide(last), ms: 170 };
+        else if (this.at === at + 1 && back) this.board.anim = { ...moveGlide(back, true), ms: 170 };
         this.drawn = key; this.at = at;
-        this.board.set(pos, last ? { from: last.from, to: last.to } : null);
+        this.board.set(pos, last ? moveSquares(last) : null);
       }
       this.moves.querySelectorAll('.on').forEach(b => b.classList.remove('on'));
       const cur = this.moves.querySelector(`[data-ply="${at}"]`);

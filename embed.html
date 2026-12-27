@@ -58,9 +58,9 @@
 <div class="foot"><span id="move">Start</span><a id="open" target="_blank" rel="noopener">♞ Chess Is A Vibe ↗</a></div>
 
 <script src="sound.js?v=2"></script>
-<script src="board.js?v=38"></script>
+<script src="board.js?v=39"></script>
 <script type="module">
-  import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+  import { Chess, is960 } from './chess960.js?v=1';
   const $ = id => document.getElementById(id);
   const P = new URLSearchParams(location.search);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,8 +73,10 @@
   const coords = P.get('coords') !== '0', flip = P.get('o') === 'b';
 
   // Replay the moves to get every position
-  const c = new Chess(), fens = [c.fen()], played = [];
+  const c = new Chess(), fens = [], played = [];
   try {
+    if (is960(P.get('f') || '')) c.load(P.get('f'));   // Chess960: the starting position
+    fens.push(c.fen());
     for (const san of (P.get('moves') || '').split('.').filter(Boolean).slice(0, 1200)) { const m = c.move(san); played.push(m); fens.push(c.fen()); }
   } catch {}
   if (played.length) start(); else document.body.innerHTML = '<p class="err">This game couldn\'t be shown.</p>';   // nothing below may run without a game
@@ -83,7 +85,7 @@
   let ply = Math.min(Math.max(+P.get('ply') || 0, 0), played.length);
 
   const review = new URL('review', location.href);
-  ['moves', 'w', 'b', 'r', 'o'].forEach(k => P.get(k) && review.searchParams.set(k, P.get(k)));
+  ['moves', 'w', 'b', 'r', 'o', 'f'].forEach(k => P.get(k) && review.searchParams.set(k, P.get(k)));
   $('open').href = review.href;
   const res = result === '1/2-1/2' ? '½' : result === '1-0' ? ['1', '0'] : result === '0-1' ? ['0', '1'] : null;
   const bar = (n, side) => `<span>${esc(n)}</span>${res ? `<span class="res">${Array.isArray(res) ? res[side === 'w' ? 0 : 1] : res}</span>` : ''}`;
@@ -91,7 +93,7 @@
   $('bottom').innerHTML = flip ? bar(black, 'b') : bar(white, 'w');
 
   function draw() {
-    const b = new Chess(fens[ply]).board(), lm = ply ? played[ply - 1] : null, files = 'abcdefgh';
+    const b = new Chess(fens[ply]).board(), lm = ply ? moveSquares(played[ply - 1]) : null, files = 'abcdefgh';
     let html = '';
     for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
       const file = flip ? 7 - f : f, rank = flip ? r : 7 - r, sqName = files[file] + (rank + 1);

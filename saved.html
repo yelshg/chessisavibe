@@ -75,10 +75,10 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=63"></script>
+<script src="auth.js?v=64"></script>
 <script src="guard.js?v=1"></script>
 <script src="sound.js?v=2"></script>
-<script src="board.js?v=38"></script>
+<script src="board.js?v=39"></script>
 <script src="coach.js?v=19"></script>
 <script src="learnui.js?v=1"></script>
 <script>
@@ -106,12 +106,12 @@
   const resOf = (r, c) => r === '1/2-1/2' ? 'draw' : (r === '1-0') === (c === 'w') ? 'win' : 'loss';
   async function loadRecent() {
     const [on, bot] = await Promise.all([
-      sb.from('games').select('id, white, black, result, time_class, moves, white_accuracy, black_accuracy, ended_at, created_at').or(`white.eq.${me},black.eq.${me}`).eq('status', 'finished').order('ended_at', { ascending: false }).limit(30),
+      sb.from('games').select('id, white, black, result, time_class, variant, moves, white_accuracy, black_accuracy, ended_at, created_at').or(`white.eq.${me},black.eq.${me}`).eq('status', 'finished').order('ended_at', { ascending: false }).limit(30),
       sb.from('bot_games').select('id, level, my_color, result, moves, my_accuracy, created_at').order('created_at', { ascending: false }).limit(30)
     ]);
     const G = (on.data || []).filter(g => g.moves && g.moves.length), ids = [...new Set(G.map(g => g.white === me ? g.black : g.white))], P = {};
     if (ids.length) { const { data } = await sb.from('profiles').select('id, username').in('id', ids); (data || []).forEach(p => P[p.id] = p.username); }
-    recent = [...G.map(g => { const c = g.white === me ? 'w' : 'b'; return { color: c, opp: P[c === 'w' ? g.black : g.white] || 'a member', res: resOf(g.result, c), n: Math.ceil(g.moves.length / 2), kind: g.time_class[0].toUpperCase() + g.time_class.slice(1), acc: c === 'w' ? g.white_accuracy : g.black_accuracy, date: g.ended_at || g.created_at, url: 'review?id=' + g.id }; }),
+    recent = [...G.map(g => { const c = g.white === me ? 'w' : 'b'; return { color: c, opp: P[c === 'w' ? g.black : g.white] || 'a member', res: resOf(g.result, c), n: Math.ceil(g.moves.length / 2), kind: g.variant === 'chess960' ? 'Chess960' : g.time_class[0].toUpperCase() + g.time_class.slice(1), acc: c === 'w' ? g.white_accuracy : g.black_accuracy, date: g.ended_at || g.created_at, url: 'review?id=' + g.id }; }),
       ...(bot.data || []).filter(b => b.moves && b.moves.length).map(b => ({ color: b.my_color, opp: charByLevel(b.level).name, res: resOf(b.result, b.my_color), n: Math.ceil(b.moves.length / 2), kind: 'Computer', acc: b.my_accuracy, date: b.created_at, url: 'review?bot=' + b.id }))]
       .sort((a, b) => new Date(b.date) - new Date(a.date));
     if (on.error && bot.error) { $('recent').innerHTML = '<li class="cv-sub" style="padding:18px 0">Your games couldn\'t be loaded. Please refresh the page.</li>'; return; }
@@ -226,7 +226,7 @@
     $('games').innerHTML = '<div class="empty">Loading games…</div>';
     const sel = current;
     const { data, error } = await sb.from('collection_games')
-      .select('id, added_at, title, analysis, games(id, white, black, result, termination, base_seconds, increment_seconds, time_class, moves, white_accuracy, black_accuracy, white_rating, black_rating, white_games, black_games, ended_at, created_at), bot_games(id, level, my_color, result, reason, moves, my_accuracy, bot_accuracy, created_at)')
+      .select('id, added_at, title, analysis, games(id, white, black, result, termination, base_seconds, increment_seconds, time_class, variant, moves, white_accuracy, black_accuracy, white_rating, black_rating, white_games, black_games, ended_at, created_at), bot_games(id, level, my_color, result, reason, moves, my_accuracy, bot_accuracy, created_at)')
       .eq('collection_id', id).order('added_at', { ascending: false });
     if (sel !== current) return;   // picked another collection meanwhile
     if (error) { $('games').innerHTML = '<div class="empty">Couldn\'t load the games. Please try again.</div>'; return; }
@@ -255,7 +255,7 @@
         const side = (id, rating, games, color) => `<div class="${myColor === color ? 'me' : ''}">${escapeHTML(P[id] || (color === 'w' ? 'White' : 'Black'))}${rating && games >= RATED_AFTER ? ` <span class="muted">(${rating})</span>` : ''}</div>`;
         url = 'review?id=' + g.id;
         players = side(g.white, g.white_rating, g.white_games, 'w') + side(g.black, g.black_rating, g.black_games, 'b');
-        time = `${escapeHTML(g.time_class[0].toUpperCase() + g.time_class.slice(1))}<div style="font-size:.78rem">${Math.round(g.base_seconds / 60) || '¼'}${g.increment_seconds ? ' + ' + g.increment_seconds : ' min'}</div>`;
+        time = `${escapeHTML(g.time_class[0].toUpperCase() + g.time_class.slice(1))}<div style="font-size:.78rem">${Math.round(g.base_seconds / 60) || '¼'}${g.increment_seconds ? ' + ' + g.increment_seconds : ' min'}${g.variant === 'chess960' ? '<br>Chess960' : ''}</div>`;
         acc = accCell(g.white_accuracy, g.black_accuracy); res = resCell(g.result, myColor);
         moves = Math.ceil(g.moves.length / 2); date = g.ended_at || g.created_at;
       } else if (r.analysis) {

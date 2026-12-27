@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="pages.css?v=99">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
-<link rel="stylesheet" href="play.css?v=4">
+<link rel="stylesheet" href="play.css?v=5">
 </head>
 <body>
 
@@ -148,6 +148,12 @@
               <button class="btn ghost" type="submit" aria-label="Use this time control">→</button>
             </form>
           </div>
+          <!-- Which kind of chess -->
+          <button class="pl-tc pl-var" id="varToggle" type="button" aria-expanded="false" aria-controls="varMenu">
+            <span class="pl-tc-ico" id="varIco"></span><b id="varText">Standard</b><span class="pl-tc-kind" id="varKind"></span>
+            <svg class="pl-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="pl-tcmenu pl-vars" id="varMenu" role="group" aria-label="Kind of chess" hidden></div>
         </div>
       </section>
     </div>
@@ -157,10 +163,10 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=63"></script>
+<script src="auth.js?v=64"></script>
 <script src="guard.js?v=1"></script>
 <script src="sound.js?v=2"></script>
-<script src="board.js?v=38"></script>
+<script src="board.js?v=39"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -171,6 +177,11 @@
     bullet: '<svg viewBox="0 0 24 24"><path d="M9 7.5h5.5a4.5 4.5 0 0 1 0 9H9z"/><path d="M9 7.5v9M2.5 9.5h3.5M1.5 12h4.5M2.5 14.5h3.5"/></svg>',
     blitz: '<svg viewBox="0 0 24 24"><path d="M13.5 2.5 4.5 13.5h6.5l-1 8 9-11h-6.5z"/></svg>',
     rapid: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/></svg>'
+  };
+  // The kinds of chess. Chess960 (also called Fischer Random): the server draws one of 960 starting positions for every game (038_chess960.sql)
+  const VARS = {
+    standard: ['Standard', 'The normal starting position', '<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2"/><path d="M9 11h6M10.4 11c0 3.4-.9 5.4-2.9 7h9c-2-1.6-2.9-3.6-2.9-7M6.5 20.5h11"/></svg>'],
+    chess960: ['Chess960', 'The back row starts shuffled, new for every game. Always casual', '<svg viewBox="0 0 24 24"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.9 0 3.2-1.4 4.3-3.2M13.2 10.2C14.3 8.4 15.6 7 17.5 7H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg>']
   };
   // [base minutes, increment seconds]
   const GROUPS = [
@@ -183,6 +194,9 @@
 
   let me = null, myProfile = null, color = 'random', botLevel = 3, botColor = 'random';
   let tc = (() => { try { const v = JSON.parse(localStorage.getItem(TC_KEY)); if (v && v.base >= 30 && v.base <= 10800 && v.inc >= 0 && v.inc <= 180) return v; } catch {} return { base: 300, inc: 0 }; })();
+
+  let kind960 = (() => { try { return localStorage.getItem('playVariant') === 'chess960'; } catch { return false; } })();
+  const withVariant = o => kind960 ? { ...o, p_variant: 'chess960' } : o;   // without it the server takes standard chess
 
   // ---------- Time control ----------
   const kindOf = (base, inc) => { const est = base + 40 * inc; return est < 180 ? 'bullet' : est < 600 ? 'blitz' : 'rapid'; };
@@ -198,7 +212,7 @@
     $('tcIco').innerHTML = IC[kind]; $('tcIco').className = 'pl-tc-ico k-' + kind;
     $('tcText').textContent = tcLabel(tc.base, tc.inc);
     $('tcKind').textContent = KIND_LABEL[kind];
-    $('sendTc').textContent = tcLabel(tc.base, tc.inc);
+    $('sendTc').textContent = tcLabel(tc.base, tc.inc) + (kind960 ? ' Chess960' : '');
     $('clockTop').textContent = $('clockBottom').textContent = clockText(tc.base);
     $('tcGroups').innerHTML = GROUPS.map(([k, label, list]) => `
       <div class="pl-sec"><span class="pl-sec-ico k-${k}" aria-hidden="true">${IC[k]}</span>${label}</div>
@@ -214,10 +228,30 @@
     tc = { base, inc }; localStorage.setItem(TC_KEY, JSON.stringify(tc)); renderTc();
   }
   function openMenu(on) {
+    if (on) openVars(false);
     $('tcMenu').hidden = !on; $('tcToggle').setAttribute('aria-expanded', on);
     $('playPanel').classList.toggle('pl-menu-open', on);
   }
   $('tcToggle').onclick = () => openMenu($('tcMenu').hidden);
+  function openVars(on) {
+    if (on) openMenu(false);
+    $('varMenu').hidden = !on; $('varToggle').setAttribute('aria-expanded', on);
+  }
+  $('varToggle').onclick = () => openVars($('varMenu').hidden);
+  let ratedWish = true;   // the Rated switch as it was before Chess960 was chosen
+  function setVariant(v, keep) {
+    if (seeking) return;
+    const was = kind960; kind960 = v === 'chess960'; if (keep) try { localStorage.setItem('playVariant', v); } catch {}
+    const [name, , icon] = VARS[kind960 ? 'chess960' : 'standard'];
+    $('varIco').innerHTML = icon; $('varText').textContent = name; $('varKind').textContent = kind960 ? 'Casual' : '';
+    $('varMenu').innerHTML = Object.entries(VARS).map(([k, [n, about, ic]]) => `<button type="button" class="pl-vopt" data-var="${k}" aria-pressed="${(k === 'chess960') === kind960}"><span class="pl-tc-ico" aria-hidden="true">${ic}</span><span><b>${n}</b><small>${about}</small></span></button>`).join('');
+    $('varMenu').querySelectorAll('button').forEach(b => b.onclick = () => { setVariant(b.dataset.var, true); openVars(false); $('varToggle').focus(); });
+    if (kind960 && !$('rated').disabled) ratedWish = $('rated').checked;
+    $('rated').disabled = kind960; $('rated').checked = kind960 ? false : was ? ratedWish : $('rated').checked;
+    $('rated').onchange(); renderTc(); showStart();
+    waiting = {}; loadWaiting();
+  }
+  $('varMenu').addEventListener('keydown', e => { if (e.key === 'Escape') { openVars(false); $('varToggle').focus(); } });
   $('customForm').addEventListener('submit', e => {
     e.preventDefault();
     e.stopPropagation();   // this form sits inside the challenge form: don't send the challenge yet
@@ -239,7 +273,7 @@
   }
   for (const id of ['customMin', 'customInc']) $(id).addEventListener('input', () => { const c = customTime(); if (c) setTc(c.base, c.inc); });
   function alertTc(text) { if (view === 'friend') msg(text); else quickMsg(text); }
-  $('rated').onchange = () => { $('ratedHint').textContent = $('rated').checked ? 'changes club ratings' : 'casual, no rating change'; };
+  $('rated').onchange = () => { $('ratedHint').textContent = kind960 ? 'Chess960 is always casual' : $('rated').checked ? 'changes club ratings' : 'casual, no rating change'; };
 
   // ---------- Views and tabs ----------
   let view = 'new';
@@ -252,7 +286,7 @@
     // The time control picker lives in whichever view uses it
     const slot = v === 'friend' ? $('slotFriend') : $('slotNew');
     if ($('tcBlock').parentNode !== slot) slot.appendChild($('tcBlock'));
-    openMenu(false);
+    openMenu(false); openVars(false);
     if (v === 'friend' && me && $('oppCard').hidden) setTimeout(() => $('opponent').focus(), 0);
   }
   document.querySelectorAll('.pl-tabs [data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
@@ -270,13 +304,22 @@
 
   // ---------- Board preview ----------
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
-  const startBoard = () => START.split('/').map((row, r) => {
+  // Chess960: an example. Bishops on different colours, the king between the rooks
+  function shuffled() {
+    for (;;) {
+      const r = [...'rnbqkbnr']; for (let i = 7; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+      const s = r.join(''); if (/r.*k.*r/.test(s) && (s.indexOf('b') + s.lastIndexOf('b')) % 2) return s + START.slice(8, -8) + s.toUpperCase();
+    }
+  }
+  let onBoard = START;
+  function showStart() { const was = onBoard; if (!kind960) onBoard = START; else if (onBoard === START) onBoard = shuffled(); if (was !== onBoard) board.set({ ...preview }); }
+  const startBoard = () => onBoard.split('/').map((row, r) => {
     const out = []; for (const ch of row) {
       if (/\d/.test(ch)) for (let i = 0; i < +ch; i++) out.push(null);
       else out.push({ type: ch.toLowerCase(), color: ch === ch.toUpperCase() ? 'w' : 'b', square: 'abcdefgh'[out.length] + (8 - r) });
     } return out;
   });
-  const preview = { board: startBoard, inCheck: () => false, turn: () => 'w', fen: () => START };
+  const preview = { board: startBoard, inCheck: () => false, turn: () => 'w', fen: () => onBoard };
   const board = new Board($('board'), { orientation: 'white', canMove: () => false, legal: () => [] });
   board.set(preview);
 
@@ -292,7 +335,8 @@
   let seeking = false, seekStart = 0, pingTimer = null;
   async function loadWaiting() {
     if (document.hidden) return;
-    const { data } = await sb.rpc('seek_counts');
+    const of = kind960, { data } = await sb.rpc('seek_counts', of ? { p_variant: 'chess960' } : {});
+    if (of !== kind960) return;   // another kind was chosen meanwhile
     waiting = {};
     (data || []).forEach(r => waiting[wKey(r.base_seconds, r.increment_seconds)] = r.waiting);
     if (seeking) { const k = wKey(tc.base, tc.inc); if (waiting[k]) waiting[k]--; }  // don't count yourself
@@ -301,18 +345,18 @@
   function showSeeking(on) {
     seeking = on;
     $('startBtn').hidden = on; $('seekBox').hidden = !on;
-    $('tcToggle').disabled = on;
+    $('tcToggle').disabled = $('varToggle').disabled = on; if (on) openVars(false);
     $('oppName').textContent = on ? 'Searching…' : 'Opponent';
     clearInterval(pingTimer);
     if (on) { seekStart = Date.now(); pingTimer = setInterval(ping, 2000); updateSeekText(); }
   }
   function updateSeekText() {
     const s = Math.floor((Date.now() - seekStart) / 1000);
-    $('seekText').textContent = `Looking for a ${tcLabel(tc.base, tc.inc)} opponent… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    $('seekText').textContent = `Looking for a ${tcLabel(tc.base, tc.inc)}${kind960 ? ' Chess960' : ''} opponent… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
   async function seek() {
     quickMsg('');
-    const { data, error } = await sb.rpc('find_match', { p_base_seconds: tc.base, p_increment_seconds: tc.inc, p_rated: $('rated').checked });
+    const { data, error } = await sb.rpc('find_match', withVariant({ p_base_seconds: tc.base, p_increment_seconds: tc.inc, p_rated: $('rated').checked }));
     if (error) { showSeeking(false); return quickMsg(error.message); }
     if (data) { location.href = 'game?id=' + data; return; }
     if (!seeking) showSeeking(true);
@@ -348,9 +392,9 @@
     const opp = await findProfile(username);
     if (!opp) { btn.disabled = false; return msg('No member called ' + username + '.'); }
     if (opp.id === me) { btn.disabled = false; return msg('You can\'t challenge yourself. Try the computer instead!'); }
-    const { data, error } = await sb.rpc('create_challenge', {
+    const { data, error } = await sb.rpc('create_challenge', withVariant({
       p_opponent: opp.id, p_base_seconds: tc.base, p_increment_seconds: tc.inc, p_color: color, p_rated: $('rated').checked
-    });
+    }));
     btn.disabled = false;
     if (error) return msg(error.message);
     location.href = 'game?id=' + data;
@@ -382,7 +426,7 @@
     }
     const opp = g => people[g.white === me ? g.black : g.white] || { username: 'Player' };
     const tcText = g => tcLabel(g.base_seconds, g.increment_seconds);
-    const desc = g => `${tcText(g)} · ${g.rated ? 'Rated' : 'Casual'} · ${g.white === me ? 'White' : 'Black'}`;
+    const desc = g => `${tcText(g)} · ${g.variant === 'chess960' ? 'Chess960' : g.rated ? 'Rated' : 'Casual'} · ${g.white === me ? 'White' : 'Black'}`;
     const row = (g, acts, sub) => `<div class="person">${avatarHTML(opp(g), 34)}
       <div class="who"><a href="${playerURL(opp(g).username)}">${escapeHTML(opp(g).username)}</a><div class="sub2">${sub || desc(g)}</div></div>
       <div class="acts">${acts}</div></div>`;
@@ -464,8 +508,8 @@
   }
 
   async function load() {
-    renderTc(); renderLevels(); updateBotLink(); show('new');
-    loadWaiting(); setInterval(loadWaiting, 5000);
+    setVariant(kind960 ? 'chess960' : 'standard'); renderLevels(); updateBotLink(); show('new');
+    setInterval(loadWaiting, 5000);
     const params = new URLSearchParams(location.search);
     const { session, profile } = await getMyProfile();
     if (!session) {
@@ -481,7 +525,7 @@
     else if (params.get('view') === 'friend') show('friend');
     // From the home page: ?base=180&inc=2&go=1 starts looking for an opponent straight away
     const b = +params.get('base'), inc = +(params.get('inc') || 0);
-    if (b >= 30 && b <= 10800 && inc >= 0 && inc <= 180) setTc(b, inc);
+    if (b >= 30 && b <= 10800 && inc >= 0 && inc <= 180) { setVariant('standard'); setTc(b, inc); }   // the home page's buttons are standard chess
     if (params.get('go')) { history.replaceState(null, '', 'play'); openMenu(false); seek(); }
     await Promise.all([loadMyGames(), loadFriends()]);
     // Update when a challenge arrives or is accepted

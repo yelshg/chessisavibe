@@ -229,6 +229,14 @@
       else if (p.type === 'k') {
         for (const [x, y] of [...straight, ...slant]) add(f + x, r + y);
         const can = c.fen().split(' ')[2], free = files => ![...files].some(x => own(x + r));
+        // Chess960: onto the rook, or where the king will stand
+        if (r === (up > 0 ? 1 : 8)) for (const ch of can) {
+          const x = 'abcdefgh'.indexOf(ch.toLowerCase()); if (x < 0 || (ch < 'a') !== (up > 0)) continue;
+          const k = x > f ? 6 : 2, to = x > f ? 5 : 3, lo = Math.min(f, x, k, to), hi = Math.max(f, x, k, to);
+          const need = n => (n >= Math.min(f, k) && n <= Math.max(f, k)) || (n >= Math.min(x, to) && n <= Math.max(x, to));
+          let clear = true; for (let n = lo; n <= hi; n++) if (need(n) && n !== f && n !== x && own(FILES[n] + r)) clear = false;
+          if (clear) for (const n of Math.abs(k - f) > 1 && k !== x ? [x, k] : [x]) out.push({ from: sq, to: FILES[n] + r, color: p.color });
+        }
         if (sq === (up > 0 ? 'e1' : 'e8')) { if (can.includes(up > 0 ? 'K' : 'k') && free('fg')) add(6, r); if (can.includes(up > 0 ? 'Q' : 'q') && free('bcd')) add(2, r); }
       }
       if ('rq'.includes(p.type)) line(straight);
@@ -260,7 +268,12 @@
     clearShapes() { this.shapes = []; this.drawShapes(); }
     setOrientation(o) { this.orientation = o; this.render(); }
     flip() { this.setOrientation(this.orientation === 'white' ? 'black' : 'white'); }
-    legal(sq) { return this.opts.legal ? this.opts.legal(sq) : []; }
+    // Castling in Chess960 is the king moving onto its rook (chess960.js). Putting the king where it will stand works too
+    legal(sq) {
+      const l = this.opts.legal ? this.opts.legal(sq) : [];
+      const more = l.filter(m => m.castle && m.castle.king[1] !== m.to && Math.abs(m.castle.king[0].charCodeAt(0) - m.castle.king[1].charCodeAt(0)) > 1);
+      return more.length ? l.concat(more.map(m => ({ ...m, to: m.castle.king[1] }))) : l;
+    }
 
     squareAt(x, y) {
       const r = this.el.getBoundingClientRect();
@@ -330,6 +343,7 @@
         img.style.transform = '';
         img.addEventListener('transitionend', () => { img.style.zIndex = ''; img.style.transition = ''; }, { once: true });
       };
+      if (a.castle) { for (const [x, y] of [a.castle.king, a.castle.rook]) a.back ? glide(y, x) : glide(x, y); return; }   // Chess960
       glide(a.from, a.to);
       // Castling: the king moves two files, so move the rook too
       const p = this.chess && this.chess.get(a.to) || this.chess && this.chess.get(a.from);
@@ -542,6 +556,10 @@
     }
   }
 
+  // The squares to light up for a move, and how the piece glides there (or back). Chess960 castling is written as king onto rook
+  const moveSquares = m => m.castle ? { from: m.castle.king[0], to: m.castle.king[1] } : { from: m.from, to: m.to };
+  const moveGlide = (m, back) => { const s = moveSquares(m); return { ...(back ? { from: s.to, to: s.from } : s), ...(m.castle ? { castle: m.castle, back: !!back } : {}) }; };
+
   // Captured pieces: fills every [data-caps="white"] / [data-caps="black"] element on the page
   // with the pieces that side has taken, plus its material lead (e.g. +2).
   const VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 };
@@ -609,6 +627,6 @@
     berserk: ic('<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>'),
     check: ic('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
   };
-  Object.assign(window, { GAME_ICONS, Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT,
+  Object.assign(window, { moveSquares, moveGlide, GAME_ICONS, Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT,
     updateCaptures, BOARD_THEMES, PIECE_SETS, PREMOVE_COLORS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars });
 })();

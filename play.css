@@ -191,7 +191,11 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 .pl-page .pl-tabs button{border-radius:0} .pl-page .pl-tabs button[aria-selected="true"]::after{border-radius:0;background:var(--cv-orange)} .pl-page .pl-row{border-width:0 0 1px;border-radius:0;padding:14px 4px} .pl-page .pl-list{gap:0} .pl-page .pl-ico{background:none}
 .pl-page .pl-tcb{min-height:44px} .pl-page .pl-tcb[aria-pressed="true"]{border-color:transparent;box-shadow:inset 0 -4px 0 var(--cv-orange)}
 .pl-page .pbar .clock{min-width:0;padding:0;background:none;color:var(--cv-dust);font:800 2.2rem/1 var(--cv-display)} .pl-page .pbar .who b{font-size:var(--cv-t4);font-weight:600}
-.pl-page .pl-switch :is(i,i::after){border-radius:var(--cv-r)}
+.pl-page .pl-switch :is(i,i::after){border-radius:var(--cv-r)} .pl-page .pl-switch:has(input:disabled){cursor:default} .pl-page .pl-switch input:disabled + i{opacity:.45}
+/* Standard or Chess960 */
+.pl-page .pl-var{margin-top:8px} .pl-page :is(.pl-var,.pl-vopt) .pl-tc-ico{color:var(--cv-orange)} .pl-page .pl-vars{gap:4px;padding:6px} .pl-page .pl-tc-ico svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pl-page .pl-vopt{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 12px;border:0;border-radius:var(--cv-r);background:none;color:var(--cv-ivory);font:inherit;text-align:left;cursor:pointer} .pl-page .pl-vopt:hover{background:var(--cv-raised)}
+.pl-page .pl-vopt b{display:block;font-size:var(--cv-t3);font-weight:700} .pl-page .pl-vopt small{display:block;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.35} .pl-page .pl-vopt[aria-pressed="true"]{background:var(--cv-raised);box-shadow:inset 4px 0 0 var(--cv-orange)}
 .pl-page .pl-switch input:checked + i{background:var(--cv-orange)}
 
 @media (prefers-reduced-motion:reduce){.pg *,.op *{animation:none !important;transition:none !important}}

@@ -225,7 +225,7 @@ async function popNotifications(me) {
   const ids = k => [...new Set(notes.map(n => n[k]).filter(Boolean))];
   const pick = async (table, cols, list) => { const o = {}; if (list.length) { const { data: r } = await sb.from(table).select(cols).in('id', list); (r || []).forEach(x => o[x.id] = x); } return o; };
   const [ppl, games, arenas, events, clubs, pend] = await Promise.all([
-    popProfiles(ids('actor')), pick('games', 'id, status, base_seconds, increment_seconds, rated', ids('game_id')), pick('tournaments', 'id, name', ids('tournament_id')),
+    popProfiles(ids('actor')), pick('games', 'id, status, base_seconds, increment_seconds, rated, variant', ids('game_id')), pick('tournaments', 'id, name', ids('tournament_id')),
     pick('events', 'id, name', ids('event_id')), pick('clubs', 'id, slug, name', ids('club_id')),
     sb.from('friendships').select('id, requester').eq('addressee', me).eq('status', 'pending')
   ]);
@@ -242,7 +242,7 @@ async function popNotifications(me) {
       case 'friend_accepted': sub = 'Accepted your friend request'; url = playerURL(p.username); break;
       case 'new_follower': sub = 'Started following you'; url = playerURL(p.username); break;
       case 'new_member': sub = 'Just joined Chess Is A Vibe'; url = playerURL(p.username); break;
-      case 'challenge': sub = g ? `Challenged you to a ${tc(g)} ${g.rated ? 'rated' : 'casual'} game` : 'Challenged you'; url = g ? 'game?id=' + g.id : url;
+      case 'challenge': sub = g ? `Challenged you to a ${tc(g)} ${g.variant === 'chess960' ? 'Chess960' : g.rated ? 'rated' : 'casual'} game` : 'Challenged you'; url = g ? 'game?id=' + g.id : url;
         if (g && g.status === 'pending') acts = `<button class="pop-btn" data-ch-accept="${g.id}">Accept</button>`; break;
       case 'challenge_accepted': sub = g ? `Accepted your ${tc(g)} challenge` : 'Accepted your challenge'; url = g ? 'game?id=' + g.id : url; break;
       case 'challenge_declined': sub = 'Declined your challenge'; break;
@@ -581,7 +581,16 @@ const STOCKFISH_URL = 'engine/stockfish-19-lite-single.js';
 // During a live game against a member it waits until the game is over (guard.js), unless `use` is allowed there:
 // 'admin' for the club admins' check of finished games.
 const rawStockfish = () => typeof WebAssembly === 'object' ? new Worker(STOCKFISH_URL) : makeStockfishOld();
-function makeStockfish(use) { return FairPlay.engine(use, rawStockfish); }
+function makeStockfish(use) {
+  const e = FairPlay.engine(use, rawStockfish), post = e.postMessage; let on = false;
+  // Positions with Chess960 castling rights (chess960.js) need the engine's Chess960 setting; for all others it stays off
+  e.postMessage = m => {
+    const f = /^position fen \S+ [wb] (\S+)/.exec(m), now = f ? /[A-Ha-h]/.test(f[1]) : on;
+    if (now !== on) { on = now; post.call(e, 'setoption name UCI_Chess960 value ' + on); }
+    post.call(e, m);
+  };
+  return e;
+}
 // Fallback for browsers without WebAssembly: the older Stockfish 10 (plain JavaScript).
 // It is downloaded with an integrity check, so a changed or tampered file is refused.
 const STOCKFISH = { url: 'https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js', integrity: 'sha384-VtbI9eXlyH0iLETxBo+yJZD0egEZcin9R4ntQlcrrKjRYSTQmdhoiY/jGV9SGw4Q' };
@@ -736,7 +745,7 @@ const Challenges = (() => {
     const el = document.createElement('div'), name = escapeHTML(p.username);
     const tc = (g.base_seconds >= 60 ? +(g.base_seconds / 60).toFixed(1) : (g.base_seconds / 60).toFixed(1)) + '+' + g.increment_seconds;
     el.className = 'ch-ban'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Challenge from ' + p.username);
-    el.innerHTML = avatarHTML(p, 40) + `<div role="status"><p><a href="${playerURL(p.username)}">${name}</a> challenges you</p><small>${tc} ${escapeHTML(g.time_class || '')}, ${g.rated ? 'rated' : 'casual'}. You play ${g.white === me ? 'White' : 'Black'}.</small></div>
+    el.innerHTML = avatarHTML(p, 40) + `<div role="status"><p><a href="${playerURL(p.username)}">${name}</a> challenges you</p><small>${tc} ${g.variant === 'chess960' ? 'Chess960 ' : ''}${escapeHTML(g.time_class || '')}, ${g.rated ? 'rated' : 'casual'}. You play ${g.white === me ? 'White' : 'Black'}.</small></div>
       <button type="button" data-yes aria-label="Accept" title="Accept">${check}</button><button type="button" data-no aria-label="Decline" title="Decline">${cross}</button>`;
     const answer = async yes => {
       el.querySelectorAll('button').forEach(b => b.disabled = true);
@@ -752,7 +761,7 @@ const Challenges = (() => {
   async function sync() {
     if (!me) return; if (busy) { again = true; return; } busy = true;
     try {
-      const { data, error } = await sb.from('games').select('id, white, black, challenger, base_seconds, increment_seconds, time_class, rated, status')
+      const { data, error } = await sb.from('games').select('id, white, black, challenger, base_seconds, increment_seconds, time_class, rated, variant, status')
         .or(`white.eq.${me},black.eq.${me}`).eq('status', 'pending').neq('challenger', me).order('created_at', { ascending: false }).limit(3);
       if (error || !me) return;   // no connection: what is shown stays
       const list = held() ? [] : data.filter(g => !inPage(g)), fresh = list.filter(g => !on.has(g.id));

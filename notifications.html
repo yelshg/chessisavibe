@@ -42,7 +42,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=63"></script>
+<script src="auth.js?v=64"></script>
 <script src="guard.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -78,7 +78,7 @@
     const gameIds = [...new Set(notes.map(n => n.game_id).filter(Boolean))];
     const games = {};
     if (gameIds.length) {
-      const { data: gs } = await sb.from('games').select('id, status, base_seconds, increment_seconds, rated').in('id', gameIds);
+      const { data: gs } = await sb.from('games').select('id, status, base_seconds, increment_seconds, rated, variant').in('id', gameIds);
       (gs || []).forEach(x => games[x.id] = x);
     }
     // Arenas that invites point to
@@ -103,7 +103,7 @@
       const { data: mine } = await sb.from('club_members').select('club_id').eq('player', me).in('club_id', cIds);
       (mine || []).forEach(r => clubs[r.club_id] && (clubs[r.club_id].member = true));
     }
-    const tcText = x => `${x.base_seconds >= 60 ? x.base_seconds / 60 : (x.base_seconds / 60).toFixed(1)}+${x.increment_seconds} ${x.rated ? 'rated' : 'casual'}`;
+    const tcText = x => `${x.base_seconds >= 60 ? x.base_seconds / 60 : (x.base_seconds / 60).toFixed(1)}+${x.increment_seconds} ${x.variant === 'chess960' ? 'Chess960' : x.rated ? 'rated' : 'casual'}`;
 
     $('clear').hidden = !notes.length;
     $('list').innerHTML = notes.length ? notes.map(n => {

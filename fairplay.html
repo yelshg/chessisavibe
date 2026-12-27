@@ -155,7 +155,7 @@
 
 <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=63"></script>
+<script src="auth.js?v=64"></script>
 <script src="guard.js?v=1"></script>
 <script type="module">
   // Everyone sees the rules. The rest is only set up, and only downloaded, for club admins
@@ -168,7 +168,7 @@
   async function start() {
     const { session } = await getMyProfile(); if (!session) return;
     const { data: admin } = await sb.rpc('is_admin'); if (admin !== true) return;
-    ({ Chess } = await import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js'));
+    ({ Chess } = await import('./chess960.js?v=1'));
     engine = makeStockfish('admin'); engine.postMessage('uci');
     engine.onmessage = e => { if (onLine) onLine(String(e.data)); };
     $('toTools').hidden = $('app').hidden = false;
@@ -193,7 +193,7 @@
   async function loadAll() {
     const since = new Date(Date.now() - DAYS * 864e5).toISOString();
     const [g, e, r, c] = await Promise.all([
-      sb.from('games').select('id, white, black, time_class, base_seconds, increment_seconds, moves, move_ms, result, rated, white_rating, black_rating, rating_change, black_rating_change, white_games, black_games, ended_at')
+      sb.from('games').select('id, white, black, time_class, base_seconds, increment_seconds, moves, start_fen, move_ms, result, rated, white_rating, black_rating, rating_change, black_rating_change, white_games, black_games, ended_at')
         .eq('status', 'finished').gte('ended_at', since).order('ended_at', { ascending: false }).limit(1000),
       sb.from('fair_play_events').select('game_id, player, ply, away_ms, created_at').gte('created_at', since).limit(5000),
       sb.from('fair_play_reports').select('id, game_id, reporter, reported, reason, created_at').order('created_at', { ascending: false }).limit(500),
@@ -395,7 +395,7 @@
     const g = games.find(x => x.id === gameId); if (!g) return;
     const cell = $('chk-' + gameId);
     const color = isW(g, id) ? 'w' : 'b';
-    const c = new Chess(), fens = [], ucis = [];
+    const c = new Chess(g.start_fen || undefined), fens = [], ucis = [];
     for (const san of g.moves) { fens.push(c.fen()); const m = c.move(san); ucis.push(m.from + m.to + (m.promotion || '')); }
     fens.push(c.fen());
     const plies = [];

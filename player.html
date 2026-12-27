@@ -103,11 +103,11 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=63"></script>
+<script src="auth.js?v=64"></script>
 <script src="guard.js?v=1"></script>
 <script src="arena.js?v=5"></script>
 <script src="sound.js?v=2"></script>
-<script src="board.js?v=38"></script>
+<script src="board.js?v=39"></script>
 <script src="openings.js?v=2"></script>
 <script src="ratings.js?v=3"></script>
 <script>
@@ -434,7 +434,7 @@
       const acc = v => v == null ? '<span class="muted">—</span>' : Number(v).toFixed(1);
       const accCell = g.status === 'finished' ? `<div>${acc(g.white_accuracy)}</div><div>${acc(g.black_accuracy)}</div>` : '<span class="muted">—</span>';
       return `<tr class="click" data-url="${url}">
-        <td class="muted">${g.time_class[0].toUpperCase() + g.time_class.slice(1)}<div style="font-size:.78rem">${tc}</div></td>
+        <td class="muted">${g.time_class[0].toUpperCase() + g.time_class.slice(1)}<div style="font-size:.78rem">${tc}</div>${g.variant === 'chess960' ? '<div style="font-size:.78rem">Chess960</div>' : ''}</td>
         <td class="players"><a href="${url}">${side(g.white, g.white_rating, g.white_games)}${side(g.black, g.black_rating, g.black_games)}</a></td>
         <td>${res}</td>
         <td class="num acc">${accCell}</td>

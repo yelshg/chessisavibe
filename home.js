@@ -273,7 +273,7 @@ async function loadMember(session, profile) {
   const mine = `white.eq.${me},black.eq.${me}`;
   const [open, online, bots, fr] = await Promise.all([
     sb.from('games').select('id, white, black, status, challenger, moves, base_seconds, increment_seconds, rated').or(mine).in('status', ['pending', 'active']).order('created_at', { ascending: false }).limit(20),
-    sb.from('games').select('id, white, black, result, time_class, moves, white_accuracy, black_accuracy, ended_at, created_at').or(mine).eq('status', 'finished').order('ended_at', { ascending: false }).limit(8),
+    sb.from('games').select('id, white, black, result, time_class, variant, moves, white_accuracy, black_accuracy, ended_at, created_at').or(mine).eq('status', 'finished').order('ended_at', { ascending: false }).limit(8),
     sb.from('bot_games').select('id, level, my_color, result, moves, my_accuracy, created_at').order('created_at', { ascending: false }).limit(8),
     sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`)
   ]);
@@ -285,11 +285,11 @@ async function loadMember(session, profile) {
 
   // The last games, online and against the computer
   const games = [
-    ...(online.data || []).map(g => { const w = g.white === me; return { k: g.time_class, url: 'review?id=' + g.id, at: g.ended_at || g.created_at, w, r: g.result, opp: nameOf(g), acc: w ? g.white_accuracy : g.black_accuracy, n: (g.moves || []).length }; }),
+    ...(online.data || []).map(g => { const w = g.white === me; return { k: g.variant === 'chess960' ? 'chess960' : g.time_class, url: 'review?id=' + g.id, at: g.ended_at || g.created_at, w, r: g.result, opp: nameOf(g), acc: w ? g.white_accuracy : g.black_accuracy, n: (g.moves || []).length }; }),
     ...(bots.data || []).map(g => ({ k: 'bot', url: 'review?bot=' + g.id, at: g.created_at, w: g.my_color === 'w', r: g.result, opp: charByLevel(g.level).name, acc: g.my_accuracy, n: (g.moves || []).length }))
   ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 8);
   const out = g => g.r === '1/2-1/2' ? 'draw' : (g.r === '1-0') === g.w ? 'win' : 'loss';
-  $('games').innerHTML = games.length ? `<table class="cv-table hm-games"><thead><tr><th>Result</th><th>Opponent</th><th class="off">Game</th><th class="r off">Moves</th><th class="r">Accuracy</th><th class="r">When</th></tr></thead><tbody>${games.map(g => `<tr data-url="${g.url}"><td class="${out(g)}">${{ win: 'Won', loss: 'Lost', draw: 'Draw' }[out(g)]}</td><td><a href="${g.url}" aria-label="Review the game against ${escapeHTML(g.opp)}">${escapeHTML(g.opp)}</a></td><td class="off">${KIND[g.k] || 'Online'}</td><td class="r off">${Math.ceil(g.n / 2)}</td><td class="r">${g.acc == null ? '<span class="cv-sub">Not reviewed</span>' : Number(g.acc).toFixed(1)}</td><td class="r"><small>${timeAgo(g.at)}</small></td></tr>`).join('')}</tbody></table>${games.some(g => g.k === 'bot') ? '<p class="hm-only">Only you can see your games against the computer.</p>' : ''}`
+  $('games').innerHTML = games.length ? `<table class="cv-table hm-games"><thead><tr><th>Result</th><th>Opponent</th><th class="off">Game</th><th class="r off">Moves</th><th class="r">Accuracy</th><th class="r">When</th></tr></thead><tbody>${games.map(g => `<tr data-url="${g.url}"><td class="${out(g)}">${{ win: 'Won', loss: 'Lost', draw: 'Draw' }[out(g)]}</td><td><a href="${g.url}" aria-label="Review the game against ${escapeHTML(g.opp)}">${escapeHTML(g.opp)}</a></td><td class="off">${g.k === 'chess960' ? 'Chess960' : KIND[g.k] || 'Online'}</td><td class="r off">${Math.ceil(g.n / 2)}</td><td class="r">${g.acc == null ? '<span class="cv-sub">Not reviewed</span>' : Number(g.acc).toFixed(1)}</td><td class="r"><small>${timeAgo(g.at)}</small></td></tr>`).join('')}</tbody></table>${games.some(g => g.k === 'bot') ? '<p class="hm-only">Only you can see your games against the computer.</p>' : ''}`
     : '<p class="cv-sub">No games yet. Your finished games will be listed here, each with a review.</p>';
 
   // The whole line opens the game, in a new tab with Ctrl or the middle button like any link. The name stays a link for keyboards

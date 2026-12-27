@@ -170,7 +170,13 @@
 
   // ---------- Reading a FEN: only positions that can really be played get through ----------
   // → { fen } or { error }. Castling rights without the king and rook at home are dropped (an engine can't use them)
+  // Chess960 (chess960.js): the castling part names the rooks' files. Rights without the king and rook in place are dropped there
   function readFen(fen, Chess) {
+    const c = fen.trim().split(/\s+/);
+    if (/^(?=.)[A-H]{0,2}[a-h]{0,2}$/.test(c[2] || '')) {
+      const bad = PositionEditor.check(c.map((x, i) => i === 2 ? '-' : x).join(' '), Chess); if (bad) return { error: bad };
+      try { return { fen: new Chess(c.join(' ')).fen() }; } catch { return { error: "This position isn't legal." }; }
+    }
     const bad = PositionEditor.check(fen, Chess); if (bad) return { error: bad };
     const f = PositionEditor.parse(fen), p = f.pos, ok = { K: ['e1', 'wK', 'h1', 'wR'], Q: ['e1', 'wK', 'a1', 'wR'], k: ['e8', 'bK', 'h8', 'bR'], q: ['e8', 'bK', 'a8', 'bR'] };
     const rights = [...f.castle].filter(k => { const [a, x, b, y] = ok[k]; return p[a] === x && p[b] === y; }).join('') || '-';
@@ -187,11 +193,18 @@
   // Comments can hold commands for programs, such as [%clk 0:05:00]. They are kept, but not shown
   const spoken = t => String(t || '').replace(/\[%[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
   const kidsOf = a => a.slice(1).filter(Array.isArray), noteOf = a => a[1] && !Array.isArray(a[1]) && typeof a[1] === 'object' ? a[1] : null;
+  // Chess960 games from other sites may write KQkq: the outermost rooks. Here the rooks' files are named
+  function rookFiles(fen) {
+    const t = fen.trim().split(/\s+/), rows = t[0].split('/').map(r => r.replace(/\d/g, d => '.'.repeat(+d))); if (!/^[KQkq]+$/.test(t[2] || '') || rows.length !== 8) return fen;
+    const file = (row, k, r, short) => { const i = row.indexOf(k), j = short ? row.lastIndexOf(r) : row.indexOf(r); return i >= 0 && j >= 0 && (short ? j > i : j < i) ? 'abcdefgh'[j] : ''; };
+    const w = (t[2].includes('K') ? file(rows[7], 'K', 'R', true) : '') + (t[2].includes('Q') ? file(rows[7], 'K', 'R', false) : ''), b = (t[2].includes('k') ? file(rows[0], 'k', 'r', true) : '') + (t[2].includes('q') ? file(rows[0], 'k', 'r', false) : '');
+    t[2] = w.toUpperCase() + b || '-'; return t.join(' ');
+  }
   function readPGN(src, Chess) {
     const H = {}, tags = [], head = /\s*\[\s*(\w+)\s+"((?:\\.|[^"\\])*)"\s*\]/y; let m;
     src = src.replace(/^\uFEFF/, '').replace(/^%.*$/gm, '');
     while ((m = head.exec(src))) { H[m[1]] = m[2].replace(/\\(.)/g, '$1'); if (tags.length < 60 && !/^(FEN|SetUp|Result)$/.test(m[1])) tags.push([m[1].slice(0, 40), H[m[1]].slice(0, 300)]); src = src.slice(head.lastIndex); head.lastIndex = 0; }
-    let fen = START; if (H.FEN) { const r = readFen(H.FEN, Chess); if (r.error) return r; fen = r.fen; }
+    let fen = START; if (H.FEN) { const r = readFen(/960|fischer/i.test(H.Variant || '') ? rookFiles(H.FEN) : H.FEN, Chess); if (r.error) return r; fen = r.fen; }
     const root = { fen, out: [], note: {} }; let cur = root, stack = [], skip = 0, count = 0, result = '', before = '', lost = 0, more = false, long = false;
     const num = f => { const p = f.split(' '); return p[5] + (p[1] === 'w' ? '.' : '...'); };
     const add = (n, k, t) => { if (t) n[k] = n[k] ? n[k] + ' ' + t : t; };
