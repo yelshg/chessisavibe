@@ -120,6 +120,7 @@
               <label class="check" id="resetBox" hidden><input type="checkbox" id="eReset" checked> <span><b>Grand final reset</b><br><span class="meta">If the losers' bracket winner wins the final, play a second final</span></span></label>
               <label class="check"><input type="checkbox" id="eRated" checked> <span><b>Rated</b><br><span class="meta">Match games change ratings</span></span></label>
             <label class="check" id="autoBox" hidden><input type="checkbox" id="eAuto"> <span><b>Run by itself</b><br><span class="meta">Starts at the planned time and begins every match. Needs 4 players</span></span></label>
+              <label class="check" id="weekBox" hidden><input type="checkbox" id="eWeek" checked> <span><b>One round per day, weekends only</b><br><span class="meta" id="eWeekNote"></span></span></label>
             </div>
             <details class="ar-more" open>
               <summary>Match arenas</summary>
@@ -255,7 +256,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=66"></script>
 <script src="guard.js?v=1"></script>
-<script src="arena.js?v=7"></script>
+<script src="arena.js?v=8"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -446,12 +447,14 @@
     const b = +$('eClock').value, i = +$('eInc').value;
     $('tcSummary').innerHTML = `${clockLabel(b)}+${i} · <b>${timeClassOf(b, i)}</b> · ${$('eLen').value}-minute arena per match`;
     $('thirdBox').hidden = fmt() !== 'single'; $('resetBox').hidden = fmt() !== 'double';
+    $('eWeekNote').textContent = weekendNote($('eWeek').checked, $('eWhen').value, fmt(), +$('eMax').value, myZone());
   }
-  ['eClock', 'eInc', 'eLen'].forEach(id => $(id).addEventListener('change', refreshEvent));
+  ['eClock', 'eInc', 'eLen', 'eMax', 'eWhen', 'eWeek'].forEach(id => $(id).addEventListener('change', refreshEvent));
   let parts = null;
   clocksReady().then(ok => { if (ok) parts = clockEditor($('eParts'), null, [$('eOne'), $('tcSummary')]); });
   document.querySelectorAll('input[name=fmt]').forEach(r => r.addEventListener('change', refreshEvent));
   autoReady().then(ok => { $('autoBox').hidden = !ok; });
+  weekendReady().then(ok => { $('weekBox').hidden = !ok; });
   $('eAuto').addEventListener('change', () => { $('eventNote').textContent = 'Members can register straight away. ' + ($('eAuto').checked ? 'The bracket starts by itself at the planned time.' : "You start the bracket when you're ready."); });
   refreshEvent();
   $('newEventBtn').onclick = () => { $('eventPanel').hidden = false; $('eName').focus(); };
@@ -463,6 +466,9 @@
     let when = null;
     if ($('eWhen').value) { when = new Date($('eWhen').value); if (when < new Date()) return show('eventMsg', 'The planned start is in the past.'); }
     if ($('eAuto').checked && !when) { show('eventMsg', 'Choose the planned start: that is when it starts by itself.'); return $('eWhen').focus(); }
+    // Without a date the organizer plans the matches later, so there are no days to give yet
+    const week = !$('weekBox').hidden && $('eWeek').checked && !!when;
+    if (week && !isWeekend(when, myZone())) { show('eventMsg', 'Rounds are only on Saturdays and Sundays. Choose a weekend day for the start, or untick “One round per day”.'); return $('eWhen').focus(); }
     const many = parts && parts.value;
     if (parts && parts.fault) return show('eventMsg', parts.fault);
     const btn = $('eventGo'); btn.disabled = true;
@@ -478,6 +484,11 @@
       const r = await sb.rpc('event_set_clocks', { p_e: data, p_clocks: many });
       // The event exists now, so don't offer to create it a second time
       if (r.error) { show('eventMsg', 'The event was created, but its clocks were not saved. Open it in the list below and use Edit event.'); return loadTourneys(); }
+    }
+    // Before it may start by itself: otherwise the rounds could follow each other after all
+    if (week) {
+      const r = await sb.rpc('event_set_weekend', { p_e: data, p_zone: myZone() });
+      if (r.error) { show('eventMsg', 'The event was created, but its rounds are not spread over weekends yet, and it will not start by itself. Open it in the list below and use Edit event.'); return loadTourneys(); }
     }
     if ($('eAuto').checked) {
       const r = await sb.rpc('event_set_auto', { p_e: data, p_on: true });

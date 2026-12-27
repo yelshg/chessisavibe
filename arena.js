@@ -37,6 +37,32 @@
   let selfReady;
   const autoReady = () => selfReady ||= sb.from('events').select('auto').limit(1).then(({ error }) => !error, () => false);
   const AUTO_MIN = 4;   // players it needs to start by itself, as in the database
+  // One round per day, only on Saturdays and Sundays: comes with database update 041. Until then the choice isn't shown.
+  let daysReady;
+  const weekendReady = () => daysReady ||= sb.from('events').select('weekend_zone').limit(1).then(({ error }) => !error, () => false);
+  const myZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
+  // The time on the wall in a time zone, as if it were UTC, and back
+  const wallTime = (at, zone) => {
+    const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(at)).forEach(x => p[x.type] = +x.value);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  };
+  const fromWall = (wall, zone) => { let at = wall; for (let i = 0; i < 2; i++) at += wall - wallTime(at, zone); return at; };
+  const isWeekend = (at, zone) => [0, 6].includes(new Date(wallTime(at, zone)).getUTCDay());
+  // When each round is played: the start, then every next Saturday or Sunday at the same time of day
+  function weekendDays(start, zone, rounds) {
+    const out = [+new Date(start)]; let wall = wallTime(start, zone);
+    while (out.length < rounds) { do wall += 864e5; while (![0, 6].includes(new Date(wall).getUTCDay())); out.push(fromWall(wall, zone)); }
+    return out.map(x => new Date(x));
+  }
+  const roundCount = (format, players) => { const k = Math.max(1, Math.ceil(Math.log2(players))); return format === 'double' ? 2 * k : k; };
+  // The line under the choice, in both forms: which days it will be
+  function weekendNote(on, start, format, players, zone) {
+    if (!on) return 'Off: the rounds follow each other on the same day';
+    if (!start) return 'Choose a Saturday or Sunday for the start';
+    if (!isWeekend(start, zone)) return 'The start must be a Saturday or Sunday';
+    const d = weekendDays(start, zone, roundCount(format, players)).map(x => x.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }));
+    return `With ${players} players: ${d.length > 4 ? `${d.length} days, ${d[0]} to ${d[d.length - 1]}` : d.join(' · ')}`;
+  }
   const oneClock = (b, i) => `${clockLabel(b)}+${i}`;
   const clockText = x => x.clocks ? x.clocks.map(p => oneClock(p.b, p.i)).join(' → ') : oneClock(x.base_seconds, x.increment_seconds);
   const clockParts = x => x.clocks.map((p, n) => `${p.m} min of ${oneClock(p.b, p.i)}${p.p && n < x.clocks.length - 1 ? `, ${p.p} min break` : ''}`).join(', then ');
@@ -104,6 +130,6 @@
   const clubBadge = (c, size) => `<span class="club-badge" style="--cc:${/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#fb8b1e'};width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${escapeHTML(c.icon || '♞')}</span>`;
   const clubURL = c => 'club?c=' + encodeURIComponent(c.slug);
 
-  Object.assign(window, { kindsReady, kindCols, KIND, pointsText, byPlace, clubScores, autoReady, AUTO_MIN, clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
+  Object.assign(window, { kindsReady, kindCols, KIND, pointsText, byPlace, clubScores, weekendReady, weekendDays, weekendNote, isWeekend, myZone, autoReady, AUTO_MIN, clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
   if (!window.formatClock) window.formatClock = fmtClock;
 })();
