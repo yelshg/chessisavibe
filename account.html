@@ -77,7 +77,7 @@
 
     <div class="msg" id="msg" role="status" style="margin-top:16px"></div>
     <!-- Waiting for the confirmation email -->
-    <div id="again" hidden style="margin-top:14px">
+    <div id="again" hidden style="margin-top:14px;scroll-margin-bottom:90px">
       <p class="help" style="margin:0 0 12px"><b>No email?</b> Look in your spam or junk folder. It can take a few minutes.</p>
       <button class="btn ghost" type="button" id="againBtn">Send the link again</button>
     </div>
@@ -221,7 +221,7 @@
   }
   function offerAgain(email, seconds) {
     if (email !== againTo || seconds) againAt = Date.now() + seconds * 1000;
-    againTo = email; $('again').hidden = false; againLabel();
+    againTo = email; $('again').hidden = false; againLabel();$('again').scrollIntoView({ block: 'nearest' });
   }
   $('againBtn').addEventListener('click', async () => {
     const email = againTo; $('againBtn').disabled = true;
