@@ -43,7 +43,7 @@
 .tn-bar{display:flex;align-items:flex-end;gap:20px;margin-bottom:14px;border-bottom:1px solid var(--cv-line)}
 .tn-tabs{flex:1;min-width:0;border:0} .tn-tabs button{flex:none}
 .tn-bar input{flex:0 0 220px;min-height:44px;margin:0 0 8px}
-.tn-new .cv-link{border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.tn-back{margin-bottom:14px} .creating .tn-bar,.creating .tn-chips,.creating #lists,.creating .tn-rules,.creating #newBtn{display:none}
 .tn-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px;scrollbar-width:none}
 .tn-chip{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 13px;border:1px solid var(--cv-line);border-radius:var(--cv-r);background:none;color:var(--cv-sand);font:600 var(--cv-t2)/1 var(--cv-text);cursor:pointer}
 .tn-chip:hover{color:var(--cv-ivory);border-color:var(--cv-dust)}
@@ -128,7 +128,7 @@
 
 /* Create */
 .tn-new{margin-bottom:30px;padding:24px;background:var(--cv-panel);border:1px solid var(--cv-line)}
-.tn-new>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px} .tn-new>header h2{margin:0}
+.tn-new>h2{margin:0 0 16px}
 .tn-kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:22px}
 .tn-kinds :is(button,a){display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-content:start;padding:14px;border:1px solid var(--cv-line);border-radius:var(--cv-r);background:none;color:var(--cv-ivory);font:400 var(--cv-t2)/1.4 var(--cv-text);text-align:left;text-decoration:none;cursor:pointer}
 .tn-kinds :is(button,a):hover{border-color:var(--cv-dust)}
@@ -157,8 +157,9 @@
     <button class="cv-btn line" id="newBtn" type="button">Create a tournament</button>
   </div>
 
+  <button class="cv-btn line tn-back" id="closeCreate" type="button" hidden><span aria-hidden="true">←</span> Back to tournaments</button>
   <section class="tn-new" id="createPanel" hidden aria-labelledby="newH">
-    <header><h2 id="newH">New tournament</h2><button class="cv-link" id="closeCreate" type="button">Close</button></header>
+    <h2 id="newH">New tournament</h2>
     <p id="createLogin" hidden>You need to be logged in to create a tournament. <a class="cv-link" href="account">Log in</a></p>
     <form id="createForm" novalidate>
       <div class="tn-kinds" id="kinds" role="group" aria-label="Kind of tournament"></div>
@@ -511,19 +512,29 @@
   }
   const firstBar = line => Math.max(0, Math.min(...[...line.querySelectorAll('.tn-b')].map(b => parseFloat(b.style.left))) - 40);
 
-  function show(k, keep) {
+  // Every view has its own address and its own step in the browser's history, so Back returns to what was there before
+  const here = k => location.pathname + location.search + (k === 'play' ? '' : '#' + k);
+  function go(k, how) { if (how === 'replace') history.replaceState(history.state, '', here(k)); else history.pushState({ inside: true }, '', here(k)); route(); }
+  function route() {
+    const h = location.hash.slice(1);
+    if (h === 'new') return openForm();
+    if (h && !V[h]) return;   // the skip link
+    closeForm(); if ((h || 'play') !== tab) show(h || 'play');
+  }
+  window.addEventListener('popstate', route);
+
+  function show(k) {
     const b = document.querySelector(`.tn-tabs [data-tab="${k}"]`); if (!b || b.hidden) k = 'play';
     if (k === 'battles') f.kinds.clear(); if (k === 'results') f.open = false;   // these filters aren't offered there
-    tab = k; document.querySelectorAll('.tn-tabs button').forEach(x => { const on = x.dataset.tab === k; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; if (on) { $('lists').setAttribute('aria-label', x.textContent); if (keep) x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+    tab = k; document.querySelectorAll('.tn-tabs button').forEach(x => { const on = x.dataset.tab === k; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; if (on) { $('lists').setAttribute('aria-label', x.textContent); x.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
     $('q').hidden = $('chips').hidden = k === 'you'; drawChips();
-    if (keep) history.replaceState(history.state, '', location.pathname + location.search + (k === 'play' ? '' : '#' + k));
     drawn = ''; if (k === 'results') { results = null; loadResults(); if (!board) loadBoard(); } if (k === 'you' && !record) loadRecord();
     render();
   }
-  document.querySelector('.tn-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) show(b.dataset.tab, true); };
+  document.querySelector('.tn-tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b && b.dataset.tab !== tab) go(b.dataset.tab); };
   document.querySelector('.tn-tabs').onkeydown = e => {
     const all = [...document.querySelectorAll('.tn-tabs button:not([hidden])')], i = all.findIndex(b => b.dataset.tab === tab), n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key];
-    if (n === undefined) return; e.preventDefault(); const b = all[(n + all.length) % all.length]; show(b.dataset.tab, true); b.focus();
+    if (n === undefined) return; e.preventDefault(); const b = all[(n + all.length) % all.length]; if (b.dataset.tab !== tab) go(b.dataset.tab, 'replace'); b.focus();
   };
   $('lists').onclick = e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -571,12 +582,21 @@
   }
   $('kinds').onclick = e => { const b = e.target.closest('[data-kind]'); if (b) { setKind(b.dataset.kind); $('kinds').querySelector(`[data-kind="${kind}"]`).focus(); } };
   $('createForm').onchange = sumUp;
-  function openCreate(k) {
-    setKind(ready || k === 'arena' ? k : 'arena'); $('createPanel').hidden = false; $('next').hidden = true;
-    $('createPanel').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); if (me && innerWidth > 640) $('aName').focus({ preventScroll: true });
+  let place = null;   // where the list stood when the form was opened
+  function openCreate(k) { kind = k; go('new'); }
+  function openForm() {
+    setKind(ready ? kind : 'arena'); if (!$('createPanel').hidden) return;
+    place = { y: scrollY, x: document.querySelector('.tn-line')?.scrollLeft };
+    $('createPanel').hidden = $('closeCreate').hidden = false; $('next').hidden = true; document.querySelector('main').classList.add('creating');
+    scrollTo(0, 0); if (me && innerWidth > 640) $('aName').focus({ preventScroll: true });
+  }
+  function closeForm() {
+    if ($('createPanel').hidden) return;
+    $('createPanel').hidden = $('closeCreate').hidden = true; document.querySelector('main').classList.remove('creating'); if (items) drawNext();
+    const line = document.querySelector('.tn-line'); if (line && place.x) line.scrollLeft = place.x; $('newBtn').focus({ preventScroll: true }); scrollTo(0, place.y);
   }
   $('newBtn').onclick = () => openCreate(kind);
-  $('closeCreate').onclick = () => { $('createPanel').hidden = true; if (items) drawNext(); $('newBtn').focus(); };
+  $('closeCreate').onclick = () => { if (history.state?.inside) history.back(); else go('play', 'replace'); };   // came straight to the form: there is no earlier view
   $('createForm').onsubmit = async e => {
     e.preventDefault();
     const name = $('aName').value.trim(), v = id => $(id).value, num = id => v(id) ? +v(id) : null;
@@ -594,7 +614,7 @@
         p_min_rated_games: +v('aMinGames'), p_min_rating: num('aMinRating'), p_max_rating: num('aMaxRating'), p_min_account_days: +v('aAge'), p_allowed: allowed.length ? allowed : null, p_club: club });
     $('createGo').disabled = false;
     if (error) return msg(error.message);
-    location.href = 'tournament?id=' + data + '&new=1';
+    location.replace('tournament?id=' + data + '&new=1');   // Back then goes to the tournaments, not to the form that was sent
   };
 
   (async () => {
@@ -608,7 +628,7 @@
       myClubs = mc || []; siteAdmin = !!ad; await needClubs(myClubs.map(c => c.club_id));
     }
     drawChips(); drawKinds();
-    const h = location.hash.slice(1); if (V[h]) show(h); else if (h === 'new') openCreate('arena');
+    route();
     await load();
     if (ready) sb.rpc('tournaments_upkeep').then(({ data }) => { if (data) load(); }, () => {});   // makes the next one of a repeating tournament
     setInterval(() => { if (!document.hidden) load(); }, 20000);
