@@ -256,7 +256,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=66"></script>
 <script src="guard.js?v=1"></script>
-<script src="arena.js?v=9"></script>
+<script src="arena.js?v=10"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -421,7 +421,7 @@
     const right = now < s ? `<span>Starts ${whenText(s)}</span><span class="sub2">${n} joined</span>`
       : now < en ? `<span class="ar-live">● Live</span><span class="sub2">${n} playing</span>` : `<span>Finished</span><span class="sub2">${timeAgo(t.ends_at)}</span>`;
     return `<a class="ar-row" href="tournament?id=${t.id}"><span class="ar-ico">${siteNav.sign('bolt')}</span>
-      <span class="ar-main"><b>${escapeHTML(t.name)}</b><span class="sub2">${KIND[t.format] || 'Arena'} · ${clockLabel(t.base_seconds)}+${t.increment_seconds} ${t.time_class}${t.variant === 'chess960' ? ' · Chess960' : ''} · ${t.format === 'swiss' ? t.rounds + ' rounds' : t.minutes + ' min'}</span></span>
+      <span class="ar-main"><b>${escapeHTML(t.name)}</b><span class="sub2">${KIND[t.format] || 'Arena'} · ${clockLabel(t.base_seconds)}+${t.increment_seconds} ${t.time_class}${t.variant === 'chess960' ? ' · Chess960' : ''} · ${t.format === 'swiss' ? roundsText(t).replace('Rounds set', 'rounds set') : t.minutes + ' min'}</span></span>
       <span class="ar-when">${right}</span></a>`;
   };
   function renderTourneys() {

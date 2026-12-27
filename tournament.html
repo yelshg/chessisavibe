@@ -136,7 +136,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=66"></script>
 <script src="guard.js?v=1"></script>
-<script src="arena.js?v=9"></script>
+<script src="arena.js?v=10"></script>
 <script src="winners.js?v=1"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=39"></script>
@@ -273,7 +273,7 @@
   function renderHead() {
     $('tName').textContent = t.name; $('tKind').textContent = KIND[t.format] || 'Arena'; $('aboutHead').textContent = `About this ${word()}`; $('missing').firstChild.textContent = `This ${word()} doesn't exist or was cancelled. `;
     if (swiss()) { $('tieHead').textContent = 'Tie-break'; $('tieHead').title = 'The points of all opponents together'; }
-    $('tInfo').innerHTML = `<b>${clockText(t)}</b>${t.clocks ? '' : ' ' + t.time_class} · ${t.variant === 'chess960' ? 'Chess960 · ' : ''}${t.rated ? 'Rated' : 'Casual'} · ${swiss() ? t.rounds + ' rounds' : `${t.minutes} minute ${word()}`}${breakMinutes(t) ? ` and ${breakMinutes(t)} min of breaks` : ''}` +
+    $('tInfo').innerHTML = `<b>${clockText(t)}</b>${t.clocks ? '' : ' ' + t.time_class} · ${t.variant === 'chess960' ? 'Chess960 · ' : ''}${t.rated ? 'Rated' : 'Casual'} · ${swiss() ? roundsText(t).replace('Rounds set', 'rounds set') : `${t.minutes} minute ${word()}`}${breakMinutes(t) ? ` and ${breakMinutes(t)} min of breaks` : ''}` +
       `${t.berserkable ? ` · ${siteNav.sign('bolt')} Berserk` : ''}${t.streaks ? ` · ${siteNav.sign('flame')} Streaks` : ''}`;
     $('tBy').innerHTML = `Created by <span id="byName">…</span> · ${new Date(t.starts_at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
   }
@@ -286,7 +286,7 @@
     // Swiss: the round instead of the time, and how long until the next one
     if (swiss() && p === 'live') {
       const wait = t.round_at && new Date(t.round_at) > n;
-      $('clockLabel').textContent = wait ? `Round ${t.round + 1} starts in` : 'Round'; $('clockTime').textContent = wait ? countdown(new Date(t.round_at) - n) : `${t.round || 1} of ${t.rounds}`;
+      $('clockLabel').textContent = wait ? `Round ${t.round + 1} starts in` : 'Round'; $('clockTime').textContent = wait ? countdown(new Date(t.round_at) - n) : t.rounds ? `${t.round || 1} of ${t.rounds}` : '1';
       const text = wait || !t.round ? '' : 'The next round starts by itself when all games of this round are over.'; if ($('tPart').textContent !== text) $('tPart').textContent = text;
     } else if (swiss() && $('tPart').textContent) $('tPart').textContent = '';
     // Several clocks in one match: which one is on, and when the next begins
@@ -320,7 +320,7 @@
     if (t.min_account_days) conds.push(`Account ${t.min_account_days}+ days old`);
     items.push(`<ul class="ar-facts">
       <li><span>Points</span><b>${swiss() ? 'Win 1 · Draw ½ · Loss 0' : 'Win 2 · Draw 1 · Loss 0'}</b></li>
-      ${swiss() ? '<li><span>Rounds</span><b>Everyone plays every round, 20 seconds after the last game of the round before</b></li><li><span>Odd number</span><b>One player gets a free point</b></li><li><span>First move</span><b>Within a minute, or the opponent gets the point</b></li>' : ''}
+      ${swiss() ? '<li><span>Rounds</span><b id="swRounds"></b></li><li><span>Next round</span><b>20 seconds after the last game of the round before</b></li><li><span>Joining</span><b>Only before the start. If you lose the connection, you can come back.</b></li><li><span>Odd number</span><b>One player gets a free point</b></li><li><span>First move</span><b>Within a minute, or the opponent gets the point</b></li>' : ''}
       ${battle() ? `<li><span>Club score</span><b>The best ${t.top_n} players of each club added up</b></li><li><span>Opponents</span><b>Only players of other clubs</b></li>` : ''}
       ${t.variant === 'chess960' ? '<li><span>Chess960</span><b>A new mixed-up starting position in every game, always casual</b></li>' : ''}
       ${t.repeats ? `<li><span>Comes back</span><b>${t.repeats === 'daily' ? 'Every day' : 'Every week'} at the same time</b></li>` : ''}
@@ -377,6 +377,11 @@
       const { data: ps } = await sb.from('profiles').select(RATING_FIELDS).in('id', need);
       (ps || []).forEach(p => people[p.id] = p);
     }
+    if (swiss()) {
+      const { data: d } = await sb.from('tournaments').select('ends_at, rounds, round, round_at').eq('id', tid).maybeSingle(), was = t.rounds;
+      if (d) Object.assign(t, d); if (was !== t.rounds) renderHead();
+      $('swRounds').textContent = t.rounds ? `${t.rounds}, set by the number of players at the start. Everyone plays every round.` : `Set by the number of players at the start: up to 8 players 3, up to 16 players 4, up to 32 players 5.${players.length > 1 ? ` With the ${players.length} who have joined: ${swissRounds(players.length)}.` : ''}`;
+    }
     const by = people[t.created_by];
     if ($('byName')) $('byName').innerHTML = by ? `<a href="${playerURL(by.username)}" style="color:var(--text)">${escapeHTML(by.username)}</a>` : 'a member';
     // The end moves back when the last game of a part ran on
@@ -384,7 +389,6 @@
       const { data: d } = await sb.from('tournaments').select('ends_at, clocks').eq('id', tid).maybeSingle();
       if (d && d.clocks) { t.ends_at = d.ends_at; t.clocks = d.clocks; }
     }
-    if (swiss()) { const { data: d } = await sb.from('tournaments').select('ends_at, round, round_at').eq('id', tid).maybeSingle(); if (d) Object.assign(t, d); }
     if (battle()) await loadClubs();
     renderStandings(); renderMine(); renderPodium();
     loadLiveGames(); loadGames(); if (swiss()) loadRounds();
@@ -632,6 +636,7 @@
     const endBtn = creator && p !== 'done' ? `<button class="btn small danger" id="endBtn" type="button">${p === 'soon' ? 'Cancel ' + word() : `End ${word()} now`}</button>` : '';
     if (!me) {
       box.innerHTML = p === 'done' ? `<p class="meta" style="margin:0">This ${word()} is over.</p>`
+        : swiss() && p === 'live' ? '<p class="meta" style="margin:0">This tournament has started, so nobody can join any more. You can watch the games below.</p>'
         : `<div class="ar-cta"><div><b>Want to play?</b><div class="meta">Log in to join this ${word()}.</div></div><a class="btn" href="account">Log in</a></div>`;
       return;
     }
@@ -649,9 +654,10 @@
       const codeField = hasCode && !creator ? '<input id="joinCode" aria-label="Entry code" placeholder="Entry code" autocomplete="off" style="max-width:160px">' : '';
       const own = battle() ? (myClubs || []).filter(c => inClubs().includes(c.club_id)) : [];   // member of several of the clubs: choose one
       const clubField = own.length > 1 ? `<select id="joinClub" aria-label="The club you play for" style="width:auto;margin:0">${own.map(c => `<option value="${c.club_id}"${c.club_id === joinFor ? ' selected' : ''}>${escapeHTML((clubInfo[c.club_id] || {}).name || 'Club')}</option>`).join('')}</select>` : '';
-      box.innerHTML = blockReason
-        ? `<div class="ar-cta"><div><b>You can't join this ${word()}</b><div class="meta">${escapeHTML(say(blockReason))}.</div></div>${endBtn}</div>`
-        : `<div class="ar-cta"><div><b>${p === 'soon' ? 'Join now and you\'ll be paired as soon as it starts' : swiss() ? 'It has started: join and play from the next round' : `The ${word()} is running: join and get paired right away`}</b>
+      const why = swiss() && p === 'live' ? 'It has started. You can watch the games below' : blockReason;
+      box.innerHTML = why
+        ? `<div class="ar-cta"><div><b>You can't join this ${word()}</b><div class="meta">${escapeHTML(say(why))}.</div></div>${endBtn}</div>`
+        : `<div class="ar-cta"><div><b>${p === 'soon' ? 'Join now and you\'ll be paired as soon as it starts' : `The ${word()} is running: join and get paired right away`}</b>
             <div class="meta">Keep this page open to get games.</div></div>
             <div class="row">${codeField}${clubField}<button class="btn" id="joinBtn" type="button">Join ${word()}</button>${endBtn}</div></div>`;
     } else if (!m.active) {
@@ -677,7 +683,7 @@
     if (hasCode && $('joinCode') && !code) return msg('Enter the entry code first.');
     $('joinBtn').disabled = true;
     const { error } = await sb.rpc('arena_join', { p_t: tid, p_code: code, ...($('joinClub') ? { p_club: +$('joinClub').value } : {}) });
-    if (error) { $('joinBtn').disabled = false; return msg(error.message); }
+    if (error) { $('joinBtn').disabled = false; return msg(say(error.message)); }
     await loadPlayers();
     tick();
   }

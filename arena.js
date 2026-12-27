@@ -114,6 +114,9 @@
   const KIND = { arena: 'Arena', swiss: 'Swiss', battle: 'Club battle', ko: 'Knockout' };
   // Swiss points are stored double, so that there are no half numbers in the database
   const pointsText = (t, n) => t.format === 'swiss' ? (n >> 1 || (n % 2 ? '' : '0')) + (n % 2 ? '½' : '') : String(n);
+  // Swiss: the players at the start decide how many rounds there are (same as swiss_rounds on the server). Until then rounds is empty
+  const swissRounds = players => Math.min(11, Math.max(3, Math.ceil(Math.log2(Math.max(2, players)))));
+  const roundsText = t => t.rounds ? `${t.rounds} rounds` : 'Rounds set at the start';
   // First place first: points, then the opponents' points (Swiss) or the performance rating (arena)
   const byPlace = (a, b) => b.score - a.score || (b.tiebreak || 0) - (a.tiebreak || 0) || arenaPerf(b) - arenaPerf(a) || new Date(a.joined_at) - new Date(b.joined_at);
   // Club battles: the points of each club's best players added up, the leading club first
@@ -130,6 +133,6 @@
   const clubBadge = (c, size) => `<span class="club-badge" style="--cc:${/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#fb8b1e'};width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${escapeHTML(c.icon || '♞')}</span>`;
   const clubURL = c => 'club?c=' + encodeURIComponent(c.slug);
 
-  Object.assign(window, { kindsReady, kindCols, KIND, pointsText, byPlace, clubScores, weekendReady, weekendDays, weekendNote, isWeekend, myZone, autoReady, AUTO_MIN, clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
+  Object.assign(window, { kindsReady, kindCols, KIND, pointsText, swissRounds, roundsText, byPlace, clubScores, weekendReady, weekendDays, weekendNote, isWeekend, myZone, autoReady, AUTO_MIN, clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
   if (!window.formatClock) window.formatClock = fmtClock;
 })();
