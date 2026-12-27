@@ -117,7 +117,7 @@
         <div class="panel-head"><h2>Bracket</h2><span class="ev-move"><span class="meta" id="bracketNote"></span><button type="button" id="bkPrev" aria-label="Earlier rounds"><svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" id="bkNext" aria-label="Later rounds"><svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></span></div>
         <div id="brackets"></div>
       </section>
-      <div class="panel empty" id="noBracket">The bracket is drawn when the organizer starts the event.</div>
+      <div class="panel empty" id="noBracket">The bracket is drawn when the event starts.</div>
     </div>
 
     <!-- Games -->
@@ -185,6 +185,7 @@
         <label class="check" id="xThirdBox"><input type="checkbox" id="xThird"> <span><b>Third-place match</b></span></label>
         <label class="check" id="xResetBox"><input type="checkbox" id="xReset"> <span><b>Grand final reset</b></span></label>
         <label class="check"><input type="checkbox" id="xRated"> <span><b>Rated</b><br><span class="meta">Match games change ratings</span></span></label>
+        <label class="check" id="xAutoBox"><input type="checkbox" id="xAuto"> <span><b>Run by itself</b><br><span class="meta">Starts at the planned time. Needs 4 players</span></span></label>
       </div>
       <div><label for="xDesc">Description <span class="meta">(optional)</span></label><textarea id="xDesc" maxlength="600" rows="3"></textarea></div>
       <div class="row"><button class="btn" type="submit" id="xGo">Save changes</button><button class="btn ghost" type="button" id="xCancel">Cancel</button></div>
@@ -196,9 +197,9 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=65"></script>
+<script src="auth.js?v=66"></script>
 <script src="guard.js?v=1"></script>
-<script src="arena.js?v=6"></script>
+<script src="arena.js?v=7"></script>
 <script src="winners.js?v=1"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=39"></script>
@@ -209,7 +210,7 @@
   const msg = (t, ok) => say('msg', t, ok);
   const eid = +new URLSearchParams(location.search).get('id');
   const PROFILE = 'id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
-  let club = null, inClub = false, canClocks = false, cols = EVENT_FIELDS;
+  let club = null, inClub = false, canClocks = false, canAuto = false, cols = EVENT_FIELDS;
   let ev = null, me = null, players = [], matches = [], arenas = {}, arenaScores = {}, people = {}, hasCode = false, offset = 0;
   const now = () => Date.now() + offset;
   const isOrg = () => me && ev && me === ev.created_by;
@@ -221,7 +222,7 @@
     const [{ session }, { data: srv }] = await Promise.all([getMyProfile(), sb.rpc('server_now')]);
     if (srv) offset = new Date(srv) - (t0 + Date.now()) / 2;
     me = session ? session.user.id : null;
-    canClocks = await clocksReady(); cols = await clockCols(EVENT_FIELDS);
+    canClocks = await clocksReady(); canAuto = await autoReady(); cols = await clockCols(EVENT_FIELDS) + (canAuto ? ', auto, auto_asked' : '');
     const [{ data }, { data: hc }] = await Promise.all([
       sb.from('events').select(cols).eq('id', eid).maybeSingle(),
       sb.rpc('event_has_code', { p_e: eid })
@@ -249,7 +250,7 @@
       refresh();
     }, 15000);
     if (new URLSearchParams(location.search).get('new')) {
-      msg('Your event is ready. Share the invite link, then start the bracket once everyone has joined.', true);
+      msg(ev.auto ? `Your event is ready. Share the invite link: it starts by itself on ${startText()}.` : 'Your event is ready. Share the invite link, then start the bracket once everyone has joined.', true);
       history.replaceState(null, '', 'event?id=' + eid);
     }
   }
@@ -281,6 +282,9 @@
   const ratingOf = id => { const p = people[id]; if (!p) return ''; const c = ev.time_class; return (p['games_' + c] || 0) >= RATED_AFTER ? p['rating_' + c] : p['rating_' + c] + '?'; };
   const seedOf = id => (players.find(p => p.player === id) || {}).seed;
   const lossesOf = id => matches.filter(m => m.status === 'done' && m.winner && m.winner !== id && (m.p1 === id || m.p2 === id)).length;
+  const startText = () => ev.starts_at ? `${day(ev.starts_at)}, ${hour(ev.starts_at)}` : '';
+  // Too few players came in time, and the organizer hasn't chosen a new start
+  const asked = () => !!ev.auto_asked && +new Date(ev.auto_asked) === +new Date(ev.starts_at);
   const myMatch = () => matches.find(m => m.status === 'ready' && me && (m.p1 === me || m.p2 === me));
 
   function render() {
@@ -316,6 +320,9 @@
       <li><span>Seeding</span><b>${ev.seeding === 'rating' ? `By ${ev.time_class} rating` : 'Random draw'}</b></li>
       <li><span>Matches</span><b>${ev.match_minutes}-minute arenas${ev.clocks ? ': ' + clockParts(ev) : ', ' + clockText(ev)}</b></li>
       <li><span>Going through</span><b>Higher arena score, then more wins, then the last decisive game</b></li>
+      ${ev.auto ? `<li><span>Start</span><b>By itself at the planned time, with at least ${AUTO_MIN} players. Matches begin 2 minutes after both players are known</b></li>
+      <li><span>Not there</span><b>Whoever hasn't come 3 minutes after the start loses the match</b></li>
+      <li><span>A tie</span><b>An extra match, 5 minutes of 1+0. Tied again: the higher seed goes through</b></li>` : ''}
       <li><span>Who can join</span><b>${club ? `Members of ${escapeHTML(club.name)}` : 'Any member'}${hasCode ? ` · ${siteNav.sign('lock')} entry code` : ''} · up to ${ev.max_players}</b></li></ul>`);
     $('about').innerHTML = items.join('');
   }
@@ -324,10 +331,15 @@
     const box = $('myBox'), mine = players.find(p => p.player === me);
     const delBtn = isOrg() ? `<button class="btn small ghost" id="editBtn" type="button">Edit event</button><button class="btn small danger" id="delBtn" type="button">Delete event</button>` : '';
     let html = '';
+    // What the organizer reads about a knockout that runs by itself
+    const autoText = () => !ev.auto ? '' : asked() ? `It didn't start by itself, because fewer than ${AUTO_MIN} players had joined 10 minutes after the planned start. Start it now, or choose a new time with Edit event.<br>`
+      : !ev.starts_at ? 'Choose a planned start with Edit event: then it starts by itself.<br>'
+      : new Date(ev.starts_at) > now() ? `Starts by itself on ${startText()}, with at least ${AUTO_MIN} players. You can also start it earlier.<br>`
+      : players.length < AUTO_MIN ? `Waiting for ${AUTO_MIN} players until ${hour(+new Date(ev.starts_at) + 600000)}, then it starts by itself.<br>` : 'Starting now…<br>';
     if (ev.status === 'registration') {
       const n = players.length;
       if (!me) html = `<div class="ar-cta"><div><b>Registration is open</b><div class="meta">Log in to join this event.</div></div><a class="btn" href="account">Log in</a></div>`;
-      else if (mine) html = `<div class="ar-cta"><div><b>You're registered</b><div class="meta">The bracket appears here when the organizer starts the event. You'll get a notification.</div></div>
+      else if (mine) html = `<div class="ar-cta"><div><b>You're registered</b><div class="meta">${ev.auto && !asked() ? `It starts by itself on ${startText()}. Be here then: the first matches begin 2 minutes later.` : 'The bracket appears here when the organizer starts the event. You\'ll get a notification.'}</div></div>
         <div class="row"><button class="btn ghost" id="leaveBtn" type="button">Leave</button></div></div>`;
       else if (club && !inClub) html = `<div class="ar-cta"><div><b>This event is for members of ${escapeHTML(club.name)}</b><div class="meta">Join the club first, then come back to register.</div></div><a class="btn" href="${clubURL(club)}">Open club</a></div>`;
       else if (n >= ev.max_players) html = `<div class="ar-cta"><div><b>This event is full</b><div class="meta">${n} of ${ev.max_players} places taken.</div></div></div>`;
@@ -336,25 +348,25 @@
       if (isOrg()) {
         const size = n >= 2 ? 1 << Math.ceil(Math.log2(n)) : 0, byes = size - n;
         const can = n >= (ev.format === 'double' ? 3 : 2);
-        html += `<div class="ar-cta ev-org-row"><div><b>Organizer</b><div class="meta">${can ? `${n} players → a ${size}-player bracket${byes ? ` with ${byes} bye${byes === 1 ? '' : 's'} for the top seed${byes === 1 ? '' : 's'}` : ''}. Registration closes when you start.` : `You need at least ${ev.format === 'double' ? 3 : 2} players to start.`}</div></div>
+        html += `<div class="ar-cta ev-org-row"><div><b>Organizer</b><div class="meta">${autoText()}${can ? `${n} players → a ${size}-player bracket${byes ? ` with ${byes} bye${byes === 1 ? '' : 's'} for the top seed${byes === 1 ? '' : 's'}` : ''}. Registration closes when you start.` : `You need at least ${ev.format === 'double' ? 3 : 2} players to start.`}</div></div>
           <div class="row"><button class="btn" id="startBtn" type="button" ${can ? '' : 'disabled'}>Start the event</button>${delBtn}</div></div>`;
       }
     } else if (ev.status === 'running') {
       const m = myMatch();
       if (m) {
         const opp = m.p1 === me ? m.p2 : m.p1, a = m.arena_id && arenas[m.arena_id];
-        let sub = m.play_at && new Date(m.play_at) > now() ? `Planned for ${day(m.play_at)}, ${hour(m.play_at)}. You'll get a notification when your arena is ready.` : 'Waiting for the organizer to set up your arena.', btn = '';
+        let sub = m.play_at && new Date(m.play_at) > now() ? `Planned for ${day(m.play_at)}, ${hour(m.play_at)}. You'll get a notification when your arena is ready.` : ev.auto ? 'Your match is being set up. It starts in about 2 minutes.' : 'Waiting for the organizer to set up your arena.', btn = '';
         if (a && new Date(a.ends_at) > now()) {
           const live = new Date(a.starts_at) <= now();
-          sub = live ? `Your arena is live. ${countdown(new Date(a.ends_at) - now())} left.` : `Your arena starts in ${countdown(new Date(a.starts_at) - now())}. Be on the arena page to get paired.`;
+          sub = (m.extra ? 'You tied, so this extra match decides. ' : '') + (live ? `Your arena is live. ${countdown(new Date(a.ends_at) - now())} left.` : `Your arena starts in ${countdown(new Date(a.starts_at) - now())}. Be on the arena page to get paired.`);
           btn = `<a class="btn" href="tournament?id=${a.id}">${live ? 'Play now' : 'Go to arena'}</a>`;
-        } else if (m.note) sub = escapeHTML(m.note) + '. The organizer will decide.';
+        } else if (m.note) sub = escapeHTML(m.note) + (ev.auto ? '. An extra match is on its way.' : '. The organizer will decide.');
         html = `<div class="ar-cta"><div><b>Your match ${matchName(m)}: vs ${nm(opp)}</b><div class="meta" data-live-sub>${sub}</div></div>${btn}</div>`;
       } else if (mine) {
         const out = lossesOf(me) >= (ev.format === 'double' ? 2 : 1);
         html = `<div class="ar-cta"><div><b>${out ? 'You\'re out' : 'You\'re through, waiting for your next opponent'}</b><div class="meta">${out ? 'Thanks for playing! Follow the rest in the Bracket tab.' : 'Your next match appears here once your opponent is known.'}</div></div></div>`;
       } else html = `<div class="ar-cta"><div><b>The event is in progress</b><div class="meta">Follow it in the Bracket and Games tabs. Matches update automatically.</div></div></div>`;
-      if (isOrg()) html += `<div class="ar-cta ev-org-row"><div><span class="meta">You're the organizer.</span></div><div class="row">${delBtn}</div></div>`;
+      if (isOrg()) html += `<div class="ar-cta ev-org-row"><div><span class="meta">${ev.auto ? 'This event runs by itself. Click a match in the bracket to change something.' : 'You\'re the organizer.'}</span></div><div class="row">${canAuto ? `<button class="btn small ghost" id="autoBtn" type="button">${ev.auto ? 'Stop running by itself' : 'Run by itself'}</button>` : ''}${delBtn}</div></div>`;
     } else {
       const place = placeOf(me);
       html = `<div class="ar-cta"><div><b>${me && place ? `You finished ${place}` : 'This event is over'}</b><div class="meta">Champion: ${nm(ev.champion)}. Congratulations!</div></div>${isOrg() ? `<div class="row">${delBtn}</div>` : ''}</div>`;
@@ -367,6 +379,12 @@
       if (error) return msg(error.message);
       msg('The bracket is ready! Click a match to add its arena, or add arenas to all ready matches at once.', true);
       openTab('bracket');
+      refresh();
+    });
+    if ($('autoBtn')) $('autoBtn').onclick = confirmBtn($('autoBtn'), ev.auto ? 'Stop? You start the matches then.' : 'Start all ready matches?', async () => {
+      const on = !ev.auto, { error } = await sb.rpc('event_set_auto', { p_e: eid, p_on: on });
+      if (error) { msg(error.message); return refresh(); }
+      msg(on ? 'The event runs by itself now. Ready matches get their arena in a few seconds.' : 'Stopped. Matches that are being played go on; you start the others.', true);
       refresh();
     });
     if ($('editBtn')) $('editBtn').onclick = openEdit;
@@ -462,12 +480,12 @@
     if (m.status === 'pending') return '<span class="faint">Waiting for players</span>';
     if (a && new Date(a.ends_at) > now()) {
       return new Date(a.starts_at) <= now()
-        ? `<a class="ev-live" href="tournament?id=${a.id}">● Arena live · <span data-cd="${a.ends_at}">${countdown(new Date(a.ends_at) - now())}</span> left</a>`
-        : `<a href="tournament?id=${a.id}">Arena in <span data-cd="${a.starts_at}">${countdown(new Date(a.starts_at) - now())}</span></a>`;
+        ? `<a class="ev-live" href="tournament?id=${a.id}">● ${m.extra ? 'Extra match' : 'Arena'} live · <span data-cd="${a.ends_at}">${countdown(new Date(a.ends_at) - now())}</span> left</a>`
+        : `<a href="tournament?id=${a.id}">${m.extra ? 'Extra match' : 'Arena'} in <span data-cd="${a.starts_at}">${countdown(new Date(a.starts_at) - now())}</span></a>`;
     }
     if (m.note) return `<span style="color:var(--accent-text)">${escapeHTML(m.note)}</span>`;
     if (a) return '<span class="muted">Arena over, deciding…</span>';
-    return `<span class="faint">${isOrg() ? 'Ready: add an arena' : 'Ready, waiting for an arena'}</span>`;
+    return `<span class="faint">${ev.auto && !(m.play_at && new Date(m.play_at) > now()) ? 'Starts soon' : isOrg() && !ev.auto ? 'Ready: add an arena' : m.play_at && ev.auto ? 'Starts at the planned time' : 'Ready, waiting for an arena'}</span>`;
   }
 
   function slotHTML(m, side) {
@@ -586,12 +604,12 @@
     try { $('zone').textContent = 'Your time: ' + Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' '); } catch {}
     const rounds = [...new Set(list.map(m => m.bracket + m.rnd))];
     $('schedule').innerHTML = list.length ? rounds.map(r => { const ms = list.filter(m => m.bracket + m.rnd === r).sort((a, b) => a.num - b.num); return `<h3 class="ev-bk-title">${roundName(ms[0].bracket, ms[0].rnd)}</h3>${ms.map(row).join('')}`; }).join('')
-      : `<div class="empty">${ev.starts_at ? `The event is planned to start ${day(ev.starts_at)}, ${hour(ev.starts_at)}. ` : ''}Matches appear here once the organizer starts the event.</div>`;
+      : `<div class="empty">${ev.starts_at ? `The event is planned to start ${day(ev.starts_at)}, ${hour(ev.starts_at)}. ` : ''}Matches appear here once the event starts.</div>`;
     // Overview: what is on and what comes next; after the end, the last results
     const on = list.filter(m => ['live', 'soon', 'over', 'planned'].includes(phaseOf(m)) || m.status === 'ready').sort((a, b) => (phaseOf(b) === 'live') - (phaseOf(a) === 'live') || byTime(a, b)).slice(0, 5);
     const done = list.filter(m => m.status === 'done').sort((a, b) => b.num - a.num).slice(0, 5);
     $('nextHead').textContent = on.length ? 'Now and next' : done.length ? 'Latest results' : 'Matches';
-    $('nextList').innerHTML = (on.length ? on : done).map(row).join('') || `<div class="empty">${ev.status === 'registration' ? 'Matches appear here once the organizer starts the event.' : 'No matches to show.'}</div>`;
+    $('nextList').innerHTML = (on.length ? on : done).map(row).join('') || `<div class="empty">${ev.status === 'registration' ? 'Matches appear here once the event starts.' : 'No matches to show.'}</div>`;
     document.querySelectorAll('[data-row]').forEach(b => b.onclick = () => openMatch(+b.dataset.row));
   }
 
@@ -691,7 +709,7 @@
     : m ? sb.rpc('event_make_arena', { p_m: m.id, ...arenaArgs(p, m) }) : sb.rpc('event_make_arenas', { p_e: eid, ...arenaArgs(p) });
   let bulkBuilt = false;
   function renderOrg() {
-    const show = isOrg() && ev.status === 'running';
+    const show = isOrg() && ev.status === 'running' && !ev.auto;
     $('orgPanel').hidden = !show;
     if (!show) return;
     if (!bulkBuilt) { $('bulkForm').innerHTML = arenaFields('b'); mountParts('b'); bulkBuilt = true; }
@@ -725,7 +743,7 @@
       h += `<h3 class="ev-dlg-sub">Or set the winner yourself</h3><p class="meta" style="margin:0 0 8px">For a game played elsewhere, a no-show or a tie-break.</p>
         <div class="row"><button class="btn small ghost" data-win="${m.p1}" type="button">${nm(m.p1)} wins</button><button class="btn small ghost" data-win="${m.p2}" type="button">${nm(m.p2)} wins</button></div>`;
     }
-    if (isOrg() && m.status === 'done') h += `<h3 class="ev-dlg-sub">Change the result</h3><p class="meta" style="margin:0 0 8px">Only possible while the next match${m.lose_to ? 'es haven\'t' : ' hasn\'t'} started.</p><button class="btn small ghost" id="dUndo" type="button">Undo this result</button>`;
+    if (isOrg() && m.status === 'done') h += `<h3 class="ev-dlg-sub">Change the result</h3><p class="meta" style="margin:0 0 8px">Only possible while the next match${m.lose_to ? 'es haven\'t' : ' hasn\'t'} started.${ev.auto ? ' First press “Stop running by itself” at the top.' : ''}</p><button class="btn small ghost" id="dUndo" type="button">Undo this result</button>`;
     $('dlgBody').innerHTML = h;
     $('dlgMsg').className = 'msg';
     if ($('dGames')) $('dGames').onclick = () => { pick = m.id; $('gQ').value = $('gRound').value = ''; $('gLive').checked = false; $('matchDlg').close(); openTab('games'); renderGames(); };
@@ -784,6 +802,7 @@
     fill('xLen', MATCH_LENGTHS.map(m => [m, m + ' minutes']), ev.match_minutes);
     parts.x = canClocks && setup ? clockEditor($('xParts'), ev.clocks, [...document.querySelectorAll('#editForm [data-one]')]) : null;
     $('xSeed').value = ev.seeding; $('xRated').checked = ev.rated;
+    $('xAutoBox').hidden = !canAuto; $('xAuto').checked = !!ev.auto;
     $('xThird').checked = ev.third_place; $('xReset').checked = ev.format === 'double' ? ev.bracket_reset : true;
     $('xCodeDo').innerHTML = hasCode ? '<option value="keep">Keep the present code</option><option value="new">Set a new code</option><option value="none">Remove the code</option>'
       : '<option value="keep">No code: any member can join</option><option value="new">Set a code</option>';
@@ -801,6 +820,8 @@
       when = $('xWhen').value ? new Date($('xWhen').value).toISOString() : null;
       if (when && new Date(when) < now()) return no('The planned start is in the past.');
     }
+    const self = canAuto && setup ? $('xAuto').checked : !!ev.auto;
+    if (setup && self && !when) return no('Choose the planned start: that is when it starts by itself.');
     if (setup && todo === 'new' && !$('xCode').value.trim()) return no('Type the new entry code.');
     const many = parts.x && parts.x.value;
     if (parts.x && parts.x.fault) return no(parts.x.fault);
@@ -813,6 +834,7 @@
     });
     const flat = c => JSON.stringify((c || []).map(p => [p.m, p.b, p.i, p.p || 0]));
     if (!error && parts.x && flat(many) !== flat(ev.clocks)) { const r = await sb.rpc('event_set_clocks', { p_e: eid, p_clocks: many }); error = r.error; data = Math.max(data || 0, r.data || 0); }
+    if (!error && self !== !!ev.auto) error = (await sb.rpc('event_set_auto', { p_e: eid, p_on: self })).error;
     if (error) { $('xGo').disabled = false; return no(error.message); }
     if (setup && todo !== 'keep') { hasCode = todo === 'new'; $('codeNote').textContent = hasCode ? 'This event needs an entry code: send it along with the link.' : ''; }
     $('editDlg').close(); document.title = `${name} — Events — Chess Is A Vibe`;

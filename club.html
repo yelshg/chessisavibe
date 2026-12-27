@@ -119,6 +119,7 @@
               <label class="check" id="thirdBox"><input type="checkbox" id="eThird"> <span><b>Third-place match</b><br><span class="meta">The two losing semi-finalists play for 3rd</span></span></label>
               <label class="check" id="resetBox" hidden><input type="checkbox" id="eReset" checked> <span><b>Grand final reset</b><br><span class="meta">If the losers' bracket winner wins the final, play a second final</span></span></label>
               <label class="check"><input type="checkbox" id="eRated" checked> <span><b>Rated</b><br><span class="meta">Match games change ratings</span></span></label>
+            <label class="check" id="autoBox" hidden><input type="checkbox" id="eAuto"> <span><b>Run by itself</b><br><span class="meta">Starts at the planned time and begins every match. Needs 4 players</span></span></label>
             </div>
             <details class="ar-more" open>
               <summary>Match arenas</summary>
@@ -132,7 +133,7 @@
               <div class="ar-tc" id="tcSummary" style="margin-top:8px"></div>
             </details>
             <div><label for="eDesc">Description <span class="meta">(optional)</span></label><textarea id="eDesc" maxlength="600" rows="3" placeholder="Prizes, schedule, anything players should know"></textarea></div>
-            <div class="row"><button class="btn" type="submit" id="eventGo">Create event</button><span class="meta">Members can register straight away. You start the bracket when you're ready.</span></div>
+            <div class="row"><button class="btn" type="submit" id="eventGo">Create event</button><span class="meta" id="eventNote">Members can register straight away. You start the bracket when you're ready.</span></div>
             <div class="msg" id="eventMsg" role="status"></div>
           </form>
         </div>
@@ -252,9 +253,9 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=65"></script>
+<script src="auth.js?v=66"></script>
 <script src="guard.js?v=1"></script>
-<script src="arena.js?v=6"></script>
+<script src="arena.js?v=7"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -450,6 +451,8 @@
   let parts = null;
   clocksReady().then(ok => { if (ok) parts = clockEditor($('eParts'), null, [$('eOne'), $('tcSummary')]); });
   document.querySelectorAll('input[name=fmt]').forEach(r => r.addEventListener('change', refreshEvent));
+  autoReady().then(ok => { $('autoBox').hidden = !ok; });
+  $('eAuto').addEventListener('change', () => { $('eventNote').textContent = 'Members can register straight away. ' + ($('eAuto').checked ? 'The bracket starts by itself at the planned time.' : "You start the bracket when you're ready."); });
   refreshEvent();
   $('newEventBtn').onclick = () => { $('eventPanel').hidden = false; $('eName').focus(); };
   $('closeEvent').onclick = () => { $('eventPanel').hidden = true; };
@@ -459,6 +462,7 @@
     if (name.length < 2) return show('eventMsg', 'Please give the event a name.');
     let when = null;
     if ($('eWhen').value) { when = new Date($('eWhen').value); if (when < new Date()) return show('eventMsg', 'The planned start is in the past.'); }
+    if ($('eAuto').checked && !when) { show('eventMsg', 'Choose the planned start: that is when it starts by itself.'); return $('eWhen').focus(); }
     const many = parts && parts.value;
     if (parts && parts.fault) return show('eventMsg', parts.fault);
     const btn = $('eventGo'); btn.disabled = true;
@@ -474,6 +478,10 @@
       const r = await sb.rpc('event_set_clocks', { p_e: data, p_clocks: many });
       // The event exists now, so don't offer to create it a second time
       if (r.error) { show('eventMsg', 'The event was created, but its clocks were not saved. Open it in the list below and use Edit event.'); return loadTourneys(); }
+    }
+    if ($('eAuto').checked) {
+      const r = await sb.rpc('event_set_auto', { p_e: data, p_on: true });
+      if (r.error) { show('eventMsg', 'The event was created, but it will not start by itself yet. Open it in the list below and use Edit event.'); return loadTourneys(); }
     }
     btn.disabled = false;
     location.href = 'event?id=' + data + '&new=1';

@@ -33,6 +33,10 @@
   let ready;
   const clocksReady = () => ready ||= sb.from('events').select('clocks').limit(1).then(({ error }) => !error, () => false);
   const clockCols = async fields => fields + (await clocksReady() ? ', clocks' : '');
+  // Knockouts that run by themselves come with database update 040. Until then the choice isn't shown.
+  let selfReady;
+  const autoReady = () => selfReady ||= sb.from('events').select('auto').limit(1).then(({ error }) => !error, () => false);
+  const AUTO_MIN = 4;   // players it needs to start by itself, as in the database
   const oneClock = (b, i) => `${clockLabel(b)}+${i}`;
   const clockText = x => x.clocks ? x.clocks.map(p => oneClock(p.b, p.i)).join(' → ') : oneClock(x.base_seconds, x.increment_seconds);
   const clockParts = x => x.clocks.map((p, n) => `${p.m} min of ${oneClock(p.b, p.i)}${p.p && n < x.clocks.length - 1 ? `, ${p.p} min break` : ''}`).join(', then ');
@@ -100,6 +104,6 @@
   const clubBadge = (c, size) => `<span class="club-badge" style="--cc:${/^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#fb8b1e'};width:${size}px;height:${size}px;font-size:${Math.round(size * .55)}px">${escapeHTML(c.icon || '♞')}</span>`;
   const clubURL = c => 'club?c=' + encodeURIComponent(c.slug);
 
-  Object.assign(window, { kindsReady, kindCols, KIND, pointsText, byPlace, clubScores, clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
+  Object.assign(window, { kindsReady, kindCols, KIND, pointsText, byPlace, clubScores, autoReady, AUTO_MIN, clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
   if (!window.formatClock) window.formatClock = fmtClock;
 })();

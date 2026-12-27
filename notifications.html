@@ -42,7 +42,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=65"></script>
+<script src="auth.js?v=66"></script>
 <script src="guard.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -142,6 +142,10 @@
         const link = x ? `<a href="event?id=${x.id}">${escapeHTML(x.name)}</a>` : 'an event that was deleted';
         text = n.type === 'event_invite' ? `${name} invited you to the knockout event ${link}` : n.type === 'event_changed' ? `The knockout event ${link} was changed. Please check the time and the rules` : `The knockout event ${link} has started. The bracket is ready!`;
         if (x) acts = `<a class="btn small ${x.status === 'finished' ? 'ghost' : ''}" href="event?id=${x.id}">${x.status === 'registration' ? (n.type === 'event_changed' ? 'Open event' : 'Join') : x.status === 'running' ? 'See bracket' : 'See results'}</a>`;
+      } else if (n.type === 'event_waiting') {
+        const x = events[n.event_id];
+        text = x ? `The knockout event <a href="event?id=${x.id}">${escapeHTML(x.name)}</a> did not start by itself: too few players joined. Start it, or choose a new time` : 'A knockout event that was deleted did not start by itself';
+        if (x) acts = `<a class="btn small" href="event?id=${x.id}">Open event</a>`;
       } else if (n.type.startsWith('club_')) {
         const c = clubs[n.club_id];
         const link = c ? `<a href="club?c=${encodeURIComponent(c.slug)}">${escapeHTML(c.name)}</a>` : 'a club that was deleted';
