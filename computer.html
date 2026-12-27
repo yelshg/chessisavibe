@@ -100,6 +100,7 @@
 <script src="playui.js?v=2"></script>
 <script type="module">
   import { Chess, is960, start960 } from './chess960.js?v=1';
+  import { tag960, line960, label960 } from './name960.js?v=1';
   // Practising a position has its own page now; old links (computer?fen=…) go there
   if (pageQuery().get('fen')) location.replace('practice' + location.search);
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -335,7 +336,7 @@
 
   function refresh() {
     if (setup) return;
-    $('gameView').classList.toggle('done', over); $('gameTitle').textContent = (startFen ? 'Chess960, ' : '') + (tc ? tcText(tc.base / 60, tc.inc) : startFen ? 'no clock' : 'No clock');
+    $('gameView').classList.toggle('done', over); $('gameTitle').innerHTML = (startFen ? tag960(startFen) + ', ' : '') + (tc ? tcText(tc.base / 60, tc.inc) : startFen ? 'no clock' : 'No clock');
     pv.set(chess, tc ? times : []);
     if (!over) { $('meRes').innerHTML = ''; $('botRes').innerHTML = ''; }
     $('meCaps').dataset.caps = myColor === 'w' ? 'white' : 'black';
@@ -453,7 +454,7 @@
     save();
     say('hello');
     playSound('start');
-    if (startFen) note('Chess960: to castle, move your king onto your rook.', 9000);
+    if (startFen) note(label960(startFen) + ': to castle, move your king onto your rook.', 9000);
     engineMove();
   }
 
@@ -654,7 +655,7 @@
     const T = PlayUI.tool;
     $('tools').innerHTML = (over ? '' : T('draw', 'draw', 'Draw', 'Offer a draw') + T('resign', 'resign', 'Resign')) + T('undo', 'undo', 'Undo', 'Take back your last move') + T('flip', 'flip', 'Flip', 'Flip the board') + T('menuBtn', 'more', 'Menu', 'Game menu: sound, board, premoves', 'aria-haspopup="dialog"');
     $('undo').onclick = takeBack; $('flip').onclick = () => orient(board.orientation === 'white' ? 'black' : 'white');
-    $('menuBtn').onclick = () => PlayUI.menu([['chat', 'Remarks from ' + CH().name, opt.chat, on => { opt.chat = on; saveOpt(); if (!on) $('botChat').hidden = true; }]]);
+    $('menuBtn').onclick = () => { const d = PlayUI.menu([['chat', 'Remarks from ' + CH().name, opt.chat, on => { opt.chat = on; saveOpt(); if (!on) $('botChat').hidden = true; }]]); if (startFen) d.querySelector('.pg-more').insertAdjacentHTML('beforebegin', `<p class="cv-sub">${line960(startFen)}</p>`); };
     if (over) return;
     $('draw').onclick = offerDraw;
     $('resign').onclick = () => {

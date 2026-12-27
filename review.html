@@ -150,6 +150,7 @@
 <script src="studyui.js?v=4"></script>
 <script type="module">
   import { Chess, is960 } from './chess960.js?v=1';
+  import { tag960, line960 } from './name960.js?v=1';
   import { openShare } from './share.js?v=4';
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -356,7 +357,7 @@
   }
   function openOptions() {
     const upto = sans.slice(0, ex ? ex.base : ply).map(encodeURIComponent).join('.');
-    $('phOpts').innerHTML = `
+    $('phOpts').innerHTML = `${game.start ? `<p style="margin:0;cursor:default;font-weight:400">${line960(game.start)}</p>` : ''}
       ${stage === 'review' ? `<div class="ph-coach"><span>Coach</span>${coachPicker()}</div><button type="button" data-tap="play">Play through the game</button>${phoneFind()}` : ''}
       <button type="button" data-tap="flip">Flip the board</button>
       <a href="explorer?moves=${upto}&o=${board.orientation[0]}">Opening explorer</a>
@@ -497,8 +498,9 @@
     placeCoach();
     $('summary').innerHTML = summaryHTML(null, null);
     renderAcc();
-    $('resultText').textContent = `${game.result.replace(/1\/2/g, '½')}${REASON_TEXT[game.reason] ? ' · ' + REASON_TEXT[game.reason] : ''}${game.start ? ' · Chess960' : ''}`;
+    $('resultText').textContent = `${game.result.replace(/1\/2/g, '½')}${REASON_TEXT[game.reason] ? ' · ' + REASON_TEXT[game.reason] : ''}`;
     $('resultText2').textContent = $('resultText').textContent;
+    if (game.start) ['resultText', 'resultText2'].forEach(k => $(k).insertAdjacentHTML('beforeend', ' · ' + tag960(game.start)));
     document.title = `Review: ${game.white.username} vs ${game.black.username} — Chess Is A Vibe`;
     ply = fens.length - 1;
     render();

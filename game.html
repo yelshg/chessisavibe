@@ -75,6 +75,7 @@
 <script src="playui.js?v=2"></script>
 <script type="module">
   import { Chess } from './chess960.js?v=1';
+  import { tag960, line960, label960 } from './name960.js?v=1';
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const msg = (text, ok, ms = 5000) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok === null ? '' : ok ? 'ok' : 'err'); clearTimeout(msg.t); msg.t = setTimeout(() => m.className = 'msg', ms); };
@@ -209,7 +210,7 @@
     if (row.status === 'active' && myColor && !hist.length) startSound(row.id);
     pv.set(chess, row.move_ms);
     const tc = `${row.base_seconds / 60 >= 1 ? row.base_seconds / 60 : (row.base_seconds / 60).toFixed(1)}+${row.increment_seconds}`;
-    $('gameTitle').innerHTML = `${tc} ${nine() ? 'Chess960 ' : ''}${row.time_class}, ${row.rated ? 'rated' : 'casual'}` + (arena ? `. <a href="tournament?id=${arena.id}">${escapeHTML(arena.name)}</a>` : '');
+    $('gameTitle').innerHTML = `${tc} ${row.time_class}, ${row.rated ? 'rated' : 'casual'}${nine() ? ', ' + tag960(row.start_fen) : ''}` + (arena ? `. <a href="tournament?id=${arena.id}">${escapeHTML(arena.name)}</a>` : '');
     document.title = `${name(row.white)} vs ${name(row.black)} — Chess Is A Vibe`; $('pageName').textContent = `${name(row.white)} against ${name(row.black)}`;
     $('gameView').classList.toggle('done', ['finished', 'aborted'].includes(row.status));
     if (row.status !== 'active') board.clearPremove('over');
@@ -219,7 +220,7 @@
     playPremove();
   }
   // Once per game, also after a reload
-  function startSound(id) { try { if (sessionStorage.getItem('begun') === id + '') return; sessionStorage.setItem('begun', id); } catch {} playSound('start'); if (nine()) msg('Chess960: the pieces start on shuffled squares. To castle, move your king onto your rook.', null, 15000); }
+  function startSound(id) { try { if (sessionStorage.getItem('begun') === id + '') return; sessionStorage.setItem('begun', id); } catch {} playSound('start'); if (nine()) msg(label960(g.start_fen) + ': the pieces start on shuffled squares. To castle, move your king onto your rook.', null, 15000); }
   // Your turn: play the premove if there is one. The board hands it over once only, and the server refuses a second
   // move for the same turn. While my last move is still on its way it waits; apply() runs again when that has arrived
   function playPremove() {
@@ -501,7 +502,7 @@
       T('flipBtn', 'flip', 'Flip', 'Flip the board') + (myColor && g.status !== 'pending' ? T('chatBtn', 'chat', 'Chat', 'Messages with ' + escapeHTML(name(oppId())), `aria-pressed="${!!chat.open}"`) : '') + T('menuBtn', 'more', 'Menu', 'Game menu: sound, board, premoves', 'aria-haspopup="dialog"');
     if (html === toolsKey) return;
     toolsKey = box.innerHTML = html;
-    $('flipBtn').onclick = flip; $('menuBtn').onclick = () => PlayUI.menu();
+    $('flipBtn').onclick = flip; $('menuBtn').onclick = () => { const d = PlayUI.menu(); if (nine()) d.querySelector('.pg-more').insertAdjacentHTML('beforebegin', `<p class="cv-sub">${line960(g.start_fen)}</p>`); };
     if ($('chatBtn')) { $('chatBtn').onclick = toggleChat; chatBadge(); }
     if ($('berserkBtn')) $('berserkBtn').onclick = () => act('arena_berserk');
     if ($('abortBtn')) $('abortBtn').onclick = () => act('abort_game');
