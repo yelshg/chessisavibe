@@ -376,6 +376,9 @@
       .map(([a, b]) => `<div class="ev-tile"><span>${a}</span><b>${b}</b></div>`).join('');
   }
 
+  // Being away costs a game for each stretch as long as one player's clock, at least a minute (046_knockout_away.sql)
+  const awayText = x => (x.clocks || [{ b: x.base_seconds, i: x.increment_seconds }]).map(p => { const s = Math.max(60, p.b); return `one game every ${s === 60 ? 'minute' : s % 60 ? s + ' seconds' : s / 60 + ' minutes'}${x.clocks ? ` in the ${clockText({ clocks: [p] })} part` : ''}`; }).filter((t, n, all) => all.indexOf(t) === n).join(', ');
+
   function renderAbout() {
     const items = [];
     if (ev.description) items.push(`<p style="white-space:pre-wrap;margin:0 0 12px">${escapeHTML(ev.description)}</p>`);
@@ -385,6 +388,8 @@
       <li><span>Seeding</span><b>${ev.seeding === 'rating' ? `By ${ev.time_class} rating` : 'Random draw'}</b></li>
       <li><span>Matches</span><b>${ev.match_minutes}-minute arenas${ev.clocks ? ': ' + clockParts(ev) : ', ' + clockText(ev)}</b></li>
       <li><span>Going through</span><b>Higher arena score, then more wins, then the last decisive game</b></li>
+      <li><span>First move</span><b>Within 30 seconds, or the opponent gets the game</b></li>
+      <li><span>Away</span><b>If you leave while your opponent waits, you lose ${awayText(ev)}${breakMinutes(ev) ? '. Not in breaks' : ''}</b></li>
       ${ev.weekend_zone ? '<li><span>Rounds</span><b>One per day, only on Saturdays and Sundays. The days are in the Schedule tab</b></li>' : ''}
       ${ev.auto ? `<li><span>Start</span><b>By itself at the planned time, with at least ${AUTO_MIN} players. ${ev.weekend_zone ? '' : 'Matches begin 2 minutes after both players are known'}</b></li>
       <li><span>Not there</span><b>Whoever hasn't come 3 minutes after the start loses the match</b></li>

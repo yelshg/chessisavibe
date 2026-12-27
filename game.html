@@ -304,8 +304,8 @@
       if (el.textContent !== text) el.textContent = text;
       el.classList.toggle('hurry', firstLeft <= hurryAt);
     }
-    if (mineFirst && !arena && firstLeft != null && firstLeft <= hurryAt && firstLeft > 0 && !firstWarned) {
-      firstWarned = true; playSound('start'); msg(`Make your first move within ${firstLeft} seconds, or the game is aborted.`, null);
+    if (mineFirst && (!arena || arena.event_id) && firstLeft != null && firstLeft <= hurryAt && firstLeft > 0 && !firstWarned) {
+      firstWarned = true; playSound('start'); msg(`Make your first move within ${firstLeft} seconds, or ${arena ? 'you lose this game' : 'the game is aborted'}.`, null);
     }
     const now = g.status === 'active'
       ? (myColor ? '' : 'Watching live. ') + (first && chess.history().length < 2 ? (mineFirst ? 'Make your first move' : (chess.turn() === 'w' ? 'White' : 'Black') + ' to make the first move') : (myColor ? (chess.turn() === myColor[0] ? 'Your move' : 'Their move') : (chess.turn() === 'w' ? 'White' : 'Black') + ' to move'))
@@ -335,7 +335,7 @@
       if (/log in again/i.test(text)) checkSession(true);   // signed out elsewhere: show it and offer to log in
     }
     if (data && data.result === 'timeout') msg('Your time ran out.');
-    if (data && data.result === 'aborted') msg('Your first move came too late, so the game was aborted.');
+    if (data && data.result === 'aborted') msg(arena && arena.event_id ? 'Your first move came too late.' : 'Your first move came too late, so the game was aborted.');
     const { data: row } = await sb.from('games').select('*').eq('id', gameId).maybeSingle();
     if (row) apply(row);
   }
@@ -440,6 +440,12 @@
     const back = arena.event_id ? 'Back to the match' : arena.swiss ? 'Back to the tournament' : arena.battle ? 'Back to the battle' : 'Back to the arena';
     const running = new Date(arena.ends_at) > new Date(Date.now() + offset);
     let title = 'Game aborted', sub = arena.swiss ? 'A first move didn\'t come in time, so the opponent gets the point.' : 'No result: someone didn\'t make their first move in time.';
+    // Knockout matches: a cancelled game counts for the other player (046_knockout_away.sql)
+    if (arena.event_id && g.status === 'aborted' && new Date(g.ended_at) < new Date(arena.ends_at)) {
+      const quit = g.aborted_by && g.termination !== 'abortedwaiting', loser = quit ? g.aborted_by : g.moves.length % 2 ? g.black : g.white, mine = loser === me;
+      title = mine ? 'You lost this game' : myColor ? 'You get this game' : `${escapeHTML(name(loser === g.white ? g.black : g.white))} gets this game`;
+      sub = `${mine ? 'You' : escapeHTML(name(loser))} ${quit ? 'cancelled it' : `didn't make ${mine ? 'your' : 'the'} first move in time`}, so ${mine ? 'your opponent gets' : myColor ? 'you get' : 'the opponent gets'} the 2 points.`;
+    }
     if (g.status === 'finished') {
       const winner = g.result === '1-0' ? 'white' : g.result === '0-1' ? 'black' : null;
       title = !winner ? 'Draw' : myColor ? (winner === myColor ? 'You won' : 'You lost') : `${escapeHTML(name(g[winner]))} won`;
@@ -482,7 +488,7 @@
     siteNav.focus(playing); Challenges.seen(playing);
     if (asking && !playing) { asking(); asking = null; toolsKey = ''; }
     if (asking) return;
-    const canAbort = g.moves.length < 2, offered = g.draw_offer === me, earlyDraw = arena && g.moves.length < 60;
+    const canAbort = g.moves.length < 2 && !(arena && arena.event_id), offered = g.draw_offer === me, earlyDraw = arena && g.moves.length < 60;
     // After a declined offer: again once I've made a move (same rule as offer_draw on the server)
     const lastOffer = myColor ? g[myColor + '_draw_ply'] : null, theirs = g.draw_offer && !offered;
     const offerLater = lastOffer != null && g.moves.length < lastOffer + ((lastOffer % 2 === 0) === (myColor === 'white') ? 1 : 2);

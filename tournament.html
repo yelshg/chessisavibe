@@ -306,6 +306,7 @@
       if ($('tPart').textContent !== text) $('tPart').textContent = text;
       const b = onBreak(); if (tickClock.pause !== b) { tickClock.pause = b; renderMine(); if (!b) tick(); }
     }
+    if (t.away_at) document.querySelectorAll('.awayLeft').forEach(e => { const s = countdown(awayLeft()); if (e.textContent !== s) e.textContent = s; });
     // Redraw the buttons when the arena starts or ends
     if (tickClock.last !== p) { tickClock.last = p; if (players) renderMine(); renderPodium(); if (p === 'done' && t.event_id) setTimeout(syncEvent, 1500); }
   }
@@ -326,6 +327,7 @@
       ${battle() ? `<li><span>Club score</span><b>The best ${t.top_n} players of each club added up</b></li><li><span>Opponents</span><b>Only players of other clubs</b></li>` : ''}
       ${t.variant === 'chess960' ? '<li><span>Chess960</span><b>A new mixed-up starting position in every game, always casual</b></li>' : ''}
       ${t.repeats ? `<li><span>Comes back</span><b>${t.repeats === 'daily' ? 'Every day' : 'Every week'} at the same time</b></li>` : ''}
+      ${t.event_id ? '<li><span>First move</span><b>Within 30 seconds, or the opponent gets the game</b></li><li><span>Away</span><b>If you leave while your opponent waits, you lose a game each time one player\'s clock would have run out.' + (breakMinutes(t) ? ' Not in breaks.' : '') + '</b></li>' : ''}
       ${t.streaks ? '<li><span>Streaks</span><b>After 2 wins in a row, win 4 · draw 2</b></li>' : ''}
       ${t.berserkable ? '<li><span>Berserk</span><b>Half the clock, no increment, +1 for a win</b></li>' : ''}
       ${t.clocks ? `<li><span>Clocks</span><b>${clockParts(t)}. A game keeps the clock it started with.</b></li>` : ''}
@@ -391,6 +393,8 @@
       const { data: d } = await sb.from('tournaments').select('ends_at, clocks').eq('id', tid).maybeSingle();
       if (d && d.clocks) { t.ends_at = d.ends_at; t.clocks = d.clocks; }
     }
+    // Knockout matches: is one player away while the other waits? (046_knockout_away.sql)
+    if (t.event_id && phase() === 'live') { const { data: d } = await sb.from('tournaments').select('away_who, away_at').eq('id', tid).maybeSingle(); if (d) Object.assign(t, d); }
     if (battle()) await loadClubs();
     renderStandings(); renderMine(); renderPodium();
     loadLiveGames(); loadGames(); if (swiss()) loadRounds();
@@ -597,7 +601,7 @@
   };
   function sheetHTML(p) {
     // Lichess-style score sheet: points per game, doubled (on fire) in orange, berserk underlined
-    return (p.sheet || []).map(s => { const tag = s.g ? 'a' : 'span'; return s.bye || s.x ? `<span class="ar-s ${s.r}" title="${s.bye ? 'Free point' : s.r === 'w' ? 'The opponent made no move' : 'No first move in time'}">${pt(s.p)}</span>` : `<${tag}${s.g ? ` href="review?id=${+s.g}"` : ''} class="ar-s ${s.f ? 'fire' : ''} ${s.r}" title="${s.r === 'w' ? 'Win' : s.r === 'd' ? 'Draw' : 'Loss'}${s.f ? ' on a streak' : ''}${s.b ? ', berserk' : ''}: open the game">${pt(s.p)}${s.b ? `<i>${siteNav.sign('bolt')}</i>` : ''}</${tag}>`; }).join('');
+    return (p.sheet || []).map(s => { const tag = s.g ? 'a' : 'span'; return s.bye || s.x ? `<span class="ar-s ${s.r}" title="${s.bye ? 'Free point' : !s.g ? s.r === 'w' ? 'The opponent was away' : 'Away while the opponent waited' : t.event_id ? s.r === 'w' ? 'The opponent did not start the game' : 'Did not start the game' : s.r === 'w' ? 'The opponent made no move' : 'No first move in time'}">${pt(s.p)}</span>` : `<${tag}${s.g ? ` href="review?id=${+s.g}"` : ''} class="ar-s ${s.f ? 'fire' : ''} ${s.r}" title="${s.r === 'w' ? 'Win' : s.r === 'd' ? 'Draw' : 'Loss'}${s.f ? ' on a streak' : ''}${s.b ? ', berserk' : ''}: open the game">${pt(s.p)}${s.b ? `<i>${siteNav.sign('bolt')}</i>` : ''}</${tag}>`; }).join('');
   }
   function renderStandings() {
     const live = phase() === 'live';
@@ -630,6 +634,9 @@
     if (html !== renderPodium.last) { renderPodium.last = html; $('podium').innerHTML = html; }
   }
 
+  // Knockout matches: time left until being away costs the next game
+  const awayLeft = () => { const n = Date.now() + offset, s = t.clocks ? t.clocks[clockNow(t, n).i].b : t.base_seconds; return Math.max(0, +new Date(t.away_at) + Math.max(60, s) * 1000 - n); };
+  const awayHTML = () => `<span class="awayLeft">${countdown(awayLeft())}</span>`;
   // ---------- My panel: join / pause / play ----------
   function renderMine() {
     if (!t || $('joinClub') && document.activeElement === $('joinClub')) return;
@@ -663,12 +670,12 @@
             <div class="meta">Keep this page open to get games.</div></div>
             <div class="row">${codeField}${clubField}<button class="btn" id="joinBtn" type="button">Join ${word()}</button>${endBtn}</div></div>`;
     } else if (!m.active) {
-      box.innerHTML = `<div class="ar-cta"><div><b>You're paused</b><div class="meta">You keep your ${points(m.score)}. Resume to get paired again.</div></div>
+      box.innerHTML = `<div class="ar-cta"><div><b>You're paused</b><div class="meta">You keep your ${points(m.score)}. ${t.event_id && t.away_who === me ? `Your opponent is waiting. Resume, or you lose a game in ${awayHTML()}.` : 'Resume to get paired again.'}</div></div>
         <div class="row"><button class="btn" id="joinBtn" type="button">Resume</button>${endBtn}</div></div>`;
     } else {
-      const pause = onBreak(), waiting = p === 'live' && !pause;
-      box.innerHTML = `<div class="ar-cta"><div><b>${waiting ? '<span class="qm-spin" aria-hidden="true" style="display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px"></span>Waiting for your next opponent…' : pause ? 'Break' : 'You\'re in!'}</b>
-        <div class="meta">${waiting ? swiss() ? 'The next round starts by itself. Keep this page open.' : 'You\'ll be paired automatically. Keep this page open.' : pause ? 'Keep this page open: the next game starts by itself when the break is over.' : 'Keep this page open when it starts: games begin automatically.'}</div></div>
+      const pause = onBreak(), waiting = p === 'live' && !pause, gone = waiting && t.event_id && t.away_who && t.away_who !== me;
+      box.innerHTML = `<div class="ar-cta"><div><b>${waiting ? `<span class="qm-spin" aria-hidden="true" style="display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px"></span>${gone ? 'Your opponent is away' : 'Waiting for your next opponent…'}` : pause ? 'Break' : 'You\'re in!'}</b>
+        <div class="meta">${gone ? `You get a game in ${awayHTML()} if they are not back. Keep this page open.` : waiting ? swiss() ? 'The next round starts by itself. Keep this page open.' : 'You\'ll be paired automatically. Keep this page open.' : pause ? 'Keep this page open: the next game starts by itself when the break is over.' : 'Keep this page open when it starts: games begin automatically.'}</div></div>
         <div class="row"><button class="btn ghost" id="pauseBtn" type="button">${p === 'soon' ? 'Withdraw' : siteNav.sign('pause') + ' Pause'}</button>${endBtn}</div></div>`;
     }
     if ($('joinBtn')) $('joinBtn').onclick = join;
