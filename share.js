@@ -9,7 +9,7 @@ const COPY_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 const DL_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
 
 // ---------- Small helpers ----------
-const absURL = rel => new URL(rel, location.href).href;
+const absURL = rel => new URL(window.cleanURL ? cleanURL(rel) : rel, document.baseURI).href;
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'player';
 function download(blob, name) {
   const a = document.createElement('a');

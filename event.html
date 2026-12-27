@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<base href="/">
+<script src="links.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -29,7 +31,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=13"></script>
+<script src="nav.js?v=14"></script>
 
 <main class="wrap page">
   <p class="meta" id="loading">Loading event…</p>
@@ -200,8 +202,8 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=66"></script>
-<script src="guard.js?v=1"></script>
+<script src="auth.js?v=67"></script>
+<script src="guard.js?v=2"></script>
 <script src="arena.js?v=10"></script>
 <script src="winners.js?v=1"></script>
 <script src="sound.js?v=2"></script>
@@ -211,7 +213,7 @@
   const $ = id => document.getElementById(id);
   const say = (el, text, ok) => { const m = $(el); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); clearTimeout(m.t); m.t = setTimeout(() => m.className = 'msg', 8000); };
   const msg = (t, ok) => say('msg', t, ok);
-  const eid = +new URLSearchParams(location.search).get('id');
+  const eid = +pageQuery().get('id');
   const PROFILE = 'id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
   let club = null, inClub = false, canClocks = false, canAuto, canWeek = false, cols = EVENT_FIELDS;
   let ev = null, me = null, players = [], matches = [], arenas = {}, arenaScores = {}, people = {}, hasCode = false, offset = 0;
@@ -252,7 +254,7 @@
       if (ev.status === 'running') await sb.rpc('event_sync', { p_e: eid });
       refresh();
     }, 15000);
-    if (new URLSearchParams(location.search).get('new')) {
+    if (pageQuery().get('new')) {
       msg(ev.auto ? `Your event is ready. Share the invite link: it starts by itself on ${startText()}.` : 'Your event is ready. Share the invite link, then start the bracket once everyone has joined.', true);
       history.replaceState(null, '', 'event?id=' + eid);
     }
@@ -747,7 +749,7 @@
     }
     const q = s => String(s).replace(/[\\"]/g, '\\$&'), un = id => (people[id] || {}).username || 'Player';
     const text = list.flatMap(({ m, gs }) => gs.filter(g => g.status === 'finished' && mv[g.id]).map(g => {
-      const x = mv[g.id], tags = [['Event', ev.name], ['Site', 'https://chessisavibe.com/review?id=' + g.id], ['Date', (g.started_at || g.ended_at).slice(0, 10).replace(/-/g, '.')], ['Round', `${matchName(m)} ${roundName(m.bracket, m.rnd)}`], ['White', un(g.white)], ['Black', un(g.black)], ['Result', g.result],
+      const x = mv[g.id], tags = [['Event', ev.name], ['Site', 'https://chessisavibe.com/review/' + g.id], ['Date', (g.started_at || g.ended_at).slice(0, 10).replace(/-/g, '.')], ['Round', `${matchName(m)} ${roundName(m.bracket, m.rnd)}`], ['White', un(g.white)], ['Black', un(g.black)], ['Result', g.result],
         ...(g.white_rating ? [['WhiteElo', g.white_rating]] : []), ...(g.black_rating ? [['BlackElo', g.black_rating]] : []), ['TimeControl', `${x.base_seconds}+${x.increment_seconds}`]];
       const body = x.moves.map((s, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + s).join(' ');
       return tags.map(([k, v]) => `[${k} "${q(v)}"]`).join('\n') + '\n\n' + (body + ' ' + g.result).trim().replace(/(.{1,78})(\s|$)/g, '$1\n');
@@ -926,7 +928,7 @@
   }
 
   function renderInvite() {
-    const link = location.origin + location.pathname.replace(/[^/]*$/, '') + 'event?id=' + eid;
+    const link = location.origin + cleanURL('/event?id=' + eid);
     $('inviteLink').value = link;
     $('codeNote').textContent = hasCode ? 'This event needs an entry code: send it along with the link.' : '';
     $('copyLink').onclick = async () => {

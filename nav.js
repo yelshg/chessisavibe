@@ -116,9 +116,9 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
 
   // ---------- Where am I ----------
   // This page's name without ".html" ("play", "index" for the home page). Works for /play, /play.html and /
-  const pageOf = href => (String(href).split(/[?#]/)[0].split('/').pop() || '').toLowerCase().replace(/\.html$/, '') || 'index';
+  const pageOf = href => (String(href).replace(/^\w+:\/\/[^/]+/, '').split(/[?#]/)[0].split('/').filter(Boolean)[0] || '').toLowerCase().replace(/\.html$/, '') || 'index';
   const PAGE = pageOf(location.pathname);
-  const myPage = () => PAGE === 'player' && who.name && (new URLSearchParams(location.search).get('u') || who.name).toLowerCase() === who.name.toLowerCase();
+  const myPage = () => PAGE === 'player' && who.name && (pageQuery().get('u') || who.name).toLowerCase() === who.name.toLowerCase();
   const isHere = s => s[0] === 'me' ? !!myPage() : !!(s[4] && s[4].test(PAGE));
   const holdsHere = m => m.sub ? m.sub.some(isHere) : m.row ? m.row.some(isHere) : !!(m.on && m.on.test(PAGE));
   const exact = h => h && pageOf(h) === PAGE;

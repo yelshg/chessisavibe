@@ -728,7 +728,7 @@ const Challenges = (() => {
   const check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg>';
   const held = () => live;
   // The page shows this one itself: the challenge's own page, or a rematch offer after a game
-  const inPage = g => (PAGE_NAME === 'game' && +new URLSearchParams(location.search).get('id') === g.id)
+  const inPage = g => (PAGE_NAME === 'game' && +pageQuery().get('id') === g.id)
     || (typeof window.onGameNotice === 'function' && window.onGameNotice({ type: 'challenge', actor: g.challenger }, g));
   function drop(id) { const x = on.get(id); if (!x) return; on.delete(id); x.el.remove(); sb.removeChannel(x.ch); dispatchEvent(new Event('challengeschange')); }
   // The banner stays, so it moves up above a page's own bar at the bottom of the screen instead of covering its buttons
@@ -874,7 +874,7 @@ async function onNewNotification(n) {
   const who = '<b>' + escapeHTML(actor.username) + '</b>';
   const here = PAGE_NAME;
   if (typeof window.onGameNotice === 'function' && window.onGameNotice(n, g)) return;   // the page shows it itself (a rematch offer)
-  if (n.type === 'challenge_accepted' && g.status === 'active' && !(here === 'game' && location.search.includes('id=' + g.id))) {
+  if (n.type === 'challenge_accepted' && g.status === 'active' && !(here === 'game' && pageQuery().get('id') === String(g.id))) {
     showToast(avatarHTML(actor, 36) + '<div><p>' + who + ' accepted your ' + tc + ' challenge</p><div class="t-acts"><a class="t-btn" href="game?id=' + g.id + '">Play now</a></div></div>');
   }
 }

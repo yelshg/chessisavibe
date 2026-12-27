@@ -151,7 +151,7 @@
   }
 
   // ---------- What the member sees ----------
-  const link = () => `game?id=${now.game}`, atGame = () => PAGE === 'game' && new URLSearchParams(location.search).get('id') === String(now.game);
+  const link = () => `game?id=${now.game}`, atGame = () => PAGE === 'game' && pageQuery().get('id') === String(now.game);
   const again_ = main => `<button type="button" class="cv-btn${main ? ' main' : ''}" data-fp-check>${main ? 'Try again' : 'Check again'}</button>`, back = () => `<a class="cv-btn main" data-fp-back href="${link()}">Return to Game</a>`;
   const TITLE = 'Checking for an active game', out = () => lost ? 'We can\'t reach the server right now. We keep trying.' : 'This takes a moment.';
   // What a paused page says. While the server is out of reach it says so, because then we can't see a game end

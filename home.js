@@ -10,7 +10,7 @@ const progress = id => stored('learn:' + id) || {};
 const many = (n, one, more) => `${n} ${n === 1 ? one : more || one + 's'}`;
 
 $('yr').textContent = new Date().getFullYear();
-if (new URLSearchParams(location.search).has('deleted')) { $('deletedMsg').classList.add('show'); history.replaceState(null, '', '/'); }
+if (pageQuery().has('deleted')) { $('deletedMsg').classList.add('show'); history.replaceState(null, '', '/'); }
 
 // ---------- First screen ----------
 // A small position, standing up, in the member's own board colours and pieces. White mates in one; chess.js knows the rules,

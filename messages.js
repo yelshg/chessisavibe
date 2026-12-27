@@ -104,7 +104,7 @@
   }
   // The address decides which conversation is open: messages?u=name
   async function route() {
-    const u = new URLSearchParams(location.search).get('u'), v = ++view;
+    const u = pageQuery().get('u'), v = ++view;
     if (!u) return closeThread();
     let p = Object.values(people).find(x => x.username.toLowerCase() === u.toLowerCase());
     if (!p) p = await findProfile(u);

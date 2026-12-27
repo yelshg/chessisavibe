@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<base href="/">
+<script src="links.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -29,7 +31,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=13"></script>
+<script src="nav.js?v=14"></script>
 
 <main class="wrap page">
   <p class="meta" style="margin:0 0 14px"><a href="clubs" style="color:var(--muted)">← All clubs</a></p>
@@ -254,15 +256,15 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=66"></script>
-<script src="guard.js?v=1"></script>
+<script src="auth.js?v=67"></script>
+<script src="guard.js?v=2"></script>
 <script src="arena.js?v=10"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const show = (id, text, ok) => { const m = $(id); m.textContent = text; m.className = 'msg show ' + (ok ? 'ok' : 'err'); if (ok) setTimeout(() => m.classList.remove('show'), 4000); };
   const opts = (el, list, sel) => { el.innerHTML = list.map(([v, t]) => `<option value="${v}"${String(v) === String(sel) ? ' selected' : ''}>${t}</option>`).join(''); };
-  const params = new URLSearchParams(location.search);
+  const params = pageQuery();
   const slug = (params.get('c') || '').toLowerCase();
   const policyText = { open: 'Open to all', request: 'Join by request', invite: 'Invite only' };
   const roleText = { owner: 'Owner', admin: 'Admin', member: 'Member' };
@@ -594,7 +596,7 @@
     $('inviteName').value = ''; show('inviteMsg', `Invite sent to ${u}.`, true);
   });
   $('copyLink').onclick = async () => {
-    const url = location.origin + location.pathname + '?c=' + encodeURIComponent(club.slug);
+    const url = location.origin + cleanURL('/club?c=' + encodeURIComponent(club.slug));
     try { await navigator.clipboard.writeText(url); show('inviteMsg', 'Club link copied.', true); } catch { show('inviteMsg', url, true); }
   };
 
