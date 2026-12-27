@@ -610,7 +610,7 @@
     arrows();
     $('bracketNote').textContent = ev.status === 'running' ? 'Updates automatically' : plan ? `Preview for ${ev.max_players} places` : '';
     $('planNote').hidden = !plan;
-    if (plan) $('planNote').textContent = `${ev.max_players} is the most that can play; it can start with ${ev.auto ? AUTO_MIN : ev.format === 'double' ? 3 : 2}. The real bracket is drawn at the start for the players who joined, so with fewer players it can be smaller${ev.seeding === 'rating' ? ' or the top seeds skip a round. Seed 1 is the highest rated player. Players appear here as they join, and their places can change until the start.' : ' or some players skip a round. The draw is random.'}`;
+    if (plan) $('planNote').textContent = ev.seeding === 'rating' ? 'Places can change until the start.' : 'The draw is random and made at the start.';
     document.querySelectorAll('.ev-match').forEach(el => {
       if (el.classList.contains('st-void')) return;
       el.addEventListener('click', e => { if (e.target.closest('a')) return; openMatch(+el.dataset.m); });
