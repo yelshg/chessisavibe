@@ -24,7 +24,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=100">
+<link rel="stylesheet" href="pages.css?v=101">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
 </head>
@@ -73,6 +73,10 @@
         </section>
       </div>
       <div>
+        <section class="panel" id="ckAdmin" style="margin-bottom:20px" hidden>
+          <div class="panel-head"><h2>Verified club</h2><span class="meta">Only you see this</span></div>
+          <div class="panel-body" id="ckBody"></div>
+        </section>
         <section class="panel" style="margin-bottom:20px">
           <div class="panel-head"><h2>About</h2></div>
           <div class="panel-body" id="about"></div>
@@ -204,7 +208,7 @@
         <div class="panel-body">
           <form id="setForm" novalidate>
             <div class="ar-grid">
-              <div><label for="sName">Club name</label><input id="sName" maxlength="40"></div>
+              <div><label for="sName">Club name</label><input id="sName" maxlength="40" aria-describedby="sNameNote"><p class="meta" id="sNameNote" hidden>A new name removes the checkmark until the club is checked again.</p></div>
               <div><label for="sLoc">Location</label><input id="sLoc" maxlength="60"></div>
             </div>
             <div class="ar-grid">
@@ -258,7 +262,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=67"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=10"></script>
+<script src="arena.js?v=11"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -329,11 +333,12 @@
     $('hero').style.setProperty('--cc', club.color);
     $('hero').innerHTML = `${clubBadge(club, 96)}
       <div class="club-hero-main">
-        <h1>${escapeHTML(club.name)}</h1>
+        <h1>${escapeHTML(club.name)}${clubCheck(club, true)}</h1>
         <div class="club-facts"><span>${siteNav.sign('place')} ${escapeHTML(club.location || 'Online')}</span><span>${siteNav.sign('clubs')} ${club.member_count} member${club.member_count === 1 ? '' : 's'}</span><span>${siteNav.sign('key')} ${policyText[club.join_policy]}${hasCode ? ' · entry code' : ''}</span><span>Since ${new Date(club.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span></div>
         ${reqs.length ? `<div class="meta">Requirements: ${reqs.join(' · ')}</div>` : ''}
       </div>
       <div class="club-hero-act">${action}</div>`;
+    if ($('ckBtn')) $('ckBtn').onclick = e => { e.stopPropagation(); ckPop(!document.querySelector('.ck-pop')); };
     const j = $('joinBtn');
     if (j) j.onclick = async () => {
       j.disabled = true;
@@ -378,6 +383,38 @@
     $('pTitle').value = $('pBody').value = ''; $('pPin').checked = false; $('newPostPanel').hidden = true;
     loadPosts();
   });
+
+  // ---------- The checkmark: what it means, and giving it (site admin only; the database checks that too) ----------
+  function ckPop(on) {
+    const old = document.querySelector('.ck-pop'), b = $('ckBtn'); if (old) old.remove();
+    if (!b) return; b.setAttribute('aria-expanded', on); if (!on) return;
+    const k = b.getBoundingClientRect(), h = $('hero').getBoundingClientRect(), d = document.createElement('div');
+    d.className = 'ck-pop'; d.setAttribute('role', 'status'); d.onclick = e => e.stopPropagation();
+    d.innerHTML = `<b>${clubCheck(club)}Verified club</b><p>Chess Is A Vibe has checked that this is a real club and who runs it. Verified ${new Date(club.verified_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}.</p>`;
+    $('hero').append(d);
+    d.style.top = k.bottom - h.top + 10 + 'px'; d.style.left = Math.max(10, Math.min(k.left - h.left - 20, h.width - d.offsetWidth - 10)) + 'px';
+  }
+  document.addEventListener('click', () => { if (document.querySelector('.ck-pop')) ckPop(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.ck-pop')) { ckPop(false); $('ckBtn').focus(); } });
+
+  let siteAdmin = false;
+  function renderVerify() {
+    $('sNameNote').hidden = !club.verified_at;
+    $('ckAdmin').hidden = !siteAdmin; if (!siteAdmin) return;
+    const days = Math.floor((Date.now() - new Date(club.created_at)) / 864e5), facts = `${club.member_count} member${club.member_count === 1 ? '' : 's'} · ${days < 1 ? 'created today' : `${days} day${days === 1 ? '' : 's'} old`}`;
+    $('ckBody').innerHTML = club.verified_at
+      ? `<p style="margin-top:0">This club has the checkmark since ${new Date(club.verified_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}.</p><button class="btn ghost small" id="ckGo" type="button">Remove checkmark</button>`
+      : `<div class="ck-list">${['I know who runs this club', 'The name is not misleading', 'It is active, with no fair play problems'].map(x => `<label><input type="checkbox">${x}</label>`).join('')}</div><p class="meta">Now: ${facts}</p><button class="btn small" id="ckGo" type="button" disabled>Give checkmark</button>`;
+    $('ckBody').insertAdjacentHTML('beforeend', '<p class="meta" style="margin-bottom:0">It goes away by itself if the club changes its name or owner.</p><div class="msg" id="ckMsg" role="status"></div>');
+    const go = $('ckGo'), boxes = [...$('ckBody').querySelectorAll('input')], save = async on => {
+      go.disabled = true;
+      const { error } = await sb.rpc('verify_club', { p_club: club.id, p_on: on });
+      if (error) { go.disabled = false; return show('ckMsg', error.message); }
+      await reload(); $('ckGo').focus();
+    };
+    boxes.forEach(b => b.onchange = () => { go.disabled = !boxes.every(x => x.checked); });
+    go.onclick = () => club.verified_at ? confirmClick(go, 'Remove checkmark', () => save(false)) : save(true);
+  }
 
   function renderAbout() {
     $('about').innerHTML = (club.description ? `<div class="club-about">${paras(club.description)}</div>` : `<p class="meta">No description yet.</p>`) +
@@ -739,7 +776,7 @@
     ]);
     hasCode = !!code; myRole = mine.data ? mine.data.role : null; invited = !!(inv.data && inv.data.length); requested = !!req.data;
     $('club').hidden = false;
-    renderHero();
+    renderHero(); renderVerify();
     $('settingsTab').hidden = !isAdmin();
     $('chatTab').hidden = !club.chat;
     $('newPostBtn').hidden = !isAdmin();
@@ -758,6 +795,7 @@
     if (!slug) { $('notFound').hidden = false; return; }
     ({ session } = await getMyProfile());
     me = session ? session.user.id : null;
+    if (me) siteAdmin = (await sb.rpc('is_admin')).data === true;
     if (!await reload()) return;
     setTab(params.get('tab') || 'overview');
     if (params.get('new')) show('joinMsg', 'Your club is ready! Post a welcome announcement and invite players from the Members tab.', true);

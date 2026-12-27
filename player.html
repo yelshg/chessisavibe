@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=100">
+<link rel="stylesheet" href="pages.css?v=101">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
 </head>
@@ -107,7 +107,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=67"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=10"></script>
+<script src="arena.js?v=11"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=39"></script>
 <script src="openings.js?v=2"></script>
@@ -395,7 +395,7 @@
     const clubs = (cs || []).sort((a, b) => (b.member_count || 0) - (a.member_count || 0));
     const rows = clubs.map(c => { const m = joined[c.id] || {};
       return `<a class="person" href="${clubURL(c)}" style="text-decoration:none;color:inherit">${clubBadge(c, 40)}
-      <div class="who"><b>${escapeHTML(c.name)}</b><div class="sub2">${ROLE[m.role] ? ROLE[m.role] + ' · ' : ''}${m.joined_at ? 'Joined ' + fmtDate(m.joined_at) : (c.member_count || 0) + ' members'}</div></div></a>`; }).join('');
+      <div class="who"><b>${escapeHTML(c.name)}${clubCheck(c)}</b><div class="sub2">${ROLE[m.role] ? ROLE[m.role] + ' · ' : ''}${m.joined_at ? 'Joined ' + fmtDate(m.joined_at) : (c.member_count || 0) + ' members'}</div></div></a>`; }).join('');
     const own = me === player.id;
     const none = `<div class="empty" style="padding:16px">${own ? 'You haven\'t joined a club yet.<br><a class="btn small" href="clubs">Find a club</a>' : 'Not in any clubs yet.'}</div>`;
     $('clubsCount').textContent = clubs.length;

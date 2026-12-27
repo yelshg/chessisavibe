@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=100">
+<link rel="stylesheet" href="pages.css?v=101">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
 <link rel="stylesheet" href="winners.css?v=2">
@@ -138,7 +138,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=67"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=10"></script>
+<script src="arena.js?v=11"></script>
 <script src="winners.js?v=1"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=39"></script>
@@ -251,7 +251,7 @@
       const { data: c } = await sb.from('clubs').select(CLUB_FIELDS).eq('id', t.club_id).maybeSingle();
       if (!c) return;
       $('eventBanner').href = clubURL(c);
-      $('eventBanner').innerHTML = `${clubBadge(c, 34)}<span><b>Club ${word()}: ${escapeHTML(c.name)}</b><span class="meta">Only club members can join.</span></span><span class="meta" style="margin-left:auto">Open club →</span>`;
+      $('eventBanner').innerHTML = `${clubBadge(c, 34)}<span><b>Club ${word()}: ${escapeHTML(c.name)}${clubCheck(c)}</b><span class="meta">Only club members can join.</span></span><span class="meta" style="margin-left:auto">Open club →</span>`;
       $('eventBanner').hidden = false;
       return;
     }

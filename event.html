@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=100">
+<link rel="stylesheet" href="pages.css?v=101">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
 <link rel="stylesheet" href="winners.css?v=2">
@@ -204,7 +204,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=67"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=10"></script>
+<script src="arena.js?v=11"></script>
 <script src="winners.js?v=1"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=39"></script>
@@ -240,7 +240,7 @@
         me ? sb.from('club_members').select('role').eq('club_id', ev.club_id).eq('player', me).maybeSingle() : { data: null }
       ]);
       club = c; inClub = !!cm;
-      if (club) $('clubLink').innerHTML = `<a class="ev-club" href="${clubURL(club)}">${clubBadge(club, 22)} ${escapeHTML(club.name)}</a>`;
+      if (club) $('clubLink').innerHTML = `<a class="ev-club" href="${clubURL(club)}">${clubBadge(club, 22)} ${escapeHTML(club.name)}${clubCheck(club)}</a>`;
     }
     $('loading').hidden = true; $('view').hidden = false;
     document.title = `${ev.name} — Events — Chess Is A Vibe`;

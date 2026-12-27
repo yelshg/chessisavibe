@@ -25,7 +25,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=100">
+<link rel="stylesheet" href="pages.css?v=101">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
 <style>
@@ -249,7 +249,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=67"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=10"></script>
+<script src="arena.js?v=11"></script>
 <script src="board.js?v=39"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -367,7 +367,7 @@
     const a = act(t);
     return `<article class="tn-card ${t.state === 'live' ? 'on' : ''}" data-key="${t.key}">
       <div class="tn-top">${IC[t.kind]}<span>${KIND[t.kind]}</span><span class="w ${t.state === 'live' ? 'good' : ''}">${when(t)}</span></div>
-      <div><h3 class="tn-name"><a href="${t.url}">${E(t.name)}</a></h3>${t.club ? `<p class="tn-by">${clubBadge(t.club, 20)}${E(t.club.name)}</p>` : t.kind === 'battle' ? `<p class="tn-by">${t.clubsIn.map(c => clubs[c.id] ? E(clubs[c.id].name) : '').filter(Boolean).join(' against ') || 'Waiting for clubs'}</p>` : ''}</div>
+      <div><h3 class="tn-name"><a href="${t.url}">${E(t.name)}</a></h3>${t.club ? `<p class="tn-by">${clubBadge(t.club, 20)}${E(t.club.name)}${clubCheck(t.club)}</p>` : t.kind === 'battle' ? `<p class="tn-by">${t.clubsIn.map(c => clubs[c.id] ? E(clubs[c.id].name) : '').filter(Boolean).join(' against ') || 'Waiting for clubs'}</p>` : ''}</div>
       <div class="tn-nums"><span>${gt(t)} ${TYPES[t.tc].toLowerCase()}</span><span>${long(t)}</span><span><b>${t.players}</b> player${t.players === 1 ? '' : 's'}</span></div>
       <div class="tn-foot">${t.joined ? `<span class="in">${siteNav.sign('check')}You're in</span>` : `<span>${tags(t)}</span>`}<a class="cv-btn small" href="${goTo(t)}" aria-label="${a}: ${E(t.name)}">${a}</a></div>
       ${t.state === 'live' && t.kind !== 'ko' && t.kind !== 'swiss' ? `<div class="cv-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.max(2, Math.round(100 * (Date.now() - t.start) / (t.end - t.start))))}%"></i></div>` : ''}</article>`;

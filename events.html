@@ -25,7 +25,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=100">
+<link rel="stylesheet" href="pages.css?v=101">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=4">
 </head>
@@ -72,7 +72,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=67"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=10"></script>
+<script src="arena.js?v=11"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -87,7 +87,7 @@
     const ids = (mem || []).map(r => r.club_id);
     const { data: cs } = ids.length ? await sb.from('clubs').select(CLUB_FIELDS).in('id', ids).order('name') : { data: [] };
     $('myClubs').innerHTML = (cs || []).length
-      ? (cs || []).map(c => `<a class="ar-row club-row" href="${clubURL(c)}&tab=tournaments">${clubBadge(c, 40)}<span class="ar-main"><b>${escapeHTML(c.name)}</b><span class="sub2">${c.member_count} members</span></span><span class="ar-when"><span>Create event →</span></span></a>`).join('') +
+      ? (cs || []).map(c => `<a class="ar-row club-row" href="${clubURL(c)}&tab=tournaments">${clubBadge(c, 40)}<span class="ar-main"><b>${escapeHTML(c.name)}${clubCheck(c)}</b><span class="sub2">${c.member_count} members</span></span><span class="ar-when"><span>Create event →</span></span></a>`).join('') +
         `<p class="meta" style="margin:12px 0 0">Or <a href="clubs#new" style="color:var(--accent-text)">create another club</a>.</p>`
       : `<p class="meta" style="margin:0">You're not an admin of any club yet. <a class="btn small" href="clubs#new" style="margin-left:8px">Create a club</a></p>`;
   };
