@@ -23,7 +23,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=102">
+<link rel="stylesheet" href="pages.css?v=104">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=5">
 <link rel="stylesheet" href="playercard.css?v=1">
@@ -31,7 +31,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=15"></script>
+<script src="nav.js?v=16"></script>
 
 <main class="wrap page">
   <p class="sub" id="loading">Loading player…</p>
@@ -121,7 +121,7 @@
 <script src="guard.js?v=2"></script>
 <script src="arena.js?v=12"></script>
 <script src="sound.js?v=2"></script>
-<script src="board.js?v=40"></script>
+<script src="board.js?v=41"></script>
 <script src="openings.js?v=2"></script>
 <script src="ratings.js?v=3"></script>
 <script src="cardcheck.js?v=1"></script>
@@ -308,8 +308,7 @@
     const pieces = { 5: 'bQ', 6: 'bB', 7: 'bP', 13: 'wK', 14: 'wN', 15: 'wR' };
     let sq = '';
     for (let i = 0; i < 16; i++) {
-      const light = (Math.floor(i / 8) + i) % 2 === 0;
-      sq += `<span style="background:${light ? t.l : t.d}">${pieces[i] ? pieceImg(pieces[i], '', set) : ''}</span>`;
+      sq += `<span style="background:${squareCSS(t, i % 8, i >> 3)}">${pieces[i] ? pieceImg(pieces[i], '', set) : ''}</span>`;
     }
     const box = $('pTheme');
     box.innerHTML = `<span class="p-theme-board" aria-hidden="true">${sq}</span><span class="p-theme-txt"><b>${escapeHTML(player.username)}'s</b>Theme</span>`;

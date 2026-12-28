@@ -3,7 +3,7 @@
 // Chess pieces: "cburnett" set by Colin M.L. Burnett (https://en.wikipedia.org/wiki/User:Cburnett),
 // licensed GPLv2+ (https://www.gnu.org/licenses/gpl-2.0.txt), via Lichess (github.com/lichess-org/lila).
 // "Boxwood" is the club's own set (pieces/boxwood/). Other piece sets (chosen in Settings) load from Lichess's
-// repository; authors and licences are in PIECE_SETS below.
+// repository; authors and licences are in PIECE_SETS below. Board pictures: boards/ (see boards/LICENSE.txt).
 (function () {
   const PIECES = {
     'bB':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCI+PHBhdGggZD0iTTkgMzZjMy40LTEgMTAuMS40IDEzLjUtMiAzLjQgMi40IDEwLjEgMSAxMy41IDIgMCAwIDEuNi41IDMgMi0uNyAxLTEuNiAxLTMgLjUtMy40LTEtMTAuMS41LTEzLjUtMS0zLjQgMS41LTEwLjEgMC0xMy41IDEtMS40LjUtMi4zLjUtMy0uNSAxLjQtMiAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0xNy41IDI2aDEwTTE1IDMwaDE1bS03LjUtMTQuNXY1TTIwIDE4aDUiLz48L2c+PC9zdmc+',
@@ -23,9 +23,11 @@
 
   // ---------- Board colours, piece sets and other look-and-feel settings ----------
   // Stored in this browser (localStorage "boardPrefs") and, for members, in their account.
+  // img: a picture of a whole board, a8 in the corner. l and d are then its average colours, for small boards and the readable letters
   const BOARD_THEMES = {
     sand:     { label: 'Sand', l: '#d6d0c4', d: '#8e8574' },
     wood:     { label: 'Light wood', l: '#efd8b4', d: '#b3865f' },
+    oak:      { label: 'Oak', l: '#c4a470', d: '#7e5533', img: '/boards/oak.jpg', by: 'the Lichess authors and pirouetti', license: 'AGPLv3+' },
     walnut:   { label: 'Walnut', l: '#d8b48a', d: '#7d5232', grain: true },
     meadow:   { label: 'Meadow', l: '#e8ebd0', d: '#6f8f4e' },
     mint:     { label: 'Mint', l: '#e4f1e8', d: '#7aac8b' },
@@ -104,15 +106,19 @@
   function themeVars(t) {
     const grain = c => `repeating-linear-gradient(100deg, rgba(0,0,0,.05) 0 2px, transparent 2px 7px), linear-gradient(160deg, rgba(255,255,255,.08), rgba(0,0,0,.08))`;
     const co = coordColors(t);
-    return { '--sq-l': t.l, '--sq-d': t.d, '--co-l': co.l, '--co-d': co.d, '--sq-img': t.grain ? grain() : 'none' };
+    return { '--sq-l': t.l, '--sq-d': t.d, '--co-l': co.l, '--co-d': co.d, '--sq-img': t.grain ? grain() : 'none',
+      // A picture lies under the whole board and the squares are see-through (its two colours show until it has loaded)
+      '--bd': t.img ? `url(${t.img}) 0 0/100% 100%, repeating-conic-gradient(${t.d} 0 25%, ${t.l} 0 50%) 0 0/25% 25%` : 'none', '--sq-cl': t.img ? 'transparent' : 'initial' };
   }
+  // One square drawn on its own (column and row from the top left): its colour, or its piece of the picture
+  const squareCSS = (t, col, row) => t.img ? `url(${t.img}) ${col / 7 * 100}% ${row / 7 * 100}%/800% 800%` : (col + row) % 2 ? t.d : t.l;
   const ALL_BOARDS = new Set();
   function applyBoardPrefs(p) {
     p = p || getBoardPrefs();
     const root = document.documentElement, vars = themeVars(BOARD_THEMES[p.board]);
     for (const k in vars) root.style.setProperty(k, vars[k]);
     root.style.setProperty('--pre', PREMOVE_COLORS[p.premoveColor].c);
-    root.classList.toggle('cb-no-coords', !p.coords);
+    root.classList.toggle('cb-no-coords', !p.coords); root.classList.toggle('cb-pic', !!BOARD_THEMES[p.board].img);
     root.classList.toggle('cb-no-legal', !p.legal);
     root.classList.toggle('cb-no-highlight', !p.highlight);
     if (window.siteColor) siteColor(p.site ? BOARD_THEMES[p.board].d : '');
@@ -631,5 +637,5 @@
     check: ic('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
   };
   Object.assign(window, { moveSquares, moveGlide, GAME_ICONS, Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT,
-    updateCaptures, BOARD_THEMES, PIECE_SETS, PREMOVE_COLORS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars });
+    updateCaptures, BOARD_THEMES, PIECE_SETS, PREMOVE_COLORS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars, squareCSS });
 })();

@@ -94,11 +94,12 @@ function loadPieces(set) {
 function drawBoard(ctx, size, fen, o) {
   const sq = size / 8, board = new Chess(fen).board(), flip = o.orientation === 'black';
   const files = 'abcdefgh';
+  if (o.wood) ctx.drawImage(o.wood, 0, 0, size, size);
   for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
     const file = flip ? 7 - f : f, rank = flip ? r : 7 - r;   // what square sits at row r, column f
     const light = (file + rank) % 2 === 1, name = files[file] + (rank + 1);
     ctx.fillStyle = light ? o.theme.l : o.theme.d;
-    ctx.fillRect(f * sq, r * sq, sq, sq);
+    if (!o.wood) ctx.fillRect(f * sq, r * sq, sq, sq);
     if (o.lastMove && (o.lastMove.from === name || o.lastMove.to === name)) { ctx.fillStyle = 'rgba(255,190,60,.5)'; ctx.fillRect(f * sq, r * sq, sq, sq); }
     const p = board[7 - rank][file];
     if (p) { const img = o.pieces[p.color + p.type.toUpperCase()]; if (img) ctx.drawImage(img, f * sq, r * sq, sq, sq); }
@@ -191,8 +192,10 @@ export async function openShare(ctx) {
   const piecesReady = loadPieces(prefs.pieces).then(p => pieces = p);
   const drawImage = async () => {
     await piecesReady;
+    // A board with a picture (the GIF keeps its two colours: 256 colours are too few for wood)
+    const wood = theme.img && await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = theme.img; });
     const cv = $(dlg, '#shImg');
-    drawBoard(cv.getContext('2d'), cv.width, view.fen, { orientation: ctx.orientation, lastMove: view.lastMove, coords: prefs.coords, theme, pieces });
+    drawBoard(cv.getContext('2d'), cv.width, view.fen, { orientation: ctx.orientation, lastMove: view.lastMove, coords: prefs.coords, theme, pieces, wood });
   };
 
   // GIF of the whole game (made once, when the tab is first opened)

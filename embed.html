@@ -58,7 +58,7 @@
 <div class="foot"><span id="move">Start</span><a id="open" target="_blank" rel="noopener">♞ Chess Is A Vibe ↗</a></div>
 
 <script src="sound.js?v=2"></script>
-<script src="board.js?v=40"></script>
+<script src="board.js?v=41"></script>
 <script type="module">
   import { Chess, is960 } from './chess960.js?v=1';
   const $ = id => document.getElementById(id);
@@ -99,7 +99,7 @@
       const file = flip ? 7 - f : f, rank = flip ? r : 7 - r, sqName = files[file] + (rank + 1);
       const light = (file + rank) % 2 === 1, p = b[7 - rank][file];
       const isLm = lm && (lm.from === sqName || lm.to === sqName);
-      html += `<div class="sq${isLm ? ' lm' : ''}" style="background:${light ? theme.l : theme.d}">`
+      html += `<div class="sq${isLm ? ' lm' : ''}" style="background:${squareCSS(theme, f, r)}">`
         + (coords && f === 0 ? `<span class="co r" style="color:${isLm ? '#17191a' : light ? co.l : co.d}">${rank + 1}</span>` : '')
         + (coords && r === 7 ? `<span class="co f" style="color:${isLm ? '#17191a' : light ? co.l : co.d}">${files[file]}</span>` : '')
         + (p ? window.pieceImg(p.color + p.type.toUpperCase(), '', set) : '') + '</div>';   // falls back to GitHub if the CDN refuses

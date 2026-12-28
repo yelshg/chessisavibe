@@ -319,10 +319,10 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   function lookSheet() {
     if (PAGE === 'profile') { location.hash = '#board'; return; }   // the settings page has all of it already
     if (!window.setBoardPrefs) {                                    // a page without a board: fetch the board's file first
-      const s = document.createElement('script'); s.src = 'board.js?v=39'; s.onload = lookSheet; document.head.append(s); return;
+      const s = document.createElement('script'); s.src = 'board.js?v=41'; s.onload = lookSheet; document.head.append(s); return;
     }
     const now = getBoardPrefs(), pic = (k, c) => { const u = pieceSrc(c, k); return `<img src="${u}" alt="" loading="lazy"${u.startsWith('http') ? ' onerror="cbPieceFallback(this)"' : ''}>`; };
-    const d = sheet('Board and pieces', `<h3>Board</h3><div class="cv-swatches" data-g="board">${Object.entries(BOARD_THEMES).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.board}"><span class="s"><i style="background:${t.l}"></i><i style="background:${t.d}"></i></span>${esc(t.label)}</button>`).join('')}</div>
+    const d = sheet('Board and pieces', `<h3>Board</h3><div class="cv-swatches" data-g="board">${Object.entries(BOARD_THEMES).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.board}"><span class="s"><i style="background:${squareCSS(t, 0, 0)}"></i><i style="background:${squareCSS(t, 1, 0)}"></i></span>${esc(t.label)}</button>`).join('')}</div>
       <h3>Site colour</h3><div class="cv-swatches one" data-g="site"><button type="button" data-v="" aria-pressed="${!now.site}"><span class="s"><i style="background:#fb8b1e"></i></span>Orange</button><button type="button" data-v="board" aria-pressed="${!!now.site}"><span class="s"><i style="background:var(--sq-d)"></i></span>Match my board</button></div>
       <h3>Pieces</h3><div class="cv-swatches" data-g="pieces">${Object.entries(PIECE_SETS).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.pieces}"><span class="s men">${pic(k, 'wN')}${pic(k, 'bQ')}</span>${esc(t.label)}</button>`).join('')}</div>
       <h3>Show</h3>${[['coords', 'Letters and numbers'], ['legal', 'Dots for possible moves'], ['highlight', 'Last move']].map(([k, n]) => `<label class="cv-switch">${n}<input type="checkbox" data-o="${k}"${now[k] ? ' checked' : ''}></label>`).join('')}

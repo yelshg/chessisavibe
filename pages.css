@@ -234,7 +234,7 @@ a.person:hover{background:var(--soft)}
 /* Chess board */
 .cb{position:relative;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;width:100%;border-radius:4px;overflow:hidden;user-select:none;touch-action:none;container-type:inline-size}
 .cb-sq{position:relative;display:flex;align-items:center;justify-content:center}
-.cb-sq.l{background-color:var(--sq-l,#d6d0c4)}.cb-sq.d{background-color:var(--sq-d,#8e8574)}
+.cb{background:var(--bd,none)}.cb-sq.l{background-color:var(--sq-cl,var(--sq-l,#d6d0c4))}.cb-sq.d{background-color:var(--sq-cl,var(--sq-d,#8e8574))}
 .cb-sq{background-image:var(--sq-img,none)}
 .cb-sq.lm{background-image:linear-gradient(rgba(255,190,60,.5),rgba(255,190,60,.5)),var(--sq-img,none)}
 /* A brilliant move (Game Review, Analysis): its two squares turn teal */

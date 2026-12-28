@@ -18,6 +18,7 @@ html.member .guest,html:not(.member) .member-only{display:none !important}
 .hm-world{--rx:64deg;--rz:-30deg;position:absolute;left:48%;top:113%;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateZ(var(--rz))}
 .hm-world .cv-board{position:absolute;inset:0}
 .hm-rim{position:absolute;inset:-1.2%;background:#26292b;transform:translateZ(-2px)}
+html.cb-pic .hm-lit{background:var(--bd)} html.cb-pic .hm-lit > :is(.l,.d){background-color:transparent}
 .hm-dim{--cv-l:color-mix(in srgb,var(--sq-l) 24%,#0d0e0f);--cv-d:color-mix(in srgb,var(--sq-d) 20%,#0d0e0f)}
 /* The light wanders very slowly, and turns to the beaten king at the end */
 .hm-lit{transform:translateZ(1px);clip-path:polygon(59% 0,100% 0,100% 70%,100% 100%,82% 100%);animation:hm-window 18s ease-in-out infinite alternate;transition:clip-path .9s ease-out}
