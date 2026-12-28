@@ -95,9 +95,8 @@
       let runs = [], run = null; pts.forEach((p, i) => { if (!p.e) run = null; else if (run) run.push(i); else runs.push(run = [i]); });
       const half = 50 / n, area = r => r.length > 1 ? `M${x(r[0])} 100${r.map(i => `L${x(i)} ${y(i)}`).join('')}L${x(r[r.length - 1])} 100Z` : `M${(+x(r[0]) - half).toFixed(2)} 100V${y(r[0])}H${(+x(r[0]) + half).toFixed(2)}V100Z`;
       this.g.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="un" d="M0 0H100V100H0Z"/>${runs.map(r => `<path class="bk" d="${r.length > 1 ? `M${x(r[0])} 0V100H${x(r[r.length - 1])}V0Z` : `M${+x(r[0]) - half} 0H${+x(r[0]) + half}V100H${+x(r[0]) - half}Z`}"/>`).join('')}<path class="w" d="${runs.map(area).join('')}"/><path class="mid" d="M0 50H100"/></svg>`
-        + `<div class="now" style="left:${x(at)}%"></div>` + pts.map((p, i) => p.e && p.kind && LOUD.includes(p.kind) ? `<span class="mk" style="left:${x(i)}%;top:${Math.max(9, Math.min(91, y(i)))}%">${icon(KINDS[p.kind], 16)}</span>` : '').join('');
+        + `<div class="now" style="left:${x(at)}%"></div>`;
       const el = this.el; el.setAttribute('aria-valuemin', 0); el.setAttribute('aria-valuemax', this.n); el.setAttribute('aria-valuenow', at); el.setAttribute('aria-valuetext', this.say(at));
-      el.classList.toggle('many', pts.length > 90);
     }
   }
 

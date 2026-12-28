@@ -74,7 +74,7 @@
 
 /* Graph */
 .st-gr{height:84px;margin:6px 2px 4px;cursor:pointer} .st-gr .g{position:absolute;inset:0} .st-gr:focus-visible{outline-offset:4px}
-.cv-graph .un{fill:var(--cv-raised)} .cv-graph .bk{fill:#3d4144} .cv-graph .mk{position:absolute;padding:0;border:0;background:none;box-shadow:none;margin:-8px 0 0 -8px;line-height:0;pointer-events:none} .cv-graph .mk .rv-ico{display:block;background:none;box-shadow:none} .cv-graph.many .mk .rv-ico{width:12px;height:12px;margin:2px}
+.cv-graph .un{fill:var(--cv-raised)} .cv-graph .bk{fill:#3d4144}
 .st-gr .cv-tip{top:-34px;z-index:4} .cv-graph .cv-tip[hidden]{display:none}
 .st-chk{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;color:var(--cv-sand);font-size:var(--cv-t2)}
 .st-pn.simple .deep{display:none} .st-pn.simple .st-gr{height:130px}
