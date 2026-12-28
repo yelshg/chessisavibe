@@ -84,7 +84,7 @@ html.nav-room .site-nav .cv-fly:not(.tip){left:0}
 .cv-swatches .men{background:#8d8f8e}
 .cv-all button{display:block;width:100%;min-height:48px;padding:9px 0;border:0;border-bottom:1px solid var(--cv-line);background:none;color:inherit;font:600 1rem/1.3 var(--cv-text);text-align:left;cursor:pointer}
 .cv-all button small{display:block;color:var(--cv-sand);font-weight:400;font-size:var(--cv-t2)}
-.cv-all :is(a,button):hover{color:var(--cv-accent)}
+@media (hover:hover){.cv-all :is(a,button):hover{color:var(--cv-accent)}}
 .nav-join{width:100%;margin:10px 0 4px}
 /* Search members */
 .cv-sheet.find{margin-top:12vh;min-height:300px}
@@ -140,3 +140,10 @@ html.fp-off.ph-lock{overflow:auto;height:auto} html.fp-off.ph-lock body{position
 .fp-cover.strip p{font-size:var(--cv-t2)} .fp-cover.strip .cv-link{min-height:var(--cv-tap);display:inline-flex;align-items:center}
 .fp-spot{padding:clamp(32px,6vw,72px) clamp(20px,6vw,90px);border-block:1px solid var(--cv-line)} .fp-spot p{max-width:46ch;margin:12px 0 18px}
 .fp-say{font-size:var(--cv-t4);line-height:1.4;margin-bottom:10px}
+/* The full menu on phones: main names large with their icon, their pages lighter and set in below them */
+.cv-sheet .cv-all:not(.pg-more){grid-template-columns:minmax(0,1fr)} .cv-all section{border-top:1px solid var(--cv-line);scroll-margin:80px 0 0} .cv-all section:first-child{border-top:0} .cv-all section > div{padding-bottom:12px}
+.cv-sheet .cv-all h3{margin:0}
+.cv-all section :is(a,button){width:auto;margin-left:35px;padding:7px 0;border-bottom:0;font-weight:500} .cv-all section a{display:grid;align-content:center} .cv-all section button{width:calc(100% - 35px)} .cv-all section small{color:var(--cv-dust)}
+.cv-all .cv-grp{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin:0;padding:8px 0;color:var(--cv-ivory);font:700 var(--cv-t4)/1.3 var(--cv-text);letter-spacing:-.01em}
+.cv-grp .cv-ic{width:23px;height:23px;color:var(--cv-accent)} .cv-grp .cv-ic:last-child{width:19px;height:19px;margin-left:auto;color:var(--cv-dust);transition:transform var(--cv-fast)} .cv-grp[aria-expanded="true"] .cv-ic:last-child{transform:rotate(90deg)}
+.cv-all .on .cv-grp[aria-expanded="false"]{color:var(--cv-accent)} .cv-grp[aria-expanded="true"] .nav-badge{display:none}

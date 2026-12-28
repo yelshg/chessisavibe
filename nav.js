@@ -310,13 +310,19 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   function fullMenu() {
     // The bar's own destinations are left out, unless the bar is hidden (during a game)
     const noBar = !phone.offsetParent && getComputedStyle(phone).display === 'none', inBar = h => !noBar && MENU.some(m => m.bar === h);
-    const part = (n, rows) => rows ? `<section><h3>${n}</h3>${rows}</section>` : '', T = tools(), one = m => m.act ? [m.k, m.n, '', null, null, m.act] : [m.k, m.n, m.d || '', m.h, m.on];
+    const part = (n, rows, ic) => rows ? `<section${rows.includes('aria-current') ? ' class="on"' : ''}><h3><button type="button" class="cv-grp" aria-expanded="false" aria-controls="cvm-${ic}">${icon(ic)}<span>${n}${ic === 'friends' ? badge('all') : ''}</span>${icon('next')}</button></h3><div id="cvm-${ic}" hidden>${rows}</div></section>` : '', T = tools(), one = m => m.act ? [m.k, m.n, '', null, null, m.act] : [m.k, m.n, m.d || '', m.h, m.on];
     const login = T.find(m => m.k === 'login'), inbox = T.find(m => m.row), acc = T.find(m => m.k === 'account' || m.k === 'settings');
     const d = sheet('Menu', `${login ? `<a class="cv-btn main nav-join" href="account">${login.n}</a>` : ''}<div class="cv-all">` +
-      (inbox ? part('For you', inbox.row.map(s => line(s, true)).join('')) : '') +
-      MENU.filter(m => m.sub).map(m => part(m.n, [...m.sub, ...MENU.filter(x => x.near === m.k).map(one)].filter(s => !inBar(s[3])).map(s => line(s, true)).join(''))).join('') +
-      part('Club', [...menu().filter(m => !m.sub && !m.near && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join('')) +
-      part(acc.group || acc.n, [one(LOOK), ...acc.sub].map(s => line(s, true)).join('')) + '</div>');
+      (inbox ? part('For you', inbox.row.map(s => line(s, true)).join(''), 'friends') : '') +
+      MENU.filter(m => m.sub).map(m => part(m.n, [...m.sub, ...MENU.filter(x => x.near === m.k).map(one)].filter(s => !inBar(s[3])).map(s => line(s, true)).join(''), m.k)).join('') +
+      part('Club', [...menu().filter(m => !m.sub && !m.near && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join(''), 'clubs') +
+      part(acc.group || acc.n, [one(LOOK), ...acc.sub].map(s => line(s, true)).join(''), acc.k === 'settings' ? 'settings' : 'user') + '</div>');
+    d.addEventListener('click', e => {   // a main name opens its pages and closes the others
+      const g = e.target.closest('.cv-grp'); if (!g) return;
+      const open = g.getAttribute('aria-expanded') !== 'true';
+      d.querySelectorAll('.cv-grp').forEach(x => { const on = open && x === g; x.setAttribute('aria-expanded', on); x.parentElement.nextElementSibling.hidden = !on; });
+      if (open) g.closest('section').scrollIntoView({ block: 'nearest' });
+    });
     showBadges(); return d;
   }
   function lookSheet() {
