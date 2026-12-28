@@ -9,9 +9,17 @@
   const skip = id => { try { sessionStorage.setItem(skipKey, JSON.stringify([...new Set([...skipped(), id])])); } catch {} };
   let running = null;
 
+  // Cards change once a day, at midnight US Eastern (as the tournaments' times). They count the games that ended before that moment
+  const ny = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+  const clock = t => { const o = {}; ny.formatToParts(t).forEach(p => { o[p.type] = +p.value; }); return o; };
+  function cut(now = Date.now()) {
+    const c = clock(now), t = Math.floor(now / 1000) * 1000 - ((c.hour * 60 + c.minute) * 60 + c.second) * 1000, h = clock(t).hour;
+    return h === 0 ? t : h > 12 ? t + 36e5 : t - 36e5;   // the two days a year when the clocks change
+  }
+
   // The member's last games that the card can't count yet, newest first. null: the database can't keep the numbers yet (before update 048)
   async function waiting(me) {
-    const { data, error } = await sb.from('games').select('id, moves, review_parts').or(`white.eq.${me},black.eq.${me}`).eq('status', 'finished').order('ended_at', { ascending: false }).limit(LAST);
+    const { data, error } = await sb.from('games').select('id, moves, review_parts').or(`white.eq.${me},black.eq.${me}`).eq('status', 'finished').lt('ended_at', new Date(cut()).toISOString()).order('ended_at', { ascending: false }).limit(LAST);
     if (error || !data) return null;
     const no = skipped(); return data.filter(g => g.review_parts === null && g.moves.length > 1 && !no.includes(g.id)).map(g => g.id);
   }
@@ -45,7 +53,7 @@
     const go = () => work(me, say), all = navigator.locks ? navigator.locks.request('cardcheck', go) : go();
     return running = all.catch(() => {}).then(() => { running = null; say(null); });
   }
-  window.CardCheck = { handheld, waiting, run };
+  window.CardCheck = { handheld, waiting, run, cut };
   // Home page: start once the page has settled, on computers only
   if (siteNav.page === 'index' || siteNav.page === 'home' || siteNav.page === '') addEventListener('load', () => setTimeout(async () => {
     if (handheld) return; const { session } = await getMyProfile(); if (session) run(session.user.id);
