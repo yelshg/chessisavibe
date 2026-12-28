@@ -152,11 +152,11 @@ const ratingStats = (() => {
   const rangeBar = () => `<div class="rs-ranges" role="group" aria-label="Period">${RANGES.map(([k, t]) => `<button type="button" data-range="${k}" aria-pressed="${k === range}">${t}</button>`).join('')}</div>`;
 
   function draw() {
-    const clubNote = `Club ratings come from rated games on Chess Is A Vibe. You get one in a time control after ${RATED_AFTER} rated games.`;
-    el('clubRatingsBox').innerHTML = `<h2 class="p-sec">Club ratings</h2><div class="ratings">${TIMES.map(c => card('club', c)).join('')}</div>
+    const clubNote = `Ratings come from rated games on Chess Is A Vibe. You get one in a time control after ${RATED_AFTER} rated games.`;
+    el('clubRatingsBox').innerHTML = `<h2 class="p-sec">Ratings</h2><div class="ratings">${TIMES.map(c => card('club', c)).join('')}</div>
       <div class="source" style="margin-top:10px">${clubNote}</div>`;
     el('statsRatings').innerHTML = `${rangeBar()}
-      <h2 class="p-sec">Club ratings</h2><div class="panel rs-list">${TIMES.map(c => row('club', c)).join('')}</div>`;
+      <h2 class="p-sec">Ratings</h2><div class="panel rs-list">${TIMES.map(c => row('club', c)).join('')}</div>`;
     el('statsRatings').querySelectorAll('[data-chart]').forEach(b => { const [c, s] = b.dataset.chart.split('-'); if (src[s].games) wire(b.querySelector('.rc'), series(s, c, range).pts); });
     if (detail) drawDetail();
   }

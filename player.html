@@ -85,7 +85,7 @@
         <!-- One time control in detail -->
         <div data-show="detail" id="detailBox" hidden></div>
         <section class="panel" data-show="overview games">
-          <div class="panel-head"><h2>Club games <span class="count" id="clubGameCount"></span></h2></div>
+          <div class="panel-head"><h2>Games Played <span class="count" id="clubGameCount"></span></h2></div>
           <div id="clubGamesBox"></div>
         </section>
         <!-- Friends -->
@@ -140,7 +140,7 @@
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=41"></script>
 <script src="openings.js?v=2"></script>
-<script src="ratings.js?v=3"></script>
+<script src="ratings.js?v=4"></script>
 <script src="cardcheck.js?v=1"></script>
 <script src="playercard.js?v=1"></script>
 <script>
@@ -456,7 +456,7 @@
     $('clubsList').innerHTML = rows || none;
   }
 
-  // ---------- Club games (ratings are in ratings.js) ----------
+  // ---------- Games played (ratings are in ratings.js) ----------
   async function loadClubGames() {
     const { data } = await sb.from('games').select('*')
       .or(`white.eq.${player.id},black.eq.${player.id}`).in('status', ['active', 'finished'])
@@ -465,7 +465,7 @@
     $('clubGameCount').textContent = games.length ? '(' + games.length + ')' : '';
     if (!games.length) {
       const own = me === player.id;
-      $('clubGamesBox').innerHTML = `<div class="empty">No club games yet.${own ? '<br><a class="btn small" href="play">Play a game</a>' : me ? `<br><a class="btn small" href="play?opponent=${encodeURIComponent(player.username)}">Challenge ${escapeHTML(player.username)}</a>` : ''}</div>`;
+      $('clubGamesBox').innerHTML = `<div class="empty">No games played yet.${own ? '<br><a class="btn small" href="play">Play a game</a>' : me ? `<br><a class="btn small" href="play?opponent=${encodeURIComponent(player.username)}">Challenge ${escapeHTML(player.username)}</a>` : ''}</div>`;
       return;
     }
     const ids = [...new Set(games.flatMap(g => [g.white, g.black]))];

@@ -141,7 +141,7 @@
             <svg class="pl-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="pl-tcmenu" id="tcMenu" hidden>
-            <label class="pl-switch"><span>Rated <span class="meta" id="ratedHint">changes club ratings</span></span><input type="checkbox" id="rated" checked role="switch"><i aria-hidden="true"></i></label>
+            <label class="pl-switch"><span>Rated <span class="meta" id="ratedHint">changes your rating</span></span><input type="checkbox" id="rated" checked role="switch"><i aria-hidden="true"></i></label>
             <div id="tcGroups"></div>
             <div class="pl-sec"><span class="pl-sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9.5 2.5h5"/></svg></span>Custom</div>
             <form class="pl-custom" id="customForm" novalidate>
@@ -275,7 +275,7 @@
   }
   for (const id of ['customMin', 'customInc']) $(id).addEventListener('input', () => { const c = customTime(); if (c) setTc(c.base, c.inc); });
   function alertTc(text) { if (view === 'friend') msg(text); else quickMsg(text); }
-  $('rated').onchange = () => { $('ratedHint').textContent = kind960 ? 'Chess960 is always casual' : $('rated').checked ? 'changes club ratings' : 'casual, no rating change'; };
+  $('rated').onchange = () => { $('ratedHint').textContent = kind960 ? 'Chess960 is always casual' : $('rated').checked ? 'changes your rating' : 'casual, no rating change'; };
 
   // ---------- Views and tabs ----------
   let view = 'new';
