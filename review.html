@@ -1069,7 +1069,9 @@
     // On a phone the bubble also says which move this is and its score
     const e = evals[ply], K = r && KINDS[r.kind];
     const first = r && !settled && phone() ? '<small class="rv-1st">First look, still checking.</small>' : '', head = r ? `<div class="ph ph-head">${icon(K, 22)}<b>${sans[ply - 1]} is ${r.forced ? 'the only legal move' : K.phrase}</b>${e ? `<span>${fmtEval(e)}</span>` : ''}</div>` : '';
+    const pic = box.querySelector(`.char-av[data-keep="${coachId}"]`);   // the coach's picture stays, so it doesn't blink on every move
     box.innerHTML = coachHTML(head + first + (text || '<span class="meta">Still checking this move…</span>') + best);
+    const now = box.querySelector('.char-av'); if (now && pic) now.replaceWith(pic); else if (now) now.dataset.keep = coachId;
   }
   // Phones: the bubble takes the height its text needs. A long one first uses the room over the score bar, then the title's
   // row, with slightly smaller letters; the back button stays free. It only scrolls if even that isn't enough
