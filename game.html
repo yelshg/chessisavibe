@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="pages.css?v=104">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=5">
-<link rel="stylesheet" href="play.css?v=6">
+<link rel="stylesheet" href="play.css?v=7">
 </head>
 <body>
 
@@ -214,6 +214,7 @@
     document.title = `${name(row.white)} vs ${name(row.black)} — Chess Is A Vibe`; $('pageName').textContent = `${name(row.white)} against ${name(row.black)}`;
     $('gameView').classList.toggle('done', ['finished', 'aborted'].includes(row.status));
     if (row.status !== 'active') board.clearPremove('over');
+    loadRun(prevStatus && prevStatus !== row.status);
     renderBars(); renderBanner(); renderButtons(); tick(); showLink();
     if (prevStatus === 'active' && row.status === 'finished') { refreshBadges(); playResult(myColor && (row.result === '1/2-1/2' ? 'draw' : (row.result === '1-0') === (myColor === 'white') ? 'win' : 'loss'), row.termination); if (myColor && row.moves.length >= 2) checker.finish(row.moves, row.start_fen); }
     if (prevStatus === 'active' && row.status === 'aborted' && row.aborted_by === me && me && !row.tournament_id && row.termination !== 'abortedwaiting') abortWarning(me);
@@ -244,12 +245,53 @@
     }
     const res = g.status !== 'finished' ? '' : g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === (color === 'white') ? 'won' : 'lost';
     const side = color === 'white' ? 'White' : 'Black';
-    return `<div class="cv-player"><div class="pg-av">${avatarHTML(p, 52)}</div>
+    return `<div class="cv-player"><div class="pg-pic">${runBox(id)}<div class="pg-av">${avatarHTML(p, 52)}</div></div>
         <div class="pg-id"><a href="${playerURL(p.username)}"${g.status === 'active' ? ' target="_blank"' : ''}>${escapeHTML(p.username)}<span class="cv-hide">, ${side}</span></a>
           <small>${rated ? (rating || liveRating || '') : 'Unrated'}${change}${flagHTML(p.country, 13)}${g[color + '_berserk'] ? '<span title="Went berserk: half the clock, no increment">Berserk</span>' : ''}${myColor && color !== myColor ? '<span class="gone" id="away" hidden>Away</span>' : ''}<span class="pg-first cv-num" id="first-${color}" hidden></span></small></div>
         ${PlayUI.tag(res)}<div class="cv-taken" data-caps="${color}" aria-label="Pieces taken by ${side}"></div></div>
       <div class="cv-clock cv-num" id="clock-${color}" role="timer" aria-label="${side}'s clock">--:--</div>`;
   }
+  // ---------- The running score, left of the pictures ----------
+  // Counts back from this game while the same two keep playing each other; a game of either with someone else ends the count.
+  // Knockout matches show the points of the match, the same as on the match page.
+  let run = null, runBusy = false;   // { n: games before this one, [player id]: points }
+  async function loadRun(changed) {
+    const knockout = arena && arena.event_id;
+    if (runBusy || (run && !(knockout && changed)) || !g.started_at || !['active', 'finished', 'aborted'].includes(g.status)) return;
+    runBusy = true;
+    try {
+      const a = g.white, b = g.black, sum = { n: 0, [a]: 0, [b]: 0 };
+      if (knockout) {
+        const { data, error } = await sb.from('tournament_players').select('player, score').eq('tournament_id', arena.id).in('player', [a, b]);
+        if (error) return;
+        data.forEach(p => { sum[p.player] = p.score; sum.n += p.score; });
+      } else for (let before = g.started_at, more = true; more;) {
+        const { data, error } = await sb.from('games').select('white, black, result, started_at').or(`white.in.(${a},${b}),black.in.(${a},${b})`)
+          .in('status', ['active', 'finished']).lt('started_at', before).order('started_at', { ascending: false }).limit(100);
+        if (error) return;   // no connection: tried again at the next update
+        more = data.length === 100;
+        for (const x of data) {
+          if (![a, b].includes(x.white) || ![a, b].includes(x.black)) { more = false; break; }
+          if (x.result) { addResult(sum, x); sum.n++; }
+          before = x.started_at;
+        }
+      }
+      run = sum; renderBars(); tick();
+    } finally { runBusy = false; }
+  }
+  function addResult(sum, x) {
+    if (x.result === '1/2-1/2') { sum[x.white] += .5; sum[x.black] += .5; } else sum[x.result === '1-0' ? x.white : x.black]++;
+  }
+  // Nothing during a first game; its result shows as soon as it is over
+  function runBox(id) {
+    if (!run) return '';
+    const sum = { ...run }, knockout = arena && arena.event_id;
+    if (!knockout && g.status === 'finished') { addResult(sum, g); sum.n++; }
+    if (!sum.n) return '';
+    const text = knockout ? sum[id] : sum[id].toFixed(1);
+    return `<span class="pg-run cv-num" title="${knockout ? 'Points in this match' : 'Score of their games in a row'}"><span class="cv-hide">Score </span>${text}</span>`;
+  }
+
   let barsKey = '';
   function renderBars() {
     const mine = myColor || 'white', other = mine === 'white' ? 'black' : 'white';

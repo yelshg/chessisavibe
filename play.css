@@ -23,7 +23,9 @@
 .pg-av{width:52px;height:52px;line-height:0;overflow:hidden;background:var(--cv-raised)}
 .pg-av :is(.avatar,.char-av){width:52px !important;height:52px !important;border-radius:0;box-shadow:none} .pg-av .av-on::after{display:none}
 .pg-av .avatar-letter{display:grid;place-items:center;background:var(--cv-raised);color:var(--cv-ivory);font:800 1.3rem/1 var(--cv-display) !important}
-.pg-id{min-width:0} .pg-id :is(a,b){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--cv-t4);font-weight:600;line-height:1.25;text-decoration:none} .pg-id a:hover{color:var(--cv-accent)}
+/* The running score of two members who keep playing each other, joined to the picture */
+.pg-pic{display:flex} .pg-run{display:grid;place-items:center;min-width:42px;padding:0 7px;background:var(--cv-raised);box-shadow:inset -1px 0 0 var(--cv-line);color:var(--cv-ivory);font-size:1.15rem;font-weight:700;line-height:1}
+.pg-id{min-width:0} .pg-id :is(a,b){position:relative;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--cv-t4);font-weight:600;line-height:1.25;text-decoration:none} .pg-id a:hover{color:var(--cv-accent)}
 .pg-id small{display:flex;align-items:center;gap:7px;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pg-id .up{color:var(--cv-good)} .pg-id .down,.pg-id .gone{color:var(--cv-bad)}
 .pg-id .flag{border-radius:0 !important}
@@ -113,7 +115,7 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
   .pg-side{display:contents} .pg-board{grid-row:2;width:var(--b);margin:0 auto} .pg-p.top{grid-row:1} .pg-p.bot{grid-row:3} .pg-mid{grid-row:4} .pg-ctl{grid-row:5}
   .pg .cb-resize{display:none}
   .pg .pg-p{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:0 12px 0 8px}
-  .pg-av,.pg-av :is(.avatar,.char-av){width:44px !important;height:44px !important} .pg .cv-player{gap:0 10px}
+  .pg-av,.pg-av :is(.avatar,.char-av){width:44px !important;height:44px !important} .pg .cv-player{gap:0 10px} .pg-run{min-width:34px;padding:0 5px;font-size:1rem}
   .pg-id{display:flex;flex-wrap:wrap;gap:0 8px} .pg-id :is(a,b){flex:1 0 100%;font-size:var(--cv-t3)} .pg-id .flag{display:none}
   .pg .cv-taken{grid-column:auto;height:20px;margin:0;padding:0 4px 0 1px} .cv-taken .cap-pc{width:18px;height:18px} .cv-taken .cap-pc:nth-child(n+2){display:none} .cv-taken .cap-grp{align-items:center;margin-right:2px} .cv-taken .cap-grp:not([data-n="1"])::after{content:attr(data-n);font-size:.75rem} html:not([data-theme="light"]) .cv-taken .cap-grp .cap-b,.cv-taken .cap-grp .cap-pc{margin-right:0}
   .pg .cv-clock,.pg.done .cv-clock{margin:0;font-size:3rem} .pg .cv-clock.long{font-size:2rem}
@@ -144,7 +146,7 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
   .pg .pg-p,.pg.done .pg-p{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:50px;padding:0 0 0 8px}
   .pg-av,.pg-av :is(.avatar,.char-av){width:34px !important;height:34px !important} .pg .cv-player{gap:0 8px} .pg-id :is(a,b){font-size:var(--cv-t3)} .pg-id .flag{display:none} .pg .cv-taken{display:none}
   .pg .cv-clock,.pg.done .cv-clock{margin:0;font-size:2.4rem} .pg .cv-clock.long{font-size:1.6rem} .pg.done .cv-clock{font-size:1.4rem}
-  .pg-mid{padding:0 0 0 8px;overflow-y:auto} .pg.done .pg-mid{overflow-y:auto} .pg.done .pg-p{min-height:38px} .pg.done :is(.pg-id small,.pg-av){display:none}
+  .pg-mid{padding:0 0 0 8px;overflow-y:auto} .pg.done .pg-mid{overflow-y:auto} .pg.done .pg-p{min-height:38px} .pg.done :is(.pg-id small,.pg-av){display:none} .pg.done .pg-run{min-height:28px}
   .pg-moves{display:grid;flex:none;grid-template-columns:44px minmax(0,1fr) 44px} .pg-meta{display:none} .pg-nav{display:contents} .pg-nav [data-nav="prev"]{order:1} .pg .moves{order:2} .pg-nav [data-nav="next"]{order:3} .pg-nav :is([data-nav="first"],[data-nav="play"],[data-nav="last"]){display:none}
   .pg .moves{display:flex;overflow:auto hidden;scrollbar-width:none;border-bottom:1px solid var(--cv-line)} .pg .moves li,.pg .moves li:nth-child(odd){display:flex;flex:none;gap:2px;min-height:44px;border:0} .pg .moves .mn{padding-left:8px} .pg .gx-times{display:none} .pg .gx-mv{min-height:44px}
   .pg-ctl{justify-content:space-between;min-height:52px;padding:0;border:0} .pg-ctl .cv-tool{flex:1 1 0;min-width:44px;min-height:50px;padding:4px 2px} .pg-ask{flex-wrap:nowrap} .pg-ask p{flex:1 1 0;font-size:var(--cv-t2);line-height:1.2} .pg-ask .cv-btn{padding:0 10px}
@@ -210,3 +212,7 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
   @supports (height:100dvh){.pl-page:has(> .game:not(.gx)){--h:100dvh}}
   .pl-page.page > .game:not(.gx):not(#_){justify-content:start;padding-left:calc(var(--mid) - var(--nav) - 24px - var(--bs)/2)}
 }
+/* A long name in the result wraps. After a game the score, picture and name share little room: smaller boxes */
+.pg-res .cv-h3{overflow-wrap:anywhere}
+@media (min-width:861px) and (max-width:1100px){.pg.done .pg-run{min-width:34px;padding:0 5px;font-size:1rem} .pg.done .pg-pic:has(.pg-run) :is(.pg-av,.avatar){width:40px !important;height:40px !important}}
+@media (max-width:360px){.pg.done .pg-pic:has(.pg-run) + .pg-id small{display:none}}
