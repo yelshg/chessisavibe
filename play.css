@@ -216,3 +216,6 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 .pg-res .cv-h3{overflow-wrap:anywhere}
 @media (min-width:861px) and (max-width:1100px){.pg.done .pg-run{min-width:34px;padding:0 5px;font-size:1rem} .pg.done .pg-pic:has(.pg-run) :is(.pg-av,.avatar){width:40px !important;height:40px !important}}
 @media (max-width:360px){.pg.done .pg-pic:has(.pg-run) + .pg-id small{display:none}}
+/* Too little room for the rating, the flag and the first move countdown on one line: the countdown stays */
+.pg-id small:has(.pg-first:not([hidden])){flex-wrap:wrap-reverse;align-content:flex-end;height:1.4em;overflow:hidden} .pg-id small .pg-first.hurry{padding-block:0}
+@media (max-width:360px){.pg:not(.done) .pg-p:has(.pg-run) .cv-clock{font-size:2rem}}
