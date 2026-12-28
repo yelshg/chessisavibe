@@ -42,6 +42,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
 (function () {
   const IC = {
     home: '<path d="M4 11.5 12 4.5l8 7M6.5 10v9.5h11V10"/>',
+    dashboard: '<path d="M4 20h16M6.5 16.500v-4M11 16.500V6M15.500 16.500V9.500M19.500 16.500v-5"/>',
     play: '<path d="M9 20h8M10 20l.8-5.5h4.4L16 20M9.5 14.5h7"/><path d="M11 14.5 9.6 10a3.4 3.4 0 1 1 6.8 0L15 14.5"/>',
     watch: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
     puzzles: '<path d="M5 9h3a2 2 0 1 1 4 0h3v3a2 2 0 1 1 0 4v3H12a2 2 0 1 0-4 0H5v-3a2 2 0 1 0 0-4z"/>',
@@ -77,6 +78,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   // near: in the phone's full menu it stands in that group. bar: also in the phone's bar, leading to that address.
   const MENU = [
     { k: 'home', n: 'Home', h: '/', on: /^index$/, bar: '/' },
+    { k: 'dashboard', n: 'Dashboard', h: 'dashboard', on: /^dashboard$/, admin: true, d: 'How the site is doing' },   // only the site admin sees it; the database checks too
     { k: 'play', n: 'Play', bar: 'play', sub: [
       ['online', 'Play online', 'Get matched or challenge a member', 'play', /^(play|game)$/],
       ['computer', 'Play the computer', 'Eight opponents, or any level', 'computer', /^computer$/],
@@ -98,6 +100,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     ] },
     { k: 'clubs', n: 'Clubs', h: 'clubs', on: /^clubs?$/ }
   ];
+  const menu = () => MENU.filter(m => !m.admin || who.admin);
   const FIND = { k: 'search', n: 'Search members', act: 'search' }, LOOK = { k: 'board', n: 'Board and pieces', act: 'look' };
   const SETTINGS = ['settings', 'Settings', 'Board, appearance, profile', 'profile', /^profile$/], SOUNDS = ['sounds', 'Sounds', 'Packs and volume', null, /^sounds$/, 'sound'];
   const themeLine = () => ['theme', document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode', 'Change how the site looks', null, null, 'theme'];
@@ -163,7 +166,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
       return `<div class="${cls}" data-k="${m.k}"><button type="button" class="go" data-group="${m.k}" aria-expanded="false" aria-haspopup="true"${name}${on ? ' aria-current="true"' : ''}>${body}<span class="t nav-ar">${icon('next')}</span></button></div>`;
     };
     rail.innerHTML = `<a class="cv-mark" href="/" aria-label="Chess Is A Vibe, home"><img src="pieces/boxwood/wN.webp" alt="" width="44" height="44"><span class="t">Chess Is A Vibe</span></a>
-      <div class="cv-list">${MENU.map(item).join('')}</div>
+      <div class="cv-list">${menu().map(item).join('')}</div>
       <div class="cv-list">${tools().map(item).join('')}<div class="cv-it" data-k="fold"><button type="button" class="go" data-act="fold" aria-expanded="${!m0}" aria-label="${m0 ? 'Expand menu' : 'Collapse menu'}">${icon(m0 ? 'unfold' : 'fold')}<span class="t">Collapse menu</span></button></div></div>`;
     // Low windows: keep the list where it was, and the current page in sight
     const list = rail.querySelector('.cv-list'), now = list.querySelector('[aria-current]');
@@ -312,7 +315,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     const d = sheet('Menu', `${login ? `<a class="cv-btn main nav-join" href="account">${login.n}</a>` : ''}<div class="cv-all">` +
       (inbox ? part('For you', inbox.row.map(s => line(s, true)).join('')) : '') +
       MENU.filter(m => m.sub).map(m => part(m.n, [...m.sub, ...MENU.filter(x => x.near === m.k).map(one)].filter(s => !inBar(s[3])).map(s => line(s, true)).join(''))).join('') +
-      part('Club', [...MENU.filter(m => !m.sub && !m.near && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join('')) +
+      part('Club', [...menu().filter(m => !m.sub && !m.near && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join('')) +
       part(acc.group || acc.n, [one(LOOK), ...acc.sub].map(s => line(s, true)).join('')) + '</div>');
     showBadges(); return d;
   }
