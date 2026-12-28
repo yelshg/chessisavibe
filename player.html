@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="pages.css?v=102">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=5">
+<link rel="stylesheet" href="playercard.css?v=1">
 </head>
 <body>
 
@@ -59,6 +60,7 @@
         <button role="tab" data-tab="stats">Stats</button>
         <button role="tab" data-tab="friends">Friends</button>
         <button role="tab" data-tab="clubs">Clubs</button>
+        <button role="tab" data-tab="card">Card</button>
       </div>
     </section>
 
@@ -83,6 +85,15 @@
           <div class="panel-head"><h2>Clubs</h2></div>
           <div class="people" id="clubsList"></div>
         </section>
+        <!-- Player card -->
+        <div class="pc-tab" data-show="card" hidden>
+          <div id="cardBox"></div>
+          <section class="panel pc-how"><div class="panel-head"><h2>What the numbers mean</h2></div><div class="panel-body">
+            <div class="pc-work" id="cardWork" hidden><span></span><button type="button" class="btn small" hidden>Update my card</button><i aria-hidden="true" hidden></i></div>
+            <dl id="cardNums"></dl>
+            <p>Opening, Middlegame, Endgame and Accuracy come from Game review, so only reviewed games count there. A game with more moves in a part counts more for that part.</p>
+          </div></section>
+        </div>
       </div>
 
       <aside class="p-side">
@@ -112,6 +123,8 @@
 <script src="board.js?v=39"></script>
 <script src="openings.js?v=2"></script>
 <script src="ratings.js?v=3"></script>
+<script src="cardcheck.js?v=1"></script>
+<script src="playercard.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -135,7 +148,7 @@
 
   // ---------- Tabs ----------
   function showTab(name) {
-    document.querySelectorAll('.p-tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+    document.querySelectorAll('.p-tabs button').forEach(b => { b.setAttribute('aria-selected', b.dataset.tab === name); if (b.dataset.tab === name) { const t = b.parentNode; t.scrollLeft = Math.max(0, b.offsetLeft - t.offsetLeft + b.offsetWidth + 20 - t.clientWidth); } });
     document.querySelectorAll('[data-show]').forEach(el => { el.hidden = !el.dataset.show.split(' ').includes(name); });
     document.querySelector('.p-side').hidden = name !== 'overview';
     if (name !== 'detail') history.replaceState(null, '', location.pathname + location.search + (name === 'overview' ? '' : '#' + name));
@@ -145,7 +158,7 @@
   function route() {
     const key = location.hash.slice(1);
     if (ratingStats.open(key)) { showTab('detail'); $('detailBox').scrollIntoView({ block: 'nearest' }); return; }
-    showTab(lastTab = ['games', 'stats', 'friends', 'clubs'].includes(key) ? key : 'overview');
+    showTab(lastTab = ['games', 'stats', 'friends', 'clubs', 'card'].includes(key) ? key : 'overview');
   }
   document.querySelectorAll('.p-tabs button').forEach(b => b.onclick = () => { ratingStats.open(''); showTab(lastTab = b.dataset.tab); });
   window.addEventListener('hashchange', route);
@@ -286,6 +299,7 @@
     let { data, error } = await sb.from('profiles').select('board:settings->board').eq('id', player.id).maybeSingle();
     if (error) { const r = await sb.rpc('player_board', { p_player: player.id }); data = { board: r.data }; }   // once settings are private (030): only the two choices shown here
     const prefs = (data && data.board && typeof data.board === 'object') ? data.board : {};
+    PlayerCard.start(player, prefs, player.id === me);
     const boardId = BOARD_THEMES[prefs.board] ? prefs.board : 'sand';
     const set = PIECE_SETS[prefs.pieces] ? prefs.pieces : 'cburnett';
     const t = BOARD_THEMES[boardId];

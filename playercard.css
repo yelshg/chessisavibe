@@ -1,0 +1,32 @@
+/* Player card on profiles (playercard.js). The card itself is dark in both themes and takes the colour of the member's board */
+.pc{--ivory:#f4eee3;position:relative;background:#121314;color:var(--ivory);overflow:hidden;clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px))}
+.pc-pic{position:relative;aspect-ratio:1/1.02;background:var(--d);overflow:hidden}
+.pc-pic>img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.pc-pic .kn{position:absolute;left:19%;top:10%;width:62%;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}
+.pc-none{position:absolute;inset:0;background:repeating-conic-gradient(rgba(255,255,255,.10) 0 25%,transparent 0 50%) 0 0/25% 24.5%}
+.pc-pic:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(18,19,20,.72) 62%,#121314)}
+.pc-sq{position:absolute;inset:auto 0 0;z-index:1;display:grid;grid-template-columns:repeat(8,1fr)}
+.pc-sq i{aspect-ratio:1}
+.pc-rate{position:absolute;z-index:2;left:0;top:18px;padding:7px 26px 8px 18px;background:var(--d);color:var(--ink);clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);line-height:1}
+.pc-rate b{display:block;font:800 2.35rem/1 "Bricolage Grotesque",var(--font);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.pc-rate span{display:block;margin-top:3px;font-size:.8rem;font-weight:650}
+.pc-name{position:absolute;z-index:2;left:18px;right:18px;bottom:4px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.pc-name b{min-width:0;font:800 2rem/1.02 "Bricolage Grotesque",var(--font);letter-spacing:-.04em;overflow-wrap:anywhere;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+.pc-name>:last-child:not(b){flex:none;margin-bottom:6px}
+.pc-nums{display:grid;grid-template-columns:repeat(3,1fr);padding:12px 8px 0}
+.pc-nums div{padding:7px 10px 8px}
+.pc-nums span{display:block;font-size:.8rem;font-weight:600;color:var(--tint)}
+.pc-nums b{display:block;font:800 1.7rem/1.1 "Bricolage Grotesque",var(--font);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.pc-nums b.no{color:#75736e}
+.pc-say{margin:6px 18px 0;padding:11px 0 18px;border-top:1px solid #2c2f31;font-size:.82rem;line-height:1.4;color:#b7b4ad}
+.pc-tab{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}.pc-tab[hidden]{display:none}
+.pc-how .panel-body{padding:4px 24px 20px}
+.pc-how dl{margin:0}.pc-how dl>div{display:grid;grid-template-columns:120px 52px minmax(0,1fr);gap:4px 14px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line)}
+.pc-how dt{font-weight:700}.pc-how dd{margin:0;color:var(--muted);font-size:.9rem;line-height:1.45}.pc-how dd.v{color:var(--text);font-weight:750;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.pc-how p{margin:16px 0 0;color:var(--muted);font-size:.86rem;line-height:1.5;max-width:62ch}
+@media (max-width:900px){.pc-tab{grid-template-columns:minmax(0,1fr)}.pc{width:100%;max-width:360px;justify-self:center}.pc-how .panel-body{padding:4px 18px 18px}.pc-how dl>div{grid-template-columns:minmax(0,1fr) auto}.pc-how dl>div dd:last-child{grid-column:1/-1}}
+.pc-work{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0 0;padding:12px 14px;background:var(--soft);font-size:.88rem}
+.pc-work[hidden]{display:none}.pc-work span{flex:1;min-width:180px}
+.pc-work i{flex-basis:100%;height:4px;background:var(--line);position:relative}.pc-work i[hidden]{display:none}
+.pc-work i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:var(--accent);transition:width .3s}
+@media (prefers-reduced-motion:reduce){.pc-work i::after{transition:none}}
