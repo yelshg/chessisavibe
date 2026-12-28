@@ -34,7 +34,7 @@
 <link rel="stylesheet" href="nav.css?v=7">
 <link rel="stylesheet" href="learn.css?v=1">
 <link rel="stylesheet" href="study.css?v=3">
-<link rel="stylesheet" href="review.css?v=6">
+<link rel="stylesheet" href="review.css?v=7">
 <link rel="stylesheet" href="panel.css?v=2">
 </head>
 <body>
@@ -1071,6 +1071,21 @@
     const first = r && !settled && phone() ? '<small class="rv-1st">First look, still checking.</small>' : '', head = r ? `<div class="ph ph-head">${icon(K, 22)}<b>${sans[ply - 1]} is ${r.forced ? 'the only legal move' : K.phrase}</b>${e ? `<span>${fmtEval(e)}</span>` : ''}</div>` : '';
     box.innerHTML = coachHTML(head + first + (text || '<span class="meta">Still checking this move…</span>') + best);
   }
+  // Phones: the bubble takes the height its text needs. A long one first uses the room over the score bar, then the title's
+  // row, with slightly smaller letters; the back button stays free. It only scrolls if even that isn't enough
+  function fitSay() {
+    const slot = $('phSlot'), box = phone() && slot.offsetHeight && [...slot.children].find(x => x.offsetHeight), say = box && (box.querySelector('.coach-say') || box);
+    ['coachBox', 'comment'].forEach(id => [$(id), $(id).querySelector('.coach-say')].forEach(x => x && ['fontSize', 'maxHeight', 'overflowY'].forEach(k => { x.style[k] = ''; })));
+    $('view').classList.remove('say-high', 'say-tiny'); if (!say) return;
+    const low = slot.offsetHeight + $('phEval').offsetHeight - 10, high = low + 44;
+    for (const [px, room] of [[16, low], [15, low], [15, high], [14, high], [13, high], [12, high]]) {
+      say.style.fontSize = px + 'px'; $('view').classList.toggle('say-high', room === high); $('view').classList.toggle('say-tiny', px === 12);
+      if (say.offsetHeight <= room) return;
+    }
+    say.style.maxHeight = high + 'px'; say.style.overflowY = 'auto';
+  }
+  new MutationObserver(fitSay).observe($('phSlot'), { childList: true, subtree: true, characterData: true });
+  new ResizeObserver(fitSay).observe($('phSlot'));
   document.addEventListener('change', e => {
     if (!e.target.matches('.coach-pick')) return;
     coachId = e.target.value; setCoach(coachId); closeSheets();

@@ -94,19 +94,22 @@
   .ph-eval.b span{left:auto;right:8px;color:#f4f3f0}
   [data-stage="review"] .ph-eval{display:block !important}
 
-  /* The coach (or the move comment) fills whatever height is left above the board, so the board never moves */
-  .ph-slot{flex:1;min-height:0;overflow-y:auto;padding:8px 12px;flex-direction:column}
+  /* The coach stands on the board's edge and never moves; the bubble (or the move comment) grows upwards from there, over
+     the score bar if the text is long (the score is in the bubble too). Nothing is cut off: see fitSay() in review.html */
+  .ph-slot{position:relative;z-index:3;flex:1;min-height:0}
   [data-stage="review"] .ph-slot,[data-stage="check"] .ph-slot{display:flex !important}
-  .ph-slot > *{margin-top:auto}
-  .ph-slot #coachBox{min-height:0}
-  .ph-slot .rv-comment{border:0;border-left:4px solid var(--cv-line);background:none;padding:2px 0 2px 12px;min-height:0;font-size:var(--cv-t2);line-height:1.45}
+  .ph-slot > *{position:absolute;left:8px;right:8px;bottom:8px;margin:0;min-height:0}
+  .ph-slot #coachBox{padding:0;pointer-events:none}
+  .ph-slot :is(.rv-comment,.coach-say){padding:6px 11px;border:1px solid var(--cv-line);border-radius:6px;background:var(--cv-raised);color:var(--cv-ivory);line-height:1.36;overscroll-behavior:contain;pointer-events:auto}
+  .say-high .ph-slot #comment{left:50px} .say-high #phTitle{visibility:hidden}
+  .say-tiny .ph-slot :is(.rv-comment,.coach-say){padding:4px 10px;line-height:1.3} .say-tiny .ph-slot .ph-head{margin-bottom:1px} .say-tiny .ph-slot .ph-head b{font-size:13px} .say-tiny .ph-slot .ph-head svg{width:16px;height:16px} .say-tiny .ph-slot .ph-head > :first-child{width:16px;height:16px} .say-tiny .ph-slot .ph-head span{font-size:12px;line-height:1.3}
   #view.coached .ph-slot #comment,#view:not(.coached):not([data-stage="check"]) .ph-slot #coachBox,[data-stage="check"] .ph-slot #comment{display:none}
   .ph-slot .coach-head,.ph-slot .rv-best{display:none}
-  .ph-slot .coach{align-items:flex-end}
-  .ph-slot .coach-say{line-height:1.42}
+  .ph-slot .coach{align-items:flex-end;gap:11px} .ph-slot .char-av{width:58px !important;height:58px !important;margin-bottom:-8px} .ph-slot .rv-1st{display:inline;margin-right:5px;font-size:.8em}
+  .ph-slot .coach-body{position:relative} .ph-slot .coach-body::before{content:"";position:absolute;z-index:1;left:-5px;bottom:20px;width:10px;height:10px;border:solid var(--cv-line);border-width:0 0 1px 1px;background:var(--cv-raised);transform:rotate(45deg)}
   .ph-head{display:flex !important;align-items:center;gap:7px;margin-bottom:3px}
   .ph-head b{flex:1;min-width:0;font-size:.95rem}
-  .ph-head span{flex:none;padding:1px 7px;background:var(--cv-raised);font-size:var(--cv-t2);font-weight:700;font-variant-numeric:tabular-nums}
+  .ph-head span{flex:none;padding:1px 7px;background:var(--cv-ink);font-size:var(--cv-t2);font-weight:700;font-variant-numeric:tabular-nums}
 
   .ph-check{flex:none;padding:18px 14px 26px;margin-top:auto}
   [data-stage="check"] .ph-check{display:block !important}
@@ -162,4 +165,8 @@
   body.ph-rv .ph-list #movesPanel .moves{flex:1;max-height:none;min-height:0}
   body.ph-rv #movesPanel > .cv-tabs{display:none}
   .ph-shead{display:flex !important;align-items:center;justify-content:space-between;padding:4px 0;margin-right:-8px;border-bottom:1px solid var(--line);flex:none}
+}
+/* Short phones: a slightly smaller board, so that the longest comment fits above it */
+@media (max-width:700px) and (min-height:501px) and (max-height:645px){
+  body.ph-rv #view[data-stage="review"]{--pw:min(100vw,calc(100dvh - 296px))} body.ph-rv #view.timed[data-stage="review"]{--pw:min(100vw,calc(100dvh - 336px))}
 }
