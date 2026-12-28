@@ -24,7 +24,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=105">
+<link rel="stylesheet" href="pages.css?v=106">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=5">
 </head>
@@ -93,7 +93,7 @@
         </section>
         <section class="panel" style="margin-bottom:20px">
           <div class="panel-head"><h2>Admins</h2></div>
-          <div id="admins"></div>
+          <div class="adm" id="admins"></div>
         </section>
         <section class="panel">
           <div class="panel-head"><h2>Leaderboard</h2><button class="linkbtn" data-go="members" type="button">All members</button></div>
@@ -735,8 +735,20 @@
 
   function renderAdmins() {
     const list = members.filter(m => m.role !== 'member').sort((a, b) => (b.role === 'owner') - (a.role === 'owner'));
-    $('admins').innerHTML = list.slice(0, 8).map(m => `<div class="person">${avatarHTML(people[m.player] || {}, 36)}<div class="who">${nameLink(people[m.player])}<div class="sub2">${roleText[m.role]}</div></div></div>`).join('');
+    // Only the pictures. The name shows when pointing at one (or reaching it with the keyboard)
+    $('admins').innerHTML = list.filter(m => people[m.player]).map(m => { const p = people[m.player], n = escapeHTML(p.username);
+      return `<a href="${playerURL(p.username)}" aria-label="${n}, ${roleText[m.role]}${isOnline(p) ? ', online now' : ''}" data-name="${n}" data-role="${roleText[m.role]}">${avatarHTML(p, 52).replace(' title="Online now"', '')}</a>`; }).join('') + '<span class="adm-tip" aria-hidden="true" hidden></span>';
   }
+  function adminTip(a) {
+    const tip = $('admins').querySelector('.adm-tip'); if (!tip) return;
+    tip.hidden = !a; if (!a) return;
+    tip.innerHTML = `<b>${escapeHTML(a.dataset.name)}</b> ${a.dataset.role}`;
+    // Above the picture, but never outside the box
+    tip.style.top = a.offsetTop - tip.offsetHeight - 7 + 'px';
+    tip.style.left = Math.max(8, Math.min(a.offsetLeft + a.offsetWidth / 2 - tip.offsetWidth / 2, $('admins').clientWidth - tip.offsetWidth - 8)) + 'px';
+  }
+  ['pointerover', 'focusin'].forEach(k => $('admins').addEventListener(k, e => adminTip(e.target.closest('a'))));
+  $('admins').addEventListener('pointerleave', () => adminTip(null)); $('admins').addEventListener('focusout', () => adminTip(null));
   let friends = null;   // Set of friend ids, once loaded
   async function loadFriends() {
     if (friends || !me) return;

@@ -816,6 +816,9 @@ button.ck{cursor:pointer;border-radius:50%}button.ck::after{content:"";position:
 .club-post-body{margin:8px 0 0 42px}
 .club-post-body p,.club-about p{margin:0 0 8px}
 .club-rank{width:18px;text-align:center;color:var(--faint);font-weight:700}
+.adm{position:relative;display:flex;flex-wrap:wrap;gap:10px;padding:16px 20px 18px}.adm a{display:block;line-height:0;border-radius:3px;text-decoration:none;transition:opacity .12s}.adm .avatar{border-radius:3px}
+.adm a:hover{opacity:.85}.adm a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.adm-tip{position:absolute;z-index:5;max-width:calc(100% - 16px);padding:7px 10px;border-radius:3px;background:var(--text);color:var(--bg);font-size:.8rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}.adm-tip[hidden]{display:none}
 .cr .person{padding:9px 20px}.cr .club-rank{width:22px;font-variant-numeric:tabular-nums}.cr .person.me{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
 .cr .who>a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cr-r{font-size:1.12rem;font-variant-numeric:tabular-nums}
 .cr-note{margin:0;padding:14px 20px;border-bottom:1px solid var(--line);color:var(--muted);font-size:.88rem;line-height:1.55}
