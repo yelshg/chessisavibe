@@ -27,6 +27,19 @@
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=5">
 <link rel="stylesheet" href="playercard.css?v=1">
+<style>
+  /* Your games: the visitor's record against this player */
+  #vsPanel{min-width:0}
+  .vs,.vs-names{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .vs .avatar{display:flex;border-radius:3px}
+  .vs-n{display:flex;align-items:baseline;gap:.22em;font:800 min(2.3rem,calc(9rem/var(--k)))/1 var(--cv-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .vs-n i{color:var(--faint);font-style:normal;font-weight:500;font-size:.62em} .vs-n .less{color:var(--muted)}
+  .vs-names{gap:16px;margin-top:10px;font-weight:600;font-size:.88rem} .vs-names > *{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+  .vs-bar{display:flex;gap:3px;height:6px;margin-top:18px} .vs-bar i{flex:var(--n) 0 0;border-radius:2px}
+  .vs-w{--c:var(--good)} .vs-d{--c:var(--faint)} .vs-l{--c:var(--danger)} .vs-bar i{background:var(--c)}
+  .vs-key{display:flex;justify-content:space-between;gap:8px;margin:10px 0 0;padding:0;list-style:none;color:var(--muted);font-size:.82rem}
+  .vs-key li{display:flex;align-items:center;gap:6px} .vs-key li::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c)} .vs-key b{color:var(--text)}
+</style>
 </head>
 <body>
 
@@ -105,6 +118,10 @@
           <div class="panel-head"><h2>Friends <span class="count" id="friendsCount"></span></h2></div>
           <div class="panel-body" id="friendsSide"></div>
         </section>
+        <section class="panel" id="vsPanel" hidden>
+          <div class="panel-head"><h2>Your games <span class="count" id="vsCount"></span></h2></div>
+          <div class="panel-body" id="vsBox"></div>
+        </section>
         <section class="panel">
           <div class="panel-head"><h2>Clubs <span class="count" id="clubsCount"></span></h2></div>
           <div class="people" id="clubsSide"></div>
@@ -144,7 +161,7 @@
     puzzle: '<svg viewBox="0 0 24 24"><path d="M9 4.5a2.2 2.2 0 0 1 4.4 0V6H18v4.6h1.5a2.2 2.2 0 0 1 0 4.4H18V20H5v-4.6h1.5a2.2 2.2 0 0 0 0-4.4H5V6h4z"/></svg>',
     bot: '<svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4.5V8M9 13h.01M15 13h.01M9.5 16.5h5M2.5 12.5v3M21.5 12.5v3"/><circle cx="12" cy="4" r="1"/></svg>'
   };
-  let me = null, player = null, relation = null, confirmRemove = false, liveGame = null;
+  let me = null, myself = null, player = null, relation = null, confirmRemove = false, liveGame = null;
   let follows = null, followers = null, confirmUnfollow = false;   // null: the database doesn't know follows yet (before migration 037)
 
   // ---------- Tabs ----------
@@ -169,7 +186,7 @@
   async function load() {
     const params = pageQuery();
     const { session, profile: mine } = await getMyProfile();
-    me = session ? session.user.id : null;
+    me = session ? session.user.id : null; myself = mine;
     const wanted = params.get('u');
     if (!wanted) {
       if (mine) return location.replace(playerURL(mine.username));
@@ -198,7 +215,7 @@
     renderHead();
     const ratingsReady = ratingStats.start(player, IC, player.id === me);
     route();
-    await Promise.all([ratingsReady, loadFriends(), loadRelation(), loadFollow(), loadClubGames(), loadLive(), loadTheme(), renderClubs()]);
+    await Promise.all([ratingsReady, loadFriends(), loadRelation(), loadFollow(), loadClubGames(), loadLive(), loadTheme(), loadRecord(), renderClubs()]);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) loadLive(); }); setInterval(() => { if (!document.hidden) loadLive(); }, 15000);   // Watch appears and goes as games start and end
   }
 
@@ -322,7 +339,7 @@
     const live = await liveGames([player.id]); if (!live) return;   // no connection: what is shown stays
     const now = live[player.id] || null;
     if ((now && now.id) === (liveGame && liveGame.id)) return;
-    liveGame = now; renderActions();
+    liveGame = now; renderActions(); loadRecord();
   }
 
   function renderActions() {
@@ -397,6 +414,28 @@
         <div class="who"><a href="${playerURL(f.username)}">${escapeHTML(f.username)}</a> ${flagHTML(f.country, 13)}
           <div class="sub2">${[f.display_name && f.display_name !== f.username ? escapeHTML(f.display_name) : '', lastOnlineText(f)].filter(Boolean).join(' · ')}</div></div>
       </div>`).join('') : none;
+  }
+
+  // ---------- Your games: the visitor's record against this player ----------
+  // Every finished game between the two (rated or not, Chess960, tournaments). Not shown to visitors who aren't logged in, on your own profile, or before a first game
+  async function loadRecord() {
+    if (!myself || me === player.id) return;
+    const count = (asWhite, asBlack) => sb.from('games').select('id', { count: 'exact', head: true }).eq('status', 'finished')
+      .or(`and(white.eq.${me},black.eq.${player.id},result.eq.${asWhite}),and(white.eq.${player.id},black.eq.${me},result.eq.${asBlack})`);
+    const all = await Promise.all([count('1-0', '0-1'), count('1/2-1/2', '1/2-1/2'), count('0-1', '1-0')]);
+    if (all.some(r => r.error)) return;   // no connection: nothing, rather than a wrong score
+    const [w, d, l] = all.map(r => r.count || 0), n = w + d + l;
+    $('vsPanel').hidden = !n; if (!n) return;
+    const points = v => (Math.floor(v) || (v ? '' : 0)) + (v % 1 ? '½' : ''), a = w + d / 2, b = l + d / 2;
+    const pic = p => avatarHTML({ ...p, last_seen_at: null }, 60);   // the online dot is at the top of the page already
+    const parts = [['w', w, w === 1 ? 'win' : 'wins'], ['d', d, d === 1 ? 'draw' : 'draws'], ['l', l, l === 1 ? 'loss' : 'losses']];
+    $('vsCount').textContent = n;
+    $('vsBox').innerHTML = `<div class="vs">${pic(myself)}
+      <div class="vs-n" style="--k:${(points(a) + points(b)).length}" role="img" aria-label="You ${points(a)}, ${escapeHTML(player.username)} ${points(b)}"><span${a < b ? ' class="less"' : ''}>${points(a)}</span><i>–</i><span${b < a ? ' class="less"' : ''}>${points(b)}</span></div>
+      ${pic(player)}</div>
+      <div class="vs-names"><span>${escapeHTML(myself.username)}</span><span>${escapeHTML(player.username)}</span></div>
+      <div class="vs-bar" aria-hidden="true">${parts.map(([k, v]) => v ? `<i class="vs-${k}" style="--n:${v}"></i>` : '').join('')}</div>
+      <ul class="vs-key" aria-label="Your results">${parts.map(([k, v, t]) => `<li class="vs-${k}"><span><b>${v}</b> ${t}</span></li>`).join('')}</ul>`;
   }
 
   // ---------- Clubs ----------
