@@ -351,6 +351,8 @@ const SYNC_RELOAD = {
   play: ['playTimeControl'], index: ['playTimeControl'], profile: ['boardPrefs']
 };
 const SYNC_LISTEN = { puzzles: ['puzzleStats', 'puzzleSeen', 'puzzleSetup'] };   // pages that update themselves ('accountsync')
+// New members start with the Oak board and the Staunty pieces. Whoever joined before this moment keeps what they had
+const NEW_LOOK = { since: '2026-12-28T06:00:00Z', board: 'oak', pieces: 'staunty' };
 const accountSync = (() => {
   const META = 'accountSync';   // { owner, fresh, k: { item: { r: version last seen, d: 1 if changed here since, ids } } }
   const rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem, tracked = new Set(SYNC_KEYS);
@@ -447,6 +449,12 @@ const accountSync = (() => {
       const old = legacyItems(p && p.settings);
       m = meta(); const was = [];
       for (const k in old) if (!server[k] && !(m.k[k] || {}).d && !(k === 'theme' && get(k))) { if (get(k) !== old[k]) { put(k, old[k]); was.push(k); } m.k[k] = { r: 0, d: 1 }; }
+      // A new member who hasn't picked a board or pieces, also not before signing up
+      const look = parse(get('boardPrefs'), {});
+      if (!server.boardPrefs && !old.boardPrefs && Date.parse(session.user.created_at) > Date.parse(NEW_LOOK.since)
+        && (look.board || 'sand') === 'sand' && (look.pieces || 'cburnett') === 'cburnett' && !look.site) {
+        put('boardPrefs', JSON.stringify({ ...look, board: NEW_LOOK.board, pieces: NEW_LOOK.pieces })); was.push('boardPrefs'); m.k.boardPrefs = { r: 0, d: 1 };
+      }
       setMeta(m); applied(was);
     }
     // Fetch what changed elsewhere

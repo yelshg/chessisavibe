@@ -66,7 +66,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=68"></script>
+<script src="auth.js?v=69"></script>
 <script src="guard.js?v=2"></script>
 <script src="sound.js?v=2"></script>
 <script src="board.js?v=41"></script>
@@ -79,7 +79,7 @@
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const msg = (text, ok, ms = 5000) => { const m = $('msg'); m.textContent = text; m.className = 'msg show ' + (ok === null ? '' : ok ? 'ok' : 'err'); clearTimeout(msg.t); msg.t = setTimeout(() => m.className = 'msg', ms); };
-  const gameId = +pageQuery().get('id');
+  let gameId = +pageQuery().get('id');   // changes when a watcher goes along to the next game
   const nine = () => !!g && g.variant === 'chess960';
   let me = null, g = null, players = {}, arena = null, backTimer = null, myColor = null, chess = new Chess(), startOf = '', offset = 0, sending = false, lastClaim = 0, soundPly = -1, lowWarned = false, firstMoveSec = null, firstWarned = false, heardMove = '';
 
@@ -188,6 +188,7 @@
 
   // Take the latest game row from the server and redraw
   function apply(row) {
+    if (row.id !== gameId) return;   // a late answer about the game before this one
     // An answer that was slower than the live update, or that left before my move arrived: the game has moved on since
     if (g && g.id === row.id) {
       if (row.moves.length < g.moves.length || (['finished', 'aborted'].includes(g.status) && row.status === 'active')) return;
@@ -216,6 +217,7 @@
     if (row.status !== 'active') board.clearPremove('over');
     loadRun(prevStatus && prevStatus !== row.status);
     renderBars(); renderBanner(); renderButtons(); tick(); showLink();
+    if (!myColor) watchNext();
     if (prevStatus === 'active' && row.status === 'finished') { refreshBadges(); playResult(myColor && (row.result === '1/2-1/2' ? 'draw' : (row.result === '1-0') === (myColor === 'white') ? 'win' : 'loss'), row.termination); if (myColor && row.moves.length >= 2) checker.finish(row.moves, row.start_fen); }
     if (prevStatus === 'active' && row.status === 'aborted' && row.aborted_by === me && me && !row.tournament_id && row.termination !== 'abortedwaiting') abortWarning(me);
     playPremove();
@@ -254,11 +256,11 @@
   // ---------- The running score, left of the pictures ----------
   // Counts back from this game while the same two keep playing each other; a game of either with someone else ends the count.
   // Knockout matches show the points of the match, the same as on the match page.
-  let run = null, runBusy = false;   // { n: games before this one, [player id]: points }
+  let run = null, runBusy = 0;   // { n: games before this one, [player id]: points }
   async function loadRun(changed) {
     const knockout = arena && arena.event_id;
-    if (runBusy || (run && !(knockout && changed)) || !g.started_at || !['active', 'finished', 'aborted'].includes(g.status)) return;
-    runBusy = true;
+    const id = gameId; if (runBusy === id || (run && !(knockout && changed)) || !g.started_at || !['active', 'finished', 'aborted'].includes(g.status)) return;
+    runBusy = id;
     try {
       const a = g.white, b = g.black, sum = { n: 0, [a]: 0, [b]: 0 };
       if (knockout) {
@@ -276,8 +278,9 @@
           before = x.started_at;
         }
       }
+      if (id !== gameId) return;
       run = sum; renderBars(); tick();
-    } finally { runBusy = false; }
+    } finally { if (runBusy === id) runBusy = 0; }
   }
   function addResult(sum, x) {
     if (x.result === '1/2-1/2') { sum[x.white] += .5; sum[x.black] += .5; } else sum[x.result === '1-0' ? x.white : x.black]++;
@@ -732,6 +735,74 @@
     if ((n.type === 'challenge' && n.actor === oppId()) || (n.type === 'challenge_accepted' && row.id === rm.out)) { syncRematch(); return true; }
     return false;
   };
+
+  // ---------- Watching: when the same two play again, their next game opens here by itself ----------
+  // For ten minutes after a game. Someone who is looking back through the moves isn't pulled away: they get a button,
+  // and so does someone who opened an older game while the next one was already being played
+  const NEXT_FOR = 10 * 60e3, openedAt = Date.now(), next = { on: false, row: null, asked: 0, timer: 0, channel: null, going: false };
+  const nextPossible = () => !!g && !myColor && ['finished', 'aborted'].includes(g.status) && !!g.started_at && Date.now() + offset - new Date(g.ended_at) < NEXT_FOR
+    && (!arena || (!!arena.event_id && new Date(arena.ends_at) > new Date(Date.now() + offset)));
+  function watchNext() {
+    if (!next.on && !next.going && nextPossible()) {
+      next.on = true;
+      const seen = p => { const r = p.new || {}; if (r.status === 'active' && r.id !== gameId && [g.white, g.black].includes(r.white) && [g.white, g.black].includes(r.black)) findNext(); };
+      next.channel = sb.channel('next-' + gameId);
+      for (const id of [g.white, g.black]) next.channel.on('postgres_changes', { event: '*', schema: 'public', table: 'games', filter: 'white=eq.' + id }, seen);
+      next.channel.subscribe();
+      next.timer = setInterval(() => { if (!document.hidden) findNext(); }, 4000);   // in case a live update was missed
+      findNext();
+    }
+    showNext();
+  }
+  function stopNext() { clearInterval(next.timer); if (next.channel) sb.removeChannel(next.channel); Object.assign(next, { on: false, row: null, asked: 0, channel: null }); }
+  async function findNext() {
+    if (!next.on || Date.now() - next.asked < 8000) return;   // asked: a question is on its way. One that never comes back is given up after 8 seconds
+    if (!next.row && !nextPossible()) { stopNext(); return showNext(); }
+    const id = gameId, at = next.asked = Date.now(), { white: a, black: b } = g;
+    let q = sb.from('games').select('*').eq('status', 'active').or(`and(white.eq.${a},black.eq.${b}),and(white.eq.${b},black.eq.${a})`).gt('started_at', g.started_at);
+    q = g.tournament_id ? q.eq('tournament_id', g.tournament_id) : q.is('tournament_id', null);
+    let r; try { r = await q.order('started_at', { ascending: false }).limit(1); } catch { r = { error: true }; }
+    if (id !== gameId || !next.on || next.asked !== at) return;
+    next.asked = 0; if (r.error) return;
+    next.row = r.data[0] || null;
+    if (next.row && pv.live && new Date(next.row.started_at) > openedAt + offset) return goNext();
+    showNext();
+  }
+  function showNext() {
+    const old = $('nextBox'), kind = !next.on ? '' : next.row ? 'ready' + next.row.id : 'wait';
+    if (old && old.dataset.kind === kind) return; if (old) old.remove(); if (!kind || $('banner').hidden) return;
+    const e = document.createElement('div'); e.id = 'nextBox'; e.className = 'pg-note'; e.dataset.kind = kind; e.setAttribute('role', 'status');
+    if (next.row) { e.innerHTML = '<p style="margin:0 0 8px">They are playing again.</p><button class="cv-btn small main" type="button">Watch the new game</button>'; e.lastChild.onclick = goNext; }
+    else e.textContent = arena ? 'The next game of this match opens here by itself.' : 'If they play again, the new game opens here by itself.';
+    $('banner').append(e);
+  }
+  // The board stays where it is. The pieces, names and moves of the old game fade out and those of the new one fade in
+  async function goNext() {
+    const row = next.row; if (!row || next.going) return;
+    next.going = true; stopNext();
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden || !$('board').animate;
+    const parts = () => [...$('board').querySelectorAll('.cb-pc'), $('topBar'), $('bottomBar'), $('banner'), $('movesBox')], wait = ms => new Promise(r => setTimeout(r, ms));
+    const out = calm ? [] : parts().map(e => e.animate({ opacity: [1, 0] }, { duration: 320, easing: 'ease-in', fill: 'forwards' }));
+    const people = sb.from('profiles').select('id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid').in('id', [row.white, row.black]).then(r => r.data, () => null);
+    const [ps] = await Promise.all([Promise.race([people, wait(2000)]), wait(calm ? 0 : 340)]);
+    (ps || []).forEach(p => players[p.id] = p);   // ratings and numbers of games have changed
+    const was = $('board').getBoundingClientRect(), b = $('banner');
+    if (channel) sb.removeChannel(channel);
+    pv.stop(); Object.assign(pv, { hist: [], times: [], ply: null, at: null, drawn: '' });
+    g = null; chess = new Chess(); startOf = heardMove = barsKey = toolsKey = ''; soundPly = -1; run = null;
+    delete b.dataset.done; b.innerHTML = ''; b.hidden = true;
+    gameId = row.id; history.replaceState(history.state, '', 'game?id=' + gameId);   // Back still leads to where you came from
+    next.going = false; apply(row); subscribe(); playSound('start');
+    out.forEach(a => a.cancel());
+    if (!calm) {
+      const now = $('board').getBoundingClientRect(), ease = 'cubic-bezier(.2,.7,.2,1)';
+      parts().forEach(e => e.animate({ opacity: [0, 1] }, { duration: 480, easing: 'ease-out' }));
+      // On phones the board is a little smaller after a game: let it grow instead of jump
+      if (Math.abs(was.width - now.width) > 1 || Math.abs(was.top - now.top) > 1) $('board').animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${was.left - now.left}px,${was.top - now.top}px) scale(${was.width / now.width})`, 'none'] }, { duration: 480, easing: ease });
+    }
+    msg(arena ? 'The next game of the match has started.' : 'They are playing again. This is the new game.', null);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !myColor) findNext(); });
 
   load();
 </script>

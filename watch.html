@@ -79,20 +79,20 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=68"></script>
+<script src="auth.js?v=69"></script>
 <script src="guard.js?v=2"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   // Only games being played now between two members. Arena and knockout games have their own pages
-  const EVERY = 15e3, FRIEND = 300, TYPES = { all: 'All types', bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
+  const EVERY = 3e3, GIVE_UP = 8e3, FRIEND = 300, TYPES = { all: 'All types', bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
   const IC = {
     bullet: '<svg viewBox="0 0 24 24"><path d="M9 7.5h5.5a4.5 4.5 0 0 1 0 9H9z"/><path d="M9 7.5v9M2.5 9.5h3.5M1.5 12h4.5M2.5 14.5h3.5"/></svg>',
     blitz: '<svg viewBox="0 0 24 24"><path d="M13.5 2.5 4.5 13.5h6.5l-1 8 9-11h-6.5z"/></svg>',
     rapid: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/></svg>'
   };
   const ic = k => IC[k] ? `<span class="wt-ic" aria-hidden="true">${IC[k]}</span>` : '';
-  let me = null, friends = new Set(), followed = new Set(), games = null, people = {}, type = 'all', busy = false, drawn = '', failed = false;
+  let me = null, friends = new Set(), followed = new Set(), games = null, people = {}, type = 'all', asked = 0, drawn = '', failed = false;
 
   // The order: strong games first, close games before uneven ones, and games of your friends and of members you follow higher. Newer first when equal.
   // Never add the computer's evaluation here: a game jumping up would tell the players that something just happened
@@ -102,24 +102,25 @@
   const clock = g => { const m = g.base_seconds / 60, t = g.base_seconds < 60 ? g.base_seconds + ' sec' : m + ' min'; return g.increment_seconds ? `${g.base_seconds < 60 ? t : m} + ${g.increment_seconds}` : t; };
 
   async function load() {
-    if (busy) return; busy = true;
+    // One question at a time. One that never comes back is given up, so it can't stop the list for good
+    if (Date.now() - asked < GIVE_UP) return; const mine = asked = Date.now();
     try {
       const { data, error } = await sb.from('games').select('id, white, black, white_rating, black_rating, base_seconds, increment_seconds, time_class, variant, started_at, second:moves->1')
         .eq('status', 'active').is('tournament_id', null).order('started_at', { ascending: false }).limit(200);
-      if (error) throw error;
+      if (error) throw error; if (mine !== asked) return;
       const list = data.filter(g => g.second != null);   // both players have made a move
       const need = [...new Set(list.flatMap(g => [g.white, g.black]))].filter(id => !people[id]);
       for (let i = 0; i < need.length; i += 100) {
         const r = await sb.from('profiles').select('id, username, country').in('id', need.slice(i, i + 100));
-        if (r.error) throw r.error;
+        if (r.error) throw r.error; if (mine !== asked) return;
         r.data.forEach(p => people[p.id] = p);
       }
       games = list.filter(g => people[g.white] && people[g.black]).sort((a, b) => points(b) - points(a) || b.id - a.id); failed = false;
-    } catch { failed = true; }   // no connection: what is shown stays
-    busy = false; draw();
+    } catch { if (mine !== asked) return; failed = true; }   // no connection: what is shown stays
+    asked = 0; draw(true);
   }
 
-  function draw() {
+  function draw(fresh) {   // fresh: after asking the server
     if (!games) { if (failed) { $('count').textContent = 'The live games could not be loaded. Trying again…'; } return; }
     const q = $('search').value.trim().toLowerCase(), has = id => people[id].username.toLowerCase().includes(q);
     const show = games.filter(g => (type === 'all' || g.time_class === type) && (!q || has(g.white) || has(g.black)));
@@ -133,7 +134,10 @@
     }).join('') : games.length ? '<div class="empty">No live game matches your search.</div>'
       : '<div class="empty">Nobody is playing right now. Games appear here by themselves.<br><a class="btn small" href="play">Play a game</a></div>';
     if (html === drawn) return;   // nothing new: the list isn't touched while someone is about to click
-    const at = document.activeElement && document.activeElement.dataset.id; drawn = html; $('games').innerHTML = html;
+    const at = document.activeElement && document.activeElement.dataset.id, had = drawn && new Set([...$('games').querySelectorAll('[data-id]')].map(a => a.dataset.id));
+    drawn = html; $('games').innerHTML = html;
+    // A game that has just started comes in softly. Not after a search or a change of time control
+    if (had && fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches) $('games').querySelectorAll('[data-id]').forEach(a => { if (!had.has(a.dataset.id) && a.animate) a.animate({ opacity: [0, 1], transform: ['translateY(-8px)', 'none'] }, { duration: 380, easing: 'ease-out' }); });
     if (at) { const a = $('games').querySelector(`[data-id="${at}"]`); if (a) a.focus({ preventScroll: true }); }
   }
 
@@ -156,11 +160,11 @@
   $('pick').addEventListener('focusout', e => { if (e.relatedTarget && !$('pick').contains(e.relatedTarget)) open(false); });
   document.addEventListener('pointerdown', e => { if (!menu.hidden && !$('pick').contains(e.target)) open(false); });
 
-  $('search').addEventListener('input', draw);
+  $('search').addEventListener('input', () => draw());
   (async () => {
-    drawPick(); await load();
+    drawPick(); load();
     setInterval(() => { if (!document.hidden) load(); }, EVERY);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+    for (const ev of ['visibilitychange', 'online', 'pageshow', 'focus']) addEventListener(ev, () => { if (!document.hidden) load(); });
     const { data: { session } } = await sb.auth.getSession(); if (!session) return;
     me = session.user.id;
     const { data } = await sb.from('friendships').select('requester, addressee').eq('status', 'accepted').or(`requester.eq.${me},addressee.eq.${me}`);
