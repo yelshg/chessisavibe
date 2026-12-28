@@ -287,11 +287,28 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     d.innerHTML = `<header><h2 class="cv-h3">${title}</h2><button type="button" class="cv-tool" data-close aria-label="Close">${icon('close')}</button></header><div>${html}</div>`;
     document.body.append(d);
     const board = playing && document.querySelector('.cb');
-    if (board) beside(d, board); else d.showModal();
+    if (board) beside(d, board); else { d.showModal(); still(d); }
     d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
     d.addEventListener('keydown', e => { e.stopPropagation(); if (board && e.key === 'Escape') d.close(); });   // arrow keys belong to the sheet, not to the board behind it
     d.addEventListener('close', () => d.remove());
     return d;
+  }
+  // While a sheet covers the page on a phone, a swipe moves the sheet or nothing, never the page behind it. Safari on
+  // iPhones passes a swipe on to the page when the sheet itself has nothing (more) to scroll, so that swipe is stopped here
+  function still(d) {
+    let x = 0, y = 0; root.classList.add('cv-still');
+    d.addEventListener('touchstart', e => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+    d.addEventListener('touchmove', e => {
+      if (e.touches.length > 1 || !e.cancelable || e.target.matches('input')) return;   // the volume slider keeps its own swipe
+      const p = e.touches[0], dy = y - p.clientY, r = d.getBoundingClientRect(), inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      for (let el = e.target; inside && el; el = el === d ? null : el.parentElement) {
+        const o = getComputedStyle(el);
+        if (Math.abs(p.clientX - x) > Math.abs(dy) && el.scrollWidth > el.clientWidth && /auto|scroll/.test(o.overflowX)) return;
+        if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(o.overflowY) && (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0)) return;
+      }
+      e.preventDefault();
+    }, { passive: false });
+    d.addEventListener('close', () => { if (![...document.querySelectorAll('.cv-sheet[open]:not(.aside)')].some(o => o !== d)) root.classList.remove('cv-still'); });
   }
   // During a game a sheet leaves the board in sight and playable: beside the menu on computers, under or next to the board
   // on phones. Pressing anywhere else closes it, and that press still counts, so a move can be made straight away
@@ -316,7 +333,8 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
       (inbox ? part('For you', inbox.row.map(s => line(s, true)).join(''), 'friends') : '') +
       MENU.filter(m => m.sub).map(m => part(m.n, [...m.sub, ...MENU.filter(x => x.near === m.k).map(one)].filter(s => !inBar(s[3])).map(s => line(s, true)).join(''), m.k)).join('') +
       part('Club', [...menu().filter(m => !m.sub && !m.near && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join(''), 'clubs') +
-      part(acc.group || acc.n, [one(LOOK), ...acc.sub].map(s => line(s, true)).join(''), acc.k === 'settings' ? 'settings' : 'user') + '</div>');
+      part(acc.group || acc.n, [one(LOOK), ...acc.sub].map(s => line(s, true)).join(''), acc.k === 'settings' ? 'settings' : 'user') + '</div>', 'top');
+    if (!d.classList.contains('aside')) { d.tabIndex = -1; d.focus(); }   // not the close button, which Safari would outline
     d.addEventListener('click', e => {   // a main name opens its pages and closes the others
       const g = e.target.closest('.cv-grp'); if (!g) return;
       const open = g.getAttribute('aria-expanded') !== 'true';
