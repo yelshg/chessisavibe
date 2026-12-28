@@ -802,7 +802,7 @@ button.ck{cursor:pointer;border-radius:50%}button.ck::after{content:"";position:
 .club-tabs{max-width:640px;overflow-x:auto;scrollbar-width:none}.club-tabs::-webkit-scrollbar{display:none}@media (max-width:620px){.club-tabs{gap:0}.club-tabs button{flex:1 0 auto;padding:8px 6px;font-size:.86rem}}
 .club-count{display:inline-block;min-width:18px;padding:0 5px;border-radius:3px;background:var(--accent);color:#111;font-size:.72rem;font-weight:700;margin-left:4px}
 .club-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
-@media (max-width:860px){.club-grid{grid-template-columns:1fr}}
+@media (max-width:860px){.club-grid{grid-template-columns:minmax(0,1fr)}}
 .club-post{padding:16px 18px;border-bottom:1px solid var(--line)}
 .club-post:last-child{border-bottom:0}
 .club-post-head{display:flex;gap:10px;align-items:flex-start}
@@ -816,6 +816,10 @@ button.ck{cursor:pointer;border-radius:50%}button.ck::after{content:"";position:
 .club-post-body{margin:8px 0 0 42px}
 .club-post-body p,.club-about p{margin:0 0 8px}
 .club-rank{width:18px;text-align:center;color:var(--faint);font-weight:700}
+.cr .person{padding:9px 20px}.cr .club-rank{width:22px;font-variant-numeric:tabular-nums}.cr .person.me{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+.cr .who>a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cr-r{font-size:1.12rem;font-variant-numeric:tabular-nums}
+.cr-note{margin:0;padding:14px 20px;border-bottom:1px solid var(--line);color:var(--muted);font-size:.88rem;line-height:1.55}
+.cr-gap{text-align:center;color:var(--faint);padding:2px 0;border-bottom:1px solid var(--line)}.cr-more{padding:12px 20px;text-align:center}
 .club-table{width:100%;border-collapse:collapse;font-size:.9rem}
 .club-table th{text-align:left;color:var(--muted);font-weight:500;font-size:.8rem;padding:10px 12px;border-bottom:1px solid var(--line)}
 .club-table td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}

@@ -24,7 +24,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="pages.css?v=104">
+<link rel="stylesheet" href="pages.css?v=105">
 <link rel="stylesheet" href="design.css?v=5">
 <link rel="stylesheet" href="nav.css?v=5">
 </head>
@@ -80,6 +80,12 @@
         <section class="panel" id="ckAdmin" style="margin-bottom:20px" hidden>
           <div class="panel-head"><h2>Verified club</h2><span class="meta">Only you see this</span></div>
           <div class="panel-body" id="ckBody"></div>
+        </section>
+        <section class="panel cr" id="clubRatings" style="margin-bottom:20px" hidden>
+          <div class="panel-head"><h2>Club tournament ratings</h2><button class="linkbtn" id="crHow" type="button" aria-expanded="false" aria-controls="crNote">How it works</button></div>
+          <p class="cr-note" id="crNote" hidden>Everyone starts at 1200. Every finished game in this club's tournaments and knockouts moves the rating, whether or not the tournament is rated. Beating a stronger player earns more. It is separate from the rating on your profile. Chess960 and club battles don't count.</p>
+          <div class="cl-switch" id="crTc" role="group" aria-label="Time control"><button type="button" data-tc="rapid">Rapid</button><button type="button" data-tc="blitz">Blitz</button><button type="button" data-tc="bullet">Bullet</button></div>
+          <div id="crList"></div>
         </section>
         <section class="panel" style="margin-bottom:20px">
           <div class="panel-head"><h2>About</h2></div>
@@ -646,7 +652,7 @@
     const rank = m => { const p = people[m.player]; return gamesOf(p) >= RATED_AFTER ? ratingOf(p) : -1; };
     members.sort((a, b) => rank(b) - rank(a) || (people[a.player]?.username || '').localeCompare(people[b.player]?.username || ''));
     renderMembers();
-    renderTop(); renderAdmins();
+    renderTop(); renderAdmins(); renderClubRatings();
     renderAbout();
     if (myRole === 'owner') opts($('xferTo'), members.filter(m => m.player !== me).map(m => [m.player, escapeHTML(people[m.player]?.username || '?') + ' (' + roleText[m.role] + ')']), '');
   }
@@ -660,6 +666,73 @@
       : `<div class="empty">No rated ${tc} players yet.</div>`;
   }
   $('topTc').onclick = e => { const b = e.target.closest('[data-tc]'); if (b) { topTc = b.dataset.tc; renderTop(); } };
+
+  // ---------- Club tournament ratings: worked out here from the club's public tournament games, in the order they ended ----------
+  let crGames = new Map(), crTable = null, crTc = null, crAll = false, crBusy = false;
+  const CR_TOP = 10;
+  // The site's own Elo: start 1200, K 40 for a player's first 20 games in a time control, then 20, never below 100
+  function clubTable(games) {
+    const table = { rapid: new Map(), blitz: new Map(), bullet: new Map() };
+    for (const g of [...games].sort((a, b) => Date.parse(a.ended_at) - Date.parse(b.ended_at) || a.id - b.id)) {
+      const t = table[g.time_class], score = { '1-0': 1, '0-1': 0, '1/2-1/2': .5 }[g.result];
+      if (!t || score === undefined) continue;
+      const [w, b] = [g.white, g.black].map(id => { if (!t.has(id)) t.set(id, { r: 1200, n: 0, w: 0, d: 0, l: 0 }); return t.get(id); });
+      const e = 1 / (1 + 10 ** ((b.r - w.r) / 400));
+      const next = (p, x) => Math.max(100, p.r + Math.sign(x) * Math.round(Math.abs((p.n < 20 ? 40 : 20) * x)));
+      const nw = next(w, score - e), nb = next(b, e - score);
+      w.r = nw; b.r = nb; w.n++; b.n++;
+      if (score === .5) { w.d++; b.d++; } else { const [a, z] = score ? [w, b] : [b, w]; a.w++; z.l++; }
+    }
+    return table;
+  }
+  // Every row of a question, however many there are (the server gives at most 1000 at a time)
+  async function everyRow(ask) {
+    const out = [];
+    for (let last = 0; ;) {
+      const { data, error } = await ask().gt('id', last).order('id').limit(1000);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) return out;
+      last = data[data.length - 1].id;
+    }
+  }
+  async function loadClubRatings() {
+    if (crBusy) return; crBusy = true;
+    try {
+      const kinds = await kindsReady(), cols = 'id' + (kinds ? ', format, variant' : '');
+      const [own, evs] = await Promise.all([everyRow(() => sb.from('tournaments').select(cols).eq('club_id', club.id)), everyRow(() => sb.from('events').select('id').eq('club_id', club.id))]);
+      // The matches of a knockout belong to the event, not to the club itself
+      for (let i = 0; i < evs.length; i += 100) own.push(...await everyRow(() => sb.from('tournaments').select(cols).in('event_id', evs.slice(i, i + 100).map(e => e.id))));
+      const ids = [...new Set(own.filter(t => t.variant !== 'chess960' && t.format !== 'battle').map(t => t.id))], fresh = new Map();
+      for (let i = 0; i < ids.length; i += 100)
+        (await everyRow(() => sb.from('games').select('id, white, black, result, time_class, ended_at').in('tournament_id', ids.slice(i, i + 100)).eq('status', 'finished'))).forEach(g => fresh.set(g.id, g));
+      crGames = fresh; crTable = clubTable(fresh.values()); renderClubRatings();
+    } catch (e) {
+      if (!crTable) { $('clubRatings').hidden = false; $('crTc').hidden = true; $('crList').innerHTML = `<div class="empty">The ratings couldn't be loaded. Refresh the page to try again.</div>`; }
+    }
+    crBusy = false;
+  }
+  function renderClubRatings() {
+    if (!crTable) return;
+    const here = new Set(members.map(m => m.player)), rows = tc => [...crTable[tc]].filter(([id]) => here.has(id) && people[id]);
+    // Opens on the club's own time control, or on the one played most
+    const tc = crTc || (rows(club.time_class).length ? club.time_class : ['rapid', 'blitz', 'bullet'].reduce((a, b) => rows(b).length > rows(a).length ? b : a, club.time_class));
+    const list = rows(tc).map(([id, s]) => ({ id, ...s, p: people[id] })).sort((a, b) => b.r - a.r || b.n - a.n || a.p.username.localeCompare(b.p.username));
+    list.forEach((x, i) => { x.place = i && list[i - 1].r === x.r ? list[i - 1].place : i + 1; });
+    const row = x => `<div class="person${x.id === me ? ' me' : ''}"><span class="club-rank">${x.place}</span>${avatarHTML(x.p, 30)}<div class="who">${nameLink(x.p)}<div class="sub2" title="${x.w} won, ${x.d} drawn, ${x.l} lost">${x.n} game${x.n === 1 ? '' : 's'}</div></div><b class="cr-r">${x.r}</b></div>`;
+    const top = crAll ? list : list.slice(0, CR_TOP), mine = list.find(x => x.id === me);
+    $('clubRatings').hidden = false; $('crTc').hidden = false;
+    document.querySelectorAll('#crTc button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tc === tc));
+    $('crList').innerHTML = !list.length ? `<div class="empty">No ${tc} tournament games in this club yet. Ratings appear after the first one.</div>`
+      : top.map(row).join('') + (mine && !top.includes(mine) ? `<div class="cr-gap" aria-hidden="true">⋮</div>${row(mine)}` : '') +
+        (list.length > CR_TOP ? `<div class="cr-more"><button class="linkbtn" type="button" id="crMore" aria-expanded="${crAll}">${crAll ? `Show the top ${CR_TOP}` : `Show all ${list.length} players`}</button></div>` : '');
+    if ($('crMore')) $('crMore').onclick = () => { crAll = !crAll; renderClubRatings(); $('crMore').focus(); };
+  }
+  $('crTc').onclick = e => { const b = e.target.closest('[data-tc]'); if (b) { crTc = b.dataset.tc; crAll = false; renderClubRatings(); } };
+  $('crHow').onclick = () => { const n = $('crNote'); n.hidden = !n.hidden; $('crHow').setAttribute('aria-expanded', !n.hidden); };
+  // While a tournament of the club is going on, or has just ended, the ratings follow along
+  const crMoving = () => events.some(e => e.status === 'running') || arenas.some(t => Date.now() > +new Date(t.starts_at) && Date.now() < +new Date(t.ends_at) + 15 * 60e3);
+
   function renderAdmins() {
     const list = members.filter(m => m.role !== 'member').sort((a, b) => (b.role === 'owner') - (a.role === 'owner'));
     $('admins').innerHTML = list.slice(0, 8).map(m => `<div class="person">${avatarHTML(people[m.player] || {}, 36)}<div class="who">${nameLink(people[m.player])}<div class="sub2">${roleText[m.role]}</div></div></div>`).join('');
@@ -898,7 +971,7 @@
     $('ownerPanel').hidden = myRole !== 'owner';
     await Promise.all([loadMembers(), loadAsk()]);
     renderVerify();
-    loadPosts(); loadTourneys();
+    loadPosts(); loadTourneys(); loadClubRatings();
     if (isAdmin()) { fillSettings(); renderPicture(); renderAsk(); loadAdmin(); }
     if (chatOpen && !myRole) { chatOpen = false; if (chatChannel) sb.removeChannel(chatChannel); }
     return true;
@@ -913,7 +986,8 @@
     setTab(params.get('tab') || 'overview');
     if (params.get('new')) show('joinMsg', 'Your club is ready! Post a welcome announcement and invite players from the Members tab.' + (params.get('pic') ? " Only the picture couldn't be saved: choose it again here." : ''), true);
     if (location.hash === '#checkmark' && !$('checkmark').hidden) $('checkmark').scrollIntoView();
-    setInterval(() => { if (!document.hidden) loadTourneys(); }, 30000);
+    let crTurn = 0;
+    setInterval(async () => { if (document.hidden) return; await loadTourneys(); if (++crTurn % 2 === 0 && crMoving()) loadClubRatings(); }, 30000);
   })();
 </script>
 </body>
