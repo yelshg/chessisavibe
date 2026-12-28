@@ -27,18 +27,19 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="pages.css?v=106">
 <link rel="stylesheet" href="design.css?v=5">
-<link rel="stylesheet" href="nav.css?v=7">
-<link rel="stylesheet" href="learn.css?v=1">
+<style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
+<link rel="stylesheet" href="nav.css?v=8">
+<link rel="stylesheet" href="learn.css?v=2">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=19"></script>
+<script src="nav.js?v=20"></script>
 
 <main class="cv lu">
   <section class="lu-top">
     <div class="txt lu-pad"><h1 class="cv-h1">Learn</h1><p class="cv-lead" id="lead">Openings, tactics, endgames and real positions. Start anywhere: your progress is kept.</p>
-      <div class="lu-go" id="go"></div></div>
+      <div class="lu-go" id="go"></div><script>try{if(innerWidth<861)document.getElementById('go').style.minHeight=(+sessionStorage.getItem('luGo')||104)+'px'}catch(e){}</script></div>
     <div id="light"></div>
   </section>
 
@@ -112,7 +113,7 @@
   const tOf = (t, p) => Math.max(0, ...Object.keys(p).filter(k => k === t.id || k.startsWith(t.id + '.')).map(k => p[k].t || 0));
   draw();
   const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
-  Promise.allSettled([get('courses/list.json?v=1').then(x => { COURSES = x; }), get('endgame-lessons/boards.json?v=1').then(x => { BOARDS = x; }), daily().then(x => { today = x; })]).then(draw);
+  Promise.allSettled([get('courses/list.json?v=1').then(x => { COURSES = x; }), get('endgame-lessons/boards.json?v=1').then(x => { BOARDS = x; }), daily().then(x => { today = x; })]).then(draw).then(() => { $('go').style.minHeight = ''; try { sessionStorage.setItem('luGo', $('go').offsetHeight); } catch {} });   // the buttons' height, kept for the next visit
   addEventListener('courseprogress', draw);   // progress from your account arrived
   addEventListener('accountsync', draw);
   addEventListener('pageshow', e => { if (e.persisted) draw(); });

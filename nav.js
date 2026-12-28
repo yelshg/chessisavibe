@@ -288,7 +288,11 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     document.body.append(d);
     const board = playing && document.querySelector('.cb');
     if (board) beside(d, board); else { d.showModal(); still(d); }
-    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    d.addEventListener('click', e => {
+      if (e.target !== d && !e.target.closest('[data-close]')) return;
+      if (cls !== 'top' || board || innerWidth > 860) return d.close();
+      d.classList.add('away'); setTimeout(() => d.close(), 180);   // the full menu slides away first
+    });
     d.addEventListener('keydown', e => { e.stopPropagation(); if (board && e.key === 'Escape') d.close(); });   // arrow keys belong to the sheet, not to the board behind it
     d.addEventListener('close', () => d.remove());
     return d;
@@ -366,6 +370,18 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     if (window.openSoundSettings) return openSoundSettings();
     const s = document.createElement('script'); s.src = 'sound.js?v=2'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
   }
+
+  // Phones: only a tap in the bar fades to the next page. Never from the open menu: Safari's engine can crash on that
+  let fade = false;
+  phone.addEventListener('click', e => { fade = !!e.target.closest('a'); });
+  addEventListener('pageswap', e => { const v = e.viewTransition; if (v && (!fade || document.querySelector('dialog[open]'))) { v.ready.catch(() => {}); v.skipTransition(); } });
+  addEventListener('pageshow', () => { fade = false; });
+
+  // Phones: once a page is ready, the bar's other pages are fetched quietly, so that a tap opens them at once
+  addEventListener('load', () => setTimeout(() => {
+    if (playing || !phone.offsetHeight || (navigator.connection || {}).saveData) return;
+    MENU.filter(m => m.bar && !holdsHere(m)).forEach(m => fetch(m.bar, { priority: 'low' }).catch(() => {}));
+  }, 1200));
 
   // ---------- Pressing things ----------
   document.addEventListener('click', e => {

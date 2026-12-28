@@ -223,3 +223,5 @@ button.lu-lk{padding:0;border:0;background:none;color:inherit;font:600 var(--cv-
 .rv-find{display:flex;flex:none;align-items:center;gap:4px;min-height:52px;padding:2px 12px;border-top:1px solid var(--cv-line);font-size:var(--cv-t2);font-weight:600} .rv-find[hidden]{display:none} .rv-find .cv-tool:disabled{opacity:.35} .rv-find .cv-btn{margin-left:auto}
 /* The narrowest phones: seven steps side by side, each still 44 px wide */
 @media (max-width:350px){.ls-steps{padding:0 0 6px} .ls-steps button,.ls-steps button:not(.wide){flex:1 1 44px;min-width:44px;padding:0;font-size:.7rem;letter-spacing:-.01em}}
+/* Learn on phones: room for the board, the buttons and the list before they are drawn, so nothing jumps */
+@media (max-width:860px){.lu-top #light:empty{height:56vw} #mods:empty{min-height:100vh}}

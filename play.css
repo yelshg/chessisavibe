@@ -223,3 +223,5 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 @media (min-width:861px){.pg .cv-player:has(.pg-run) .cv-taken{grid-column:1/-1}}
 @media (min-width:861px) and (max-width:1100px){.pg .cv-player .cv-taken{grid-column:1/-1} .pg .cv-taken .cap-pc:not(:last-child){margin-right:-13px !important}}
 @media (max-width:360px){.pg .cv-taken .cap-grp,.pg .cv-taken:not(:has(.cap-lead)){display:none} .pg .cv-taken .cap-lead{margin:0 0 0 3px}}
+/* Room for the time controls and the board before they are drawn, so nothing below them jumps */
+#slotNew:empty{height:114px} #playPanel > #tcBlock{display:none} .pl-page #board:empty{aspect-ratio:1}

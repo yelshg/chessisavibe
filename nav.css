@@ -153,3 +153,15 @@ html.fp-off.ph-lock{overflow:auto;height:auto} html.fp-off.ph-lock body{position
   .cv-sheet{max-height:90svh}   /* svh: the height doesn't change when the browser's address bar slides away */
   .cv-sheet.top:not(.aside){margin:0 0 auto;max-height:100svh;border-top:0;border-bottom:4px solid var(--cv-orange)}
 }
+/* Phones: from page to page with a short fade while the bottom bar stays in place (browsers that can't do it just change the page).
+   What turns it on stands in each page's head: from this file it comes too late */
+@media (max-width:860px) and (prefers-reduced-motion:no-preference){
+  .cv-phone{view-transition-name:cv-phone}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.16s;animation-timing-function:ease-out}
+  /* The full menu slides in and out, and an opened name shows its pages softly */
+  .cv-sheet.top:not(.aside),.cv-sheet.top:not(.aside)::backdrop{transition:opacity .18s ease-out,transform .18s ease-out}
+  .cv-sheet.top.away{opacity:0;transform:translateY(-28px);pointer-events:none} .cv-sheet.top.away::backdrop{opacity:0}
+  @starting-style{.cv-sheet.top[open]:not(.aside){opacity:0;transform:translateY(-28px)} .cv-sheet.top[open]:not(.aside)::backdrop{opacity:0}}
+  .cv-all section > div:not([hidden]){animation:cvOpen .18s ease-out}
+}
+@keyframes cvOpen{from{opacity:0;transform:translateY(-6px)}}
