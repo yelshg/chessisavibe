@@ -135,3 +135,5 @@ html.member .hm-hero .cv-h1{font-size:clamp(2.5rem,4.6vw,4.6rem);overflow-wrap:a
   .hm-say{padding-bottom:20px;max-width:58%}.hm-quick,.hm-call{max-width:400px}.hm-quick .cv-pick{flex-basis:200px}.hm-call{margin-bottom:12px}.hm-call span{flex-basis:100%}.hm-call .cv-btn{flex:1}.hm-ask{font-size:var(--cv-t2);top:0;bottom:auto;min-height:52px;padding:4px 4px 4px 14px} .hm-mark{display:none}
   .hm-two,.hm-club{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
+/* Coming home from the phone's bar: the board lands by itself, so the page only fades in around it */
+@media (max-width:860px) and (prefers-reduced-motion:no-preference){::view-transition-new(root){animation:cvIn .5s ease-out .1s both}}

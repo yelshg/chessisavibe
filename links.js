@@ -42,3 +42,13 @@
   });
   Object.assign(window, { cleanURL, oldURL, pageQuery });
 })();
+
+// Phones: while a page is still landing (nav.css), the browser holds back taps. A tap ends the landing at once and still counts.
+addEventListener('pagereveal', e => {
+  const v = e.viewTransition; if (!v) return;
+  let on = true; const end = () => { on = false; }; v.finished.then(end, end);
+  addEventListener('click', c => {
+    if (!on || !c.isTrusted || c.target !== document.documentElement) return;
+    v.skipTransition(); v.finished.then(() => { const a = document.elementFromPoint(c.clientX, c.clientY); if (a && a !== document.documentElement) (a.closest('a,button,label,input,select') || a).click(); }, () => {});
+  }, true);
+});
