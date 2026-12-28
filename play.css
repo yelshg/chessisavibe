@@ -4,9 +4,12 @@
 .pg-load,.pg-miss{padding:40px clamp(20px,4.4vw,72px)}
 .pg-main ~ footer{margin-top:0}
 
-/* ---------- Board left, everything else in one column beside it, as tall as the board ---------- */
-.pg{--h:100vh;--gap:clamp(24px,3.2vw,52px);--bar:0px;--b:max(300px,min(var(--bsize,9999px),calc(var(--h) - 32px),calc(100vw - var(--navw,0px) - var(--bar) - var(--gap) - 40px - 330px)));
-  display:grid;grid-template-columns:var(--b) minmax(0,470px);gap:var(--gap);padding:16px 24px 16px calc(16px + var(--bar))}
+/* ---------- The board in the middle of the window, everything else in one column beside it, as tall as the board ----------
+   --most: the largest board that fits. --smin: the narrowest the column may be. --mid: where the middle of the board is. It is worked
+   out from the largest board, so it stays put when the board is made smaller: the middle of the window, or as near as the column allows */
+.pg{--h:100vh;--gap:clamp(24px,3.2vw,52px);--bar:0px;--smin:330px;--bmin:300px;--most:max(var(--bmin),min(calc(var(--h) - 32px),calc(100vw - var(--navw,0px) - var(--bar) - var(--gap) - 40px - var(--smin))));
+  --b:max(var(--bmin),min(var(--bsize,9999px),var(--most)));--mid:max(calc(var(--navw,0px) + var(--bar) + 16px + var(--most)/2),min(50vw,calc(100vw - 24px - var(--smin) - var(--gap) - var(--most)/2)));
+  display:grid;grid-template-columns:var(--b) minmax(0,470px);gap:var(--gap);padding:16px 24px 16px calc(var(--mid) - var(--navw,0px) - var(--b)/2)}
 @supports (height:100dvh){.pg{--h:100dvh}}
 .pg.evals{--bar:28px}
 .pg-board{position:relative;min-width:0;height:var(--b)}
@@ -100,8 +103,8 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 /* Low windows: name and clock on one line */
 @media (min-width:861px) and (max-height:640px){.pg-p{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px} .pg .cv-clock{margin:0;font-size:2.8rem}}
 /* Menu open during a game (nav.js): the board gives up a little */
-@media (min-width:861px){html.nav-room .pg{--gap:24px;--b:max(280px,min(var(--bsize,9999px),calc(var(--h) - 32px),calc(100vw - var(--navw) - var(--bar) - 324px)));grid-template-columns:var(--b) minmax(0,470px)} html.nav-room .pg-mid{padding-left:16px} html.nav-room .pg .cv-turn{padding-left:14px} html.nav-room .pg-ctl{gap:0;padding-left:4px} html.nav-room .pg-ctl .cv-tool{flex:1 1 0;min-width:0;padding:6px 2px}}
-@media (min-width:861px) and (max-width:1100px){.pg{--gap:20px;--b:max(300px,min(var(--bsize,9999px),calc(var(--h) - 32px),calc(100vw - var(--navw,0px) - var(--bar) - 324px)))} .pg-mid{padding-left:16px} .pg .cv-turn{padding-left:14px} .pg-ctl{padding-left:4px} .pg-ctl .cv-tool{min-width:48px;padding:6px 4px}}
+@media (min-width:861px){html.nav-room .pg{--gap:24px;--smin:260px;--bmin:280px;grid-template-columns:var(--b) minmax(0,470px)} html.nav-room .pg-mid{padding-left:16px} html.nav-room .pg .cv-turn{padding-left:14px} html.nav-room .pg-ctl{gap:0;padding-left:4px} html.nav-room .pg-ctl .cv-tool{flex:1 1 0;min-width:0;padding:6px 2px}}
+@media (min-width:861px) and (max-width:1100px){.pg{--gap:20px;--smin:264px} .pg-mid{padding-left:16px} .pg .cv-turn{padding-left:14px} .pg-ctl{padding-left:4px} .pg-ctl .cv-tool{min-width:48px;padding:6px 4px}}
 
 /* ---------- Phones and tablets, upright: opponent, board, you, moves, tools. All in one screen ---------- */
 @media (max-width:860px){
@@ -201,3 +204,9 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 @media (prefers-reduced-motion:reduce){.pg *,.op *{animation:none !important;transition:none !important}}
 /* Countdown for the first move, beside the name of the player who has to move */
 .pg-first{font-weight:700;color:var(--text)}.pg-first[hidden]{display:none}.pg-first.hurry{background:#a3231b;color:#fff;padding:1px 6px}
+/* The Play page: its board has the same middle as the game that follows (see .pg), so nothing jumps when the game starts */
+@media (min-width:1061px){
+  .pl-page:has(> .game:not(.gx)){--h:100vh;--most:max(300px,min(calc(var(--h) - var(--res)),calc(100vw - var(--nav) - 88px - var(--smin))));--mid:max(calc(var(--nav) + 24px + var(--most)/2),min(50vw,calc(100vw - 64px - var(--smin) - var(--most)/2)))}
+  @supports (height:100dvh){.pl-page:has(> .game:not(.gx)){--h:100dvh}}
+  .pl-page.page > .game:not(.gx):not(#_){justify-content:start;padding-left:calc(var(--mid) - var(--nav) - 24px - var(--bs)/2)}
+}

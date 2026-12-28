@@ -145,6 +145,9 @@
     const width = () => boardEl.getBoundingClientRect().width;
     // The biggest board that fits this window
     const fit = () => { const v = root.style.getPropertyValue('--bsize'); applySize(0); const w = width(); if (v) root.style.setProperty('--bsize', v); return w; };
+    // How far the corner moves when the board grows by one: a half where the board grows around its middle, else one
+    const pace = () => { const v = root.style.getPropertyValue('--bsize'), a = boardEl.getBoundingClientRect(); applySize(Math.round(a.width) - 40); const z = boardEl.getBoundingClientRect(), d = a.width - z.width;
+      v ? root.style.setProperty('--bsize', v) : applySize(0); return d > 10 ? Math.min(1, Math.max(.5, (a.right - z.right) / d)) : 1; };
     let from = null;
     // At (or past) the biggest size, forget the number so the board keeps filling the window
     const resize = (px, max) => { px = Math.max(MIN, Math.round(px)); let s = px >= max - 4 ? 0 : px; applySize(s);
@@ -154,12 +157,12 @@
     btn.addEventListener('pointerdown', e => {
       if (e.button) return;
       e.preventDefault(); btn.setPointerCapture(e.pointerId);
-      from = { x: e.clientX, y: e.clientY, w: width(), max: fit(), size: savedSize() };
+      from = { x: e.clientX, y: e.clientY, w: width(), max: fit(), pace: pace(), size: savedSize() };
       root.classList.add('cb-resizing');
     });
     btn.addEventListener('pointermove', e => {
       if (!from) return;
-      const dx = e.clientX - from.x, dy = e.clientY - from.y;
+      const dx = (e.clientX - from.x) / from.pace, dy = e.clientY - from.y;
       from.size = resize(from.w + (Math.abs(dx) > Math.abs(dy) ? dx : dy), from.max);
     });
     const done = () => { if (!from) return; saveSize(from.size); from = null; root.classList.remove('cb-resizing'); };
