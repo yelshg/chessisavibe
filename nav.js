@@ -383,7 +383,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   function soundSheet() {
     if (PAGE === 'sounds') return;   // already there
     if (window.openSoundSettings) return openSoundSettings();
-    const s = document.createElement('script'); s.src = 'sound.js?v=3'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
+    const s = document.createElement('script'); s.src = 'sound.js?v=4'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
   }
 
   // ---------- Install the app ----------

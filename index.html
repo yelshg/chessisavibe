@@ -43,35 +43,49 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
 <link rel="stylesheet" href="design.css?v=5">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=10">
-<link rel="stylesheet" href="home.css?v=6">
+<link rel="stylesheet" href="home.css?v=7">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=22"></script>
+<script src="nav.js?v=23"></script>
 <script>
 // Opened as an app: the knight lands on the board first (home.css, The app opens). Once each time the app is opened, never in the browser.
-// A tap goes straight on. Whatever happens, it is gone after a few seconds
+// A tap goes straight on. Where sound is allowed only after a touch (iPhone), the knight waits for a tap first, "Tap to enter", and then
+// lands with its whole sound; not for members who switched sounds off
 if (window.appOpening) (() => {
-  const o = document.createElement('div'), img = new Image(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let heard = false, over = false;
+  const o = document.createElement('div'), img = new Image(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let heard = false, over = false, phase = 'load', since = 0, enter = null;
   o.className = 'ap-open'; o.setAttribute('aria-hidden', 'true');
-  o.innerHTML = '<div class="ap-floor"></div><div class="ap-men"><span class="ap-shade"></span><span class="ap-n"></span></div><b>Chess Is A Vibe</b>';
+  o.innerHTML = '<div class="ap-floor"></div><div class="ap-men"><span class="ap-shade"></span><span class="ap-n"></span></div><b>Chess Is A Vibe</b><span class="ap-tap">' + (matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click') + ' to enter</span>';
   o.querySelector('.ap-n').append(img); document.body.append(o); document.documentElement.classList.add('ap-on');
   const show = () => document.documentElement.classList.remove('ap-on');   // the page behind it
   const end = () => { if (over) return; over = true; o.classList.add('away'); show(); setTimeout(() => o.remove(), 480); };
   const sound = async (at, p) => { if (!heard && window.playOpening) heard = await playOpening(at, p); };
-  o.addEventListener('click', () => { if (over) return; const was = heard; sound(() => .4, 600); setTimeout(end, was ? 0 : 450); });   // on an iPhone the tap makes it heard: straight from the strike
+  o.addEventListener('keydown', e => { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); o.click(); } });
+  o.addEventListener('click', () => {
+    if (over || phase === 'load') return;   // a touch this early already allows the sound (sound.js)
+    if (phase === 'wait') { phase = 'enter'; enter(playOpening.allowed(500)); return; }
+    if (phase === 'enter' || performance.now() - since < 0) return;   // a double tap isn't meant to skip
+    const was = heard; sound(() => .4, 600); setTimeout(end, was ? 0 : 450);
+  });
   // Begins once the picture and the sound are here and the page has done its first work (waited for a moment only): otherwise the knight
   // would stutter and its sound come late. Counts from the first picture on the screen
   let calmed = 0, before = 0; const watch = t => { calmed = before && t - before < 40 && document.readyState !== 'loading' ? calmed + 1 : 0; before = t; if (calmed < 4 && !over) requestAnimationFrame(watch); }; requestAnimationFrame(watch);
   const until = (ok, ms) => new Promise(r => { const t = performance.now(), f = () => ok() || performance.now() - t > ms ? r() : setTimeout(f, 20); f(); });
+  const may = until(() => window.playOpening, 1500).then(() => !window.playOpening || playOpening.allowed(800));   // asked early, while the rest is loading
   img.onload = async () => {
     await Promise.all([img.decode ? img.decode().catch(() => {}) : 0, until(() => window.playOpening && playOpening.ready() && calmed > 3, 1500)]); if (over) return;
+    if (!await may) {
+      if (over) return; clearTimeout(limit); phase = 'wait'; o.classList.add('wait'); o.removeAttribute('aria-hidden'); o.setAttribute('role', 'button'); o.setAttribute('aria-label', 'Chess Is A Vibe. Enter'); o.tabIndex = 0; o.focus({ preventScroll: true });
+      await new Promise(r => { enter = r; playOpening.allowed(1e9).then(ok => ok && r()); });   // allowed after all, only slowly: goes on by itself
+      limit = setTimeout(end, 9000); o.classList.remove('wait'); o.classList.add('drop'); since = performance.now() + 700;
+    }
+    if (over) return; phase = 'go';
     o.classList.add('go'); const a = o.querySelector('.ap-n').getAnimations ? o.querySelector('.ap-n').getAnimations()[0] : null; if (a) await Promise.race([a.ready, until(() => false, 4000)]).catch(() => {});
     const t0 = performance.now(), at = () => calm ? .4 : !a ? (performance.now() - t0) / 1000 : a.startTime != null ? (document.timeline.currentTime - a.startTime) / 1000 : 9;   // how far the knight is; not on the screen yet: no sound
     until(() => window.playOpening, 350).then(() => { if (!over) sound(at); }); setTimeout(show, calm ? 1000 : 1900); setTimeout(end, calm ? 1300 : 2250);
   };
-  img.onerror = end; setTimeout(end, 9000); img.alt = ''; img.src = 'app-knight.webp';
+  let limit = setTimeout(end, 9000); img.onerror = end; img.alt = ''; img.src = 'app-knight.webp';
 })();
 </script><span id="navUp" hidden></span>
 
@@ -169,7 +183,7 @@ if (window.appOpening) (() => {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=69"></script>
 <script src="guard.js?v=2"></script>
-<script src="sound.js?v=3"></script>
+<script src="sound.js?v=4"></script>
 <script src="board.js?v=41"></script>
 <script src="coach.js?v=19"></script>
 <script src="cardcheck.js?v=1"></script>

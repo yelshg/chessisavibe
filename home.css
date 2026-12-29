@@ -155,5 +155,17 @@ html.ap-on{overflow:hidden} html.ap-on :is(main,.site-nav,.site-foot,footer){vis
 @keyframes ap-floor{0%{opacity:0}6%,28%{opacity:.95}100%{opacity:.36}}
 @keyframes ap-light{from{transform:scale(2)}to{transform:scale(11)}}
 @keyframes ap-name{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-@media (max-height:480px){.ap-men{top:38%} .ap-floor{top:calc(38% + var(--n)*.44)} .ap-open > b{top:calc(38% + var(--n)*.95)}}
-@media (prefers-reduced-motion:reduce){.ap-open.go :is(.ap-n,.ap-shade),.ap-open.go > b{animation:none;opacity:1} .ap-open.go .ap-floor{animation:none;opacity:.36} .ap-floor::after{display:none} .ap-open.away .ap-men{scale:none}}
+/* Waiting for a tap (iPhone): the knight floats above its lit square, and drops from there */
+.ap-open:focus{outline:0} .ap-tap{position:absolute;left:0;right:0;top:calc(46% + var(--n)*1.04);text-align:center;color:#f4eee3;font:600 1.0625rem/1.2 var(--cv-text);opacity:0}
+.ap-open.wait .ap-n{opacity:1;transform:translateY(-30%);animation:ap-in .5s ease-out,ap-float 2.6s .5s ease-in-out infinite} .ap-open.wait .ap-shade{opacity:.7;transform:scale(.7);animation:ap-fade .5s ease-out}
+.ap-open.wait .ap-floor{opacity:.6;animation:ap-lit .7s ease-out} .ap-open.wait .ap-floor::after{transform:scale(2.6)} .ap-open.wait .ap-tap{opacity:1;animation:ap-fade .5s .35s ease-out backwards,ap-pulse 2.6s .85s ease-in-out infinite}
+.ap-open.drop.go .ap-n{animation-name:ap-drop} .ap-open.drop.go .ap-shade{animation-name:ap-shade2} .ap-open.drop.go .ap-floor{animation-name:ap-floor2} .ap-open.drop.go .ap-floor::after{animation-name:ap-light2}
+@keyframes ap-in{from{opacity:0;transform:translateY(-52%)}to{opacity:1;transform:translateY(-30%)}}
+@keyframes ap-float{0%,100%{transform:translateY(-30%)}50%{transform:translateY(-34%)}}
+@keyframes ap-fade{from{opacity:0}} @keyframes ap-lit{from{opacity:0}} @keyframes ap-pulse{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes ap-drop{0%{opacity:1;transform:translateY(-31%);animation-timing-function:ease-out}32%{transform:translateY(-52%) scale(1.03);animation-timing-function:cubic-bezier(.6,0,.95,.6)}70%{opacity:1;transform:none;animation-timing-function:ease-out}80%{transform:translateY(1.500%) scale(1.045,.95);animation-timing-function:ease-in-out}100%{opacity:1;transform:none}}
+@keyframes ap-shade2{0%{opacity:.7;transform:scale(.7)}32%{opacity:.45;transform:scale(.5)}70%,100%{opacity:1;transform:none}}
+@keyframes ap-floor2{0%{opacity:.6}6%,28%{opacity:.95}100%{opacity:.36}}
+@keyframes ap-light2{from{transform:scale(2.6)}to{transform:scale(11)}}
+@media (max-height:480px){.ap-tap{top:calc(38% + var(--n)*.97)} .ap-men{top:38%} .ap-floor{top:calc(38% + var(--n)*.44)} .ap-open > b{top:calc(38% + var(--n)*.95)}}
+@media (prefers-reduced-motion:reduce){.ap-open.wait :is(.ap-n,.ap-shade,.ap-floor,.ap-tap){animation:none}.ap-open.wait :is(.ap-n,.ap-shade){transform:none} .ap-open.go :is(.ap-n,.ap-shade),.ap-open.go > b{animation:none;opacity:1} .ap-open.go .ap-floor{animation:none;opacity:.36} .ap-floor::after{display:none} .ap-open.away .ap-men{scale:none}}

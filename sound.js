@@ -413,6 +413,10 @@
       if (f.b) run(); else f.p.then(run, no); setTimeout(no, patience + 20);
     });
   }
+  // Resolves to true once sound may be played. Called inside a touch it asks for just that; elsewhere it finds out (an iPhone says no).
+  // Also true when there is nothing to be heard anyway: sounds switched off, or a browser without sound
+  playOpening.allowed = (ms = 400) => !audible('open') || !open() || ctx.state === 'running' ? Promise.resolve(true)
+    : Promise.race([ctx.resume().then(() => ctx.state === 'running', () => false), new Promise(r => setTimeout(() => r(ctx.state === 'running'), ms))]);
   let fetched = !(window.appOpening && audible('open')); playOpening.ready = () => fetched;   // here, or not coming
   if (!fetched) { const yes = () => { fetched = true; }; file(fileURL('', 'open')).p.then(yes, yes); }
   // A chess.js move makes one sound: the most important thing about it.
