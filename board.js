@@ -34,6 +34,7 @@
     glacier:  { label: 'Glacier', l: '#e6eef2', d: '#7d9db5' },
     harbor:   { label: 'Harbor', l: '#dee3e6', d: '#8ca2ad' },
     ocean:    { label: 'Ocean', l: '#d3e5f5', d: '#4f86c6' },
+    tiles:    { label: 'Blue tiles', l: '#f3d5b7', d: '#4a7bb0', img: '/boards/blue-tiles.svg' },
     lavender: { label: 'Lavender', l: '#efebf6', d: '#8c78b8' },
     blossom:  { label: 'Blossom', l: '#f6eeec', d: '#df8a96' },
     amber:    { label: 'Amber', l: '#f5e6c8', d: '#c9822b' },

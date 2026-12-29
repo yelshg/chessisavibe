@@ -676,7 +676,7 @@ Everyone can see your profile, so don't put your address, phone number or school
 === board-and-pieces | settings | F
 T: How do I change the board and the pieces?
 S: Choose Board and pieces in the menu, or open Settings. Pick a board and a set, and it is used everywhere on the site, on all your devices.
-K: theme board colour color pieces set style look skin oak staunton wood green customise customize
+K: theme board colour color pieces set style look skin oak blue tiles staunton wood green customise customize
 R: site-colour-and-dark-mode, sounds, gameplay-settings
 Choose **Board and pieces** in the menu. You can do this during a game too.
 - Boards and piece sets
