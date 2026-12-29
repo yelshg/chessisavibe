@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="nav.css?v=10">
 <link rel="stylesheet" href="learn.css?v=2">
 <link rel="stylesheet" href="study.css?v=4">
-<link rel="stylesheet" href="review.css?v=7">
+<link rel="stylesheet" href="review.css?v=8">
 <link rel="stylesheet" href="panel.css?v=2">
 </head>
 <body>
@@ -1041,7 +1041,10 @@
       seed: i * 7 + coachId.length
     };
   }
+  // Phones: which move this is, how good it was, and the score
+  const phHead = (p, e) => { const r = results[p - 1], K = r && KINDS[r.kind]; return r ? `<div class="ph ph-head">${icon(K, 22)}<b>${sans[p - 1]} is ${r.forced ? 'the only legal move' : K.phrase}</b>${e ? `<span>${fmtEval(e)}</span>` : ''}</div>` : ''; };
   function drawCoach() {
+    $('view').classList.toggle('with-coach', coachId !== 'off');   // phones keep a little more room for a coach
     const box = $('coachBox');
     if (ex) { box.hidden = true; return; }
     box.hidden = false;
@@ -1051,8 +1054,8 @@
     // The comment box is hidden with a coach on, so its "Best" button moves into the coach's bubble
     const best = coachId !== 'off' && document.querySelector('#comment .rv-best') ? ' <button type="button" class="btn small rv-best" data-coach-best>Show the best line</button>' : '';
     // On a phone the bubble also says which move this is and its score
-    const e = evals[ply], K = r && KINDS[r.kind];
-    const first = r && !settled && phone() ? '<small class="rv-1st">First look, still checking.</small>' : '', head = r ? `<div class="ph ph-head">${icon(K, 22)}<b>${sans[ply - 1]} is ${r.forced ? 'the only legal move' : K.phrase}</b>${e ? `<span>${fmtEval(e)}</span>` : ''}</div>` : '';
+    const e = evals[ply];
+    const first = r && !settled && phone() ? '<small class="rv-1st">First look, still checking.</small>' : '', head = phHead(ply, e);
     const pic = box.querySelector(`.char-av[data-keep="${coachId}"]`);   // the coach's picture stays, so it doesn't blink on every move
     box.innerHTML = coachHTML(head + first + (text || '<span class="meta">Still checking this move…</span>') + best);
     const now = box.querySelector('.char-av'); if (now && pic) now.replaceWith(pic); else if (now) now.dataset.keep = coachId;
@@ -1251,7 +1254,9 @@
         if (op) txt += ` <span class="rv-book" title="${escapeHTML(op.idea)}">${escapeHTML(op.name)}. ${escapeHTML(op.idea || '')}</span>`;
         // Less than excellent: offer to show the best move and Stockfish's line
         const offer = prevBest && !['best', 'excellent', 'great', 'brilliant', 'book'].includes(r.kind) ? ' <button class="btn small rv-best" id="showBest">Show the best line</button>' : '';
-        $('comment').innerHTML = `${txt} <span class="meta rv-lead">${e && e.mate === 0 ? 'Checkmate' : 'Eval ' + fmtEval(e)}</span>${offer}`;
+        // Phones: the move and its score in one line, the rest under it (review.css hides the longer first line there)
+        const head = phHead(ply, e), more = txt.replace(/^<span class="rv-lead">.*?\.<\/span>/, '').trim() ? '' : `<span class="ph ph-words">${S.words(e)}.</span>`;
+        $('comment').innerHTML = `${head}${txt}${more} <span class="meta rv-lead">${e && e.mate === 0 ? 'Checkmate' : 'Eval ' + fmtEval(e)}</span>${offer}`;
         if (offer) $('showBest').onclick = showBestLine;
       }
     }

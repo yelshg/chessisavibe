@@ -88,9 +88,9 @@
   .ph-top{display:flex !important;align-items:center;flex:none;height:44px;padding:0 4px}
   .ph-top h1{flex:1;margin:0;font-weight:700;text-align:center;font-family:var(--display);font-size:1.08rem;letter-spacing:-.01em}
 
-  .ph-eval{position:relative;flex:none;height:26px;overflow:hidden;background:#3d4144} .ph-eval::after{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:var(--cv-orange)}
+  .ph-eval{position:relative;flex:none;height:20px;margin:2px 12px 4px;overflow:hidden;border-radius:4px;background:#3d4144} html[data-theme="light"] .ph-eval{outline:1px solid var(--cv-line)} .ph-eval::after{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:1px;background:var(--cv-orange);opacity:.7}
   .ph-eval i{display:block;height:100%;background:#f4eee3;transition:width .25s}
-  .ph-eval span{position:absolute;left:8px;top:0;z-index:1;font-size:13px;line-height:26px;font-weight:700;color:#0d0e0f;font-variant-numeric:tabular-nums}
+  .ph-eval span{position:absolute;left:8px;top:0;z-index:1;font-size:12px;line-height:20px;font-weight:700;color:#0d0e0f;font-variant-numeric:tabular-nums}
   .ph-eval.b span{left:auto;right:8px;color:#f4f3f0}
   [data-stage="review"] .ph-eval{display:block !important}
 
@@ -100,16 +100,16 @@
   [data-stage="review"] .ph-slot,[data-stage="check"] .ph-slot{display:flex !important}
   .ph-slot > *{position:absolute;left:8px;right:8px;bottom:8px;margin:0;min-height:0}
   .ph-slot #coachBox{padding:0;pointer-events:none}
-  .ph-slot :is(.rv-comment,.coach-say){padding:6px 11px;border:1px solid var(--cv-line);border-radius:6px;background:var(--cv-raised);color:var(--cv-ivory);line-height:1.36;overscroll-behavior:contain;pointer-events:auto}
+  .ph-slot :is(.rv-comment,.coach-say){padding:9px 13px;border:0;border-radius:10px;background:var(--cv-raised);color:var(--cv-ivory);line-height:1.36;overscroll-behavior:contain;pointer-events:auto}
   .say-high .ph-slot #comment{left:50px} .say-high #phTitle{visibility:hidden}
   .say-tiny .ph-slot :is(.rv-comment,.coach-say){padding:4px 10px;line-height:1.3} .say-tiny .ph-slot .ph-head{margin-bottom:1px} .say-tiny .ph-slot .ph-head b{font-size:13px} .say-tiny .ph-slot .ph-head svg{width:16px;height:16px} .say-tiny .ph-slot .ph-head > :first-child{width:16px;height:16px} .say-tiny .ph-slot .ph-head span{font-size:12px;line-height:1.3}
   #view.coached .ph-slot #comment,#view:not(.coached):not([data-stage="check"]) .ph-slot #coachBox,[data-stage="check"] .ph-slot #comment{display:none}
-  .ph-slot .coach-head,.ph-slot .rv-best{display:none}
+  .ph-slot .coach-head,#view .ph-slot .rv-best,.ph-slot .ph-head ~ .rv-lead{display:none} .ph-words{display:inline !important}
   .ph-slot .coach{align-items:flex-end;gap:11px} .ph-slot .char-av{width:58px !important;height:58px !important;margin-bottom:-8px} .ph-slot .rv-1st{display:inline;margin-right:5px;font-size:.8em}
-  .ph-slot .coach-body{position:relative} .ph-slot .coach-body::before{content:"";position:absolute;z-index:1;left:-5px;bottom:20px;width:10px;height:10px;border:solid var(--cv-line);border-width:0 0 1px 1px;background:var(--cv-raised);transform:rotate(45deg)}
+  .ph-slot .coach-body{position:relative} .ph-slot .coach-body::before{content:"";position:absolute;z-index:1;left:-5px;bottom:20px;width:10px;height:10px;background:var(--cv-raised);transform:rotate(45deg)}
   .ph-head{display:flex !important;align-items:center;gap:7px;margin-bottom:3px}
-  .ph-head b{flex:1;min-width:0;font-size:.95rem}
-  .ph-head span{flex:none;padding:1px 7px;background:var(--cv-ink);font-size:var(--cv-t2);font-weight:700;font-variant-numeric:tabular-nums}
+  .ph-head b{flex:1;min-width:0;font-size:1rem}
+  .ph-head span{flex:none;padding:3px 8px;border-radius:4px;background:var(--cv-ink);font-size:var(--cv-t2);font-weight:700;font-variant-numeric:tabular-nums}
 
   .ph-check{flex:none;padding:18px 14px 26px;margin-top:auto}
   [data-stage="check"] .ph-check{display:block !important}
@@ -118,13 +118,16 @@
   .ph-prog b{position:relative;font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums}
 
   .ph-strip{flex:none;align-items:center;height:48px;margin-top:auto}
+  /* Move by move: what the coach or the comment doesn't need goes under the board (--low), so the board sits near the middle */
+  body.ph-rv #view[data-stage="review"]{--say:136px;--bars:186px;--low:clamp(0px,calc(100dvh - var(--pw) - var(--bars) - var(--say)),90px)} body.ph-rv #view.with-coach[data-stage="review"]{--say:168px} body.ph-rv #view.timed[data-stage="review"]{--bars:242px}
+  body.ph-rv #view[data-stage="review"] .ph-strip{margin:calc(var(--low)*.3) 0 calc(var(--low)*.4)} body.ph-rv #view[data-stage="review"] .ph-acts{margin-bottom:calc(var(--low)*.3)}
   [data-stage="game"] .ph-strip,[data-stage="review"] .ph-strip{display:flex !important}
-  [data-stage="review"] .ph-strip{margin-top:0}
-  .ph-moves{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+  .ph-moves{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
+  .ph-moves::before,.ph-moves::after{content:"";flex:none;width:14px}
   .ph-moves::-webkit-scrollbar{display:none}
   .ph-n{flex:none;padding-left:8px;color:var(--faint);font-size:.86rem}
-  .ph-moves button{display:inline-flex;align-items:center;flex:none;min-width:44px;min-height:44px;justify-content:center;padding:0 7px;border:0;border-radius:0;background:none;color:var(--text);font:inherit;font-weight:650;cursor:pointer}
-  .ph-moves button.cur{background:var(--soft2);box-shadow:inset 0 -3px 0 var(--cv-orange)}
+  .ph-moves button{display:inline-flex;align-items:center;gap:5px;flex:none;min-width:44px;min-height:44px;justify-content:center;padding:0 7px;border:0;border-radius:0;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+  .ph-moves button.cur{background:var(--soft2);color:var(--text);font-weight:700;box-shadow:inset 0 -3px 0 var(--cv-orange)}
 
   .ph-acts{flex:none;align-items:stretch;gap:4px;padding:4px 8px 10px}
   [data-stage="game"] .ph-a-game,[data-stage="review"] .ph-a-review{display:flex !important}
