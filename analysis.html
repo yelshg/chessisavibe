@@ -37,7 +37,7 @@
 <link rel="stylesheet" href="nav.css?v=10">
 <link rel="stylesheet" href="explorer.css?v=3">
 <link rel="stylesheet" href="editor.css?v=3">
-<link rel="stylesheet" href="study.css?v=3">
+<link rel="stylesheet" href="study.css?v=4">
 <link rel="stylesheet" href="panel.css?v=2">
 </head>
 <body>
@@ -342,7 +342,7 @@
     const pts = L.map(n => ({ e: known(n), kind: n.parent ? kindOf(n) : null, name: n.parent ? `${Math.floor(n.parent.ply / 2) + 1}${n.parent.ply % 2 ? '…' : '.'} ${n.san}` : 'Start' }));
     graph.set(pts, L.indexOf(cur));
     const have = pts.filter(p => p.e).length, all = have === pts.length;
-    $('grSay').textContent = all ? '' : `${have} of ${pts.length} checked`;
+    $('grSay').textContent = all ? '' : `${have} of ${pts.length}`;
     $('chkBtn').hidden = !on || all && !chk; $('chkBtn').textContent = chk ? 'Stop' : 'Check all moves';
   }
   $('chkBtn').onclick = () => { chk = !chk; needJudge(); drawGraph(); };
