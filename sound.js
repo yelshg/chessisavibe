@@ -88,6 +88,7 @@
     loss:      { name: 'You lose', group: 'game', dB: -2, rank: 70, len: 1 },
     draw:      { name: 'Draw', group: 'game', dB: -1, rank: 70, len: .9 },
     end:       { name: 'Game over', group: 'game', dB: -1, rank: 65, len: .7, hint: 'Neutral, for games you only watch' },
+    open:      { name: 'App opens', group: 'game', rank: 50, by: 'Universfield' },                    // a recording, the same in every pack (sounds/open.mp3); only in the installed app
     lowtime:   { name: 'Low time', group: 'game', dB: 0, rank: 55, len: .4 },
     timeout:   { name: 'Time is up', group: 'game', dB: 1, rank: 68, len: .5 },
     correct:   { name: 'Right move', group: 'learn', dB: -2, rank: 35, len: .5, hint: 'The move and the answer in one sound' },
@@ -145,7 +146,7 @@
 
   const made = {};
   function render(pack, ev, take = 0) {
-    const E = EVENTS[ev]; if (E.same) return render(pack, E.same, take);
+    const E = EVENTS[ev]; if (E.by) return new Float32Array(1); if (E.same) return render(pack, E.same, take);
     const key = pack + '/' + ev + '/' + (take %= E.takes || 1); if (made[key]) return made[key];
     const seed = [...key].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261), b = new Float32Array(Math.ceil(E.len * SR));
     SCORE[ev](b, TOOLS[pack], rng(seed));
@@ -188,7 +189,7 @@
   const DEFAULT_SET = 'classic', DEFAULT_VOL = { all: 80, board: 100, learn: 100, note: 100 };
   // The events the older sets have always had. Everything else follows one of these until it is chosen on its own
   const SIX = ['move', 'capture', 'castle', 'check', 'end', 'lowtime'];
-  const FOLLOWS = { opponent: 'move', premove: 'move', promote: 'move', illegal: 'move', checkmate: 'check', start: 'end', win: 'end', loss: 'end', draw: 'end', timeout: 'lowtime',
+  const FOLLOWS = { opponent: 'move', premove: 'move', promote: 'move', illegal: 'move', checkmate: 'check', start: 'end', open: 'end', win: 'end', loss: 'end', draw: 'end', timeout: 'lowtime',
     correct: 'move', wrong: 'move', solved: 'move', lesson: 'move', practice: 'move' };
   // What an older set plays for an event it has no sound for: a close sound of its own, or else the new Classic
   const OWN_STANDIN = { opponent: 'move', premove: 'move', checkmate: 'check', win: 'end', loss: 'end', draw: 'end' }, STANDIN_SET = 'wood';
@@ -239,6 +240,7 @@
   // Which sound a set really plays for an event: [set, event], or null for silence
   function source(set, ev) {
     const S = SOUND_SETS[set]; if (!S || S.kind === 'none') return null;
+    if (EVENTS[ev].by) return [set, ev];
     if (S.kind === 'pack' || SIX.includes(ev)) return [set, ev];
     return OWN_STANDIN[ev] ? [set, OWN_STANDIN[ev]] : [STANDIN_SET, ev];
   }
@@ -285,7 +287,7 @@
   const LICHESS = 'https://cdn.jsdelivr.net/gh/lichess-org/lila@master/public/sound/', LICHESS2 = 'https://raw.githubusercontent.com/lichess-org/lila/master/public/sound/';
   const LFILE = { move: 'Move', capture: 'Capture', castle: 'Move', check: 'Check', end: 'GenericNotify', lowtime: 'LowTime' }, files = {};
   const HERE = document.currentScript ? new URL('.', document.currentScript.src).href : '';
-  const fileURL = (set, ev) => SOUND_SETS[set].local ? HERE + 'sounds/' + (ev === 'castle' ? 'move' : ev) + '.mp3' : LICHESS + set + '/' + LFILE[ev] + '.mp3';
+  const fileURL = (set, ev) => ev === 'open' ? HERE + 'sounds/open.mp3' : SOUND_SETS[set].local ? HERE + 'sounds/' + (ev === 'castle' ? 'move' : ev) + '.mp3' : LICHESS + set + '/' + LFILE[ev] + '.mp3';
   const decode = data => new Promise((ok, no) => { const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, p = new C(1, 1, 44100).decodeAudioData(data, ok, no); if (p && p.catch) p.catch(no); });
   const get = url => fetch(url).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(decode);
   function file(url) {   // { p: promise, b: the sound once it is here }
@@ -354,16 +356,16 @@
 
   // ---------- Playing ----------
   let voices = [];
-  function voice(b, to, delay, g) {
-    const src = ctx.createBufferSource(), v = ctx.createGain(); v.gain.value = g; src.buffer = b; src.connect(v).connect(to); src.start(ctx.currentTime + delay);
+  function voice(b, to, delay, g, from = 0) {
+    const src = ctx.createBufferSource(), v = ctx.createGain(); v.gain.value = g; src.buffer = b; src.connect(v).connect(to); src.start(ctx.currentTime + delay, from);
     const me = { src, v }; voices.push(me); src.onended = () => { voices = voices.filter(x => x !== me); v.disconnect(); };
     if (voices.length > 8) { const old = voices.shift(); old.v.gain.setTargetAtTime(0, ctx.currentTime, .008); try { old.src.stop(ctx.currentTime + .05); } catch {} }
   }
   // set and ev: what to play; kind: the volume it follows
   function emit(set, ev, kind, delay = 0, patience = 500) {
     const S = SOUND_SETS[set];
-    if (S.kind === 'file') {
-      const f = file(fileURL(set, ev)), t = performance.now(), go = () => heard(() => voice(f.b, bus[kind], Math.max(0, delay - (performance.now() - t) / 1000), 10 ** ((TRIM[set] || 0) / 20)), patience);
+    if (S.kind === 'file' || EVENTS[ev].by) {
+      const f = file(fileURL(set, ev)), t = performance.now(), go = () => heard(() => voice(f.b, bus[kind], Math.max(0, delay - (performance.now() - t) / 1000), ev === 'open' ? 1 : 10 ** ((TRIM[set] || 0) / 20)), patience);
       return f.b ? go() : f.p.then(() => { if (performance.now() - t < Math.max(patience, 400)) go(); }, () => {});
     }
     heard(() => {
@@ -398,6 +400,21 @@
   }
   // Something happened. True if it could be heard
   function playSound(ev) { if (!EVENTS[ev] || !audible(ev)) return false; play(ev); return true; }
+  // The app's opening. The sound rises and then strikes, and the strike belongs to the knight's landing (.434 s): at() says how far the
+  // knight is, in seconds, and the sound joins in there. Too late (after LAST) it stays silent. Resolves to true if it is heard; an iPhone
+  // allows it only after a touch
+  const LAST = .75;
+  function playOpening(at, patience = 400) {
+    if (!audible('open') || !open()) return Promise.resolve(false);
+    return new Promise(ok => {
+      const t = performance.now(), f = file(fileURL('', 'open')), no = () => ok(false);
+      const go = () => { const from = Math.max(0, at()), now = performance.now() - t < patience && from < LAST; if (now) voice(f.b, bus[busOf('open')], 0, 1, from); ok(now); };
+      const run = () => { if (ctx.state === 'running') go(); else ctx.resume().then(go, no); };
+      if (f.b) run(); else f.p.then(run, no); setTimeout(no, patience + 20);
+    });
+  }
+  let fetched = !(window.appOpening && audible('open')); playOpening.ready = () => fetched;   // here, or not coming
+  if (!fetched) { const yes = () => { fetched = true; }; file(fileURL('', 'open')).p.then(yes, yes); }
   // A chess.js move makes one sound: the most important thing about it.
   // about: { mine: false for the opponent's move, premove: it was one, as: 'correct', 'wrong' or 'solved' in learning }
   function playMoveSound(move, about = {}) {
@@ -418,7 +435,7 @@
   function warm() {
     const my = ++warming; if (!soundOn()) return;
     idle(open);   // made ready, still switched off: making it after the first press could hold up that very move
-    const list = []; for (const ev of SOUND_EVENTS) { const s = soundMuted(ev) ? null : source(setFor(ev), ev); if (s) for (let i = 0; i < (SOUND_SETS[s[0]].kind === 'pack' && EVENTS[s[1]].takes || 1); i++) list.push([...s, i]); }
+    const list = []; for (const ev of SOUND_EVENTS) { const s = soundMuted(ev) || ev === 'open' ? null : source(setFor(ev), ev); if (s) for (let i = 0; i < (SOUND_SETS[s[0]].kind === 'pack' && EVENTS[s[1]].takes || 1); i++) list.push([...s, i]); }
     const next = () => {
       const x = my === warming && list.shift(); if (!x) return; const S = SOUND_SETS[x[0]];
       if (S.kind === 'file') file(fileURL(x[0], x[1])); else if (S.kind === 'pack') ctx ? packBuffer(S.pack, x[1], x[2]) : PACK.render(S.pack, x[1], x[2]); else if (ctx) { roomOut(ctx, bus.board); roomOut(ctx, bus.note); }
@@ -432,10 +449,10 @@
   let panel = null; const mine = document.currentScript && document.currentScript.src;
   function soundPanel() {
     if (window.SoundPanel) return Promise.resolve(window.SoundPanel);
-    return panel = panel || new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('soundpanel.js?v=1', mine || location.href).href; s.onload = () => ok(window.SoundPanel); s.onerror = () => { panel = null; no(); }; document.head.append(s); });
+    return panel = panel || new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('soundpanel.js?v=2', mine || location.href).href; s.onload = () => ok(window.SoundPanel); s.onerror = () => { panel = null; no(); }; document.head.append(s); });
   }
   const openSoundSettings = () => soundPanel().then(p => p.open(), () => { location.href = 'sounds'; });
 
-  Object.assign(window, { SOUND_SETS, SOUND_EVENTS, playSound, playMoveSound, playResult, soundOn, setSound, previewSound, previewPack, stopPreview, getSoundPick, soundPack, setSoundPack, setSoundFor,
+  Object.assign(window, { SOUND_SETS, SOUND_EVENTS, playSound, playOpening, playMoveSound, playResult, soundOn, setSound, previewSound, previewPack, stopPreview, getSoundPick, soundPack, setSoundPack, setSoundFor,
     soundVolume, setSoundVolume, soundMuted, setSoundMuted, soundState, restoreSounds, soundSource: source, soundPanel, openSoundSettings });
 })();

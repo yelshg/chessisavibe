@@ -43,12 +43,37 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
 <link rel="stylesheet" href="design.css?v=5">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=10">
-<link rel="stylesheet" href="home.css?v=5">
+<link rel="stylesheet" href="home.css?v=6">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=21"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=22"></script>
+<script>
+// Opened as an app: the knight lands on the board first (home.css, The app opens). Once each time the app is opened, never in the browser.
+// A tap goes straight on. Whatever happens, it is gone after a few seconds
+if (window.appOpening) (() => {
+  const o = document.createElement('div'), img = new Image(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let heard = false, over = false;
+  o.className = 'ap-open'; o.setAttribute('aria-hidden', 'true');
+  o.innerHTML = '<div class="ap-floor"></div><div class="ap-men"><span class="ap-shade"></span><span class="ap-n"></span></div><b>Chess Is A Vibe</b>';
+  o.querySelector('.ap-n').append(img); document.body.append(o); document.documentElement.classList.add('ap-on');
+  const show = () => document.documentElement.classList.remove('ap-on');   // the page behind it
+  const end = () => { if (over) return; over = true; o.classList.add('away'); show(); setTimeout(() => o.remove(), 480); };
+  const sound = async (at, p) => { if (!heard && window.playOpening) heard = await playOpening(at, p); };
+  o.addEventListener('click', () => { if (over) return; const was = heard; sound(() => .4, 600); setTimeout(end, was ? 0 : 450); });   // on an iPhone the tap makes it heard: straight from the strike
+  // Begins once the picture and the sound are here and the page has done its first work (waited for a moment only): otherwise the knight
+  // would stutter and its sound come late. Counts from the first picture on the screen
+  let calmed = 0, before = 0; const watch = t => { calmed = before && t - before < 40 && document.readyState !== 'loading' ? calmed + 1 : 0; before = t; if (calmed < 4 && !over) requestAnimationFrame(watch); }; requestAnimationFrame(watch);
+  const until = (ok, ms) => new Promise(r => { const t = performance.now(), f = () => ok() || performance.now() - t > ms ? r() : setTimeout(f, 20); f(); });
+  img.onload = async () => {
+    await Promise.all([img.decode ? img.decode().catch(() => {}) : 0, until(() => window.playOpening && playOpening.ready() && calmed > 3, 1500)]); if (over) return;
+    o.classList.add('go'); const a = o.querySelector('.ap-n').getAnimations ? o.querySelector('.ap-n').getAnimations()[0] : null; if (a) await Promise.race([a.ready, until(() => false, 4000)]).catch(() => {});
+    const t0 = performance.now(), at = () => calm ? .4 : !a ? (performance.now() - t0) / 1000 : a.startTime != null ? (document.timeline.currentTime - a.startTime) / 1000 : 9;   // how far the knight is; not on the screen yet: no sound
+    until(() => window.playOpening, 350).then(() => { if (!over) sound(at); }); setTimeout(show, calm ? 1000 : 1900); setTimeout(end, calm ? 1300 : 2250);
+  };
+  img.onerror = end; setTimeout(end, 9000); img.alt = ''; img.src = 'app-knight.webp';
+})();
+</script><span id="navUp" hidden></span>
 
 <main class="cv home">
 <div class="msg ok" id="deletedMsg" role="status">Your account is deleted. Thanks for playing with us. You're always welcome back.</div>
@@ -144,7 +169,7 @@ try{for(var k in localStorage)if(/^sb-.*-auth-token$/.test(k)&&localStorage.getI
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=69"></script>
 <script src="guard.js?v=2"></script>
-<script src="sound.js?v=2"></script>
+<script src="sound.js?v=3"></script>
 <script src="board.js?v=41"></script>
 <script src="coach.js?v=19"></script>
 <script src="cardcheck.js?v=1"></script>

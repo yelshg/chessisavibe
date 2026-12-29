@@ -31,7 +31,7 @@
       const pick = getSoundPick(), key = JSON.stringify(pick); if (key === drawn) return; drawn = key;
       const at = document.activeElement && box.contains(document.activeElement) && document.activeElement.id;
       q('[data-each]').innerHTML = Object.entries(GROUPS).map(([g, title]) => `<h4>${title}</h4>` + SOUND_EVENTS.filter(e => EV[e].group === g).map(e => `<div class="ev" data-ev="${e}"><button type="button" class="pl" data-play="${e}" aria-label="Play ${EV[e].name}">${PLAY}</button>
-        <div><label for="${id}${e}">${EV[e].name}</label><small>${borrowed(e, pick[e])}</small></div><select id="${id}${e}" data-pick="${e}">${choices(e, pick[e])}</select><label class="cv-switch"><span class="cv-hide">${EV[e].name} on</span><input type="checkbox" data-ev-on="${e}"></label></div>`).join('')).join('');
+        <div><label${EV[e].by ? '' : ` for="${id}${e}"`}>${EV[e].name}</label><small>${EV[e].by ? `In the installed app. Sound by ${EV[e].by}` : borrowed(e, pick[e])}</small></div>${EV[e].by ? '<span></span>' : `<select id="${id}${e}" data-pick="${e}">${choices(e, pick[e])}</select>`}<label class="cv-switch"><span class="cv-hide">${EV[e].name} on</span><input type="checkbox" data-ev-on="${e}"></label></div>`).join('')).join('');
       if (at) { const el = document.getElementById(at); if (el) el.focus(); }
     }
     function draw() {

@@ -10,6 +10,7 @@
 window.siteApp = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true;
 if (siteApp) {
   document.documentElement.classList.add('app');
+  try { window.appOpening = !sessionStorage.getItem('appOpen'); sessionStorage.setItem('appOpen', '1'); } catch {}   // forgotten when the app is closed; for the opening on the home page
   const bar = document.querySelector('meta[name="theme-color"]'), view = document.querySelector('meta[name="viewport"]');
   if (bar) bar.content = '#0d0e0f';
   if (view && !/viewport-fit/.test(view.content) && !/^\/review\b/.test(location.pathname)) { view.content += ', viewport-fit=cover'; document.documentElement.classList.add('app-fit'); }
@@ -382,7 +383,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   function soundSheet() {
     if (PAGE === 'sounds') return;   // already there
     if (window.openSoundSettings) return openSoundSettings();
-    const s = document.createElement('script'); s.src = 'sound.js?v=2'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
+    const s = document.createElement('script'); s.src = 'sound.js?v=3'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
   }
 
   // ---------- Install the app ----------

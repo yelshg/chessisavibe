@@ -137,3 +137,23 @@ html.member .hm-hero .cv-h1{font-size:clamp(2.5rem,4.6vw,4.6rem);overflow-wrap:a
 }
 /* Coming home from the phone's bar: the board lands by itself, so the page only fades in around it */
 @media (max-width:860px) and (prefers-reduced-motion:no-preference){::view-transition-new(root){animation:cvIn .5s ease-out .1s both}}
+
+/* ---------- The app opens (index.html): the knight lands, the board lights up around it, the name appears ---------- */
+html.ap-on{overflow:hidden} html.ap-on :is(main,.site-nav,.site-foot,footer){visibility:hidden}   /* drawn only when it is about to be seen: the 3D board under it made slow phones stutter */
+.ap-open{position:fixed;inset:0;z-index:400;overflow:hidden;background:#0d0e0f;cursor:pointer;touch-action:manipulation;--n:min(210px,34vh,52vw)}
+.ap-men{position:absolute;left:50%;top:46%;width:var(--n);height:var(--n);margin:calc(var(--n)*-.5) 0 0 calc(var(--n)*-.5)}
+.ap-n{position:absolute;inset:0;opacity:0} .ap-n img{display:block;width:100%;height:100%;object-fit:contain}
+.ap-shade{position:absolute;left:8%;right:8%;bottom:-5%;height:17%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.85),transparent);opacity:0}
+.ap-floor{position:absolute;left:50%;top:calc(46% + var(--n)*.44);width:calc(var(--n)*5);height:calc(var(--n)*5);margin:calc(var(--n)*-2.5) 0 0 calc(var(--n)*-2.5);overflow:hidden;opacity:0;transform:perspective(1100px) rotateX(70deg);background:radial-gradient(closest-side,transparent 22%,#0d0e0f 92%),repeating-conic-gradient(#8a4f1d 0 25%,#f2c08d 0 50%) 0 0/22.2222% 22.2222%}   /* nine by nine squares, the knight on the middle one */
+.ap-floor::after{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,transparent 5%,#0d0e0f 13%);will-change:transform}   /* the dark that draws back */
+.ap-open > b{position:absolute;left:0;right:0;top:calc(46% + var(--n)*1.02);text-align:center;color:#f4eee3;font:800 clamp(1.7rem,7vw,2.5rem)/1.1 var(--cv-display);letter-spacing:-.02em;opacity:0}
+.ap-open.go .ap-n{animation:ap-land .62s both} .ap-open.go .ap-shade{animation:ap-shade .62s both}
+.ap-open.go .ap-floor{animation:ap-floor 1.5s .43s ease-out both} .ap-open.go .ap-floor::after{animation:ap-light .75s .43s cubic-bezier(.3,.1,.4,1) both} .ap-open.go > b{animation:ap-name .55s .78s cubic-bezier(.2,.7,.2,1) both}
+.ap-open.away{pointer-events:none;opacity:0;transition:opacity .45s} .ap-open.away .ap-men{scale:1.12;transition:scale .45s ease-in}
+@keyframes ap-land{0%{opacity:0;transform:translateY(-95%) scale(1.12);animation-timing-function:cubic-bezier(.5,0,.9,.6)}25%{opacity:1}70%{opacity:1;transform:none;animation-timing-function:ease-out}80%{transform:translateY(1.500%) scale(1.045,.95);animation-timing-function:ease-in-out}100%{opacity:1;transform:none}}
+@keyframes ap-shade{0%,20%{opacity:0;transform:scale(.4)}70%,100%{opacity:1;transform:none}}
+@keyframes ap-floor{0%{opacity:0}6%,28%{opacity:.95}100%{opacity:.36}}
+@keyframes ap-light{from{transform:scale(2)}to{transform:scale(11)}}
+@keyframes ap-name{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@media (max-height:480px){.ap-men{top:38%} .ap-floor{top:calc(38% + var(--n)*.44)} .ap-open > b{top:calc(38% + var(--n)*.95)}}
+@media (prefers-reduced-motion:reduce){.ap-open.go :is(.ap-n,.ap-shade),.ap-open.go > b{animation:none;opacity:1} .ap-open.go .ap-floor{animation:none;opacity:.36} .ap-floor::after{display:none} .ap-open.away .ap-men{scale:none}}
