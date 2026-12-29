@@ -183,7 +183,9 @@
   }
   const KIND_ORDER = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
   const winPct = GameCheck.winPct;   // White's winning chances
-  const moveAccuracy = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+  // What a move is worth for the accuracy: 100 when it gave nothing away (up to 1 point of winning chances is free), 0 at about 12 points,
+  // and below 0 for a big mistake, down to -75, so a blunder costs more than one good move. Tuned on 26 games to come close to Chess.com's accuracy
+  const moveAccuracy = loss => 175 * Math.exp(-.08 * Math.max(0, loss - 1)) - 75;
 
   const LU = window.LearnUI;
   let allMoments = false, momentSide = null;     // whose mistakes are listed: 'w', 'b', or nobody chosen yet
@@ -786,7 +788,7 @@
       // Compare with Stockfish's choice checked from the same side to move; fall back to the position before
       const wb = winPct(B.alt ? B.alt.cp : B.cp), wa = winPct(A.cp);
       const loss = isBest ? 0 : Math.max(0, white ? wb - wa : wa - wb);
-      let kind = classify(loss, isBest), why = null, effLoss = loss;
+      let kind = classify(loss, isBest), why = null;
       const mine = white ? wa : 100 - wa;               // the mover's winning chances after the move
       const missedMate = !isBest && hasMate(B, white) && !hasMate(A, white);
       if (missedMate) why = { mateIn: Math.abs(B.mate) };   // said in the comment, even for a blunder
@@ -798,19 +800,17 @@
       if (allowsMate && !lostAnyway) {
         const mine0 = white ? B.cp : -B.cp;
         const worst = mine0 > -300 ? 'blunder' : mine0 > -1000 ? 'mistake' : 'inaccuracy';
-        if (KIND_ORDER.indexOf(worst) > KIND_ORDER.indexOf(kind)) { kind = worst; effLoss = Math.max(loss, { inaccuracy: 5, mistake: 10, blunder: 20 }[worst]); }
+        if (KIND_ORDER.indexOf(worst) > KIND_ORDER.indexOf(kind)) kind = worst;
         why = { allowsMate: Math.abs(A.mate) };
       }
       // Threw away a lot of the score (a piece, a queen) even if the winning chances barely moved
       const B0 = B.alt || B, cpLoss = isBest ? 0 : (white ? B0.cp - A.cp : A.cp - B0.cp);
       const floor = !isBest && !missedMate && !lostAnyway && scoreFloor(white ? B0.cp : -B0.cp, white ? A.cp : -A.cp);
-      if (floor && KIND_ORDER.indexOf(floor) > KIND_ORDER.indexOf(kind)) {
-        kind = floor; effLoss = Math.max(effLoss, { inaccuracy: 5, mistake: 10, blunder: 20 }[floor]);
-      }
+      if (floor && KIND_ORDER.indexOf(floor) > KIND_ORDER.indexOf(kind)) kind = floor;
       if (missedMate && kind !== 'blunder') {
         // Had a forced mate and played something that isn't: win chances barely move when already
         // winning big, so the percentage alone calls this "excellent"
-        kind = 'miss'; effLoss = Math.max(loss, 8);
+        kind = 'miss';
       } else if (!missedMate && !isBest && i > 0 && results[i - 1] && results[i - 1].loss >= 10 && loss >= 10 && results[i - 1].top != null && mine >= 100 - results[i - 1].top - 5) {
         // The opponent just made a mistake or blunder, and this move gave the gift back: the mover ends up
         // about where they were before the opponent's error, so it is a missed chance rather than a blunder
@@ -829,8 +829,8 @@
         if (GameCheck.isBrilliant(sacOf(i), mineBest, others)) kind = 'brilliant';
       }
       // Book: a known opening position (openings.js), unless the move was an actual mistake
-      if (kind !== 'great' && kind !== 'brilliant' && loss < 8 && !why && i < 30 && openingAt(i)) { kind = 'book'; effLoss = 0; }
-      results[i] = { loss, kind, why, acc: moveAccuracy(effLoss), top, cpLoss };
+      if (kind !== 'great' && kind !== 'brilliant' && loss < 8 && !why && i < 30 && openingAt(i)) kind = 'book';
+      results[i] = { loss, kind, why, acc: moveAccuracy(loss), top, cpLoss };
     }
     return results;
   }
@@ -862,32 +862,12 @@
     done = true; settled = !!final;
     rateMoves();
     $('progressBox').hidden = final;
-    // Game accuracy the way Lichess works it out: the average of
-    //  • a weighted mean, where moves in sharp stretches of the game (big swings in winning chances) count more, and
-    //  • a harmonic mean, which drags the score down hard for each really bad move.
-    // A plain average let one blunder among many good moves hardly matter.
-    const wins = evals.map(e => e ? winPct(e.cp) : 50);
-    const win = Math.min(8, Math.max(2, Math.floor(sans.length / 10)));
-    const stdev = a => { const m = a.reduce((s, x) => s + x, 0) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length); };
-    const weight = i => {   // how sharp the game was around move i (window of win chances ending after it)
-      const end = Math.max(win, i + 2), w = wins.slice(Math.max(0, end - win), end);
-      return Math.min(12, Math.max(.5, stdev(w)));
-    };
+    // Game accuracy: the plain average of what each move is worth (moveAccuracy), never below 0
     const side = color => {
       const idx = results.map((x, i) => i).filter(i => results[i] && (i % 2 === 0) === (color === 'white'));
       // Book moves show in the counts but not in accuracy: playing known theory says little about the player
       const accIdx = idx.filter(i => results[i].kind !== 'book');
-      const accOf = accIdx => {
-      const r = accIdx.map(i => results[i]);
-      let acc = 100;
-      if (r.length) {
-        const ws = accIdx.map(weight);
-        const weighted = r.reduce((s, x, k) => s + x.acc * ws[k], 0) / ws.reduce((s, x) => s + x, 0);
-        const harmonic = r.length / r.reduce((s, x) => s + 1 / Math.max(1, x.acc), 0);
-        acc = (weighted + harmonic) / 2;
-      }
-      return acc;
-      };
+      const accOf = own => own.length ? Math.max(0, own.reduce((s, i) => s + results[i].acc, 0) / own.length) : 100;
       const acc = accOf(accIdx);
       // Each part of the game on its own, by the same sum. One move says nothing, so it takes two
       const parts = PARTS.map((_, p) => { const all = idx.filter(i => partOf(i) === p), own = accIdx.filter(i => partOf(i) === p); return { n: all.length, own: own.length, book: all.length && !own.length, acc: own.length > 1 ? accOf(own) : null }; });
