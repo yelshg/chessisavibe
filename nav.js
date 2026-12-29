@@ -4,6 +4,17 @@
 //   [key, name, what it is for, address, which pages count as "here"]
 // List only what exists. Every destination belongs in one place. Styles: design.css (Navigation) and nav.css.
 // auth.js tells this file who is signed in (siteNav.account) and how many messages are new (siteNav.badge).
+// ---------- Opened as an app (installed, manifest.webmanifest) ----------
+// No address bar: the device's own bar above the page is dark like the menu, and the page may use the whole screen. The menu keeps
+// clear of the rounded corners by itself (nav.css). Game Review on phones has its own full screen, so the browser keeps the edges free there
+window.siteApp = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true;
+if (siteApp) {
+  document.documentElement.classList.add('app');
+  const bar = document.querySelector('meta[name="theme-color"]'), view = document.querySelector('meta[name="viewport"]');
+  if (bar) bar.content = '#0d0e0f';
+  if (view && !/viewport-fit/.test(view.content) && !/^\/review\b/.test(location.pathname)) { view.content += ', viewport-fit=cover'; document.documentElement.classList.add('app-fit'); }
+}
+
 // ---------- The site's colour: orange, or the dark squares of the member's board ("Site colour" in Board and pieces) ----------
 // The chosen colour is made lighter or darker, only as far as needed, until text and buttons can be read on each background.
 (function () {
@@ -19,7 +30,7 @@
   window.siteColor = function (c) {
     if (c === undefined) try { c = JSON.parse(localStorage.getItem('boardPrefs') || '{}').site; } catch {}
     const on = /^#[0-9a-f]{6}$/i.test(c || ''); let st = document.getElementById('siteColor'); if (!on && !st) return;
-    const bar = document.querySelector('meta[name="theme-color"]'); if (!on) { st.remove(); if (bar) bar.content = '#fb8b1e'; return; }
+    const bar = siteApp ? null : document.querySelector('meta[name="theme-color"]'); if (!on) { st.remove(); if (bar) bar.content = '#fb8b1e'; return; }
     if (!st) { st = document.createElement('style'); st.id = 'siteColor'; document.head.append(st); } else if (st.dataset.c === c) return;
     const f = until(dec(c), '#17191a', 4.5, .01), g = until(f, '#f5f1e8', 2.2, -.01), rgb = x => `rgb(${css(x)})`;
     const text = until(f, '#232628', 4.5, .01), dark = until(dec(c), '#e6e3da', 4.5, -.01);
@@ -57,6 +68,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     user: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>',
     settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     login: '<path d="M10 4H5.500v16H10M14 16l4-4-4-4M18 12H9"/>',
+    share: '<path d="M12 14V3.500M8.500 7 12 3.500 15.500 7M8 10.500H5.500v10h13v-10H16"/>', dots: '<path d="M12 5.500v.01M12 12v.01M12 18.500v.01" stroke-width="3"/>',
     more: '<path d="M4 7h16M4 12h16M4 17h16"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', next: '<path d="m9 5 7 7-7 7"/>',
     fold: '<path d="M4 4v16M20 12H9M13 7l-5 5 5 5"/>', unfold: '<path d="M4 4v16M9 12h11M16 7l5 5-5 5"/>',
     // Small signs used on the pages: siteNav.sign('trophy'), or <span data-ic="trophy"></span> in the page itself
@@ -104,15 +116,17 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   const FIND = { k: 'search', n: 'Search members', act: 'search' }, LOOK = { k: 'board', n: 'Board and pieces', act: 'look' };
   const SETTINGS = ['settings', 'Settings', 'Board, appearance, profile', 'profile', /^profile$/], SOUNDS = ['sounds', 'Sounds', 'Packs and volume', null, /^sounds$/, 'sound'];
   const themeLine = () => ['theme', document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode', 'Change how the site looks', null, null, 'theme'];
+  // Not inside the app itself. It never asks by itself: only this line does
+  const APP = siteApp ? [] : [['install', 'Install the app', 'On your phone or computer', null, null, 'install']];
   function tools() {
     if (!who.in) return [FIND, LOOK,
-      { k: 'settings', n: 'Settings', sub: [[...SETTINGS.slice(0, 1), 'All settings', ...SETTINGS.slice(2)], SOUNDS, themeLine(), ['fairplay', 'Fair play', 'The rules, and how we check them', 'fairplay', /^fairplay$/], ['about', 'About the club', 'Who we are', '/#about', null]] },
+      { k: 'settings', n: 'Settings', sub: [[...SETTINGS.slice(0, 1), 'All settings', ...SETTINGS.slice(2)], SOUNDS, themeLine(), ...APP, ['fairplay', 'Fair play', 'The rules, and how we check them', 'fairplay', /^fairplay$/], ['about', 'About the club', 'Who we are', '/#about', null]] },
       { k: 'login', n: 'Log in or sign up', short: 'Log in', h: 'account', on: /^account$/, cls: 'join' }];
     return [FIND, LOOK,
       { k: 'inbox', row: [['friends', 'Friends', 'Who is online', 'friends', /^friends$/], ['messages', 'Messages', 'Talk to other members', 'messages', /^messages$/], ['notifications', 'Notifications', 'Requests and club news', 'notifications', /^notifications$/]] },
       { k: 'account', n: who.name || 'Account', group: 'Account', sub: [
         ['me', 'My profile', 'Your games, ratings and progress', who.name ? 'player?u=' + encodeURIComponent(who.name) : 'profile', null],
-        SETTINGS, SOUNDS, themeLine(),
+        SETTINGS, SOUNDS, themeLine(), ...APP,
         ['fairplay', 'Fair play', who.admin ? 'The rules, and reports for admins' : 'The rules, and how we check them', 'fairplay', /^fairplay$/],
         ['logout', 'Log out', '', null, null, 'logout']] }];
   }
@@ -371,6 +385,28 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     const s = document.createElement('script'); s.src = 'sound.js?v=2'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
   }
 
+  // ---------- Install the app ----------
+  // Chrome, Edge and other browsers of that family can ask right away (kept here until the member wants it). The others have it in
+  // their own menus, so the way there is shown, for this device first
+  let ask = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
+  addEventListener('appinstalled', () => { ask = null; });
+  function install() {
+    if (ask) { const e = ask; ask = null; e.prompt(); return; }
+    const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 1, on = k => `<span class="cv-key">${icon(k)}</span>`;
+    const WAYS = [
+      ['ios', 'iPhone and iPad', [`Open chessisavibe.com in Safari.`, `Tap Share ${on('share')}. If you don't see it, tap the three dots first.`, `Scroll down and tap <b>Add to Home Screen</b>.`, `Tap <b>Add</b>.`]],
+      ['android', 'Android', [`Open chessisavibe.com in Chrome.`, `Tap the three dots ${on('dots')} at the top.`, `Tap <b>Add to Home screen</b> or <b>Install app</b>, and confirm.`]],
+      ['computer', 'Windows, Mac or Chromebook', [`Open chessisavibe.com in Chrome or Edge.`, `Click the install sign at the right end of the address bar. Or open the browser's menu and look for <b>Install</b>, under Apps or under Save and share.`, `On a Mac, Safari can do it too: <b>File</b>, then <b>Add to Dock</b>.`]]
+    ];
+    const mine = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch) ? 'ios' : /Android/.test(ua) ? 'android' : 'computer';
+    const list = w => `<ol class="cv-how">${w[2].map(x => `<li><span>${x}</span></li>`).join('')}</ol>`;
+    sheet('Install the app', `<div class="cv-app"><img src="/app-192.png" alt="" width="64" height="64"><p>Open the club from your home screen, on the whole screen, without the address bar. It's free, and it's the same club with the same account.</p></div>` +
+      WAYS.filter(w => w[0] === mine).map(w => `<h3>${w[1]}</h3>${list(w)}`).join('') +
+      WAYS.filter(w => w[0] !== mine).map(w => `<details class="cv-more"><summary>${w[1]}</summary>${list(w)}</details>`).join('') +
+      `<p class="cv-app-note">You may need to log in once more in the app. Already installed? Open it from your home screen or your list of apps.</p>`);
+  }
+
   // Phones: only a tap in the bar fades to the next page. Never from the open menu: Safari's engine can crash on that
   let fade = false;
   phone.addEventListener('click', e => { fade = !!e.target.closest('a'); });
@@ -394,6 +430,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     if (act === 'menu') fullMenu();
     if (act === 'look') lookSheet();
     if (act === 'sound') soundSheet();
+    if (act === 'install') install();
     if (act === 'search' && siteNav.search) siteNav.search(sheet);
     if (act === 'logout' && siteNav.logout) siteNav.logout();
   });
