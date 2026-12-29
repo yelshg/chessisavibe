@@ -82,7 +82,7 @@ S: Open Play, choose a time control and press Start game. The game starts as soo
 K: start begin beginner new how to play game find opponent
 R: quick-match, challenge-a-member, play-the-computer, time-controls
 1. [Log in](account). It is free.
-2. Open [Play](play).
+2. Open [Play](play). On a phone, the big **Play** button on the home page takes you there too.
 3. Choose how much time each player gets. 10 minutes is comfortable for a first game.
 4. Press **Start game** and wait for an opponent.
 To move, click a piece and then a square, or drag the piece.
@@ -96,7 +96,7 @@ T: How do I find an opponent?
 S: Open Play, choose a time control, press Start game and keep the page open. You are matched with the first member who chose the same time control.
 K: matchmaking pairing opponent waiting searching nobody online no opponent found not found looking for an opponent quick match no one queue
 R: challenge-a-member, time-controls, rated-or-casual
-1. Open [Play](play).
+1. Open [Play](play). On a phone, the big **Play** button on the home page takes you there too.
 2. Open the time box and choose a time control. Here you also switch **Rated** on or off.
 3. Press **Start game** and keep the page open.
 You get an opponent when another member looks for the same time control. **Cancel** stops the search.
