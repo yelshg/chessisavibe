@@ -143,6 +143,11 @@
   .ph-top,.ph-eval,.ph-check,.ph-acts,.ph-scrim,body.ph-rv .rv-row,body.ph-rv #view .pbar{touch-action:none}
   .ph-top,.ph-strip,.ph-acts,.ph-opts,.ph-coach{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
+  /* The pieces' movement, move by move (reviewmoves.js) */
+  .mv-fx{position:absolute;inset:0;z-index:1;pointer-events:none} .mv-fx > div{position:absolute;width:12.5%;height:12.5%} .mv-fx img{display:block;position:relative;width:100%;height:100%} .mv-fx .mv-old{z-index:3}
+  .mv-land{overflow:hidden} .mv-land i{position:absolute;inset:0;border-radius:50%;background:#fff;opacity:0}
+  .mv-go{z-index:2;will-change:transform} .mv-go i{position:absolute;left:50%;top:31%;height:38%;transform-origin:0 50%;background:linear-gradient(90deg,rgba(255,255,255,.75),rgba(255,255,255,0));opacity:0} .mv-go i.k{background:linear-gradient(90deg,rgba(20,20,20,.6),rgba(20,20,20,0))}
+
   /* Summary */
   body.ph-rv #sumPanel{height:auto;padding:0;overflow:visible;min-height:100%;display:flex;flex-direction:column}
   body.ph-rv #sumPanel[hidden]{display:none}
