@@ -693,7 +693,7 @@ R: board-and-pieces, install-the-app
 Open [Settings, Appearance](profile#appearance).
 - **Dark**, **Light**, or **Match my device**
 - Site colour: **Orange**, or **Match my board**
-**Match my board** uses the colour of your board's dark squares for buttons, links and the logo.
+**Match my board** uses the colour of your board's dark squares for buttons, links and the logo. In the app, the knight that greets you takes it too. The icon on your home screen stays the same.
 
 === sounds | settings
 T: How do I change or switch off the sounds?

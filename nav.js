@@ -27,7 +27,8 @@ if (siteApp) {
   const back = ([h, s, l]) => [0, 8, 4].map(n => { const k = (n + h * 2) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); });
   const move = (c, by) => { const [h, s, l] = hsl(c); return back([h, s, Math.max(0, Math.min(1, l + by))]); };
   const until = (c, bg, need, by) => { if (!bg.map) bg = dec(bg); for (let i = 0; i < 100 && apart(c, bg) < need; i++) c = move(c, by); return c; };
-  const KNIGHT = 'pieces/boxwood/wN.webp';   // the piece in the logo: its light and shadow, in the board's colour
+  // The piece in the logo, and the one in the app's opening (index.html): their light and shadow, in the board's colour
+  const KNIGHT = 'pieces/boxwood/wN.webp', tint = (pic, c) => `{object-position:-999px 0;background:linear-gradient(${c} 0 0),url(${pic}) 50%/contain no-repeat;background-blend-mode:color,normal;-webkit-mask:url(${pic}) 50%/contain no-repeat;mask:url(${pic}) 50%/contain no-repeat}`;
   window.siteColor = function (c) {
     if (c === undefined) try { c = JSON.parse(localStorage.getItem('boardPrefs') || '{}').site; } catch {}
     const on = /^#[0-9a-f]{6}$/i.test(c || ''); let st = document.getElementById('siteColor'); if (!on && !st) return;
@@ -44,7 +45,9 @@ html[data-theme="light"]{${fill(g)}--accent-soft:rgba(${css(g)},.16);--accent-te
 :root,[data-cv="dark"],html[data-theme="light"] [data-cv="turn"]{--cv-accent:${rgb(text)}}
 html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-cv="turn"]{--cv-accent:${rgb(dark)}}
 [data-cv="study"],html[data-theme="light"] [data-cv="study"]{--cv-ink:${rgb(deep(.125))};--cv-panel:${rgb(deep(.16))};--cv-raised:${rgb(high)};--cv-line:${rgb(deep(.31, .3))};--cv-sand:${rgb(deep(.8, .2))};--cv-dust:${rgb(until(deep(.66, .16), high, 4.5, .01))};--cv-teal:${rgb(deep(.86, .6))};--cv-done:${rgb(deep(.25))};--cv-next:${s < .22 ? '#f4eee3' : rgb(study)};--cv-accent:${rgb(study)}}
-.cv-mark img,.hm-mark img{object-position:-200px 0;background:linear-gradient(${rgb(f)} 0 0),url(${KNIGHT}) 0 0/100% 100%;background-blend-mode:color,normal;-webkit-mask:url(${KNIGHT}) 0 0/100% 100%;mask:url(${KNIGHT}) 0 0/100% 100%}`;   // a grey board: what comes next in ivory, or it would be the darkest line
+.cv-mark img,.hm-mark img${tint(KNIGHT, rgb(f))}
+.ap-n img${tint('app-knight.webp', rgb(f))}
+.ap-open{--ap-d:${c};--ap-l:${rgb(deep(.84, .6))}}`;   // a grey board: what comes next in ivory, or it would be the darkest line
   };
   siteColor();
   addEventListener('storage', e => { if (e.key === 'boardPrefs' && !window.applyBoardPrefs) siteColor(); });
@@ -391,7 +394,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   // Help and support: the chat that finds answers (help.js), fetched when it's first opened. Without it, the help page
   function help() {
     if (window.siteHelp) return siteHelp.open();
-    const s = document.createElement('script'); s.src = 'help.js?v=2'; s.onload = () => siteHelp.open(); s.onerror = () => { location.href = 'help/'; }; document.head.append(s);
+    const s = document.createElement('script'); s.src = 'help.js?v=3'; s.onload = () => siteHelp.open(); s.onerror = () => { location.href = 'help/'; }; document.head.append(s);
   }
 
   // ---------- Install the app ----------
