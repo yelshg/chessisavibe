@@ -1,0 +1,79 @@
+/* Help and support: the pages in /help (hc-) and the help chat (hp-). Colours and type come from design.css */
+
+/* ---------- Pages ---------- */
+.hc{min-height:70vh;padding-bottom:0}
+.hc-sec{padding:clamp(32px,4.500vw,64px) clamp(20px,5vw,72px) 0}
+.hc-top{padding:clamp(40px,7vw,96px) clamp(20px,5vw,72px) clamp(36px,5vw,72px)} .hc-top .cv-lead{margin-top:14px}
+.hc-find{position:relative;display:flex;gap:8px;max-width:760px;margin-top:20px}
+.hc-find > .cv-ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--cv-dust);pointer-events:none}
+.hc-find input{flex:1;min-width:0;height:52px;margin:0;padding:0 14px 0 50px;border:1px solid var(--cv-line);border-radius:var(--cv-r);background:var(--cv-panel);color:var(--cv-ivory);font:400 var(--cv-t3)/1 var(--cv-text);-webkit-appearance:none;appearance:none}
+.hc-find input::placeholder,.hp-form textarea::placeholder{color:var(--cv-dust);opacity:1}
+.hc-find.big{margin-top:28px} .hc-find.big input{height:60px;font-size:1.1rem} .hc-find.big .cv-btn{min-height:60px}
+.hc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:1px;background:var(--cv-line);border:1px solid var(--cv-line)}
+.hc-cards li{display:flex;background:var(--cv-ink)}
+.hc-cards a{flex:1;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-content:start;padding:20px;text-decoration:none;transition:background var(--cv-fast)}
+.hc-cards a:hover{background:var(--cv-panel)} .hc-cards a:hover b{color:var(--cv-accent)}
+.hc-cards .cv-ic{grid-row:1/4;width:28px;height:28px;color:var(--cv-accent)} .hc-cards b{font-size:1.08rem;line-height:1.3}
+.hc-cards span{color:var(--cv-sand);font-size:var(--cv-t2)} .hc-cards small{color:var(--cv-dust);font-size:var(--cv-t2)}
+.hc-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px 48px}
+.hc-faq details{border-bottom:1px solid var(--cv-line)} .hc-faq details:first-child{border-top:1px solid var(--cv-line)}
+.hc-faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:58px;padding:10px 0;font-weight:600;font-size:1.08rem;line-height:1.35;cursor:pointer;list-style:none} .hc-faq summary::-webkit-details-marker{display:none}
+.hc-faq summary::after{content:"";flex:none;width:9px;height:9px;margin-right:6px;border:solid var(--cv-dust);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform var(--cv-fast)} .hc-faq [open] summary::after{transform:rotate(225deg) translate(-3px,-3px)}
+.hc-faq summary:hover{color:var(--cv-accent)} .hc-faq p{max-width:64ch;color:var(--cv-sand);line-height:1.6} .hc-faq .cv-link{margin-bottom:8px}
+.hc-all{columns:2 340px;column-gap:48px;margin-top:22px} .hc-all section{break-inside:avoid;padding-bottom:36px;scroll-margin-top:20px}
+.hc-all h3{display:flex;align-items:center;gap:10px;padding-bottom:10px} .hc-all h3 .cv-ic{color:var(--cv-accent)}
+.hc-list li{border-top:1px solid var(--cv-line)} .hc-list a{display:flex;align-items:center;min-height:46px;padding:10px 0;line-height:1.4;text-decoration:none} .hc-list a:hover{color:var(--cv-accent)}
+.hc-stuck{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 40px;margin-top:clamp(40px,6vw,80px);padding:clamp(28px,3.500vw,48px) clamp(20px,5vw,72px);background:var(--cv-panel);border-top:1px solid var(--cv-line)}
+.hc-stuck p{margin-top:6px} .hc-acts{display:flex;flex-wrap:wrap;gap:10px}
+/* Search results */
+.hc-res{margin-top:18px} .hc-res li{border-top:1px solid var(--cv-line)} .hc-res li:last-child{border-bottom:1px solid var(--cv-line)}
+.hc-res a{display:block;padding:16px 0;text-decoration:none} .hc-res b{font-size:1.12rem;line-height:1.35} .hc-res a:hover b{color:var(--cv-accent)}
+.hc-res span{display:block;max-width:76ch;margin-top:4px;color:var(--cv-sand);line-height:1.55} .hc-res small{color:var(--cv-dust);font-size:var(--cv-t2)}
+.hc-res + .cv-link,.hc-none .cv-link{margin-top:10px} .hc-none{margin-top:12px;color:var(--cv-sand);max-width:60ch;line-height:1.6}
+/* One article */
+.hc-art{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,320px);gap:0 clamp(32px,5vw,80px);align-content:start}
+.hc-path{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding:20px clamp(20px,5vw,72px) 0;color:var(--cv-sand);font-size:var(--cv-t2)} .hc-path a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none} .hc-path a:hover{color:var(--cv-accent)} .hc-path .cv-ic{width:14px;height:14px}
+.hc-art article{padding:18px 0 0 clamp(20px,5vw,72px);max-width:calc(720px + 5vw)} .hc-art h1{font-size:clamp(1.9rem,3.400vw,2.900rem);line-height:1.05}
+.hc-short{margin-top:20px;padding-left:18px;border-left:4px solid var(--cv-orange);font-size:1.15rem;line-height:1.55;text-wrap:pretty}
+.hc-text{margin-top:26px} .hc-text :is(p,li){color:var(--cv-sand);line-height:1.65} .hc-text b{color:var(--cv-ivory);font-weight:600} .hc-text p{margin:12px 0}
+.hc-text h2{margin:30px 0 8px;font:600 var(--cv-t4)/1.3 var(--cv-text);letter-spacing:-.01em} .hc-text a{color:var(--cv-accent);text-underline-offset:3px;overflow-wrap:anywhere}
+.hc-text :is(ul,ol){margin:12px 0} .hc-text ol{counter-reset:s} .hc-text li{position:relative;padding:5px 0 5px 24px}
+.hc-text ul li::before{content:"";position:absolute;left:3px;top:1.050em;width:7px;height:7px;background:var(--cv-accent)}
+.hc-text ol li{counter-increment:s;padding-left:34px} .hc-text ol li::before{content:counter(s);position:absolute;left:0;color:var(--cv-accent);font:800 1.1rem/1.5 var(--cv-display)}
+.hc-art aside{padding:22px clamp(20px,5vw,72px) 0 0} .hc-art aside h2{padding-bottom:12px} .hc-art aside .hc-find{flex-wrap:wrap;margin-top:28px} .hc-art aside .hc-find > .cv-ic{top:26px} .hc-art aside .hc-find input{flex:1 1 100%} .hc-art aside .cv-btn{width:100%}
+.hc-art .hc-stuck{grid-column:1/-1}
+@media (max-width:1000px){
+  .hc-art{display:block} .hc-art article{padding-right:clamp(20px,5vw,72px);max-width:none} .hc-art aside{padding:40px clamp(20px,5vw,72px) 0;max-width:760px}
+  .hc-two{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){
+  .hc-cards{grid-template-columns:minmax(0,1fr)} .hc-cards a{padding:15px 16px} .hc-cards small{display:none} .hc-cards .cv-ic{grid-row:1/3}
+  .hc-find.big .cv-btn{padding:0 16px} .hc-find.big input{font-size:1rem} .hc-acts,.hc-acts .cv-btn{width:100%}
+}
+
+/* ---------- The help chat ---------- */
+.cv-sheet.hp{width:400px;max-width:100%;height:min(680px,calc(100vh - 32px));max-height:none;overflow:hidden}
+.cv-sheet.hp[open]{display:flex;flex-direction:column}
+.cv-sheet.hp > header{flex:none;padding:8px 8px 8px 18px} .hp > header .cv-h3{font-size:1.25rem}
+.cv-sheet.hp > div{flex:1;min-height:0;display:flex;flex-direction:column;padding:0}
+/* Computers: next to the menu, near the sign that opened it. The page stays in sight */
+@media (min-width:861px){
+  .cv-sheet.hp:not(.aside){margin:auto auto 16px calc(var(--cv-rail) + 10px);border:1px solid var(--cv-line);border-top:4px solid var(--cv-orange)}
+  .cv-sheet.hp:not(.aside)::backdrop{background:rgba(6,7,8,.25)}
+}
+@media (max-width:860px){.cv-sheet.hp:not(.aside){width:100%;height:var(--hph,90svh);max-height:none;margin:auto 0 var(--hpb,0px)}}
+.cv-sheet.hp.aside{height:auto}
+.hp-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 16px 8px;display:flex;flex-direction:column;gap:12px}
+.hp-who{display:flex;align-items:center;gap:12px;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.4} .hp-who img{flex:none;width:44px;height:44px} .hp-who b{display:block;color:var(--cv-ivory);font-size:var(--cv-t3)}
+.hp-b{max-width:94%;padding:12px 14px;border-radius:var(--cv-r);background:var(--cv-raised);line-height:1.5;overflow-wrap:anywhere} .hp-b.me{align-self:flex-end;max-width:85%;background:var(--cv-orange);color:var(--cv-on-orange);white-space:pre-wrap}
+.hp-b p + p{margin-top:8px} .hp-b a:not([class]){color:var(--cv-accent)} .hp-b.wait{color:var(--cv-sand)}
+.hp-read{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-bottom:-8px;color:var(--cv-accent);font-weight:600;text-decoration:none} .hp-read:hover{text-decoration:underline;text-underline-offset:4px} .hp-read .cv-ic{width:15px;height:15px}
+.hp-list{border:1px solid var(--cv-line)} .hp-list h3{margin:0 !important;padding:10px 14px 2px} .hp-list a{display:block;padding:10px 14px;text-decoration:none} .hp-list a + a{border-top:1px solid var(--cv-line)}
+.hp-list a:hover{background:var(--cv-raised)} .hp-list b{display:block;font-weight:600;line-height:1.35} .hp-list span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:2px;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.45}
+.hp-list .hp-more{display:flex;align-items:center;justify-content:space-between;min-height:46px;color:var(--cv-accent);font-weight:600} .hp-more .cv-ic{width:15px;height:15px}
+.hp-ask{display:flex;flex-direction:column;align-items:flex-start;gap:8px} .hp-ask button{min-height:44px;padding:9px 14px;border:1px solid var(--cv-line);border-radius:var(--cv-r);background:none;color:var(--cv-ivory);font:500 var(--cv-t2)/1.35 var(--cv-text);text-align:left;cursor:pointer} .hp-ask button:hover{border-color:var(--cv-accent);color:var(--cv-accent)}
+.hp-form{flex:none;display:flex;gap:8px;align-items:flex-end;padding:10px 12px 6px;border-top:1px solid var(--cv-line)}
+.hp-form textarea{flex:1;min-width:0;height:46px;max-height:120px;margin:0;padding:11px 12px;border:1px solid var(--cv-line);border-radius:var(--cv-r);background:var(--cv-ink);color:var(--cv-ivory);font:400 var(--cv-t3)/1.4 var(--cv-text);resize:none}
+.hp-form .cv-btn{flex:none;width:46px;min-height:46px;padding:0}
+.hp-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px max(6px,env(safe-area-inset-bottom));font-size:var(--cv-t2)} .hp-foot :is(a,button){display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--cv-sand);font:500 var(--cv-t2)/1.2 var(--cv-text);text-decoration:none;cursor:pointer} .hp-foot :is(a,button):hover{color:var(--cv-accent)}
+@media print{.hc-find,.hc-stuck,.hc-art aside{display:none}}

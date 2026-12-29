@@ -53,6 +53,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
 
 (function () {
   const IC = {
+    help: '<circle cx="12" cy="12" r="8.500"/><path d="M9.600 9.700a2.500 2.500 0 1 1 3.700 2.200c-.9.500-1.300 1-1.300 1.900M12 16.800v.01"/>',
     home: '<path d="M4 11.5 12 4.5l8 7M6.5 10v9.5h11V10"/>',
     dashboard: '<path d="M4 20h16M6.5 16.500v-4M11 16.500V6M15.500 16.500V9.500M19.500 16.500v-5"/>',
     play: '<path d="M9 20h8M10 20l.8-5.5h4.4L16 20M9.5 14.5h7"/><path d="M11 14.5 9.6 10a3.4 3.4 0 1 1 6.8 0L15 14.5"/>',
@@ -114,17 +115,17 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     { k: 'clubs', n: 'Clubs', h: 'clubs', on: /^clubs?$/ }
   ];
   const menu = () => MENU.filter(m => !m.admin || who.admin);
-  const FIND = { k: 'search', n: 'Search members', act: 'search' }, LOOK = { k: 'board', n: 'Board and pieces', act: 'look' };
+  const FIND = { k: 'search', n: 'Search members', act: 'search' }, LOOK = { k: 'board', n: 'Board and pieces', act: 'look' }, HELP = { k: 'help', n: 'Help and support', act: 'help', h: 'help/', on: /^help$/ };
   const SETTINGS = ['settings', 'Settings', 'Board, appearance, profile', 'profile', /^profile$/], SOUNDS = ['sounds', 'Sounds', 'Packs and volume', null, /^sounds$/, 'sound'];
   const themeLine = () => ['theme', document.documentElement.dataset.theme === 'light' ? 'Dark mode' : 'Light mode', 'Change how the site looks', null, null, 'theme'];
   // Not inside the app itself. It never asks by itself: only this line does
   const APP = siteApp ? [] : [['install', 'Install the app', 'On your phone or computer', null, null, 'install']];
   function tools() {
-    if (!who.in) return [FIND, LOOK,
+    if (!who.in) return [FIND, LOOK, HELP,
       { k: 'settings', n: 'Settings', sub: [[...SETTINGS.slice(0, 1), 'All settings', ...SETTINGS.slice(2)], SOUNDS, themeLine(), ...APP, ['fairplay', 'Fair play', 'The rules, and how we check them', 'fairplay', /^fairplay$/], ['about', 'About the club', 'Who we are', '/#about', null]] },
       { k: 'login', n: 'Log in or sign up', short: 'Log in', h: 'account', on: /^account$/, cls: 'join' }];
     return [FIND, LOOK,
-      { k: 'inbox', row: [['friends', 'Friends', 'Who is online', 'friends', /^friends$/], ['messages', 'Messages', 'Talk to other members', 'messages', /^messages$/], ['notifications', 'Notifications', 'Requests and club news', 'notifications', /^notifications$/]] },
+      { k: 'inbox', row: [['help', 'Help and support', 'Ask a question', 'help/', /^help$/, 'help'], ['friends', 'Friends', 'Who is online', 'friends', /^friends$/], ['messages', 'Messages', 'Talk to other members', 'messages', /^messages$/], ['notifications', 'Notifications', 'Requests and club news', 'notifications', /^notifications$/]] },
       { k: 'account', n: who.name || 'Account', group: 'Account', sub: [
         ['me', 'My profile', 'Your games, ratings and progress', who.name ? 'player?u=' + encodeURIComponent(who.name) : 'profile', null],
         SETTINGS, SOUNDS, themeLine(), ...APP,
@@ -349,10 +350,10 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     const part = (n, rows, ic) => rows ? `<section${rows.includes('aria-current') ? ' class="on"' : ''}><h3><button type="button" class="cv-grp" aria-expanded="false" aria-controls="cvm-${ic}">${icon(ic)}<span>${n}${ic === 'friends' ? badge('all') : ''}</span>${icon('next')}</button></h3><div id="cvm-${ic}" hidden>${rows}</div></section>` : '', T = tools(), one = m => m.act ? [m.k, m.n, '', null, null, m.act] : [m.k, m.n, m.d || '', m.h, m.on];
     const login = T.find(m => m.k === 'login'), inbox = T.find(m => m.row), acc = T.find(m => m.k === 'account' || m.k === 'settings');
     const d = sheet('Menu', `${login ? `<a class="cv-btn main nav-join" href="account">${login.n}</a>` : ''}<div class="cv-all">` +
-      (inbox ? part('For you', inbox.row.map(s => line(s, true)).join(''), 'friends') : '') +
+      (inbox ? part('For you', [...inbox.row.slice(1), inbox.row[0]].map(s => line(s, true)).join(''), 'friends') : '') +
       MENU.filter(m => m.sub).map(m => part(m.n, [...m.sub, ...MENU.filter(x => x.near === m.k).map(one)].filter(s => !inBar(s[3])).map(s => line(s, true)).join(''), m.k)).join('') +
       part('Club', [...menu().filter(m => !m.sub && !m.near && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join(''), 'clubs') +
-      part(acc.group || acc.n, [one(LOOK), ...acc.sub].map(s => line(s, true)).join(''), acc.k === 'settings' ? 'settings' : 'user') + '</div>', 'top');
+      part(acc.group || acc.n, [one(LOOK), ...(inbox ? [] : [one(HELP)]), ...acc.sub].map(s => line(s, true)).join(''), acc.k === 'settings' ? 'settings' : 'user') + '</div>', 'top');
     if (!d.classList.contains('aside')) { d.tabIndex = -1; d.focus(); }   // not the close button, which Safari would outline
     d.addEventListener('click', e => {   // a main name opens its pages and closes the others
       const g = e.target.closest('.cv-grp'); if (!g) return;
@@ -384,6 +385,12 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     if (PAGE === 'sounds') return;   // already there
     if (window.openSoundSettings) return openSoundSettings();
     const s = document.createElement('script'); s.src = 'sound.js?v=4'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
+  }
+
+  // Help and support: the chat that finds answers (help.js), fetched when it's first opened. Without it, the help page
+  function help() {
+    if (window.siteHelp) return siteHelp.open();
+    const s = document.createElement('script'); s.src = 'help.js?v=1'; s.onload = () => siteHelp.open(); s.onerror = () => { location.href = 'help/'; }; document.head.append(s);
   }
 
   // ---------- Install the app ----------
@@ -432,11 +439,14 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     if (act === 'look') lookSheet();
     if (act === 'sound') soundSheet();
     if (act === 'install') install();
+    if (act === 'help') help();
     if (act === 'search' && siteNav.search) siteNav.search(sheet);
     if (act === 'logout' && siteNav.logout) siteNav.logout();
   });
   rail.addEventListener('click', e => {   // friends, messages and notifications open a small panel (auth.js); with Ctrl or Shift, the page
-    const a = e.target.closest('[data-pop]'); if (!a || !siteNav.pop || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    const a = e.target.closest('[data-pop]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    if (a.dataset.pop === 'help') { e.preventDefault(); shut(); a.focus({ focusVisible: false }); return help(); }
+    if (!siteNav.pop) return;
     e.preventDefault(); noTip(); siteNav.pop(a.dataset.pop, a);
   });
   header.querySelector('.cv-skip').addEventListener('click', e => { const m = document.querySelector('main'); if (!m) return; e.preventDefault(); m.tabIndex = -1; m.focus({ preventScroll: false }); m.scrollIntoView(); });
