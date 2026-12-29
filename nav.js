@@ -89,7 +89,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- The list ----------
-  // near: in the phone's full menu it stands in that group. bar: also in the phone's bar, leading to that address.
+  // own: a line of its own in the phone's full menu, straight to its page. bar: also in the phone's bar, leading to that address.
   const MENU = [
     { k: 'home', n: 'Home', h: '/', on: /^index$/, bar: '/' },
     { k: 'dashboard', n: 'Dashboard', h: 'dashboard', on: /^dashboard$/, admin: true, d: 'How the site is doing' },   // only the site admin sees it; the database checks too
@@ -98,7 +98,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
       ['computer', 'Play the computer', 'Eight opponents, or any level', 'computer', /^computer$/],
       ['tournaments', 'Tournaments', 'Arenas and knockouts', 'tournaments', /^(tournaments?|events?)$/]
     ] },
-    { k: 'watch', n: 'Watch', h: 'watch', on: /^watch$/, near: 'play', d: 'Live games between members' },
+    { k: 'watch', n: 'Watch', h: 'watch', on: /^watch$/, own: true, d: 'Live games between members' },
     { k: 'puzzles', n: 'Puzzles', h: 'puzzles', on: /^puzzles$/, bar: 'puzzles' },
     { k: 'learn', n: 'Learn', bar: 'learn', sub: [
       ['learnhome', 'Overview', 'Everything you can study', 'learn', /^learn$/],
@@ -348,17 +348,18 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     // The bar's own destinations are left out, unless the bar is hidden (during a game)
     const noBar = !phone.offsetParent && getComputedStyle(phone).display === 'none', inBar = h => !noBar && MENU.some(m => m.bar === h);
     const part = (n, rows, ic) => rows ? `<section${rows.includes('aria-current') ? ' class="on"' : ''}><h3><button type="button" class="cv-grp" aria-expanded="false" aria-controls="cvm-${ic}">${icon(ic)}<span>${n}${ic === 'friends' ? badge('all') : ''}</span>${icon('next')}</button></h3><div id="cvm-${ic}" hidden>${rows}</div></section>` : '', T = tools(), one = m => m.act ? [m.k, m.n, '', null, null, m.act] : [m.k, m.n, m.d || '', m.h, m.on];
+    const solo = m => `<section><h3><a class="cv-grp" href="${m.h}"${CUR(m.on.test(PAGE), m.h)}${OFF(m.h)}>${icon(m.k)}<span>${m.n}</span></a></h3></section>`;
     const login = T.find(m => m.k === 'login'), inbox = T.find(m => m.row), acc = T.find(m => m.k === 'account' || m.k === 'settings');
     const d = sheet('Menu', `${login ? `<a class="cv-btn main nav-join" href="account">${login.n}</a>` : ''}<div class="cv-all">` +
       (inbox ? part('For you', [...inbox.row.slice(1), inbox.row[0]].map(s => line(s, true)).join(''), 'friends') : '') +
-      MENU.filter(m => m.sub).map(m => part(m.n, [...m.sub, ...MENU.filter(x => x.near === m.k).map(one)].filter(s => !inBar(s[3])).map(s => line(s, true)).join(''), m.k)).join('') +
-      part('Club', [...menu().filter(m => !m.sub && !m.near && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join(''), 'clubs') +
+      MENU.filter(m => m.sub || m.own).map(m => m.own ? solo(m) : part(m.n, m.sub.filter(s => !inBar(s[3])).map(s => line(s, true)).join(''), m.k)).join('') +
+      part('Club', [...menu().filter(m => !m.sub && !m.own && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join(''), 'clubs') +
       part(acc.group || acc.n, [one(LOOK), ...(inbox ? [] : [one(HELP)]), ...acc.sub].map(s => line(s, true)).join(''), acc.k === 'settings' ? 'settings' : 'user') + '</div>', 'top');
     if (!d.classList.contains('aside')) { d.tabIndex = -1; d.focus(); }   // not the close button, which Safari would outline
     d.addEventListener('click', e => {   // a main name opens its pages and closes the others
-      const g = e.target.closest('.cv-grp'); if (!g) return;
+      const g = e.target.closest('button.cv-grp'); if (!g) return;
       const open = g.getAttribute('aria-expanded') !== 'true';
-      d.querySelectorAll('.cv-grp').forEach(x => { const on = open && x === g; x.setAttribute('aria-expanded', on); x.parentElement.nextElementSibling.hidden = !on; });
+      d.querySelectorAll('button.cv-grp').forEach(x => { const on = open && x === g; x.setAttribute('aria-expanded', on); x.parentElement.nextElementSibling.hidden = !on; });
       if (open) g.closest('section').scrollIntoView({ block: 'nearest' });
     });
     showBadges(); return d;

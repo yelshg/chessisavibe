@@ -146,7 +146,7 @@ html.fp-off.ph-lock{overflow:auto;height:auto} html.fp-off.ph-lock body{position
 .cv-all section :is(a,button){width:auto;margin-left:35px;padding:7px 0;border-bottom:0;font-weight:500} .cv-all section a{display:grid;align-content:center} .cv-all section button{width:calc(100% - 35px)} .cv-all section small{color:var(--cv-dust)}
 .cv-all .cv-grp{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin:0;padding:8px 0;color:var(--cv-ivory);font:700 var(--cv-t4)/1.3 var(--cv-text);letter-spacing:-.01em}
 .cv-grp .cv-ic{width:23px;height:23px;color:var(--cv-accent)} .cv-grp .cv-ic:last-child{width:19px;height:19px;margin-left:auto;color:var(--cv-dust);transition:transform var(--cv-fast)} .cv-grp[aria-expanded="true"] .cv-ic:last-child{transform:rotate(90deg)}
-.cv-all .on .cv-grp[aria-expanded="false"]{color:var(--cv-accent)} .cv-grp[aria-expanded="true"] .nav-badge{display:none}
+.cv-all .on .cv-grp[aria-expanded="false"],.cv-all a.cv-grp[aria-current]{color:var(--cv-accent)} .cv-all a.cv-grp{text-decoration:none} .cv-all a.cv-grp .cv-ic:last-child{margin-left:0} .cv-grp[aria-expanded="true"] .nav-badge{display:none}
 .cv-sheet:focus{outline:none}
 @media (max-width:860px){
   html.cv-still{overflow:hidden}
