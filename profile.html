@@ -51,6 +51,7 @@
   .st-main .sub{color:var(--muted);font-size:.88rem;margin:0 0 18px}
   .st-sec[hidden]{display:none}
   /* Board & Pieces */
+  #sec-board{overflow-anchor:none}   /* the preview changes above the list: the browser shouldn't move the page for it */
   .bp{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,340px);gap:22px;align-items:start}
   .bp-left{background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
   .bp-tabs{display:flex;border-bottom:1px solid var(--line)}
@@ -326,14 +327,22 @@
     if (tab === 'sounds') { $('bpList').innerHTML = '<div class="cv" style="background:none"></div>'; soundPanel().then(p => { if (tab === 'sounds' && !panel) panel = p.mount($('bpList').firstElementChild); }, () => {}); return; }
     $('bpList').innerHTML = h;
   }
+  // Choosing: only the checkmark moves. A list built anew loses its place on iPhones, and the page jumps
+  function mark() {
+    $('bpList').querySelectorAll('[data-board]').forEach(b => b.classList.toggle('on', b.dataset.board === pending.board));
+    $('bpList').querySelectorAll('[data-pieces]').forEach(b => b.classList.toggle('on', b.dataset.pieces === pending.pieces));
+    $('bpSite').firstElementChild.checked = pending.site;
+  }
   function drawPreview() {
     const t = BOARD_THEMES[pending.board], v = themeVars(t), el = $('preview');
     for (const k in v) el.style.setProperty(k, v[k]);
     preview.opts.pieces = pending.pieces; preview.render();
     const p = PIECE_SETS[pending.pieces], snd = SOUND_SETS[soundPack()];
-    $('current').innerHTML = `<div class="bp-cur"><span class="tile on">${swatch(t)}</span><div><b>${t.label}</b><span>Board</span></div></div>
-      <div class="bp-cur"><span class="tile on">${pieceImg('wN', '', pending.pieces)}</span><div><b>${p.label}</b><span>Pieces by ${escapeHTML(p.by)}</span></div></div>
-      <div class="bp-cur"><span class="tile on" style="display:flex;align-items:center;justify-content:center;font-size:1.3rem">${siteNav.sign('note')}</span><div><b>${!soundOn() ? 'Off' : snd ? snd.label : 'Your own mix'}</b><span>Sounds</span></div></div>`;
+    const now = [`<span class="tile on">${swatch(t)}</span><div><b>${t.label}</b><span>Board</span></div>`,
+      `<span class="tile on">${pieceImg('wN', '', pending.pieces)}</span><div><b>${p.label}</b><span>Pieces by ${escapeHTML(p.by)}</span></div>`,
+      `<span class="tile on" style="display:flex;align-items:center;justify-content:center;font-size:1.3rem">${siteNav.sign('note')}</span><div><b>${!soundOn() ? 'Off' : snd ? snd.label : 'Your own mix'}</b><span>Sounds</span></div>`], box = $('current');
+    while (box.children.length < now.length) box.append(Object.assign(document.createElement('div'), { className: 'bp-cur' }));
+    now.forEach((h, i) => { const c = box.children[i]; if (c.was !== h) c.innerHTML = c.was = h; });   // only the line that changed
   }
   const previewChess = new Chess();
   ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'].forEach(m => previewChess.move(m));
@@ -345,12 +354,12 @@
     if (b) pending.board = b.dataset.board;
     else if (pc) pending.pieces = pc.dataset.pieces;
     else return;
-    drawList(); drawPreview();
+    mark(); drawPreview();
   });
   $('bpSite').firstElementChild.onchange = e => { pending.site = e.target.checked; };
   addEventListener('soundprefs', () => { drawPreview(); drawGameplay(); });   // sound.js
   document.querySelectorAll('.bp-tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; drawList(); });
-  $('bpCancel').onclick = () => { pending = saved(); drawList(); drawPreview(); flash('bpSaved', 'Changes undone'); };
+  $('bpCancel').onclick = () => { pending = saved(); mark(); drawPreview(); flash('bpSaved', 'Changes undone'); };
   $('bpSave').onclick = async () => {
     setBoardPrefs({ board: pending.board, pieces: pending.pieces, site: pending.site }); markSite();
     const { error, local } = await saveSettingsToAccount();
@@ -373,7 +382,7 @@
   markSite();
   $('siteOpts').addEventListener('click', async e => {
     const b = e.target.closest('[data-site-pick]'); if (!b) return;
-    setBoardPrefs({ site: b.dataset.sitePick }); markSite(); pending.site = !!b.dataset.sitePick; drawList();
+    setBoardPrefs({ site: b.dataset.sitePick }); markSite(); pending.site = !!b.dataset.sitePick; mark();
     const { error, local } = await saveSettingsToAccount();
     if (error) return msg('Saved on this device, but not to your account: ' + error.message);
     flash('thSaved', local ? 'Saved on this device' : 'Saved');
