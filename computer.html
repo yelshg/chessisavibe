@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="design.css?v=5">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=11">
-<link rel="stylesheet" href="play.css?v=11">
+<link rel="stylesheet" href="play.css?v=12">
 </head>
 <body>
 
@@ -409,11 +409,11 @@
       saveBotGame(rec).then(({ url, guest }) => {
         reviewURL = url; const a = document.getElementById('reviewLink'); if (a && url) a.href = url + '&start=1';
         if (guest && !$('over').hidden && !$('over').querySelector('.over-guest'))
-          $('over').insertAdjacentHTML('beforeend', '<p class="over-guest pg-note">This game isn\'t saved. <a href="account">Create a free account</a> to keep your games and see your progress.</p>');
+          $('over').insertAdjacentHTML('beforeend', '<p class="over-guest pg-note">Not saved. <a href="account">Create a free account</a> to keep your games.</p>');
       });
     }
     $('over').hidden = false; $('over').className = 'pg-over';
-    const why = `${outcome === 'draw' ? '½–½' : (outcome === 'win') === (myColor === 'w') ? '1–0' : '0–1'}, ${outcome === 'draw' ? 'draw ' : ''}${REASON_TEXT[reason] || ''}`;
+    const why = `${outcome === 'draw' ? '½–½' : (outcome === 'win') === (myColor === 'w') ? '1–0' : '0–1'}, ${REASON_TEXT[reason] || ''}`;
     $('over').innerHTML = PlayUI.over({ title, why,
       main: `<button class="cv-btn main" id="again">Rematch</button>${canReview ? '<a class="cv-btn" id="reviewLink" href="review?local=1&start=1">Game review</a>' : ''}`,
       more: `${outcome === 'win' && level < 8 ? `<button class="cv-link" id="harder">Play ${charByLevel(level + 1).name}, ${charByLevel(level + 1).elo}</button>` : ''}<button class="cv-link" id="otherBot">New game</button><a class="cv-link" href="/">Home</a>` });
