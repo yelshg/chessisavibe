@@ -18,21 +18,25 @@
     inaccuracy: { label: 'Inaccuracy', color: '#e2b324', phrase: 'an inaccuracy' },
     miss:       { label: 'Miss',       color: '#e8798d', phrase: 'a missed chance' },
     mistake:    { label: 'Mistake',    color: '#ec8a2e', phrase: 'a mistake' },
-    blunder:    { label: 'Blunder',    color: '#c9302a', phrase: 'a blunder', ink: '#fff' }
+    blunder:    { label: 'Blunder',    color: '#c9302a', phrase: 'a blunder', ink: '#fff5e5' }
   };
   const LOUD = ['brilliant', 'great', 'inaccuracy', 'miss', 'mistake', 'blunder'];
-  const star = (() => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 2.55 : 5.9; d += (k ? 'L' : 'M') + (10 + r * Math.cos(a)).toFixed(2) + ' ' + (10.35 + r * Math.sin(a)).toFixed(2); } return d + 'Z'; })();
   const text = (t, size) => c => `<text x="10" y="10.9" fill="${c}" font-size="${size}" font-weight="800" font-family="system-ui,'Segoe UI',Arial,sans-serif" text-anchor="middle" dominant-baseline="middle" letter-spacing="-.4">${t}</text>`;
-  const line = (d, w = 2.2) => c => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // The ten symbols (move-symbols.svg, drawn for this site), on a field of 100 by 100. c is the ink
+  const bang = (x, s) => `<g transform="translate(${x} 50) scale(${s})"><path d="M-6-25Q0-27 6-25L4 8Q0 10-4 8Z"/><circle cy="19" r="6.5"/></g>`;
+  const ask = (x, s) => `<g transform="translate(${x} 50) scale(${s})"><path d="M-15-17Q-14-27 0-27 16-27 16-13 16-5 7 1 3 4 3 9L-7 9Q-8 0 0-6 6-11 5-14 4-19-1-18-6-18-7-13Z"/><circle cx="-2" cy="20" r="6.5"/></g>`;
+  const line = (d, w = 11) => c => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const GLYPH = {
-    brilliant: text('!!', 12.5), great: text('!', 13.5), inaccuracy: text('?!', 10.5), mistake: text('?', 13.5), blunder: text('??', 10.5),
-    book: c => `<path d="M4.6 6.4c1.900-.6 3.800-.4 5.400.8v8.100c-1.600-1.100-3.500-1.300-5.400-.7ZM15.400 6.400c-1.900-.6-3.800-.4-5.400.8v8.100c1.600-1.100 3.500-1.300 5.400-.7Z" fill="none" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/>`,
-    best: c => `<path d="${star}" fill="${c}"/>`, excellent: line('M4.200 10.600 6.700 13.100 11.600 7.600M9.600 12.700 10.100 13.100 15.300 7.600', 2), good: line('M5.900 10.500 8.700 13.200 14.200 7.500'), miss: line('M6.900 6.900 13.100 13.100M13.100 6.900 6.900 13.100')
+    brilliant: () => bang(39, .94) + bang(61, .94), great: () => bang(50, 1.12), inaccuracy: () => ask(39, .83) + bang(65, .83), mistake: () => ask(50, 1.04), blunder: () => ask(37, .81) + ask(64, .81),
+    book: c => `<path d="M22 28Q37 24 50 33 63 24 78 28L78 68Q63 65 50 75 37 65 22 68Z" fill="none" stroke="${c}" stroke-width="7" stroke-linejoin="round"/><path d="M50 34V72" fill="none" stroke="${c}" stroke-width="6"/>`,
+    best: () => '<path d="M50 21 58.5 40 79 42 64 56 68 77 50 66 32 77 36 56 21 42 41.5 40Z"/>',
+    excellent: () => '<path d="M37 43 44 35 49 23Q51 18 56 21 62 24 59 35L57 42H70Q80 42 78 52L73 69Q71 76 63 76H45Q40 76 37 72Z"/><rect x="22" y="43" width="10" height="33" rx="3"/>',
+    good: line('M28 51 43 66 73 35'), miss: line('M32 32 68 68M68 32 32 68')
   };
   for (const k in KINDS) KINDS[k].key = k;
   const INK = '#0d0e0f';
   const disc = (color, glyph) => `<circle cx="10" cy="10" r="9.500" fill="${color}" stroke="${INK}" stroke-opacity=".55"/>${glyph}`;
-  const iconBody = K => disc(K.color, GLYPH[K.key](K.ink || INK));
+  const iconBody = K => { const c = K.ink || '#20241f'; return `<g transform="scale(.2)"><circle cx="50" cy="50" r="48" fill="#25241f"/><circle cx="50" cy="50" r="45" fill="${K.color}"/><path d="M9 50A41 41 0 0 1 91 50 43 43 0 0 0 9 50Z" fill="#fff3dc" opacity=".27"/><path d="M9 53A41 41 0 0 0 91 53 43 43 0 0 1 9 53Z" fill="#211c18" opacity=".23"/><g fill="${c}">${GLYPH[K.key](c)}</g></g>`; };
   const icon = (K, px, cls = 'rv-ico') => `<svg class="${cls}" width="${px}" height="${px}" viewBox="0 0 20 20" aria-hidden="true">${iconBody(K)}</svg>`;
   // The grade beside a move in a list: the picture, and its name for screen readers
   const mark = (k, px = 18) => k && LOUD.includes(k) ? `${icon(KINDS[k], px, 'rv-ico k-' + k)}<span class="cv-hide">${KINDS[k].label}</span>` : '';
