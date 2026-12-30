@@ -40,9 +40,9 @@
   const icon = (K, px, cls = 'rv-ico') => `<svg class="${cls}" width="${px}" height="${px}" viewBox="0 0 20 20" aria-hidden="true">${iconBody(K)}</svg>`;
   // The grade beside a move in a list: the picture, and its name for screen readers
   const mark = (k, px = 18) => k && LOUD.includes(k) ? `${icon(KINDS[k], px, 'rv-ico k-' + k)}<span class="cv-hide">${KINDS[k].label}</span>` : '';
-  // On the board: the top-right corner of a square. board: a Board (board.js)
+  // On the board: over the top-right corner of a square, partly outside it; at the board's edge it stays whole. board: a Board (board.js)
   function badgeAt(board, sq, body) {
-    const [cx, cy] = board.xy(sq), s = .42, x = Math.min(cx + .33, 7.79) - s / 2, y = Math.max(cy - .33, .21) - s / 2;
+    const [cx, cy] = board.xy(sq), s = .42, x = Math.min(cx + .45, 7.79) - s / 2, y = Math.max(cy - .46, .21) - s / 2;
     return `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 20 20" overflow="visible">${body}</svg>`;
   }
   const legend = () => `<div class="st-leg" role="list" aria-label="What the marks mean">${Object.values(KINDS).map(K => `<span role="listitem">${icon(K, 18)}${K.label}</span>`).join('')}</div>`;
