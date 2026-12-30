@@ -108,11 +108,12 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 @media (min-width:861px){html.nav-room .pg{--gap:24px;--smin:260px;--bmin:280px;grid-template-columns:var(--b) minmax(0,470px)} html.nav-room .pg-mid{padding-left:16px} html.nav-room .pg .cv-turn{padding-left:14px} html.nav-room .pg-ctl{gap:0;padding-left:4px} html.nav-room .pg-ctl .cv-tool{flex:1 1 0;min-width:0;padding:6px 2px}}
 @media (min-width:861px) and (max-width:1100px){.pg{--gap:20px;--smin:264px} .pg-mid{padding-left:16px} .pg .cv-turn{padding-left:14px} .pg-ctl{padding-left:4px} .pg-ctl .cv-tool{min-width:48px;padding:6px 4px}}
 
-/* ---------- Phones and tablets, upright: opponent, board, you, moves, tools. All in one screen ---------- */
+/* ---------- Phones and tablets, upright: moves and messages, opponent, board, you, tools. All in one screen, the board in the middle.
+   The spare room is above; --low is a little air under your name where there is plenty ---------- */
 @media (max-width:860px){
-  .pg{--p:64px;--b:min(100vw,calc(var(--h) - var(--navb,0px) - 2*var(--p) - 112px));display:grid;grid-template:var(--p) var(--b) var(--p) minmax(0,1fr) auto/minmax(0,1fr);gap:0;padding:0;height:calc(var(--h) - var(--navb,0px))}
-  .pg.evals{--bar:0px;--b:min(100vw,calc(var(--h) - var(--navb,0px) - 2*var(--p) - 122px));grid-template-rows:var(--p) calc(var(--b) + 10px) var(--p) minmax(0,1fr) auto}
-  .pg-side{display:contents} .pg-board{grid-row:2;width:var(--b);margin:0 auto} .pg-p.top{grid-row:1} .pg-p.bot{grid-row:3} .pg-mid{grid-row:4} .pg-ctl{grid-row:5}
+  .pg{--p:64px;--b:min(100vw,calc(var(--h) - var(--navb,0px) - 2*var(--p) - 112px));--low:clamp(0px,calc((var(--h) - var(--navb,0px) - var(--b) - 2*var(--p) - env(safe-area-inset-bottom) - 229px)*.5),28px);display:grid;grid-template:minmax(0,1fr) var(--p) var(--b) var(--p) var(--low) auto/minmax(0,1fr);gap:0;padding:0;height:calc(var(--h) - var(--navb,0px))}
+  .pg.evals{--bar:0px;--b:min(100vw,calc(var(--h) - var(--navb,0px) - 2*var(--p) - 122px));grid-template-rows:minmax(0,1fr) var(--p) calc(var(--b) + 10px) var(--p) 0 auto}
+  .pg-side{display:contents} .pg-board{grid-row:3;width:var(--b);margin:0 auto} .pg-p.top{grid-row:2} .pg-p.bot{grid-row:4} .pg-mid{grid-row:1} .pg-ctl{grid-row:6}
   .pg .cb-resize{display:none}
   .pg .pg-p{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:0 12px 0 8px}
   .pg-av,.pg-av :is(.avatar,.char-av){width:44px !important;height:44px !important} .pg .cv-player{gap:0 10px} .pg-run{min-width:34px;padding:0 5px;font-size:1rem}
@@ -124,13 +125,13 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
   .pg .moves{display:flex;overflow:auto hidden;scrollbar-width:none;border-bottom:1px solid var(--cv-line)} .pg .moves li,.pg .moves li:nth-child(odd){display:flex;flex:none;gap:2px;min-height:44px;border:0} .pg .moves .mn{padding-left:8px} .pg .gx-times{display:none} .pg .gx-mv{min-height:44px}
   .pg-mid > :is(.pg-net,.pg-offer,.pg-over){order:0} .pg-mid > *{order:2} .pg-net,.pg-offer{margin:6px 0} .pg-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 4px 12px} .pg-offer .row{margin:0} .pg-offer .cv-btn{padding:0 12px}
   .pg-pre{min-height:44px;padding:4px 2px} .pg-mid .msg.show{position:absolute;left:0;right:0;bottom:0;z-index:3;margin:0;padding:12px 14px;background:var(--cv-panel);color:var(--cv-ivory)}
-  .pg-say{position:absolute;left:12px;right:12px;top:4px;z-index:2;margin:0;padding:8px 12px;pointer-events:none} .pg .pr-feedback,.pg .pr-lines{margin:8px 0 0}
+  .pg-say{position:absolute;left:12px;right:12px;bottom:4px;z-index:2;margin:0;padding:8px 12px;pointer-events:none} .pg .pr-feedback{margin:4px 0 0;padding:6px 10px} .pg .pr-lines{margin:0} .pg .pr-lines div{padding:1px 0;font-size:.8125rem;line-height:1.55}
   .pg-ctl{justify-content:space-between;min-height:68px;padding:4px 8px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--cv-line)} .pg-ctl .cv-tool{flex:1 1 0;min-width:44px} .pg-ask{flex-wrap:nowrap} .pg-ask p{flex:1 1 0;line-height:1.25}
   .pg .cv-eval,.pg .cv-eval.flipped{inset:100% 0 auto;width:auto;height:10px} .pg .cv-eval i,.pg .cv-eval.flipped i{inset:0 auto 0 0;width:var(--e,50%);height:auto} .pg .cv-eval span{display:none} .pg .cv-eval::after{left:calc(50% - 1px);right:auto;top:0;bottom:0;width:2px;height:auto}
   html.nav-focus .pg-main ~ footer{display:none}
   .pg.done .cv-taken{display:none}
   /* After the game the names get smaller and the result takes their room */
-  .pg.done{--p:46px;--b:min(100vw,calc(var(--h) - var(--navb,0px) - 92px - 236px));height:auto;min-height:calc(var(--h) - var(--navb,0px));grid-template-rows:var(--p) var(--b) var(--p) auto auto} .pg.done .pg-av,.pg.done .pg-av :is(.avatar,.char-av){width:34px !important;height:34px !important} .pg.done .cv-clock{font-size:1.5rem}
+  .pg.done{--p:46px;--b:min(100vw,calc(var(--h) - var(--navb,0px) - 92px - 236px));height:auto;min-height:calc(var(--h) - var(--navb,0px));grid-template-rows:minmax(min-content,1fr) var(--p) var(--b) var(--p) 0 auto} .pg.done .pg-av,.pg.done .pg-av :is(.avatar,.char-av){width:34px !important;height:34px !important} .pg.done .cv-clock{font-size:1.5rem}
   .pg.done .pg-id{flex-wrap:nowrap;align-items:center} .pg.done .pg-id :is(a,b){flex:0 1 auto}
   .pg-over{gap:10px;padding:12px 4px 4px} .pg.done .pg-moves{margin:0} .pg.done .pg-mid{overflow:visible} .pg-res .cv-h3{font-size:1.75rem} .pg-res p{margin-top:3px}
 }
@@ -215,7 +216,7 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 /* A long name in the result wraps. After a game the score, picture and name share little room: smaller boxes */
 .pg-res .cv-h3{overflow-wrap:anywhere}
 @media (min-width:861px) and (max-width:1100px){.pg.done .pg-run{min-width:34px;padding:0 5px;font-size:1rem} .pg.done .pg-pic:has(.pg-run) :is(.pg-av,.avatar){width:40px !important;height:40px !important}}
-@media (max-width:360px){.pg.done .pg-pic:has(.pg-run) + .pg-id small{display:none}}
+@media (max-width:360px){.pg.done .pg-pic:has(.pg-run) + .pg-id small{display:none} .pg-offer{font-size:var(--cv-t2);line-height:1.25} .pg-offer .row{flex:none;gap:4px} .pg-offer .cv-btn{min-height:44px;padding:0 9px;font-size:var(--cv-t2)}}
 /* Too little room for the rating, the flag and the first move countdown on one line: the countdown stays */
 .pg-id small:has(.pg-first:not([hidden])){flex-wrap:wrap-reverse;align-content:flex-end;height:1.4em;overflow:hidden} .pg-id small .pg-first.hurry{padding-block:0}
 @media (max-width:360px){.pg:not(.done) .pg-p:has(.pg-run) .cv-clock{font-size:2rem}}
