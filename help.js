@@ -5,7 +5,7 @@
   // Answers written by an AI, from the same articles (supabase/functions/help-chat). Needs that function, a paid key and
   // a line in the privacy policy first. When it can't answer, the written answers below take over
   const AI = false;
-  const V = '4', NAME = 'Caissa', MAIL = 'support@chessisavibe.com';
+  const V = '5', NAME = 'Caissa', MAIL = 'support@chessisavibe.com';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const NEXT = '<svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.500 6.500 6.500L9 18.500"/></svg>';
   const SEND = '<svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.500V5M5.500 11.500 12 5l6.500 6.500"/></svg>';

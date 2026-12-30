@@ -31,11 +31,12 @@
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=11">
 <link rel="stylesheet" href="winners.css?v=2">
+<link rel="stylesheet" href="gamebars.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=28"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=29"></script><span id="navUp" hidden></span>
 
 <main class="wrap page">
   <p class="meta" id="loading">Loading arena…</p>
@@ -82,7 +83,7 @@
         </section>
 
         <section class="panel" id="livePanel" hidden>
-          <div class="panel-head"><h2><span class="tz-dot"></span>Live games</h2><span class="meta" id="liveCount"></span></div>
+          <div class="panel-head"><h2><span class="tz-dot"></span>Live games</h2><label class="check" id="gLiveBox" hidden><input type="checkbox" id="gLive"> <span>Only live games</span></label><span class="meta" id="liveCount"></span></div>
           <div class="ar-watch" id="liveGames"></div>
         </section>
 
@@ -95,7 +96,7 @@
         </section>
 
         <section class="panel" id="gamesPanel" hidden>
-          <div class="panel-head"><h2>Games</h2><span class="meta" id="gamesCount"></span></div>
+          <div class="panel-head"><h2 id="gamesHead">Games</h2><label class="check"><input type="checkbox" id="gBar" checked> <span>Evaluation bar</span></label><span class="meta" id="gamesCount"></span></div>
           <div class="ev-boards" id="allGames"></div>
           <div id="moreBox" style="padding:0 20px 18px" hidden><button class="btn small ghost" id="moreGames" type="button">Show more games</button></div>
         </section>
@@ -146,6 +147,7 @@
 <script src="winners.js?v=1"></script>
 <script src="sound.js?v=4"></script>
 <script src="board.js?v=42"></script>
+<script src="gamebars.js?v=1"></script>
 <style>
   .tz-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:9px;vertical-align:1px;animation:tzPulse 1.8s infinite}
   @keyframes tzPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 60%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
@@ -463,7 +465,7 @@
   };
   $('clubsBox').onclick = e => { const b = e.target.closest('[data-leave]'); if (!b) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really withdraw?'; return; } clubDo('battle_leave', b.dataset.leave, 'The club has withdrawn.'); };
 
-  // ---------- All games of a finished arena, the latest first ----------
+  // ---------- All finished games, the latest first: while it runs and after the end ----------
   const GAME = 'id, white, black, result, status, fen, white_rating, black_rating', PAGE = 12;
   const know = async ids => {
     const need = [...new Set(ids)].filter(id => id && !people[id]);
@@ -473,7 +475,8 @@
   const pointOf = (g, white) => g.status !== 'finished' ? '' : g.result === '1/2-1/2' ? '½' : (g.result === '1-0') === white ? '1' : '0';
   let shown = PAGE, gamesFor = '';
   async function loadGames() {
-    if (phase() !== 'done') return;
+    const p = phase(); if (p === 'soon') return;
+    $('gamesHead').textContent = p === 'live' ? 'Finished games' : 'Games'; hideGames();
     const key = shown + ':' + players.reduce((n, p) => n + p.games, 0);
     if (key === gamesFor) return;
     gamesFor = key;
@@ -481,12 +484,16 @@
     if (error) { gamesFor = ''; return; }
     await know(data.flatMap(g => [g.white, g.black]));
     const total = count ?? data.length;
-    $('gamesPanel').hidden = !data.length;
+    finished = data.length; hideGames();
     $('gamesCount').textContent = `${total} game${total === 1 ? '' : 's'}`;
     const line = (g, w) => { const pt = pointOf(g, w); return `<span class="ev-gp${pt === '1' ? ' win' : ''}"><i class="${w ? 'w' : 'b'}"></i><span>${nameOf(w ? g.white : g.black)}</span><b>${pt}</b></span>`; };
-    $('allGames').innerHTML = data.map(g => `<a class="ev-game" href="review?id=${g.id}" aria-label="${nameOf(g.white)} against ${nameOf(g.black)}, ${g.result === '1/2-1/2' ? 'draw' : g.result}">${line(g, false)}${miniBoard(g.fen)}${line(g, true)}<span class="ev-gs">Review</span></a>`).join('');
+    $('allGames').innerHTML = data.map(g => `<a class="ev-game" href="review?id=${g.id}" aria-label="${nameOf(g.white)} against ${nameOf(g.black)}, ${g.result === '1/2-1/2' ? 'draw' : g.result}">${line(g, false)}${GameBars.wrap(g, miniBoard(g.fen))}${line(g, true)}<span class="ev-gs">Review</span></a>`).join('');
+    GameBars.fill($('allGames'));
     $('moreBox').hidden = total <= data.length;
   }
+  let finished = 0;
+  function hideGames() { const l = phase() === 'live'; $('gLiveBox').hidden = !l || !finished; $('gamesPanel').hidden = !finished || l && $('gLive').checked; }
+  $('gLive').addEventListener('change', hideGames); GameBars.control($('gBar'), $('allGames'));
   $('moreGames').onclick = () => { shown += PAGE; loadGames(); };
 
   // ---------- One player's games in this arena ----------
@@ -594,10 +601,12 @@
     $('liveCount').textContent = games.length ? `${games.length} game${games.length === 1 ? '' : 's'}` : '';
     const nm = id => { const p = people[id]; return p ? `<span>${escapeHTML(p.username)}</span><i>${ratingOf(p)}</i>` : '<span>Player</span>'; };
     $('liveGames').innerHTML = games.length ? games.map(g => `<a class="ar-wg" href="game?id=${g.id}" title="Watch this game">
-        <div class="ar-wg-p">${nm(g.black)}</div>${miniBoard(g.fen)}<div class="ar-wg-p">${nm(g.white)}</div><span class="ar-wg-w">Watch</span></a>`).join('')
+        <div class="ar-wg-p">${nm(g.black)}</div><div data-live="${g.id}">${miniBoard(g.fen)}</div><div class="ar-wg-p">${nm(g.white)}</div><span class="ar-wg-w">Watch</span></a>`).join('')
       : onBreak() ? '<div class="empty" style="grid-column:1/-1;padding:18px">It\'s the break. The next games start by themselves.</div>' : '<div class="empty" style="grid-column:1/-1;padding:18px">No games right now. Players are being paired; check back in a moment.</div>';
     if (location.hash === '#watch' && !watchScrolled) { watchScrolled = true; $('livePanel').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
+
+  GameBars.follow({ when: () => t && phase() === 'live', ids: () => [tid], known: () => live, board: fen => miniBoard(fen), changed: loadLiveGames, max: 24 });
 
   const ratingOf = p => {
     const n = p['games_' + t.time_class] || 0;

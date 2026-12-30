@@ -31,11 +31,12 @@
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=11">
 <link rel="stylesheet" href="winners.css?v=2">
+<link rel="stylesheet" href="gamebars.css?v=1">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=28"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=29"></script><span id="navUp" hidden></span>
 
 <main class="wrap page">
   <p class="meta" id="loading">Loading event…</p>
@@ -133,6 +134,7 @@
         <input id="gQ" type="search" placeholder="Search a player" aria-label="Search a player">
         <select id="gRound" aria-label="Round"></select>
         <label class="check"><input type="checkbox" id="gLive"> <span>Only live games</span></label>
+        <label class="check"><input type="checkbox" id="gBar" checked> <span>Evaluation bar</span></label>
         <button class="btn small ghost" id="gPgn" type="button">Download PGN</button>
       </div>
       <div id="games"></div>
@@ -212,6 +214,7 @@
 <script src="winners.js?v=1"></script>
 <script src="sound.js?v=4"></script>
 <script src="board.js?v=42"></script>
+<script src="gamebars.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -727,7 +730,7 @@
   function gameCard(g) {
     const live = g.status === 'active', pt = w => live ? '' : g.result === '1/2-1/2' ? '½' : (g.result === '1-0') === w ? '1' : '0';
     const line = w => { const id = w ? g.white : g.black; return `<span class="ev-gp${pt(w) === '1' ? ' win' : ''}"><i class="${w ? 'w' : 'b'}"></i><span>${nm(id)}</span><b>${pt(w)}</b></span>`; };
-    return `<a class="ev-game" href="${live ? 'game' : 'review'}?id=${g.id}" aria-label="${nm(g.white)} against ${nm(g.black)}, ${live ? 'live' : g.result === '1/2-1/2' ? 'draw' : g.result}">${line(false)}${mini(g.fen)}${line(true)}<span class="ev-gs">${live ? '<span class="ev-live">Live: watch</span>' : 'Review'}</span></a>`;
+    return `<a class="ev-game" href="${live ? 'game' : 'review'}?id=${g.id}" aria-label="${nm(g.white)} against ${nm(g.black)}, ${live ? 'live' : g.result === '1/2-1/2' ? 'draw' : g.result}">${line(false)}${GameBars.wrap(g, mini(g.fen))}${line(true)}<span class="ev-gs">${live ? '<span class="ev-live">Live: watch</span>' : 'Review'}</span></a>`;
   }
   const chosen = () => {
     const q = $('gQ').value.trim().toLowerCase(), r = $('gRound').value;
@@ -748,7 +751,11 @@
       return `<details class="panel ev-set" data-g="${m.id}"${shut.has(String(m.id)) ? '' : ' open'}><summary><small>${matchName(m)} · ${roundName(m.bracket, m.rnd)} · ${gs.length} game${gs.length === 1 ? '' : 's'}</small><span class="ev-res">${sideName(m, 1)} <span title="Arena points">${sc(1)} – ${sc(2)}</span> ${sideName(m, 2)}</span></summary><div class="ev-boards">${gs.map(gameCard).join('')}</div></details>`;
     }).join('') || `<div class="panel empty">${Object.keys(games).length ? 'No games match your search.' : 'No games yet. They appear here as soon as the first match arena starts.'}</div>`);
     if ($('gAll')) $('gAll').onclick = () => { pick = 0; renderGames(); };
+    GameBars.fill($('games'));
   }
+  GameBars.control($('gBar'), $('games'));
+  const liveNow = () => Object.values(games).filter(g => g.status === 'active');
+  GameBars.follow({ when: () => ev && ['overview', 'games'].includes(tab) && (liveNow().length || matches.some(m => phaseOf(m) === 'live')), ids: () => matches.map(m => m.arena_id).filter(Boolean), known: liveNow, board: mini, changed: loadGames, max: 1000 });
   ['gQ', 'gRound', 'gLive'].forEach(i => $(i).addEventListener('input', renderGames));
   // One file with every finished game that is shown
   $('gPgn').onclick = async () => {

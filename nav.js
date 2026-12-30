@@ -394,7 +394,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   // Help and support: the chat that finds answers (help.js), fetched when it's first opened. Without it, the help page
   function help() {
     if (window.siteHelp) return siteHelp.open();
-    const s = document.createElement('script'); s.src = 'help.js?v=4'; s.onload = () => siteHelp.open(); s.onerror = () => { location.href = 'help/'; }; document.head.append(s);
+    const s = document.createElement('script'); s.src = 'help.js?v=5'; s.onload = () => siteHelp.open(); s.onerror = () => { location.href = 'help/'; }; document.head.append(s);
   }
 
   // ---------- Install the app ----------
