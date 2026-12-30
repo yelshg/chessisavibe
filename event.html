@@ -36,7 +36,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=29"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=30"></script><span id="navUp" hidden></span>
 
 <main class="wrap page">
   <p class="meta" id="loading">Loading event…</p>
@@ -153,6 +153,7 @@
     <div role="tabpanel" id="p-players" aria-labelledby="t-players" hidden>
       <section class="panel">
         <div class="panel-head"><h2>Players</h2><span class="meta" id="countText"></span></div>
+        <p class="meta" id="orderNote" hidden style="margin:0;padding:14px 20px"></p>
         <div class="ev-people" id="players"></div>
       </section>
     </div>
@@ -222,7 +223,7 @@
   const msg = (t, ok) => say('msg', t, ok);
   const eid = +pageQuery().get('id');
   const PROFILE = 'id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
-  let club = null, inClub = false, canClocks = false, canAuto, canWeek = false, cols = EVENT_FIELDS;
+  let club = null, inClub = false, canClocks = false, canAuto, canWeek = false, canAhead = false, cols = EVENT_FIELDS;
   let ev = null, me = null, players = [], matches = [], arenas = {}, arenaScores = {}, people = {}, hasCode = false, offset = 0;
   const now = () => Date.now() + offset;
   const isOrg = () => me && ev && me === ev.created_by;
@@ -234,7 +235,7 @@
     const [{ session }, { data: srv }] = await Promise.all([getMyProfile(), sb.rpc('server_now')]);
     if (srv) offset = new Date(srv) - (t0 + Date.now()) / 2;
     me = session ? session.user.id : null;
-    canClocks = await clocksReady(); canAuto = await autoReady(); canWeek = await weekendReady(); cols = await clockCols(EVENT_FIELDS) + (canAuto ? ', auto, auto_asked' : '') + (canWeek ? ', weekend_zone' : '');
+    canClocks = await clocksReady(); canAuto = await autoReady(); canWeek = await weekendReady(); canAhead = !(await sb.from('events').select('match_times').limit(1)).error; cols = await clockCols(EVENT_FIELDS) + (canAuto ? ', auto, auto_asked' : '') + (canWeek ? ', weekend_zone' : '') + (canAhead ? ', match_times' : '');
     const [{ data }, { data: hc }] = await Promise.all([
       sb.from('events').select(cols).eq('id', eid).maybeSingle(),
       sb.rpc('event_has_code', { p_e: eid })
@@ -281,7 +282,8 @@
     const need = [...new Set(players.map(p => p.player).concat([ev.created_by, ev.champion]).filter(id => id && !people[id]))];
     if (need.length) { const { data: pr } = await sb.from('profiles').select(PROFILE).in('id', need); (pr || []).forEach(p => people[p.id] = p); }
     // Before the start: who would get which seed now (highest rating first, as event_start does it)
-    expected = plan && ev.seeding === 'rating' ? players.map(p => p.player).sort((a, b) => ((people[b] || {})['rating_' + ev.time_class] || 0) - ((people[a] || {})['rating_' + ev.time_class] || 0)) : [];
+    const rate = p => (people[p.player] || {})['rating_' + ev.time_class] || 0;
+    expected = plan ? players.filter(p => p.place || ev.seeding === 'rating').sort((a, b) => (a.place || 999) - (b.place || 999) || rate(b) - rate(a)).map(p => p.player) : [];
     const aids = matches.map(m => m.arena_id).filter(Boolean);
     if (aids.length) {
       const [{ data: ts }, { data: tps }] = await Promise.all([
@@ -296,6 +298,8 @@
 
   // ---------- Before the start: the bracket for all places, drawn the way the server does it (event_start) ----------
   let plan = false, expected = [];
+  const ownOrder = () => players.filter(p => p.place).length;   // how many players the organizer has put in order
+  const timeKey = m => `${m.bracket}-${m.rnd}-${m.slot}`;
   const expectedAt = (m, side) => { const n = /^Seed (\d+)$/.exec(m['seat' + side] || ''); return n ? expected[n[1] - 1] || null : null; };
   function planned() {
     const max = ev.max_players, dbl = ev.format === 'double', out = [];
@@ -327,7 +331,7 @@
     // Who sits where: a seed, nobody (free), or whoever comes from another match
     const put = (id, side, x) => { const m = out.find(y => y.id === id); if (m) { m['seat' + side] = x; if (x === 'free') m['p' + side + '_ready'] = true; } };
     for (const m of out) {
-      if (m.bracket === 'W' && m.rnd === 1) [1, 2].forEach(s => { const n = ord[2 * m.slot + s - 1]; put(m.id, s, n > max ? 'free' : ev.seeding === 'rating' ? 'Seed ' + n : 'Open place'); });
+      if (m.bracket === 'W' && m.rnd === 1) [1, 2].forEach(s => { const n = ord[2 * m.slot + s - 1]; put(m.id, s, n > max ? 'free' : ev.seeding === 'rating' || n <= ownOrder() ? 'Seed ' + n : 'Open place'); });
       const a = m.seat1 === 'free', b = m.seat2 === 'free';
       if (!a && !b) continue;
       m.status = a && b ? 'void' : 'bye';
@@ -338,6 +342,8 @@
       const days = weekendDays(ev.starts_at, ev.weekend_zone, dbl ? ml + 2 : k);
       for (const m of out) { const r = m.bracket === 'W' ? m.rnd : m.bracket === 'L' ? m.rnd + 1 : m.bracket === 'P3' ? k : m.rnd === 1 ? ml + 2 : 0; if (r) m.play_at = days[r - 1].toISOString(); }
     }
+    // Times the organizer has set already (database update 052)
+    if (ev.match_times) for (const m of out) if (ev.match_times[timeKey(m)]) m.play_at = ev.match_times[timeKey(m)];
     return out;
   }
   // Roughly when a match begins, for knockouts that run by themselves
@@ -392,7 +398,7 @@
     items.push(`<ul class="ar-facts">
       <li><span>Format</span><b>${ev.format === 'double' ? 'Double elimination' : 'Single elimination'}</b></li>
       ${ev.format === 'single' ? `<li><span>Third place</span><b>${ev.third_place ? 'Play-off between losing semi-finalists' : 'No play-off'}</b></li>` : `<li><span>Grand final</span><b>${ev.bracket_reset ? 'Reset if the losers\' bracket winner wins' : 'One match'}</b></li>`}
-      <li><span>Seeding</span><b>${ev.seeding === 'rating' ? `By ${ev.time_class} rating` : 'Random draw'}</b></li>
+      <li><span>Seeding</span><b>${plan && ownOrder() ? 'Chosen by the organizer' : ev.seeding === 'rating' ? `By ${ev.time_class} rating` : 'Random draw'}</b></li>
       <li><span>Matches</span><b>${ev.match_minutes}-minute arenas${ev.clocks ? ': ' + clockParts(ev) : ', ' + clockText(ev)}</b></li>
       <li><span>Going through</span><b>Higher arena score, then more wins, then the last decisive game</b></li>
       <li><span>First move</span><b>Within 30 seconds, or the opponent gets the game</b></li>
@@ -417,7 +423,7 @@
     if (ev.status === 'registration') {
       const n = players.length;
       if (!me) html = `<div class="ar-cta"><div><b>Registration is open</b><div class="meta">Log in to join this event.</div></div><a class="btn" href="account">Log in</a></div>`;
-      else if (mine) html = `<div class="ar-cta"><div><b>You're registered</b><div class="meta">${ev.auto && !asked() ? `It starts by itself on ${startText()}. Be here then: the first matches begin 2 minutes later.` : 'The bracket appears here when the organizer starts the event. You\'ll get a notification.'}</div></div>
+      else if (mine) html = `<div class="ar-cta"><div><b>You're registered</b><div class="meta">${ev.auto && !asked() ? `It starts by itself on ${startText()}. ${ev.match_times ? 'Your opponent and your time are in the Schedule tab then.' : 'Be here then: the first matches begin 2 minutes later.'}` : 'The bracket appears here when the organizer starts the event. You\'ll get a notification.'}</div></div>
         <div class="row"><button class="btn ghost" id="leaveBtn" type="button">Leave</button></div></div>`;
       else if (club && !inClub) html = `<div class="ar-cta"><div><b>This event is for members of ${escapeHTML(club.name)}</b><div class="meta">Join the club first, then come back to register.</div></div><a class="btn" href="${clubURL(club)}">Open club</a></div>`;
       else if (n >= ev.max_players) html = `<div class="ar-cta"><div><b>This event is full</b><div class="meta">${n} of ${ev.max_players} places taken.</div></div></div>`;
@@ -520,15 +526,32 @@
   function renderPlayers() {
     const reg = ev.status === 'registration';
     $('countText').textContent = `${players.length}${reg ? ' / ' + ev.max_players : ''} player${players.length === 1 ? '' : 's'}`;
-    const list = [...players].sort((a, b) => reg ? new Date(a.joined_at) - new Date(b.joined_at) : (a.seed || 99) - (b.seed || 99));
-    const out = ev.format === 'double' ? 2 : 1;
+    const order = reg && plan && canAhead && isOrg() && players.length > 1, seedOf = id => expected.indexOf(id) + 1;
+    const list = [...players].sort((a, b) => order || (reg && ownOrder()) ? (seedOf(a.player) || 99) - (seedOf(b.player) || 99) || new Date(a.joined_at) - new Date(b.joined_at) : reg ? new Date(a.joined_at) - new Date(b.joined_at) : (a.seed || 99) - (b.seed || 99));
+    const out = ev.format === 'double' ? 2 : 1, at = id => list.findIndex(p => p.player === id);
+    const moves = (id, name) => `${at(id) ? `<button class="linkbtn" style="padding:8px 10px 8px 0" data-up="${id}" type="button" aria-label="Move ${escapeHTML(name)} up">Up</button> ` : ''}${at(id) < list.length - 1 ? `<button class="linkbtn" style="padding:8px 10px 8px 0" data-down="${id}" type="button" aria-label="Move ${escapeHTML(name)} down">Down</button> ` : ''}`;
+    $('orderNote').hidden = !order;
+    if (order) $('orderNote').innerHTML = `You can change the order with Up and Down. It decides who meets whom: see the Bracket tab. Whoever joins later comes last.${ownOrder() ? ` <button class="linkbtn" id="orderBack" type="button">${ev.seeding === 'rating' ? 'Back to rating order' : 'Back to a random draw'}</button>` : ''}`;
     $('players').innerHTML = list.length ? list.map(p => {
       const pr = people[p.player] || { username: 'Player' }, l = reg ? 0 : lossesOf(p.player), won = ev.champion === p.player;
       const status = reg ? (isOrg() && p.player !== me ? `<button class="linkbtn" data-remove="${p.player}" type="button" aria-label="Remove ${escapeHTML(pr.username)}">Remove</button>` : '')
         : won ? `<b class="ev-won">${siteNav.sign('trophy')} Champion</b>` : l >= out ? 'Out' : ev.status === 'finished' ? '' : l === 1 ? 'Losers bracket' : '<span class="ev-in">Still in</span>';
       return `<div class="ev-person${p.player === me ? ' me' : ''}${!reg && !won && l >= out ? ' out' : ''}">${avatarHTML(pr, 56)}<div><a href="${playerURL(pr.username)}">${escapeHTML(pr.display_name || pr.username)}</a>
-        <span class="meta">${p.seed ? `Seed ${p.seed} · ` : ''}${ratingOf(p.player)}</span><span class="meta">${status}</span></div></div>`;
+        <span class="meta">${p.seed ? `Seed ${p.seed} · ` : reg && (order || ownOrder()) && seedOf(p.player) ? `Seed ${seedOf(p.player)} · ` : ''}${ratingOf(p.player)}</span><span class="meta">${order ? moves(p.player, pr.username) : ''}${status}</span></div></div>`;
     }).join('') : '<div class="empty" style="grid-column:1/-1">No players yet. Share the invite link!</div>';
+    const setOrder = async ids => {
+      document.querySelectorAll('[data-up], [data-down], #orderBack').forEach(b => b.disabled = true);
+      const { error } = await sb.rpc('event_set_places', { p_e: eid, p_order: ids });
+      if (error) msg(error.message);
+      await refresh();
+    };
+    document.querySelectorAll('[data-up], [data-down]').forEach(b => b.onclick = async () => {
+      const up = !!b.dataset.up, id = b.dataset.up || b.dataset.down, ids = list.map(p => p.player), i = ids.indexOf(id), j = i + (up ? -1 : 1);
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+      await setOrder(ids);
+      (document.querySelector(`[data-${up ? 'up' : 'down'}="${id}"]`) || document.querySelector(`[data-${up ? 'down' : 'up'}="${id}"]`))?.focus();
+    });
+    if ($('orderBack')) $('orderBack').onclick = () => setOrder(null);
     document.querySelectorAll('[data-remove]').forEach(b => b.onclick = async () => {
       const { error } = await sb.rpc('event_leave', { p_e: eid, p_player: b.dataset.remove });
       if (error) return msg(error.message);
@@ -622,7 +645,7 @@
     arrows();
     $('bracketNote').textContent = ev.status === 'running' ? 'Updates automatically' : plan ? `Preview for ${ev.max_players} places` : '';
     $('planNote').hidden = !plan;
-    if (plan) $('planNote').textContent = ev.seeding === 'rating' ? 'Places can change until the start.' : 'The draw is random and made at the start.';
+    if (plan) $('planNote').textContent = ev.seeding === 'rating' || ownOrder() ? 'Places can change until the start.' : 'The draw is random and made at the start.';
     document.querySelectorAll('.ev-match').forEach(el => {
       if (el.classList.contains('st-void')) return;
       el.addEventListener('click', e => { if (e.target.closest('a')) return; openMatch(+el.dataset.m); });
@@ -689,7 +712,7 @@
     $('schedule').innerHTML = list.length ? rounds.map(r => { const ms = list.filter(m => m.bracket + m.rnd === r).sort((a, b) => a.num - b.num); return `<h3 class="ev-bk-title">${roundName(ms[0].bracket, ms[0].rnd)}</h3>${ms.map(row).join('')}`; }).join('')
       : `<div class="empty">${ev.starts_at ? `The event is planned to start ${day(ev.starts_at)}, ${hour(ev.starts_at)}. ` : ''}Matches appear here once the event starts.</div>`;
     $('planTimes').hidden = !plan;
-    if (plan) $('planTimes').textContent = `${ev.starts_at ? `Starts ${day(ev.starts_at)}, ${hour(ev.starts_at)}. ` : ''}Each match: ${ev.clocks ? clockParts(ev) : `${ev.match_minutes} min of ${clockText(ev)}`}. ${ev.weekend_zone && ev.starts_at && !asked() ? `One round per day, only on Saturdays and Sundays. These are the days for ${ev.max_players} players; with fewer it can end sooner.` : ev.auto ? `The times are estimates for ${ev.max_players} players: a round begins about 2 minutes after both players are known.` : 'The organizer sets the match times after the start.'}`;
+    if (plan) $('planTimes').textContent = `${ev.starts_at ? `Starts ${day(ev.starts_at)}, ${hour(ev.starts_at)}. ` : ''}Each match: ${ev.clocks ? clockParts(ev) : `${ev.match_minutes} min of ${clockText(ev)}`}. ${ev.weekend_zone && ev.starts_at && !asked() ? `One round per day, only on Saturdays and Sundays. These are the days for ${ev.max_players} players; with fewer it can end sooner.` : ev.auto ? `The times are estimates for ${ev.max_players} players: a round begins about 2 minutes after both players are known.` : canAhead ? '' : 'The organizer sets the match times after the start.'}${ev.match_times ? ' If fewer players join, a round has fewer matches: they get the latest times of that round.' : ''}`.trim();
     // Overview: what is on and what comes next; after the end, the last results
     const on = plan ? list.slice(0, 5) : list.filter(m => ['live', 'soon', 'over', 'planned'].includes(phaseOf(m)) || m.status === 'ready').sort((a, b) => (phaseOf(b) === 'live') - (phaseOf(a) === 'live') || byTime(a, b)).slice(0, 5);
     const done = list.filter(m => m.status === 'done').sort((a, b) => b.num - a.num).slice(0, 5);
@@ -826,7 +849,10 @@
     if (a) h += `<p class="row" style="margin:0 0 14px"><a class="btn small ghost" href="tournament?id=${a.id}">Open the match arena</a><button class="btn small ghost" id="dGames" type="button">Games of this match</button></p>`;
     else if (m.play_at && m.status !== 'done') h += `<p style="margin:0 0 14px">Planned for <b>${day(m.play_at)}, ${hour(m.play_at)}</b></p>`;
     // The column play_at comes with database update 033; without it there is nothing to plan
-    if (isOrg() && plan) h += `<p class="help">You can set the time of each match once the event has started.${ev.auto && ev.weekend_zone && ev.starts_at && !asked() ? ' To move the first matches, press “Start the event” yourself, more than half an hour before the planned start. Registration closes then.' : ''}</p>`;
+    const ahead = isOrg() && plan && canAhead && m.status === 'pending' && m.bracket + m.rnd !== 'GF2';
+    if (ahead) h += ev.starts_at && !asked() ? `<h3 class="ev-dlg-sub">Planned time</h3><div class="row"><input id="dAt" type="datetime-local" aria-label="Planned time" style="width:auto;flex:1 1 200px" min="${localTime(ev.starts_at)}" value="${m.play_at ? localTime(m.play_at) : ''}"><button class="btn small" id="dPlan" type="button">Save time</button></div><p class="help">Not before the event starts (${day(ev.starts_at)}, ${hour(ev.starts_at)}). Players see it in the schedule and get a notification. Leave it empty for the usual time.</p>`
+      : '<p class="help">Choose a new planned start with Edit event first. Then you can set the time of each match.</p>';
+    else if (isOrg() && plan && !canAhead) h += `<p class="help">You can set the time of each match once the event has started.${ev.auto && ev.weekend_zone && ev.starts_at && !asked() ? ' To move the first matches, press “Start the event” yourself, more than half an hour before the planned start. Registration closes then.' : ''}</p>`;
     if (isOrg() && !plan && 'play_at' in m && ['pending', 'ready'].includes(m.status) && !arenaOpen) h += `<h3 class="ev-dlg-sub">Planned time</h3><div class="row"><input id="dAt" type="datetime-local" aria-label="Planned time" style="width:auto;flex:1 1 200px" value="${m.play_at ? localTime(m.play_at) : ''}"><button class="btn small" id="dPlan" type="button">Save time</button></div><p class="help">Players see it in the schedule and get a notification. Leave it empty to remove the time.</p>`;
     if (isOrg() && m.status === 'ready') {
       if (!arenaOpen) h += `<h3 class="ev-dlg-sub">${a ? 'Add another arena' : 'Add an arena'}</h3>${arenaFields('d', m)}<button class="btn" id="dArena" type="button" style="margin-top:10px">${a ? 'Add a new arena' : 'Add arena'}</button>`;
@@ -840,10 +866,11 @@
     if ($('dPlan')) $('dPlan').onclick = async () => {
       const v = $('dAt').value, at = v ? new Date(v).toISOString() : null;
       if (at && new Date(at) < now()) return say('dlgMsg', 'This time is in the past.');
+      if (plan && at && new Date(at) < new Date(ev.starts_at)) return say('dlgMsg', `The event starts ${day(ev.starts_at)}, ${hour(ev.starts_at)}. To play earlier, choose an earlier planned start with Edit event.`);
       $('dPlan').disabled = true;
-      const { data, error } = await sb.rpc('event_plan', { p_m: m.id, p_at: at });
+      const { data, error } = await (plan ? sb.rpc('event_plan_ahead', { p_e: eid, p_bracket: m.bracket, p_rnd: m.rnd, p_slot: m.slot, p_at: at }) : sb.rpc('event_plan', { p_m: m.id, p_at: at }));
       if (error) { $('dPlan').disabled = false; return say('dlgMsg', error.message); }
-      $('matchDlg').close(); msg(`${at ? `${matchName(m)} is planned for ${day(at)}, ${hour(at)}.` : `${matchName(m)} has no planned time now.`}${data ? ` ${data} player${data === 1 ? ' has' : 's have'} been told.` : ''}`, true); refresh();
+      $('matchDlg').close(); msg(`${at ? `${matchName(m)} is planned for ${day(at)}, ${hour(at)}.` : plan ? `${matchName(m)} has its usual time again.` : `${matchName(m)} has no planned time now.`}${data ? ` ${data} player${data === 1 ? ' has' : 's have'} been told.` : ''}`, true); refresh();
     };
     if ($('dArena')) mountParts('d');
     if ($('dArena')) $('dArena').onclick = async () => {
@@ -882,7 +909,7 @@
     };
     const setup = ev.status === 'registration';
     document.querySelectorAll('.xSetup').forEach(x => x.hidden = !setup);
-    $('xNote').textContent = setup ? (players.length ? 'Players who joined are told when the start, the time control, the match length, the format or rated changes.' : 'Nobody has joined yet: you can change everything.')
+    $('xNote').textContent = setup ? (players.length ? 'Players who joined are told when the start, the time control, the match length, the format or rated changes.' + (ev.match_times ? ' With another start, format or size, the times you set for single matches are cleared.' : '') : 'Nobody has joined yet: you can change everything.')
       : 'The bracket has started, so only the name and the description can change. The clock is chosen when you add match arenas.';
     $('xName').value = ev.name; $('xDesc').value = ev.description || '';
     document.querySelector(`input[name=xfmt][value=${ev.format}]`).checked = true;

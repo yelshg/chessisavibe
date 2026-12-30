@@ -366,7 +366,7 @@ Look under [Tournaments](tournaments), **Club battles**.
 === create-a-tournament | tournaments
 T: How do I create my own tournament?
 S: Open Tournaments and press Create a tournament. Any member can create an arena or a Swiss. Club battles and knockouts are created by club admins.
-K: organize organise host make create arena start tournament own event private entry code repeat weekly
+K: organize organise host make create arena start tournament own event private entry code repeat weekly match time schedule edit knockout seeds order pairing
 R: kinds-of-tournaments, run-a-club, knockouts
 1. Open [Tournaments](tournaments) and press **Create a tournament**.
 2. Choose the kind, the time control, how long it lasts and when it starts.
@@ -377,6 +377,11 @@ You can have 3 upcoming or running tournaments at a time. An arena lasts 20 minu
 Club admins can choose their club under Who is it for. Club tournaments can repeat every day or every week.
 # Knockouts
 Club admins create them on the club's page, under Tournaments. Knockouts can start and run by themselves at the planned time, when at least 4 players have joined.
+As the organizer, you can plan it before the start, on the event's page:
+- **Schedule**: click a match to set its time. Players get a notification. With fewer players, a round has fewer matches, and they get the latest times of that round.
+- **Players**: change the order with Up and Down. It decides who meets whom.
+- **Edit event**: change the name, the start, the clocks and the other rules. With another start, format or size, the times of single matches are cleared.
+After the start, you can still move a match until it is set up, or decide its result yourself.
 
 === join-a-club | clubs | F
 T: How do I join a club?
