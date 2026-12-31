@@ -367,7 +367,7 @@ Look under [Tournaments](tournaments), **Club battles**.
 T: How do I create my own tournament?
 S: Open Tournaments and press Create a tournament. Any member can create an arena or a Swiss. Club battles and knockouts are created by club admins.
 K: organize organise host make create arena start tournament own event private entry code repeat weekly match time schedule edit knockout seeds order pairing
-R: kinds-of-tournaments, run-a-club, knockouts
+R: tournament-page, kinds-of-tournaments, run-a-club, knockouts
 1. Open [Tournaments](tournaments) and press **Create a tournament**.
 2. Choose the kind, the time control, how long it lasts and when it starts.
 3. Under **More options** you can add a description, an entry code, or limits on who can join.
@@ -380,8 +380,26 @@ Club admins create them on the club's page, under Tournaments. Knockouts can sta
 As the organizer, you can plan it before the start, on the event's page:
 - **Schedule**: click a match to set its time. Players get a notification. With fewer players, a round has fewer matches, and they get the latest times of that round.
 - **Players**: change the order with Up and Down. It decides who meets whom.
-- **Edit event**: change the name, the start, the clocks and the other rules. With another start, format or size, the times of single matches are cleared.
+- **Edit event**: change the name, the start, the [overview page](help/tournament-page), the clocks and the other rules. With another start, format or size, the times of single matches are cleared.
 After the start, you can still move a match until it is set up, or decide its result yourself.
+
+=== tournament-page | tournaments
+T: How do I edit the overview page of my tournament?
+S: Open your tournament and press Edit this page. You can add a banner, texts, prizes and earlier champions. Only the organizer can change it, and everyone can see it.
+K: overview banner poster picture image description introduction prizes prize fund location previous champions winners edit tournament page information organizer
+R: create-a-tournament, knockouts, kinds-of-tournaments
+1. Open your tournament and choose **Overview**.
+2. Press **Edit this page**. In a knockout you also find it under **Edit event**, **Overview page**.
+3. Fill in what you like and press **Save changes**.
+# What you can add
+- A banner: your own picture, or the drawn one with your own words
+- An introduction, and texts about the players, the schedule and the format
+- Prizes, a location and previous champions. These parts only show when you write something.
+Players, dates and rules fill in by themselves. You can change the page before, during and after the tournament.
+# Good to know
+- Prizes are given by the organizer, not by the site.
+- Only use pictures you may use.
+- A tournament that repeats takes its page along to the next one.
 
 === join-a-club | clubs | F
 T: How do I join a club?

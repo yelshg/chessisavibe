@@ -574,6 +574,8 @@
     try {
       const { data: files } = await sb.storage.from('avatars').list(userId);
       if (files && files.length) await sb.storage.from('avatars').remove(files.map(f => `${userId}/${f.name}`));
+      const { data: banners } = await sb.storage.from('avatars').list(userId + '/tournaments');
+      if (banners && banners.length) await sb.storage.from('avatars').remove(banners.map(f => `${userId}/tournaments/${f.name}`));
     } catch {}
     // 3. Delete the account
     const { error } = await sb.rpc('delete_my_account', { p_confirm: confirmWith });

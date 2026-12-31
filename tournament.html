@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="nav.css?v=11">
 <link rel="stylesheet" href="winners.css?v=2">
 <link rel="stylesheet" href="gamebars.css?v=1">
+<link rel="stylesheet" href="overview.css?v=1">
 </head>
 <body>
 
@@ -68,6 +69,13 @@
           </div>
         </section>
 
+        <div class="ev-tabs" role="tablist" aria-label="Parts of this tournament" id="tabs" style="margin:0">
+          <button type="button" role="tab" id="t-ov" aria-controls="ovPage" aria-selected="false">Overview</button>
+          <button type="button" role="tab" id="t-st" aria-controls="play" aria-selected="true">Standings and games</button>
+        </div>
+        <div class="ov" id="ovPage" role="tabpanel" aria-labelledby="t-ov" hidden></div>
+
+        <div class="ar-left ov-play" id="play" role="tabpanel" aria-labelledby="t-st">
         <section class="panel wn-panel" id="podiumPanel" hidden>
           <div id="podium"></div>
         </section>
@@ -100,6 +108,7 @@
           <div class="ev-boards" id="allGames"></div>
           <div id="moreBox" style="padding:0 20px 18px" hidden><button class="btn small ghost" id="moreGames" type="button">Show more games</button></div>
         </section>
+        </div>
       </div>
 
       <div class="ar-right">
@@ -148,7 +157,9 @@
 <script src="sound.js?v=4"></script>
 <script src="board.js?v=42"></script>
 <script src="gamebars.js?v=1"></script>
+<script src="overview.js?v=1"></script>
 <style>
+  .ov-play{grid-template-columns:minmax(0,1fr)}.ov-play[hidden]{display:none}
   .tz-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:9px;vertical-align:1px;animation:tzPulse 1.8s infinite}
   @keyframes tzPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 60%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
   .ar-watch{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:14px}
@@ -198,7 +209,7 @@
   const say = text => t ? String(text).replace(/\barena\b/g, word()) : text;   // the server says arena for every kind
   const msg = (text, ok) => { const m = $('msg'); m.textContent = say(text); m.className = 'msg show ' + (ok ? 'ok' : 'err'); clearTimeout(msg.t); msg.t = setTimeout(() => m.className = 'msg', 7000); };
   const tid = +pageQuery().get('id');
-  let t = null, me = null, myProfile = null, players = [], people = {}, hasCode = false, blockReason = null, myGame = null, offset = 0;
+  let t = null, me = null, myProfile = null, players = [], people = {}, hasCode = false, blockReason = null, myGame = null, offset = 0, canOverview = false, arenaClub = null;
   const RATING_FIELDS = 'id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
 
   const swiss = () => t.format === 'swiss', battle = () => t.format === 'battle', word = () => swiss() ? 'tournament' : battle() ? 'battle' : 'arena';
@@ -218,7 +229,7 @@
     const [{ session, profile }, { data: srv }] = await Promise.all([getMyProfile(), sb.rpc('server_now')]);
     if (srv) offset = new Date(srv) - (t0 + Date.now()) / 2;
     me = session ? session.user.id : null; myProfile = profile;
-    const { data } = await sb.from('tournaments').select(await kindCols(await clockCols(ARENA_FIELDS))).eq('id', tid).maybeSingle();
+    const { data } = await sb.from('tournaments').select(await kindCols(await clockCols(ARENA_FIELDS)) + (canOverview = await overviewReady(), canOverview ? ', overview' : '')).eq('id', tid).maybeSingle();
     if (!data) return missing();
     t = data;
     const [{ data: hc }, block] = await Promise.all([
@@ -256,6 +267,7 @@
       if (!t.club_id) return;
       const { data: c } = await sb.from('clubs').select(CLUB_FIELDS).eq('id', t.club_id).maybeSingle();
       if (!c) return;
+      arenaClub = c; renderOverview();
       $('eventBanner').href = clubURL(c);
       $('eventBanner').innerHTML = `${clubBadge(c, 34)}<span><b>Club ${word()}: ${escapeHTML(c.name)}${clubCheck(c)}</b><span class="meta">Only club members can join.</span></span><span class="meta" style="margin-left:auto">Open club →</span>`;
       $('eventBanner').hidden = false;
@@ -314,12 +326,12 @@
     }
     if (t.away_at) document.querySelectorAll('.awayLeft').forEach(e => { const s = countdown(awayLeft()); if (e.textContent !== s) e.textContent = s; });
     // Redraw the buttons when the arena starts or ends
-    if (tickClock.last !== p) { tickClock.last = p; if (players) renderMine(); renderPodium(); if (p === 'done' && t.event_id) setTimeout(syncEvent, 1500); }
+    if (tickClock.last !== p) { tickClock.last = p; pickTab(); if (players) renderMine(); renderPodium(); if (p === 'done' && t.event_id) setTimeout(syncEvent, 1500); }
   }
 
   function renderAbout() {
     const items = [];
-    if (t.description) items.push(`<p style="white-space:pre-wrap;margin:0 0 12px">${escapeHTML(t.description)}</p>`);
+    if (t.description && t.event_id) items.push(`<p style="white-space:pre-wrap;margin:0 0 12px">${escapeHTML(t.description)}</p>`);
     const conds = [];
     if (hasCode) conds.push(siteNav.sign('lock') + ' Entry code needed');
     if (t.allowed_usernames) conds.push('Invited players only');
@@ -342,6 +354,39 @@
       <li><span>Who can join</span><b>${conds.length ? conds.join('<br>') : battle() ? 'Members of the clubs' : 'Any member'}</b></li></ul>`);
     $('about').innerHTML = items.join('') + '<p class="meta" style="margin:10px 0 0"><a href="tournaments" style="color:var(--accent-text)">How tournaments work</a></p>' + (t.repeats && me === t.created_by ? '<button class="btn small ghost" id="stopRepeat" type="button" style="margin-top:10px">Stop repeating</button>' : '');
     if ($('stopRepeat')) $('stopRepeat').onclick = async () => { const { error } = await sb.rpc('stop_repeating', { p_t: tid }); if (error) return msg(error.message); t.repeats = null; renderAbout(); msg('It won\'t come back after this one.', true); };
+  }
+
+  // ---------- Overview page ----------
+  // Before the start the page opens on the overview, then on the standings, unless the visitor chose. Knockout matches have none: the event has it
+  let tab = null;
+  function pickTab(k) {
+    if (k) tab = k;
+    const ov = !t.event_id && (tab || (phase() === 'soon' && !/^#player=/.test(location.hash) ? 'ov' : 'st')) === 'ov';
+    $('tabs').hidden = !!t.event_id; $('ovPage').hidden = !ov; $('play').hidden = ov; $('aboutPanel').hidden = ov;
+    [['t-ov', ov], ['t-st', !ov]].forEach(([id, on]) => { $(id).setAttribute('aria-selected', on); $(id).tabIndex = on ? 0 : -1; });
+    // The rules stand in one place: in the overview, or beside the standings
+    const slot = $('ovPage').querySelector('[data-rules]'); if (ov && slot) slot.append($('about')); else if (!ov) $('aboutPanel').append($('about'));
+    $('about').classList.toggle('panel-body', !ov);
+  }
+  $('t-ov').onclick = () => pickTab('ov'); $('t-st').onclick = () => pickTab('st');
+  $('tabs').onkeydown = e => { if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); const k = $('ovPage').hidden ? 'ov' : 'st'; pickTab(k); $('t-' + k).focus(); };
+  function renderOverview() {
+    if (t.event_id) return pickTab();
+    const at = d => new Date(d).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), rate = p => (people[p.player] || {})['rating_' + t.time_class] || 0;
+    const top = phase() === 'soon' ? [...players].sort((a, b) => rate(b) - rate(a)) : players, kind = KIND[t.format] || 'Arena';
+    const show = p => { const x = people[p.player] || {}; return (x['games_' + t.time_class] || 0) >= RATED_AFTER ? x['rating_' + t.time_class] : x['rating_' + t.time_class] ? x['rating_' + t.time_class] + '?' : ''; };
+    drawOverview($('ovPage'), {
+      ov: t.overview, name: t.name, eyebrow: `${kind}${arenaClub ? ' · ' + arenaClub.name : ''}`, date: new Date(t.starts_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }),
+      tiles: [['format', 'Format', kind + (t.variant === 'chess960' ? ' <small>Chess960</small>' : '')], ['clock', 'Time control', `${clockText(t)} <small>${t.clocks ? '' : t.time_class + ', '}${t.rated ? 'rated' : 'casual'}</small>`],
+        ['date', phase() === 'done' ? 'Played' : 'Start', at(t.starts_at)], ['people', 'Players', String(players.length)]],
+      intro: t.description, players: top.map(p => ({ p: people[p.player] || { username: 'Player' }, sub: phase() === 'soon' ? show(p) : points(p.score) })), total: players.length, allPlayers: true,
+      playersEmpty: 'No players yet. Share the invite link.', onPlayers: () => { pickTab('st'); $('tabs').scrollIntoView({ block: 'nearest' }); },
+      rounds: [['Start', at(t.starts_at)], swiss() ? ['Rounds', t.rounds ? `${t.rounds}, one after another` : 'Set by the number of players at the start'] : ['End', at(t.ends_at)], ...(t.repeats ? [['Comes back', t.repeats === 'daily' ? 'Every day at the same time' : 'Every week at the same time']] : [])], zone: myZone().replace(/_/g, ' '),
+      formatLine: swiss() ? 'Everyone plays every round, each time against someone with about the same score.' : battle() ? `Clubs play against each other. The best ${t.top_n} players of each club count.` : `Play as many games as you can in ${t.minutes} minutes. After each game you get the next opponent.`,
+      edit: canOverview && me === t.created_by ? () => editOverview({ rpc: 'arena_set_overview', key: 'arena', id: tid, me, title: `Edit ${word()}`, name: t.name, ov: t.overview, intro: t.description, shared: !!t.series,
+        saved: async () => { const { data } = await sb.from('tournaments').select('description, overview').eq('id', tid).maybeSingle(); if (data) Object.assign(t, data); renderOverview(); msg('Saved. This is how everyone sees it now.', true); } }) : null
+    });
+    pickTab();
   }
 
   function renderInvite() {
@@ -402,7 +447,7 @@
     // Knockout matches: is one player away while the other waits? (046_knockout_away.sql)
     if (t.event_id && phase() === 'live') { const { data: d } = await sb.from('tournaments').select('away_who, away_at').eq('id', tid).maybeSingle(); if (d) Object.assign(t, d); }
     if (battle()) await loadClubs();
-    renderStandings(); renderMine(); renderPodium();
+    renderStandings(); renderMine(); renderPodium(); renderOverview();
     loadLiveGames(); loadGames(); if (swiss()) loadRounds();
     if (!openWho.linked) { openWho.linked = true; const m = /^#player=(.+)$/.exec(location.hash), u = m && decodeURIComponent(m[1]).toLowerCase(), p = u && players.find(p => people[p.player]?.username.toLowerCase() === u); if (p) openWho(p.player, false); }
     else if (who) loadWho();
