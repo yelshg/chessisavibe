@@ -48,7 +48,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="help/">Help</a> · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=69"></script>
+<script src="auth.js?v=70"></script>
 <script src="guard.js?v=2"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -68,7 +68,7 @@
   }
 
   async function render() {
-    const { data } = await sb.from('notifications').select('id, actor, type, created_at, read_at, game_id, tournament_id, event_id, club_id')
+    const { data } = await sb.from('notifications').select('*')
       .eq('user_id', me).neq('type', 'challenge').order('created_at', { ascending: false }).limit(100);   // challenges have their own banner (auth.js)
     const notes = data || [];
     const ids = [...new Set(notes.map(n => n.actor).filter(Boolean))];
@@ -139,19 +139,11 @@
           text = `${name} accepted your ${tcText(x)} challenge`;
           acts = `<a class="btn small ${x.status === 'active' ? '' : 'ghost'}" href="game?id=${x.id}">${x.status === 'active' ? 'Play now' : 'View game'}</a>`;
         } else text = `${name} declined your ${tcText(x)} challenge`;
-      } else if (n.type === 'arena_invite') {
-        const t = arenas[n.tournament_id];
-        text = t ? `${name} invited you to the tournament <a href="tournament?id=${t.id}">${escapeHTML(t.name)}</a>` : `${name} invited you to a tournament that was cancelled`;
-        if (t) acts = `<a class="btn small ${new Date(t.ends_at) > new Date() ? '' : 'ghost'}" href="tournament?id=${t.id}">${new Date(t.ends_at) > new Date() ? 'Open' : 'See results'}</a>`;
-      } else if (n.type === 'event_invite' || n.type === 'event_started' || n.type === 'event_changed') {
-        const x = events[n.event_id];
-        const link = x ? `<a href="event?id=${x.id}">${escapeHTML(x.name)}</a>` : 'an event that was deleted';
-        text = n.type === 'event_invite' ? `${name} invited you to the knockout event ${link}` : n.type === 'event_changed' ? `The knockout event ${link} was changed. Please check the time and the rules` : `The knockout event ${link} has started. The bracket is ready!`;
-        if (x) acts = `<a class="btn small ${x.status === 'finished' ? 'ghost' : ''}" href="event?id=${x.id}">${x.status === 'registration' ? (n.type === 'event_changed' ? 'Open event' : 'Join') : x.status === 'running' ? 'See bracket' : 'See results'}</a>`;
-      } else if (n.type === 'event_waiting') {
-        const x = events[n.event_id];
-        text = x ? `The knockout event <a href="event?id=${x.id}">${escapeHTML(x.name)}</a> did not start by itself: too few players joined. Start it, or choose a new time` : 'A knockout event that was deleted did not start by itself';
-        if (x) acts = `<a class="btn small" href="event?id=${x.id}">Open event</a>`;
+      } else if (tournamentNote(n)) {
+        const t = arenas[n.tournament_id], x = events[n.event_id], tn = tournamentNote(n, (x || t || {}).name, name);
+        text = `${tn.go ? `<a href="${tn.url}"><b>${tn.name}</b></a>` : `<b>${tn.name}</b>`}<br>${tn.text}`;
+        const over = x ? x.status === 'finished' : t && new Date(t.ends_at) <= new Date();
+        if (tn.go) acts = `<a class="btn small ${over ? 'ghost' : ''}" href="${over ? tn.url.split('#')[0] : tn.url}">${over ? 'See results' : n.type === 'event_invite' && x && x.status === 'registration' ? 'Join' : tn.go}</a>`;
       } else if (n.type.startsWith('club_')) {
         const c = clubs[n.club_id];
         const link = c ? `<a href="club?c=${encodeURIComponent(c.slug)}">${escapeHTML(c.name)}</a>` : 'a club that was deleted';

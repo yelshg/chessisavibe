@@ -212,7 +212,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="help/">Help</a> · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=69"></script>
+<script src="auth.js?v=70"></script>
 <script src="guard.js?v=2"></script>
 <script src="arena.js?v=13"></script>
 <script src="winners.js?v=1"></script>
@@ -975,7 +975,7 @@
     const setup = ev.status === 'registration';
     $('xTabs').hidden = !canOverview; $('xDescBox').hidden = canOverview; editPage.from = true; editPage.typed = false;   // the description is the introduction there
     document.querySelectorAll('.xSetup').forEach(x => x.hidden = !setup);
-    $('xNote').textContent = setup ? (players.length ? 'Players who joined are told when the start, the time control, the match length, the format or rated changes.' + (ev.match_times ? ' With another start, format or size, the times you set for single matches are cleared.' : '') : 'Nobody has joined yet: you can change everything.')
+    $('xNote').textContent = setup ? (players.length ? 'Players who joined are told what changed: the start, the time control, the match length, the format, rated or the lock time.' + (ev.match_times ? ' With another start, format or size, the times you set for single matches are cleared.' : '') : 'Nobody has joined yet: you can change everything.')
       : (locked() ? 'The players are locked, so only the name' : 'The bracket has started, so only the name') + (canOverview ? ' and the overview page' : ' and the description') + ' can change.' + (locked() ? ' To change more, press Unlock on the event page first.' : ' The clock is chosen when you add match arenas.');
     $('xName').value = ev.name; $('xDesc').value = ev.description || '';
     document.querySelector(`input[name=xfmt][value=${ev.format}]`).checked = true;

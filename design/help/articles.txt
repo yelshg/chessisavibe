@@ -663,9 +663,14 @@ If someone is in danger, contact your local emergency service first. We are volu
 === notifications | members
 T: Where do I see my notifications?
 S: Press the bell in the menu. It shows friend requests, challenges, club news and tournaments. A number shows how many are new.
-K: bell alerts notices badge unread clear push phone notification
+K: bell alerts notices badge unread clear push phone notification reminder tournament changed cancelled moved time
 R: messages, club-chat-and-news, sounds
 Press the bell in the menu, or open [Notifications](notifications) for the whole list. **Clear all** empties it.
+For a tournament you joined, you are told:
+- What changed in a knockout: its start, its clocks and rules, when the players are locked, or the time of your match. Several changes in a row come as one notification.
+- When the pairings are final, and who your next opponent is.
+- About an hour before it starts, or before a planned knockout match. If you join later than that, there is no reminder.
+- When the organizer removes you, sets or takes back your result, cancels the tournament or ends it early.
 On a phone they are under **More**, For you.
 We don't send notifications to your phone when the site is closed.
 

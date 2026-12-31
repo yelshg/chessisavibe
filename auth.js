@@ -217,8 +217,63 @@ async function popMessages(me) {
       c.unread > 1 ? `${c.unread} new messages` : (mine ? msgTick(c.last) : '') + escapeHTML(snip.length > 60 ? snip.slice(0, 60) + '…' : snip), shortAgo(c.last.created_at), c.unread > 0); }).join('');
   return html || `<div class="pop-empty">${popUnread() ? 'No unread messages.' : 'No messages yet.'}</div>`;
 }
+// ---------- What a notification about a tournament says (database update 055 adds the details in n.info) ----------
+// name: the tournament's name. Answers { name, text, url, go } with safe HTML, or null when it is another kind of notification.
+const TOUR_NOTES = /^(event_(invite|changed|started|waiting|next|soon|result|undone|removed|cancelled)|arena_(invite|soon|ended|cancelled))$/;
+function tournamentNote(n, name, who) {
+  if (!TOUR_NOTES.test(n.type)) return null;
+  const i = n.info || {}, ev = n.type.startsWith('event_'), gone = ev ? !n.event_id : !n.tournament_id;
+  const clock = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const date = d => new Date(d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+  const at = d => (sameDay(d, Date.now()) ? 'today' : date(d)) + ' at ' + clock(d);
+  const was = (o, d) => sameDay(o, d) ? clock(o) : date(o) + ', ' + clock(o);
+  const tc = x => `${x[0] >= 60 ? x[0] / 60 : (x[0] / 60).toFixed(2).replace(/0$/, '')}+${x[1]}`;
+  const vs = (x, start) => x.opp ? `${start} against ${escapeHTML(x.opp)}` : start;
+  const url = gone ? 'tournaments' : (ev ? 'event?id=' + n.event_id : 'tournament?id=' + n.tournament_id);
+  const out = (text, tab, go) => ({ name: escapeHTML(i.name || name || (ev ? 'Knockout' : 'Tournament')), text, url: url + (tab && !gone ? '#' + tab : ''), go: gone ? '' : go || 'Open' });
+  const change = (c, all) => {
+    const has = k => all.find(x => x.k === k);
+    switch (c.k) {
+      case 'starts': return c.new ? `It now starts ${at(c.new)}${c.old ? ` (was ${was(c.old, c.new)})` : ''}.` : 'It has no start time now.';
+      case 'match': return c.new ? (c.old ? `${vs(c, 'Your match')} moved from ${was(c.old, c.new)} to ${sameDay(c.old, c.new) ? `${clock(c.new)}, ${sameDay(c.new, Date.now()) ? 'today' : date(c.new)}` : `${date(c.new)}, ${clock(c.new)}`}.` : `${vs(c, 'Your match')} is ${at(c.new)}.`) : `${vs(c, 'Your match')} has no planned time now.`;
+      case 'clocks': return Array.isArray(c.new) ? `Clocks of a match: ${c.new.map(p => `${+p.m} min of ${tc([p.b, p.i])}`).join(', then ')}.` : 'One clock for the whole match now.';
+      case 'tc': return has('clocks') && has('clocks').new ? '' : `Time control: ${tc(c.new)}${c.old ? ` (was ${tc(c.old)})` : ''}.`;
+      case 'minutes': return has('clocks') && has('clocks').new ? '' : `A match lasts ${+c.new} minutes${c.old ? ` (was ${+c.old})` : ''}.`;
+      case 'rated': return c.new ? 'The games are rated now.' : 'The games are unrated now.';
+      case 'format': return c.new === 'double' ? 'Double elimination now: you are out after two lost matches.' : 'Single elimination now: you are out after one lost match.';
+      case 'weekend': return c.new ? 'One round a day now, on weekends.' : 'The rounds follow each other on the same day now.';
+      case 'times': return 'The match times changed. See the Schedule tab.';
+      case 'lock': return c.new ? `The players will be locked ${c.new % 60 ? `${+c.new} minutes` : c.new % 1440 ? `${c.new / 60} hour${c.new === 60 ? '' : 's'}` : `${c.new / 1440} day${c.new === 1440 ? '' : 's'}`} before the start. Nobody can join or leave after that.` : 'The players are locked when it starts, not earlier.';
+      case 'unlocked': return 'It is open again: players can join and leave, and new pairings are made later.';
+    }
+    return '';
+  };
+  switch (n.type) {
+    case 'event_changed': {
+      const all = Array.isArray(i.changes) ? i.changes : [], text = all.map(c => change(c, all)).filter(Boolean);
+      return out(text.join(' ') || 'Changed: please check the time and the rules.', all.some(c => c.k === 'match' || c.k === 'times') ? 'schedule' : '');
+    }
+    case 'event_started':
+      if (i.opp) return out(`The pairings are final. You play against ${escapeHTML(i.opp)}${i.at ? ', ' + at(i.at) : ''}.`, 'schedule', 'See bracket');
+      if (i.free) return out(`The pairings are final. You have a free first round.${i.at ? ` Your next match is ${at(i.at)}.` : ''}`, 'schedule', 'See bracket');
+      return out('The bracket is ready.', 'bracket', 'See bracket');
+    case 'event_next': return out(`You play against ${escapeHTML(i.opp || 'your next opponent')} next${i.at ? ', ' + at(i.at) : ''}.`, 'schedule', 'See match');
+    case 'event_soon': return out(i.match ? `${vs(i, 'Reminder: your match')} begins ${at(i.at)}.` : `Reminder: it starts ${at(i.at)}.`, i.match ? 'schedule' : '');
+    case 'event_result': return out(`The organizer set the result of your match${i.opp ? ` against ${escapeHTML(i.opp)}` : ''}: you ${i.won ? 'won' : 'lost'}.`, 'bracket', 'See bracket');
+    case 'event_undone': return out(`The organizer took back the result of your match${i.opp ? ` against ${escapeHTML(i.opp)}` : ''}. It is open again.`, 'bracket', 'See bracket');
+    case 'event_removed': return out('The organizer removed you from this knockout.');
+    case 'event_cancelled': return out(`This knockout was cancelled.${i.at && new Date(i.at) > new Date(n.created_at) ? ` It was planned for ${date(i.at)}.` : ''}`);
+    case 'event_waiting': return out('It did not start by itself: too few players. Start it, or choose a new time.');
+    case 'event_invite': return out(`${who || 'A player'} invited you to this knockout.`);
+    case 'arena_invite': return i.event ? out(`Your match${i.opp ? ` against ${escapeHTML(i.opp)}` : ''} is ready. It begins ${at(i.at)}.`, '', 'Go to match') : out(gone ? 'This tournament was cancelled.' : `${who || 'A player'} invited you to this tournament.`);
+    case 'arena_soon': return out(`Reminder: it starts ${at(i.at)}.`);
+    case 'arena_ended': return out('The organizer ended this tournament early.', '', 'See results');
+    case 'arena_cancelled': return out(`This tournament was cancelled.${i.at ? ` It was planned for ${at(i.at)}.` : ''}`);
+  }
+}
 async function popNotifications(me) {
-  let q = sb.from('notifications').select('id, actor, type, created_at, read_at, game_id, tournament_id, event_id, club_id').eq('user_id', me).neq('type', 'challenge').order('created_at', { ascending: false }).limit(30);
+  let q = sb.from('notifications').select('*').eq('user_id', me).neq('type', 'challenge').order('created_at', { ascending: false }).limit(30);
   if (popUnread()) q = q.is('read_at', null);
   const { data } = await q;
   const notes = data || [];
@@ -236,7 +291,9 @@ async function popNotifications(me) {
     let title = who, sub = '', url = 'notifications', acts = '';
     const g = games[n.game_id], a = arenas[n.tournament_id], e = events[n.event_id], c = clubs[n.club_id];
     const clubURL = c ? 'club?c=' + encodeURIComponent(c.slug) : 'clubs';
-    switch (n.type) {
+    const tn = tournamentNote(n, (e || a || {}).name, who);
+    if (tn) { title = tn.name; sub = `<span style="display:block;white-space:normal">${tn.text}</span>`; url = tn.url; }
+    else switch (n.type) {
       case 'friend_request': sub = 'Sent you a friend request'; url = playerURL(p.username);
         if (pendingBy[n.actor]) acts = `<button class="pop-btn" data-fr-accept="${pendingBy[n.actor]}">Accept</button>`; break;
       case 'friend_accepted': sub = 'Accepted your friend request'; url = playerURL(p.username); break;
@@ -246,11 +303,6 @@ async function popNotifications(me) {
         if (g && g.status === 'pending') acts = `<button class="pop-btn" data-ch-accept="${g.id}">Accept</button>`; break;
       case 'challenge_accepted': sub = g ? `Accepted your ${tc(g)} challenge` : 'Accepted your challenge'; url = g ? 'game?id=' + g.id : url; break;
       case 'challenge_declined': sub = 'Declined your challenge'; break;
-      case 'arena_invite': title = a ? escapeHTML(a.name) : 'Tournament'; sub = `${who} invited you to this tournament`; url = a ? 'tournament?id=' + a.id : 'tournaments'; break;
-      case 'event_invite': title = e ? escapeHTML(e.name) : 'Knockout'; sub = `${who} invited you to this knockout`; url = e ? 'event?id=' + e.id : 'tournaments'; break;
-      case 'event_changed': title = e ? escapeHTML(e.name) : 'Knockout'; sub = 'Changed: please check the time and the rules'; url = e ? 'event?id=' + e.id : 'tournaments'; break;
-    case 'event_waiting': title = e ? escapeHTML(e.name) : 'Knockout'; sub = 'It did not start by itself: too few players. Start it, or choose a new time'; url = e ? 'event?id=' + e.id : 'tournaments'; break;
-    case 'event_started': title = e ? escapeHTML(e.name) : 'Knockout'; sub = 'The bracket is ready'; url = e ? 'event?id=' + e.id : 'tournaments'; break;
       case 'club_invite': title = c ? escapeHTML(c.name) : 'Club'; sub = `${who} invited you to join`; url = clubURL; break;
       case 'club_request': title = c ? escapeHTML(c.name) : 'Club'; sub = `${who} asked to join`; url = clubURL + (c ? '&tab=settings' : ''); break;
       case 'club_accepted': title = c ? escapeHTML(c.name) : 'Club'; sub = "You're now a member"; url = clubURL; break;
@@ -832,32 +884,14 @@ async function onNewNotification(n) {
       playerURL(who.username) + '">See profile</a></div></div>');
     return;
   }
-  if (n.type === 'arena_invite' && n.tournament_id) {
-    const [{ data: actor }, { data: t }] = await Promise.all([
-      sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle(),
-      sb.from('tournaments').select('id, name').eq('id', n.tournament_id).maybeSingle()
-    ]);
-    if (actor && t) showToast(avatarHTML(actor, 36) + '<div><p><b>' + escapeHTML(actor.username) + '</b> invited you to the tournament <b>' +
-      escapeHTML(t.name) + '</b></p><div class="t-acts"><a class="t-btn" href="tournament?id=' + t.id + '">Open</a></div></div>');
-    return;
-  }
-  // From the site itself, to the organizer
-  if (n.type === 'event_waiting' && n.event_id) {
-    const { data: e } = await sb.from('events').select('id, name').eq('id', n.event_id).maybeSingle();
-    if (e) showToast('<div><p><b>' + escapeHTML(e.name) + '</b> did not start by itself: too few players joined.</p><div class="t-acts"><a class="t-btn" href="event?id=' + e.id + '">Open event</a></div></div>');
-    return;
-  }
-  if ((n.type === 'event_invite' || n.type === 'event_started' || n.type === 'event_changed') && n.event_id) {
-    const [{ data: actor }, { data: e }] = await Promise.all([
-      sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle(),
-      sb.from('events').select('id, name').eq('id', n.event_id).maybeSingle()
-    ]);
-    if (!actor || !e) return;
-    showToast(avatarHTML(actor, 36) + '<div><p>' + (n.type === 'event_invite'
-      ? '<b>' + escapeHTML(actor.username) + '</b> invited you to the knockout event <b>' + escapeHTML(e.name) + '</b>'
-      : n.type === 'event_changed' ? 'The knockout event <b>' + escapeHTML(e.name) + '</b> was changed. Please check the time and the rules.'
-      : 'The knockout event <b>' + escapeHTML(e.name) + '</b> has started!') +
-      '</p><div class="t-acts"><a class="t-btn" href="event?id=' + e.id + '">' + (n.type === 'event_started' ? 'See bracket' : 'Open event') + '</a></div></div>');
+  if (TOUR_NOTES.test(n.type)) {
+    const one = (t, id) => id ? sb.from(t).select(t === 'profiles' ? 'id, username, display_name, avatar_url' : 'id, name').eq('id', id).maybeSingle() : { data: null };
+    const [{ data: actor }, { data: x }] = await Promise.all([one('profiles', n.actor), n.event_id ? one('events', n.event_id) : one('tournaments', n.tournament_id)]);
+    if ((n.event_id || n.tournament_id) && !x) return;   // deleted in the meantime
+    const tn = tournamentNote(n, x && x.name, actor && '<b>' + escapeHTML(actor.username) + '</b>'), key = n.type + (n.event_id || '');
+    // Several changes in a row: the newest message has them all
+    if (n.type === 'event_changed') document.querySelectorAll('.toast [data-tn="' + key + '"]').forEach(b => b.closest('.toast').remove());
+    showToast((actor ? avatarHTML(actor, 36) : '') + '<div data-tn="' + key + '"><p><b>' + tn.name + '</b><br>' + tn.text + '</p>' + (tn.go ? '<div class="t-acts"><a class="t-btn" href="' + tn.url + '">' + tn.go + '</a></div>' : '') + '</div>');
     return;
   }
   if (n.type && n.type.startsWith('club_') && n.club_id) {
