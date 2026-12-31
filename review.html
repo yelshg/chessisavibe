@@ -153,7 +153,7 @@
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
 <script src="gamecheck.js?v=6"></script>
-<script src="studyui.js?v=7"></script>
+<script src="studyui.js?v=8"></script>
 <script type="module">
   import { Chess, is960 } from './chess960.js?v=1';
   import { tag960, line960 } from './name960.js?v=1';
@@ -330,7 +330,7 @@
       stripSig = sig;
       box.innerHTML = sans.map((s, i) => {
         const r = rated && results[i], loud = r && S.LOUD.includes(r.kind);
-        return `${i % 2 ? '' : `<span class="ph-n">${i / 2 + 1}.</span>`}<button type="button" data-p="${i + 1}">${fig(s, i % 2)}${loud ? icon(KINDS[r.kind], 16, 'rv-ico rv-mark') : ''}</button>`;
+        return `${i % 2 ? '' : `<span class="ph-n">${i / 2 + 1}.</span>`}<button type="button" data-p="${i + 1}">${fig(s, i % 2)}${loud ? icon(KINDS[r.kind], 16, 'rv-ico rv-mk') : ''}</button>`;
       }).join('');
     }
     const old = box.querySelector('.cur'); if (old) old.classList.remove('cur');
@@ -1298,7 +1298,7 @@
   function cell(i) {
     const r = results[i], K = r ? KINDS[r.kind] : null;
     const loud = K && S.LOUD.includes(r.kind);
-    const tag = loud ? icon(K, 18, 'rv-ico rv-mark k-' + r.kind) + `<span class="cv-hide">${K.label}</span>` : '';
+    const tag = loud ? icon(K, 18, 'rv-ico rv-mk k-' + r.kind) + `<span class="cv-hide">${K.label}</span>` : '';
     return `<button type="button" class="rv-mv${!ex && ply === i + 1 ? ' cur' : ''}" data-ply="${i + 1}">${fig(sans[i], i % 2)}${tag}</button>`;
   }
   // Time each player spent on the move: a bar and the seconds

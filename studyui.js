@@ -12,31 +12,33 @@
     brilliant:  { label: 'Brilliant',  color: '#1fa89b', phrase: 'a brilliant move' },
     great:      { label: 'Great',      color: '#7fa6e6', phrase: 'a great move' },
     book:       { label: 'Book',       color: '#b89a78', phrase: 'a book move' },
-    best:       { label: 'Best',       color: '#4fae70', phrase: 'the best move' },
-    excellent:  { label: 'Excellent',  color: '#6bbf82', phrase: 'an excellent move' },
+    best:       { label: 'Best',       color: '#18b94f', phrase: 'the best move' },
+    excellent:  { label: 'Excellent',  color: '#55d66b', phrase: 'an excellent move' },
     good:       { label: 'Good',       color: '#93bf62', phrase: 'a good move' },
     inaccuracy: { label: 'Inaccuracy', color: '#e2b324', phrase: 'an inaccuracy' },
     miss:       { label: 'Miss',       color: '#e8798d', phrase: 'a missed chance' },
     mistake:    { label: 'Mistake',    color: '#ec8a2e', phrase: 'a mistake' },
-    blunder:    { label: 'Blunder',    color: '#c9302a', phrase: 'a blunder', ink: '#fff5e5' }
+    blunder:    { label: 'Blunder',    color: '#c9302a', phrase: 'a blunder' }
   };
   const LOUD = ['brilliant', 'great', 'inaccuracy', 'miss', 'mistake', 'blunder'];
   const text = (t, size) => c => `<text x="10" y="10.9" fill="${c}" font-size="${size}" font-weight="800" font-family="system-ui,'Segoe UI',Arial,sans-serif" text-anchor="middle" dominant-baseline="middle" letter-spacing="-.4">${t}</text>`;
-  // The ten symbols (move-symbols.svg, drawn for this site), on a field of 100 by 100. c is the ink
-  const bang = (x, s) => `<g transform="translate(${x} 50) scale(${s})"><path d="M-6-25Q0-27 6-25L4 8Q0 10-4 8Z"/><circle cy="19" r="6.5"/></g>`;
-  const ask = (x, s) => `<g transform="translate(${x} 50) scale(${s})"><path d="M-15-17Q-14-27 0-27 16-27 16-13 16-5 7 1 3 4 3 9L-7 9Q-8 0 0-6 6-11 5-14 4-19-1-18-6-18-7-13Z"/><circle cx="-2" cy="20" r="6.5"/></g>`;
-  const line = (d, w = 11) => c => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // The ten symbols, exactly as in move-symbols.svg (drawn for this site): a field of 100 by 100, colours included
   const GLYPH = {
-    brilliant: () => bang(39, .94) + bang(61, .94), great: () => bang(50, 1.12), inaccuracy: () => ask(39, .83) + bang(65, .83), mistake: () => ask(50, 1.04), blunder: () => ask(37, .81) + ask(64, .81),
-    book: c => `<path d="M22 28Q37 24 50 33 63 24 78 28L78 68Q63 65 50 75 37 65 22 68Z" fill="none" stroke="${c}" stroke-width="7" stroke-linejoin="round"/><path d="M50 34V72" fill="none" stroke="${c}" stroke-width="6"/>`,
-    best: () => '<path d="M50 21 58.5 40 79 42 64 56 68 77 50 66 32 77 36 56 21 42 41.5 40Z"/>',
-    excellent: () => '<path d="M37 43 44 35 49 23Q51 18 56 21 62 24 59 35L57 42H70Q80 42 78 52L73 69Q71 76 63 76H45Q40 76 37 72Z"/><rect x="22" y="43" width="10" height="33" rx="3"/>',
-    good: line('M28 51 43 66 73 35'), miss: line('M32 32 68 68M68 32 32 68')
+    brilliant: '<circle cx="50" cy="50" r="47" fill="#1fa89b" /><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".25"/><path d="M32 25 H68 L81 42 Q83 44 80 47 L53 77 Q50 81 47 77 L20 47 Q17 44 19 42 Z" fill="#ffffff" /><path d="M21 43 H79 M32 26 L50 76 L68 26 M32 26 L50 43 L68 26" fill="none" stroke="#1fa89b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    great: '<circle cx="50" cy="50" r="47" fill="#7fa6e6" /><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".25"/><path d="M53 20 Q56 17 58 21 L54 43 H72 Q77 43 74 48 L46 80 Q42 84 43 78 L47 56 H29 Q24 56 27 51 Z" fill="#ffffff" />',
+    book: '<circle cx="50" cy="50" r="47" fill="#b89a78" /><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".25"/><path d="M47 33 Q35 24 22 28 Q19 29 19 33 V68 Q19 72 23 71 Q36 67 47 75 Z M53 33 Q65 24 78 28 Q81 29 81 33 V68 Q81 72 77 71 Q64 67 53 75 Z" fill="#ffffff" /><path d="M27 40 Q34 38 40 42 M27 50 Q34 48 40 52 M60 42 Q66 38 73 40 M60 52 Q66 48 73 50" fill="none" stroke="#b89a78" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    best: '<circle cx="50" cy="50" r="47" fill="#18b94f" /><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".25"/><path d="M29 19 H43 L51 39 L39 44 Z M57 19 H71 L61 44 L49 39 Z" fill="#ffffff" /><circle cx="50" cy="61" r="23" fill="#ffffff" /><circle cx="50" cy="61" r="16.5" fill="none" stroke="#18b94f" stroke-width="3"/><path d="M50 49 L53.6 56.5 L62 57.7 L56 63.6 L57.4 72 L50 68 L42.6 72 L44 63.6 L38 57.7 L46.4 56.5 Z" fill="#18b94f" />',
+    excellent: '<circle cx="50" cy="50" r="47" fill="#55d66b" /><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".25"/><path d="M44 20 Q46 15 48 20 Q53 40 74 46 Q79 48 74 50 Q53 56 48 78 Q46 83 44 78 Q39 56 18 50 Q13 48 18 46 Q39 40 44 20 Z M76 16 Q78 25 87 27 Q78 29 76 38 Q74 29 65 27 Q74 25 76 16 Z" fill="#ffffff" />',
+    good: '<circle cx="50" cy="50" r="47" fill="#93bf62" /><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".25"/><path d="M25 50 L42 67 L75 34" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>',
+    inaccuracy: '<circle cx="50" cy="50" r="47" fill="#e2b324" /><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".25"/><path d="M22 35 C22 20 49 20 49 36 C49 48 35 47 35 57" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="35" cy="72" r="5.5" fill="#ffffff" /><path d="M65 28 Q65 24 70 24 Q75 24 75 28 L73 56 Q70 61 67 56 Z" fill="#ffffff" /><circle cx="70" cy="72" r="5.5" fill="#ffffff" />',
+    miss: '<circle cx="50" cy="50" r="47" fill="#e8798d" /><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".25"/><path d="M32 32 L68 68 M68 32 L32 68" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>',
+    mistake: '<circle cx="50" cy="50" r="47" fill="#ec8a2e" /><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".25"/><path d="M33 35 C33 15 69 15 69 36 C69 50 50 49 50 59" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="75" r="6" fill="#ffffff" />',
+    blunder: '<circle cx="50" cy="50" r="47" fill="#c9302a" /><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" stroke-width="1.5" opacity=".25"/><path d="M19 35 C19 20 44 20 44 36 C44 48 32 47 32 57 M56 35 C56 20 81 20 81 36 C81 48 69 47 69 57" fill="none" stroke="#ffffff" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="72" r="5.5" fill="#ffffff" /><circle cx="69" cy="72" r="5.5" fill="#ffffff" />'
   };
   for (const k in KINDS) KINDS[k].key = k;
   const INK = '#0d0e0f';
   const disc = (color, glyph) => `<circle cx="10" cy="10" r="9.500" fill="${color}" stroke="${INK}" stroke-opacity=".55"/>${glyph}`;
-  const iconBody = K => { const c = K.ink || '#20241f'; return `<g transform="scale(.2)"><circle cx="50" cy="50" r="48" fill="#25241f"/><circle cx="50" cy="50" r="45" fill="${K.color}"/><path d="M9 50A41 41 0 0 1 91 50 43 43 0 0 0 9 50Z" fill="#fff3dc" opacity=".27"/><path d="M9 53A41 41 0 0 0 91 53 43 43 0 0 1 9 53Z" fill="#211c18" opacity=".23"/><g fill="${c}">${GLYPH[K.key](c)}</g></g>`; };
+  const iconBody = K => `<g transform="scale(.2)">${GLYPH[K.key]}</g>`;
   const icon = (K, px, cls = 'rv-ico') => `<svg class="${cls}" width="${px}" height="${px}" viewBox="0 0 20 20" aria-hidden="true">${iconBody(K)}</svg>`;
   // The grade beside a move in a list: the picture, and its name for screen readers
   const mark = (k, px = 18) => k && LOUD.includes(k) ? `${icon(KINDS[k], px, 'rv-ico k-' + k)}<span class="cv-hide">${KINDS[k].label}</span>` : '';

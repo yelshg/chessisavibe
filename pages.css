@@ -362,8 +362,6 @@ html:not([data-theme="light"]) .caps .cap-b{filter:brightness(0) drop-shadow(0 0
 .rv-mv{background:none;border:0;color:var(--text);font:inherit;font-weight:500;text-align:left;padding:2px 6px;border-radius:3px;cursor:pointer}
 .rv-mv:hover{background:var(--soft2)}
 .rv-mv.cur{background:var(--accent);color:#000}
-.rv-mark{margin:-2px 0 0 4px}
-.rv-mv.cur .rv-mark circle+circle{stroke:#fff;stroke-width:2}
 
 footer{border-top:1px solid var(--line);padding:30px 0 36px;color:var(--faint);font-size:.8rem;margin-top:24px}
 footer a{color:var(--muted)}
