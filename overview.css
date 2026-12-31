@@ -22,9 +22,16 @@
 .ov-sec>h2{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line);font:750 1.7rem/1.1 var(--cv-display);letter-spacing:-.02em}.ov-sec>h2 .cv-ic{flex:none;width:28px;height:28px;color:var(--accent-text)}
 .ov-text{margin:0 0 16px;max-width:68ch;color:var(--text);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.ov-none,.ov-small{margin:0;color:var(--muted)}.ov-small{margin-top:10px;font-size:.82rem}
 .ov-more{margin-top:16px}
-.ov-faces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 14px}
-.ov-faces a{display:flex;flex-direction:column;min-width:0;color:var(--text);text-decoration:none}.ov-faces a>:first-child{width:100%!important;height:auto!important;aspect-ratio:1;border-radius:0!important;object-fit:cover;font-size:2.6rem!important}
-.ov-faces b{margin-top:9px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}.ov-faces small{color:var(--muted);font-size:.82rem}.ov-faces a:hover b{color:var(--accent-text)}.ov-faces a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.ov-faces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 16px}
+.ov-faces a{display:flex;flex-direction:column;align-items:center;min-width:0;color:var(--text);text-align:center;text-decoration:none}
+/* A frame with cut corners in the site's colour; the rating sits on a plate on its lower edge */
+.ov-fr{--c:22px;--cut:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c));position:relative;display:block;width:100%;aspect-ratio:1;margin-bottom:12px;transition:transform .2s}
+.ov-fr::before,.ov-fr::after{content:"";position:absolute;inset:0;clip-path:var(--cut);background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 35%,var(--panel)) 50%,var(--accent))}.ov-fr::after{inset:3px;background:var(--panel)}
+.ov-fr .avatar{position:absolute;z-index:1;inset:10px;width:calc(100% - 20px)!important;height:calc(100% - 20px)!important;border-radius:0!important;clip-path:var(--cut);object-fit:cover;font:800 clamp(2.4rem,7vw,3.4rem)/1 var(--cv-display)!important}
+.ov-fr .av-on{position:static;display:block}.ov-fr .av-on::after{z-index:2;right:12px;top:12px;bottom:auto;width:16px;height:16px;box-shadow:0 0 0 3px var(--panel)}
+.ov-fr small{position:absolute;z-index:2;left:50%;bottom:0;transform:translate(-50%,50%);max-width:100%;padding:6px 18px;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%);background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:.84rem;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ov-faces a:hover .ov-fr{transform:translateY(-3px)}@media (prefers-reduced-motion:reduce){.ov-fr{transition:none}.ov-faces a:hover .ov-fr{transform:none}}
+.ov-faces b{margin-top:9px;max-width:100%;font-weight:650;line-height:1.25;overflow-wrap:anywhere}.ov-faces a:hover b{color:var(--accent-text)}.ov-faces a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .ov-rounds{list-style:none;margin:0;padding:0;border:1px solid var(--line);background:var(--panel)}.ov-rounds li{display:flex;justify-content:space-between;gap:16px;padding:14px 18px;border-bottom:1px solid var(--line)}.ov-rounds li:last-child{border:0}.ov-rounds b{font-weight:650}.ov-rounds span{color:var(--muted);text-align:right}
 .ov-fold{border:1px solid var(--line);background:var(--panel)}.ov-fold+.ov-fold{border-top:0}
 .ov-fold summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:12px 18px;cursor:pointer;list-style:none}.ov-fold summary::-webkit-details-marker{display:none}.ov-fold summary:hover{background:var(--soft)}.ov-fold summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}

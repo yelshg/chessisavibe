@@ -24,7 +24,7 @@
     const table = (heads, rows) => `<div class="ov-table"><table><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${heads.map((h, i) => `<td>${E(r[i]) || '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
     sec('players', 'people', 'Players', text(o.players) + (d.players.length
-      ? `<div class="ov-faces">${d.players.slice(0, 8).map(x => `<a href="${playerURL(x.p.username)}">${avatarHTML(x.p, 160)}<b>${E(x.p.display_name || x.p.username)}</b><small>${x.sub || ''}</small></a>`).join('')}</div>`
+      ? `<div class="ov-faces">${d.players.slice(0, 8).map(x => `<a href="${playerURL(x.p.username)}"><span class="ov-fr">${avatarHTML(x.p, 160)}${x.sub ? `<small>${x.sub}</small>` : ''}</span><b>${E(x.p.display_name || x.p.username)}</b></a>`).join('')}</div>`
       : `<p class="ov-none">${d.playersEmpty}</p>`) + (d.total > 8 || d.players.length && d.allPlayers ? btn('players', d.total > 8 ? `All ${d.total} players` : 'Player list') : ''));
     sec('schedule', 'date', 'Schedule', text(o.schedule) + (d.rounds.length ? `<ul class="ov-rounds">${d.rounds.map(([n, w]) => `<li><b>${E(n)}</b><span>${E(w)}</span></li>`).join('')}</ul><p class="ov-small">Times are shown in your time zone${d.zone ? ` (${E(d.zone)})` : ''}.</p>` : '') + (d.onSchedule ? btn('schedule', 'Full schedule') : ''));
     const stages = o.stages || [], fold = (title, small, inner, open) => `<details class="ov-fold"${open ? ' open' : ''}><summary><span><b>${title}</b>${small ? `<small>${small}</small>` : ''}</span><i aria-hidden="true"></i></summary><div>${inner}</div></details>`;
