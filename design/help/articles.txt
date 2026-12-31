@@ -521,6 +521,7 @@ R: accuracy-and-move-names, analysis-board, saved-games
 1. Open [Review your games](saved) and choose a game.
 2. The first look is ready within seconds. A deeper check goes on in the background and can change some ratings.
 3. Go through the moves with the arrows, or jump to the moments to learn from.
+On a phone, a game you won opens with a **You won** screen the first time. Press **Game review** to go on, or close it to see the board.
 # On the page
 - Click a move in the list to see its position and comment.
 - Move the pieces to try your own ideas.

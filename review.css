@@ -58,8 +58,12 @@
 @media (max-width:700px) and (min-height:501px){
   body.ph-rv > header,body.ph-rv > footer,body.ph-rv #rvSource,body.ph-rv .rv-row .cv-eval,body.ph-rv .st-split,body.ph-rv #verdict,body.ph-rv #movesPanel .st-hd,body.ph-rv #sumPanel .st-hd,body.ph-rv .st-nav{display:none}
   body.ph-rv > main{padding:0}
-  body.ph-rv #view:not([hidden]){display:flex;padding:0;flex-direction:column;gap:0;align-items:stretch;height:100vh;height:100dvh;overflow:hidden;--pw:min(100vw,calc(100dvh - 254px))}
-  body.ph-rv #view[data-stage="review"]{--pw:min(100vw,calc(100dvh - 276px))}
+  /* How far the lowest buttons stay from the edge. An iPhone's app has no browser bar under the page, only the home line */
+  body.ph-rv{--lift:14px}
+  @supports (-webkit-touch-callout:none){@media (min-height:700px){html.app body.ph-rv{--lift:32px}}}
+  @media (max-height:645px){body.ph-rv{--lift:10px}}
+  body.ph-rv #view:not([hidden]){display:flex;padding:0;flex-direction:column;gap:0;align-items:stretch;height:100vh;height:100dvh;overflow:hidden;--pw:min(100vw,calc(100dvh - 244px - var(--lift)))}
+  body.ph-rv #view[data-stage="review"]{--pw:min(100vw,calc(100dvh - 266px - var(--lift)))}
   body.ph-rv #view[data-stage="check"]{--pw:min(100vw,calc(100dvh - 236px))}
   body.ph-rv #view .board-col{flex:1;min-height:0;display:flex;flex-direction:column;gap:0}
   body.ph-rv #view .side{display:none}
@@ -76,7 +80,7 @@
   body.ph-rv #view:not([data-stage="game"]) .pbar{display:none}
   body.ph-rv #view .pbar .rv-clk{font-size:1.6rem}
   /* Move by move, a game with a clock: one low line with the name and the clock above and below the board */
-  body.ph-rv #view.timed[data-stage="review"]{--pw:min(100vw,calc(100dvh - 316px))}
+  body.ph-rv #view.timed[data-stage="review"]{--pw:min(100vw,calc(100dvh - 306px - var(--lift)))}
   body.ph-rv #view.timed[data-stage="review"] .pbar{display:flex;height:28px;min-height:0;padding:0 12px} body.ph-rv #view.timed[data-stage="review"] .pbar .rv-clk{font-size:1.3rem}
   body.ph-rv #view.timed[data-stage="review"] .pbar :is(.sub2,.caps,.rv-pill),body.ph-rv #view.timed[data-stage="review"] .pbar > :first-child{display:none}
   body.ph-rv #view.timed[data-stage="review"] .pbar .who{display:block} body.ph-rv #view.timed[data-stage="review"] .pbar .who :is(a,b){min-height:0;margin:0;font-size:var(--cv-t2);line-height:28px}
@@ -111,7 +115,7 @@
   .ph-head b{flex:1;min-width:0;font-size:1rem}
   .ph-head span{flex:none;padding:3px 8px;border-radius:4px;background:var(--cv-ink);font-size:var(--cv-t2);font-weight:700;font-variant-numeric:tabular-nums}
 
-  .ph-check{flex:none;padding:18px 14px 26px;margin-top:auto}
+  .ph-check{flex:none;padding:18px 14px max(26px,var(--lift));margin-top:auto}
   [data-stage="check"] .ph-check{display:block !important}
   .ph-prog{position:relative;height:54px;overflow:hidden;background:var(--soft2);display:grid;place-items:center}
   .ph-prog i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--grad);transition:width .2s}
@@ -119,7 +123,7 @@
 
   .ph-strip{flex:none;align-items:center;height:48px;margin-top:auto}
   /* Move by move: what the coach or the comment doesn't need goes under the board (--low), so the board sits near the middle */
-  body.ph-rv #view[data-stage="review"]{--say:136px;--bars:186px;--low:clamp(0px,calc(100dvh - var(--pw) - var(--bars) - var(--say)),90px)} body.ph-rv #view.with-coach[data-stage="review"]{--say:168px} body.ph-rv #view.timed[data-stage="review"]{--bars:242px}
+  body.ph-rv #view[data-stage="review"]{--say:136px;--bars:calc(176px + var(--lift));--low:clamp(0px,calc(100dvh - var(--pw) - var(--bars) - var(--say)),90px)} body.ph-rv #view.with-coach[data-stage="review"]{--say:168px} body.ph-rv #view.timed[data-stage="review"]{--bars:calc(232px + var(--lift))}
   body.ph-rv #view[data-stage="review"] .ph-strip{margin:calc(var(--low)*.3) 0 calc(var(--low)*.4)} body.ph-rv #view[data-stage="review"] .ph-acts{margin-bottom:calc(var(--low)*.3)}
   [data-stage="game"] .ph-strip,[data-stage="review"] .ph-strip{display:flex !important}
   .ph-moves{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
@@ -129,7 +133,7 @@
   .ph-moves button{display:inline-flex;align-items:center;gap:5px;flex:none;min-width:44px;min-height:44px;justify-content:center;padding:0 7px;border:0;border-radius:0;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
   .ph-moves button.cur{background:var(--soft2);color:var(--text);font-weight:700;box-shadow:inset 0 -3px 0 var(--cv-orange)}
 
-  .ph-acts{flex:none;align-items:stretch;gap:4px;padding:4px 8px 10px}
+  .ph-acts{flex:none;align-items:stretch;gap:4px;padding:4px 8px var(--lift)}
   [data-stage="game"] .ph-a-game,[data-stage="review"] .ph-a-review{display:flex !important}
   .ph-acts > *{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:54px;padding:0;border:0;border-radius:var(--cv-r);background:none;color:var(--muted);font:inherit;font-size:var(--cv-t1);font-weight:600;text-decoration:none;cursor:pointer}
   .ph-acts > :disabled{opacity:.35}
@@ -158,8 +162,31 @@
   body.ph-rv .rv-p{gap:4px}
   body.ph-rv .rv-counts{margin-bottom:8px}
   body.ph-rv .rv-counts td{padding:4px}
-  body.ph-rv .rv-start{position:sticky;bottom:0;margin-top:auto;box-shadow:0 0 0 12px var(--cv-ink);margin-bottom:12px;flex:none}
+  /* Always in the same place above the edge; the page scrolls away behind it */
+  body.ph-rv .rv-start{position:sticky;z-index:2;bottom:var(--lift);min-height:56px;margin:auto 0 var(--lift);box-shadow:0 0 0 12px var(--cv-ink),0 30px 0 16px var(--cv-ink);font-size:1.08rem;font-weight:700;flex:none} body.ph-rv .rv-start:hover{filter:none}
   body.ph-rv #progressBox{margin-bottom:12px}
+
+  /* "You won": the first time a member opens a game they won */
+  .wn:not([hidden]){display:flex !important;position:fixed;inset:0;z-index:40;flex-direction:column;align-items:stretch;padding:0 16px var(--lift);overflow-x:hidden;overflow-y:auto;background:var(--cv-ink);color:var(--cv-ivory);text-align:center;outline:0}
+  .wn > *{position:relative;flex:none}
+  .wn-sq{position:absolute !important;inset:0 0 auto;height:50vw;max-height:230px;background:repeating-conic-gradient(var(--sq-d,#8e8574) 0 25%,var(--sq-l,#d6d0c4) 0 50%) 0 0/25vw 25vw} .wn-sq::after{content:"";position:absolute;inset:0 0 -1px;background:linear-gradient(color-mix(in srgb,var(--cv-ink) 62%,transparent),color-mix(in srgb,var(--cv-ink) 80%,transparent) 55%,var(--cv-ink))}
+  .wn-fx{position:absolute !important;inset:0;overflow:hidden;pointer-events:none} .wn-fx i{position:absolute;border-radius:1px}
+  .wn-top{display:flex;justify-content:space-between;margin:0 -12px} .wn-top .ph-ib{color:var(--cv-ivory)} .wn-top svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .wn h2{margin:0;font:800 2.6rem/1.05 var(--cv-display);letter-spacing:-.025em} .wn-why{margin:4px 0 0;min-height:1.4em;font-weight:600;line-height:1.4}
+  .wn-two{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:8px;margin-top:18px} .wn-p b{display:block;margin-top:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600} .wn-vs{align-self:start;line-height:88px;font:800 1.5rem/88px var(--cv-display);font-variant-numeric:tabular-nums;color:var(--cv-sand)}
+  .wn-pic{position:relative;display:inline-block;vertical-align:top;padding:3px;background:var(--cv-line);line-height:0} .wn .won .wn-pic{background:var(--cv-orange)} .wn-pic :is(.avatar,.char-av){border-radius:0} .wn-crown{position:absolute;right:-12px;top:-12px;width:30px;height:30px} .wn-crown circle{fill:#1f9483;stroke:var(--cv-ink);stroke-width:1.6} .wn-crown path{fill:#fff}
+  .wn-go{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+  .wn-rate{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:16px 0 0;font-variant-numeric:tabular-nums} .wn-rate span{color:var(--cv-sand)} .wn-rate b{font:800 1.5rem/1.2 var(--cv-display)} .wn-rate em{font-style:normal;font-weight:700;color:var(--cv-good)}
+  .wn-low{margin-top:auto !important;padding-top:16px;text-align:left} .wn-wait{margin:0 0 18px;text-align:center;color:var(--cv-sand)}
+  .wn-low .coach{display:flex;align-items:flex-end;gap:11px;padding:0;margin:0;border:0;background:none} .wn-low .coach-body{position:relative;flex:1;min-width:0} .wn-low .coach-body::before{content:"";position:absolute;left:-5px;bottom:20px;width:10px;height:10px;background:var(--cv-raised);transform:rotate(45deg)} .wn-low .coach-say{padding:10px 13px;border:0;border-radius:10px;background:var(--cv-raised);color:var(--cv-ivory);line-height:1.36}
+  .wn-tops{display:flex;gap:8px;margin:14px 0} .wn-tops > div{flex:1;padding:8px 4px;border-top:2px solid var(--cv-line);text-align:center} .wn-tops span{display:flex;align-items:center;justify-content:center;gap:7px} .wn-tops b{font:800 1.4rem/1.2 var(--cv-display);font-variant-numeric:tabular-nums} .wn-tops small{display:block;margin-top:2px;color:var(--cv-sand);font-size:var(--cv-t2)}
+  .btn.wn-main{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:56px;margin:0;font-size:1.08rem;font-weight:700} .wn-main svg{width:22px;height:22px;fill:currentColor}
+  @media (max-height:690px){.wn h2{font-size:2.1rem;margin-top:-22px} .wn-two{margin-top:12px} .wn-pic :is(.avatar,.char-av){width:64px !important;height:64px !important} .wn-vs{line-height:70px} .wn-go{margin-top:12px} .wn-go .cv-btn{min-height:44px} .wn-rate{margin-top:8px} .wn-low{padding-top:8px} .wn-tops{margin:8px 0}}
+  @media (prefers-reduced-motion:no-preference){
+    .wn.in{animation:wnIn .28s ease-out both} .wn.in h2{animation:wnPop .5s cubic-bezier(.2,1.5,.4,1) .12s both} .wn.in .wn-why{animation:wnUp .35s ease-out .25s both}
+    .wn.in .wn-p{animation:wnL .45s cubic-bezier(.2,.9,.3,1) .12s both} .wn.in .wn-vs ~ .wn-p{animation-name:wnR} .wn.in .wn-crown{animation:wnPop .45s cubic-bezier(.2,1.7,.4,1) .62s both} .wn.in :is(.wn-vs,.wn-go,.wn-rate,.wn-main){animation:wnUp .35s ease-out .4s both}
+    .wn-low.in .coach{animation:wnUp .35s ease-out both} .wn-low.in .wn-tops > div{animation:wnPop .4s cubic-bezier(.2,1.5,.4,1) .25s both} .wn-low.in .wn-tops > :nth-child(2){animation-delay:.43s} .wn-low.in .wn-tops > :nth-child(3){animation-delay:.61s}
+  }
 
   /* Sheets that slide over the board: options, and the full move list */
   .ph-scrim:not([hidden]){display:block !important;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55)}
@@ -174,6 +201,7 @@
   body.ph-rv #movesPanel > .cv-tabs{display:none}
   .ph-shead{display:flex !important;align-items:center;justify-content:space-between;padding:4px 0;margin-right:-8px;border-bottom:1px solid var(--line);flex:none}
 }
+@keyframes wnIn{from{opacity:0}} @keyframes wnUp{from{opacity:0;transform:translateY(12px)}} @keyframes wnPop{from{opacity:0;transform:scale(.4)}} @keyframes wnL{from{opacity:0;transform:translateX(-46px)}} @keyframes wnR{from{opacity:0;transform:translateX(46px)}}
 /* Short phones: a slightly smaller board, so that the longest comment fits above it */
 @media (max-width:700px) and (min-height:501px) and (max-height:645px){
   body.ph-rv #view[data-stage="review"]{--pw:min(100vw,calc(100dvh - 296px))} body.ph-rv #view.timed[data-stage="review"]{--pw:min(100vw,calc(100dvh - 336px))}
