@@ -27,6 +27,12 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ChessIsAVibe"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="pages.css?v=106">
+<style>
+/* The bracket: one swipe goes one round further and stops exactly there. On phones the last round gets room to stop at the same place as the others. */
+.ev-scroll{scroll-snap-type:x mandatory;scroll-padding-left:18px;overscroll-behavior-x:contain}
+.ev-round{scroll-snap-align:start;scroll-snap-stop:always}
+@media (max-width:640px){.ev-scroll{container-type:inline-size}.ev-round{width:min(270px,100cqw)}.ev-round:last-child{margin-right:max(0px,calc(100cqw - 270px))}}
+</style>
 <link rel="stylesheet" href="design.css?v=5">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=11">
@@ -615,7 +621,21 @@
     return `<div class="ev-slot ev-empty"><span class="ev-bar"><span class="ev-tbd">${label}</span></span><span class="ev-score"></span></div>`;
   }
 
+  // A new drawing would stop a swipe halfway, so it waits until the bracket stands still
+  let touching = false, moved = 0, later = 0, drawnBracket = '';
+  // A finger can reach only the round before and the round after. Browsers alone sometimes let a hard swipe run past one.
+  const free = x => x.querySelectorAll('.ev-round').forEach(r => { r.style.scrollSnapAlign = ''; });
+  const near = x => {
+    const rs = [...x.querySelectorAll('.ev-round')], off = rs.map(r => Math.abs(r.offsetLeft - rs[0].offsetLeft - x.scrollLeft)), i = off.indexOf(Math.min(...off));
+    rs.forEach((r, k) => { r.style.scrollSnapAlign = Math.abs(k - i) > 1 ? 'none' : ''; });
+  };
+  $('brackets').addEventListener('touchstart', e => { touching = true; const x = e.target.closest('.ev-scroll'); if (x) near(x); }, { passive: true });
+  ['wheel', 'mousedown'].forEach(k => $('brackets').addEventListener(k, e => { const x = e.target.closest('.ev-scroll'); if (x) free(x); }, { passive: true }));
+  ['touchend', 'touchcancel'].forEach(k => addEventListener(k, e => { if (!e.touches.length) { if (touching) moved = Date.now(); touching = false; } }, { passive: true }));
+
   function renderBracket() {
+    clearTimeout(later);
+    if (touching || Date.now() - moved < 400) { later = setTimeout(renderBracket, 250); return; }
     $('bracketPanel').hidden = !matches.length; $('noBracket').hidden = !!matches.length;
     if (!matches.length) return;
     const groups = ev.format === 'double'
@@ -639,14 +659,17 @@
           return `<div class="ev-round ${ri ? 'ev-fed' : ''}"><div class="ev-round-name">${roundName(b, r)}</div><div class="ev-matches">${cells.join('')}</div></div>`;
         }).join('') + `</div></div>`;
     }
-    const was = [...document.querySelectorAll('.ev-scroll')].map(x => x.scrollLeft);
-    $('brackets').innerHTML = html;
-    document.querySelectorAll('.ev-scroll').forEach((x, i) => { x.scrollLeft = was[i] || 0; x.addEventListener('scroll', arrows, { passive: true }); });
+    const fresh = html !== drawnBracket;
+    if (fresh) {
+      const was = [...document.querySelectorAll('.ev-scroll')].map(x => x.scrollLeft);
+      $('brackets').innerHTML = drawnBracket = html;
+      document.querySelectorAll('.ev-scroll').forEach((x, i) => { x.scrollLeft = was[i] || 0; let at = x.scrollLeft; x.addEventListener('scroll', () => { if (x.scrollLeft !== at) { at = x.scrollLeft; moved = Date.now(); } arrows(); }, { passive: true }); });
+    }
     arrows();
     $('bracketNote').textContent = ev.status === 'running' ? 'Updates automatically' : plan ? `Preview for ${ev.max_players} places` : '';
     $('planNote').hidden = !plan;
     if (plan) $('planNote').textContent = ev.seeding === 'rating' || ownOrder() ? 'Places can change until the start.' : 'The draw is random and made at the start.';
-    document.querySelectorAll('.ev-match').forEach(el => {
+    if (fresh) document.querySelectorAll('.ev-match').forEach(el => {
       if (el.classList.contains('st-void')) return;
       el.addEventListener('click', e => { if (e.target.closest('a')) return; openMatch(+el.dataset.m); });
       el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('a')) openMatch(+el.dataset.m); });
@@ -659,7 +682,7 @@
     $('bkPrev').disabled = all.every(x => x.scrollLeft < 2);
     $('bkNext').disabled = all.every(x => x.scrollLeft + x.clientWidth > x.scrollWidth - 2);
   }
-  const slide = d => document.querySelectorAll('.ev-scroll').forEach(x => x.scrollBy({ left: d * 314, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+  const slide = d => document.querySelectorAll('.ev-scroll').forEach(x => { free(x); x.scrollBy({ left: d * (x.querySelector('.ev-round').offsetWidth + 44), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   $('bkPrev').onclick = () => slide(-1); $('bkNext').onclick = () => slide(1);
   addEventListener('resize', arrows);
 
