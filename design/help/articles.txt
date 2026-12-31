@@ -549,7 +549,7 @@ R: accuracy-and-move-names, analysis-board, saved-games
 On a phone, a game you won opens with a **You won** screen the first time. Press **Game review** to go on, or close it to see the board.
 # On the page
 - Click a move in the list to see its position and comment.
-- Move the pieces to try your own ideas.
+- Move the pieces to try your own ideas. Your move gets a name and a symbol too, after a moment of checking.
 - **Try it again** lets you play a position against the computer and find something better.
 - Choose your coach, or switch the coach off.
 # It is slow
