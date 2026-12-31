@@ -76,7 +76,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=69"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=12"></script>
+<script src="arena.js?v=13"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -100,7 +100,7 @@
   // ---------- Lists ----------
   async function loadLists() {
     const since = new Date(Date.now() - 60 * 864e5).toISOString();
-    const { data: es } = await sb.from('events').select(await clockCols(EVENT_FIELDS)).or(`status.neq.finished,finished_at.gte.${since}`).order('created_at', { ascending: false }).limit(100);
+    const { data: es } = await sb.from('events').select(await eventCols()).or(`status.neq.finished,finished_at.gte.${since}`).order('created_at', { ascending: false }).limit(100);
     const list = es || [];
     const counts = {};
     if (list.length) {
@@ -114,7 +114,7 @@
     if (ids.length) { const { data: ps } = await sb.from('profiles').select('id, username').in('id', ids); (ps || []).forEach(p => names[p.id] = p.username); }
     const row = e => {
       const n = counts[e.id] || 0;
-      const right = e.status === 'registration'
+      const right = lockedNow(e) ? `<span>Starts ${whenText(new Date(e.starts_at))}</span><span class="sub2">${n} players, locked</span>` : e.status === 'registration'
         ? `<span>${e.starts_at ? 'Starts ' + whenText(new Date(e.starts_at)) : 'Registration open'}</span><span class="sub2">${n} / ${e.max_players} players</span>`
         : e.status === 'running' ? `<span class="ar-live">● In progress</span><span class="sub2">${n} players</span>`
         : `<span>${siteNav.sign('trophy')} ${escapeHTML(names[e.champion] || '—')}</span><span class="sub2">Finished ${timeAgo(e.finished_at)}</span>`;

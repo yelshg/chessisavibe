@@ -40,6 +40,15 @@
   // One round per day, only on Saturdays and Sundays: comes with database update 041. Until then the choice isn't shown.
   let daysReady;
   const weekendReady = () => daysReady ||= sb.from('events').select('weekend_zone').limit(1).then(({ error }) => !error, () => false);
+  // Locking a knockout before its start comes with database update 054. Until then nothing of it is shown.
+  let locksReady;
+  const lockReady = () => locksReady ||= sb.from('events').select('locked_at').limit(1).then(({ error }) => !error, () => false);
+  const eventCols = async () => await clockCols(EVENT_FIELDS) + (await lockReady() ? ', lock_minutes, locked_at' : '');
+  // The bracket is drawn, but the first match is still to come
+  const lockedNow = (e, at = Date.now()) => e.status === 'running' && !!e.locked_at && +new Date(e.starts_at) > at;
+  const LOCKS = [['', 'When it starts'], [5, '5 minutes before the start'], [10, '10 minutes before the start'], [15, '15 minutes before the start'], [30, '30 minutes before the start'], [60, '1 hour before the start'], [120, '2 hours before the start'], [720, '12 hours before the start'], [1440, '1 day before the start']];
+  const lockOptions = v => (!v || LOCKS.some(x => x[0] === v) ? LOCKS : [...LOCKS, [v, `${v} minutes before the start`]]).map(([m, t]) => `<option value="${m}"${m === (v || '') ? ' selected' : ''}>${t}</option>`).join('');
+  const lockText = m => (LOCKS.find(x => x[0] === m) || [m, `${m} minutes before the start`])[1];
   const myZone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
   // The time on the wall in a time zone, as if it were UTC, and back
   const wallTime = (at, zone) => {
@@ -161,6 +170,6 @@
   const clubCheck = (c, button) => !c || !c.verified_at ? '' : button ? `<button type="button" class="ck" id="ckBtn" aria-label="Verified club: what does this mean?" aria-expanded="false">${SEAL}</button>` : `<span class="ck" role="img" aria-label="Verified club" title="Verified club">${SEAL}</span>`;
   const clubURL = c => 'club?c=' + encodeURIComponent(c.slug);
 
-  Object.assign(window, { kindsReady, kindCols, KIND, pointsText, swissRounds, roundsText, byPlace, clubScores, weekendReady, weekendDays, weekendNote, isWeekend, myZone, autoReady, AUTO_MIN, clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, squarePicture, saveClubPicture, clubCheck, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
+  Object.assign(window, { lockReady, eventCols, lockedNow, lockOptions, lockText, kindsReady, kindCols, KIND, pointsText, swissRounds, roundsText, byPlace, clubScores, weekendReady, weekendDays, weekendNote, isWeekend, myZone, autoReady, AUTO_MIN, clocksReady, clockCols, clockText, clockParts, clockNow, clocksEnd, breakMinutes, clockEditor, CLUB_FIELDS, clubBadge, squarePicture, saveClubPicture, clubCheck, clubURL, MATCH_LENGTHS, EVENT_FIELDS, ARENA_FIELDS, ARENA_CLOCKS, ARENA_INCS, ARENA_LENGTHS, clockLabel, timeClassOf, countdown, arenaPerf });
   if (!window.formatClock) window.formatClock = fmtClock;
 })();

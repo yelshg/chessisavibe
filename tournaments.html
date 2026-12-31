@@ -253,7 +253,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=69"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=12"></script>
+<script src="arena.js?v=13"></script>
 <script src="board.js?v=42"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -310,7 +310,7 @@
     }), ...kos.map(e => {
       const P = ep.filter(r => r.event_id === e.id);
       return { ...e, kind: 'ko', key: 'k' + e.id, url: 'event?id=' + e.id, tc: e.time_class, start: e.starts_at || e.started_at ? new Date(e.starts_at || e.started_at) : null, end: e.finished_at ? new Date(e.finished_at) : null,
-        state: e.status === 'running' ? 'live' : e.status === 'finished' ? 'done' : 'soon', players: P.length, leaders: [], clubsIn: [], asked: [], joined: P.some(r => r.player === me), mine: e.created_by === me, club: clubs[e.club_id], winner: names[e.champion] };
+        state: lockedNow(e) ? 'soon' : e.status === 'running' ? 'live' : e.status === 'finished' ? 'done' : 'soon', players: P.length, leaders: [], clubsIn: [], asked: [], joined: P.some(r => r.player === me), mine: e.created_by === me, club: clubs[e.club_id], winner: names[e.champion] };
     })];
   }
   let busy = false;
@@ -320,7 +320,7 @@
       const nowISO = new Date().toISOString();
       const [ts, es] = await Promise.all([
         get(sb.from('tournaments').select(await kindCols(ARENA_FIELDS)).is('event_id', null).gt('ends_at', nowISO).order('starts_at').limit(500)),
-        get(sb.from('events').select(await clockCols(EVENT_FIELDS)).neq('status', 'finished').order('created_at').limit(300))
+        get(sb.from('events').select(await eventCols()).neq('status', 'finished').order('created_at').limit(300))
       ]);
       const list = await dress(ts, es), live = list.filter(t => t.state === 'live' && t.kind !== 'ko').map(t => t.id), g = {};
       if (live.length) (await get(sb.from('games').select('id, tournament_id, white, black, fen, white_rating, black_rating').in('tournament_id', live).eq('status', 'active').limit(500))).forEach(x => (g[x.tournament_id] ||= []).push(x));

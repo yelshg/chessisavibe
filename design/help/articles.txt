@@ -340,7 +340,7 @@ With equal points, the player whose opponents scored more is ahead.
 === knockouts | tournaments | F
 T: How does a knockout work?
 S: Players meet in a bracket. Each match is a short arena between the two players, and the higher score when it ends goes through. In double elimination you are out after two losses.
-K: bracket single elimination double elimination match losers bracket final seed knock out tie extra match schedule
+K: bracket locked lock pairings opponent single elimination double elimination match losers bracket final seed knock out tie extra match schedule
 R: how-to-join-a-tournament, create-a-tournament, kinds-of-tournaments
 # The match
 You and your opponent play game after game until the time of the match is up. Then the higher score goes through. Some matches change to a faster clock on the way, with a break in between.
@@ -350,6 +350,8 @@ If it is a tie, an extra match of 5 minutes with 1 minute each decides. Tied aga
 - Double elimination: after a first loss you go on in the losers bracket. Lose twice and you're out.
 # Be on time
 In events that run by themselves, a player who hasn't come 3 minutes after the start loses the match. Your next match and its time are on the event's page, under **Schedule**.
+# When are the players locked?
+The organizer can lock a knockout before the start, by hand or by itself some minutes before. From then on nobody can join or leave, and everyone sees the final pairings and times. Can't come? Press **Leave** before that moment.
 A missed first move (30 seconds) counts as a lost game. Leaving while your opponent waits costs you games too.
 Most knockouts belong to a club, and you must be a member of that club to play.
 
@@ -366,7 +368,7 @@ Look under [Tournaments](tournaments), **Club battles**.
 === create-a-tournament | tournaments
 T: How do I create my own tournament?
 S: Open Tournaments and press Create a tournament. Any member can create an arena or a Swiss. Club battles and knockouts are created by club admins.
-K: organize organise host make create arena start tournament own event private entry code repeat weekly match time schedule edit knockout seeds order pairing
+K: organize organise host make create arena start tournament own event private entry code repeat weekly match time schedule edit knockout seeds order pairing lock unlock close registration
 R: tournament-page, kinds-of-tournaments, run-a-club, knockouts
 1. Open [Tournaments](tournaments) and press **Create a tournament**.
 2. Choose the kind, the time control, how long it lasts and when it starts.
@@ -380,6 +382,8 @@ Club admins create them on the club's page, under Tournaments. Knockouts can sta
 As the organizer, you can plan it before the start, on the event's page:
 - **Schedule**: click a match to set its time. Players get a notification. With fewer players, a round has fewer matches, and they get the latest times of that round.
 - **Players**: change the order with Up and Down. It decides who meets whom.
+- **Lock the players**: nobody can join or leave any more, and everyone sees the final pairings and times at once. Matches still begin at their planned times. Under Edit event you can let it lock by itself, for example 10 minutes before the start (with Run by itself).
+- **Unlock**: opens it again until the start, for example when someone drops out. The pairings are then made again.
 - **Edit event**: change the name, the start, the [overview page](help/tournament-page), the clocks and the other rules. With another start, format or size, the times of single matches are cleared.
 After the start, you can still move a match until it is set up, or decide its result yourself.
 

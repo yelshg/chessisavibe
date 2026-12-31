@@ -190,6 +190,7 @@
         <div data-one><label for="xInc">Increment (seconds)</label><select id="xInc"></select></div>
         <div data-one><label for="xLen">Match arena length</label><select id="xLen"></select></div>
         <div><label for="xSeed">Seeding</label><select id="xSeed"><option value="rating">By rating (top seeds meet last)</option><option value="random">Random draw</option></select></div>
+        <div id="xLockBox" hidden><label for="xLock">Lock the players</label><select id="xLock"></select><p class="help" style="margin:6px 0 0">Nobody can join or leave then, and everyone sees the final pairings and times.</p></div>
         <div><label for="xCodeDo">Entry code</label><select id="xCodeDo"></select></div>
         <div id="xCodeBox"><label for="xCode">New code</label><input id="xCode" maxlength="30" autocomplete="off"></div>
       </div>
@@ -213,7 +214,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=69"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=12"></script>
+<script src="arena.js?v=13"></script>
 <script src="winners.js?v=1"></script>
 <script src="sound.js?v=4"></script>
 <script src="board.js?v=42"></script>
@@ -226,7 +227,7 @@
   const msg = (t, ok) => say('msg', t, ok);
   const eid = +pageQuery().get('id');
   const PROFILE = 'id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid';
-  let club = null, inClub = false, canClocks = false, canAuto, canWeek = false, canAhead = false, canOverview = false, cols = EVENT_FIELDS;
+  let club = null, inClub = false, canClocks = false, canAuto, canWeek = false, canAhead = false, canOverview = false, canLock = false, cols = EVENT_FIELDS;
   let ev = null, me = null, players = [], matches = [], arenas = {}, arenaScores = {}, people = {}, hasCode = false, offset = 0;
   const now = () => Date.now() + offset;
   const isOrg = () => me && ev && me === ev.created_by;
@@ -238,7 +239,7 @@
     const [{ session }, { data: srv }] = await Promise.all([getMyProfile(), sb.rpc('server_now')]);
     if (srv) offset = new Date(srv) - (t0 + Date.now()) / 2;
     me = session ? session.user.id : null;
-    canClocks = await clocksReady(); canAuto = await autoReady(); canWeek = await weekendReady(); canAhead = !(await sb.from('events').select('match_times').limit(1)).error; canOverview = await overviewReady(); cols = await clockCols(EVENT_FIELDS) + (canAuto ? ', auto, auto_asked' : '') + (canWeek ? ', weekend_zone' : '') + (canAhead ? ', match_times' : '') + (canOverview ? ', overview' : '');
+    canClocks = await clocksReady(); canAuto = await autoReady(); canWeek = await weekendReady(); canAhead = !(await sb.from('events').select('match_times').limit(1)).error; canOverview = await overviewReady(); canLock = await lockReady(); cols = await eventCols() + (canAuto ? ', auto, auto_asked' : '') + (canWeek ? ', weekend_zone' : '') + (canAhead ? ', match_times' : '') + (canOverview ? ', overview' : '');
     const [{ data }, { data: hc }] = await Promise.all([
       sb.from('events').select(cols).eq('id', eid).maybeSingle(),
       sb.rpc('event_has_code', { p_e: eid })
@@ -362,9 +363,14 @@
   const ratingOf = id => { const p = people[id]; if (!p) return ''; const c = ev.time_class; return (p['games_' + c] || 0) >= RATED_AFTER ? p['rating_' + c] : p['rating_' + c] + '?'; };
   const seedOf = id => (players.find(p => p.player === id) || {}).seed;
   const lossesOf = id => matches.filter(m => m.status === 'done' && m.winner && m.winner !== id && (m.p1 === id || m.p2 === id)).length;
+  // Locked before its start: the pairings and times are final, but nothing has begun
+  const locked = () => lockedNow(ev, now());
+  const lockAt = () => canLock && ev.auto && ev.lock_minutes && ev.starts_at && !asked() ? new Date(new Date(ev.starts_at) - ev.lock_minutes * 60000) : null;
+  const lockWhen = () => { const a = lockAt(); return a ? `${day(a)}, ${hour(a)}` : ''; };
   const startText = () => ev.starts_at ? `${day(ev.starts_at)}, ${hour(ev.starts_at)}` : '';
   // Too few players came in time, and the organizer hasn't chosen a new start
   const asked = () => !!ev.auto_asked && +new Date(ev.auto_asked) === +new Date(ev.starts_at);
+  const firstAt = () => { const t = matches.filter(m => m.status === 'ready' && timeOf(m)).map(m => +new Date(timeOf(m))); return t.length ? `${day(Math.min(...t))}, ${hour(Math.min(...t))}` : startText(); };
   const nextAt = () => { const m = matches.find(m => m.status === 'pending' && me && (m.p1 === me || m.p2 === me)); return m && m.play_at && new Date(m.play_at) > now() ? `${day(m.play_at)}, ${hour(m.play_at)}` : ''; };
   const myMatch = () => matches.find(m => m.status === 'ready' && me && (m.p1 === me || m.p2 === me));
 
@@ -377,14 +383,14 @@
     $('fmtLabel').textContent = ev.format === 'double' ? 'Double elimination' : 'Single elimination';
     $('eName').textContent = ev.name;
     $('eInfo').innerHTML = `Organized by <a href="${playerURL((people[ev.created_by] || {}).username || '')}" style="color:var(--text)">${nm(ev.created_by)}</a>`;
-    $('stLabel').textContent = ev.status === 'registration' ? 'Registration' : ev.status === 'running' ? 'Matches played' : 'Champion';
-    $('stValue').innerHTML = ev.status === 'registration' ? `${players.length}/${ev.max_players}` : ev.status === 'running' ? `${matches.filter(m => ['done', 'bye'].includes(m.status)).length}/${matches.filter(m => m.status !== 'void').length}` : `${siteNav.sign('trophy')} ${nm(ev.champion)}`;
-    $('stValue').classList.toggle('live', ev.status === 'running');
+    $('stLabel').textContent = locked() ? 'Players, locked' : ev.status === 'registration' ? 'Registration' : ev.status === 'running' ? 'Matches played' : 'Champion';
+    $('stValue').innerHTML = locked() ? players.length : ev.status === 'registration' ? `${players.length}/${ev.max_players}` : ev.status === 'running' ? `${matches.filter(m => ['done', 'bye'].includes(m.status)).length}/${matches.filter(m => m.status !== 'void').length}` : `${siteNav.sign('trophy')} ${nm(ev.champion)}`;
+    $('stValue').classList.toggle('live', ev.status === 'running' && !locked());
   }
 
   // The overview page. What the organizer wrote is in ev.overview (053), the rest the page knows itself
   function renderOverview() {
-    const at = ev.finished_at && ev.status === 'finished' ? ['Finished', day(ev.finished_at)] : ev.started_at && ev.status !== 'registration' ? ['Started', `${day(ev.started_at)}, ${hour(ev.started_at)}`]
+    const at = ev.finished_at && ev.status === 'finished' ? ['Finished', day(ev.finished_at)] : ev.started_at && ev.status !== 'registration' && !locked() ? ['Started', `${day(ev.started_at)}, ${hour(ev.started_at)}`]
       : ['Planned start', ev.starts_at ? `${day(ev.starts_at)}, ${hour(ev.starts_at)}` : 'To be announced'];
     const tiles = [['format', 'Format', ev.format === 'double' ? 'Double elimination' : 'Single elimination'],
       ['clock', 'Time control', `${clockText(ev)} <small>${ev.clocks ? '' : ev.time_class + ', '}${ev.rated ? 'rated' : 'casual'}</small>`], ['date', ...at],
@@ -434,6 +440,7 @@
       ${ev.auto ? `<li><span>Start</span><b>By itself at the planned time, with at least ${AUTO_MIN} players. ${ev.weekend_zone ? '' : 'Matches begin 2 minutes after both players are known'}</b></li>
       <li><span>Not there</span><b>Whoever hasn't come 3 minutes after the start loses the match</b></li>
       <li><span>A tie</span><b>An extra match, 5 minutes of 1+0. Tied again: the higher seed goes through</b></li>` : ''}
+      ${locked() ? `<li><span>Locked</span><b>Nobody can join or leave any more. The pairings and times are final</b></li>` : lockAt() && ev.status === 'registration' ? `<li><span>Locks</span><b>${lockText(ev.lock_minutes)}: ${lockWhen()}. Then nobody can join or leave, and everyone sees who plays whom and when</b></li>` : ''}
       <li><span>Who can join</span><b>${club ? `Members of ${escapeHTML(club.name)}` : 'Any member'}${hasCode ? ` · ${siteNav.sign('lock')} entry code` : ''} · up to ${ev.max_players}</b></li></ul>`);
     const box = $('ovPage').querySelector('[data-rules]'), html = items.join(''); if (box.was !== html) { box.innerHTML = box.was = html; box.className = 'ar-about'; box.id = 'about'; }
   }
@@ -445,12 +452,12 @@
     // What the organizer reads about a knockout that runs by itself
     const autoText = () => !ev.auto ? '' : asked() ? `It didn't start by itself, because fewer than ${AUTO_MIN} players had joined 10 minutes after the planned start. Start it now, or choose a new time with Edit event.<br>`
       : !ev.starts_at ? 'Choose a planned start with Edit event: then it starts by itself.<br>'
-      : new Date(ev.starts_at) > now() ? `Starts by itself on ${startText()}, with at least ${AUTO_MIN} players. You can also start it earlier.<br>`
+      : new Date(ev.starts_at) > now() ? `${lockAt() ? lockAt() > now() ? `Locks by itself on ${lockWhen()}, with at least ${AUTO_MIN} players, and starts on ${startText()}.` : `Locks as soon as ${AUTO_MIN} players have joined. The start is on ${startText()}.` : `Starts by itself on ${startText()}, with at least ${AUTO_MIN} players.`}${canLock ? '' : ' You can also start it earlier.'}<br>`
       : players.length < AUTO_MIN ? `Waiting for ${AUTO_MIN} players until ${hour(+new Date(ev.starts_at) + 600000)}, then it starts by itself.<br>` : 'Starting now…<br>';
     if (ev.status === 'registration') {
       const n = players.length;
       if (!me) html = `<div class="ar-cta"><div><b>Registration is open</b><div class="meta">Log in to join this event.</div></div><a class="btn" href="account">Log in</a></div>`;
-      else if (mine) html = `<div class="ar-cta"><div><b>You're registered</b><div class="meta">${ev.auto && !asked() ? `It starts by itself on ${startText()}. ${ev.match_times ? 'Your opponent and your time are in the Schedule tab then.' : 'Be here then: the first matches begin 2 minutes later.'}` : 'The bracket appears here when the organizer starts the event. You\'ll get a notification.'}</div></div>
+      else if (mine) html = `<div class="ar-cta"><div><b>You're registered</b><div class="meta">${ev.auto && !asked() ? `It starts by itself on ${startText()}. ${lockAt() ? `The players are locked ${lockText(ev.lock_minutes)}${lockAt() > now() ? `, at ${hour(lockAt())}` : ''}. Then you see your opponent and your time here.` : ev.match_times ? 'Your opponent and your time are in the Schedule tab then.' : 'Be here then: the first matches begin 2 minutes later.'}` : 'The bracket appears here when the organizer starts the event. You\'ll get a notification.'}</div></div>
         <div class="row"><button class="btn ghost" id="leaveBtn" type="button">Leave</button></div></div>`;
       else if (club && !inClub) html = `<div class="ar-cta"><div><b>This event is for members of ${escapeHTML(club.name)}</b><div class="meta">Join the club first, then come back to register.</div></div><a class="btn" href="${clubURL(club)}">Open club</a></div>`;
       else if (n >= ev.max_players) html = `<div class="ar-cta"><div><b>This event is full</b><div class="meta">${n} of ${ev.max_players} places taken.</div></div></div>`;
@@ -458,9 +465,9 @@
         <div class="row" style="flex-wrap:nowrap">${hasCode && !isOrg() ? '<input id="joinCode" aria-label="Entry code" placeholder="Entry code" autocomplete="off" style="max-width:160px">' : ''}<button class="btn" id="joinBtn" type="button">Join event</button></div></div>`;
       if (isOrg()) {
         const size = n >= 2 ? 1 << Math.ceil(Math.log2(n)) : 0, byes = size - n;
-        const can = n >= (ev.format === 'double' ? 3 : 2);
-        html += `<div class="ar-cta ev-org-row"><div><b>Organizer</b><div class="meta">${autoText()}${can ? `${n} players → a ${size}-player bracket${byes ? ` with ${byes} bye${byes === 1 ? '' : 's'} for the top seed${byes === 1 ? '' : 's'}` : ''}. Registration closes when you start.` : `You need at least ${ev.format === 'double' ? 3 : 2} players to start.`}</div></div>
-          <div class="row"><button class="btn" id="startBtn" type="button" ${can ? '' : 'disabled'}>Start the event</button>${delBtn}</div></div>`;
+        const can = n >= (ev.format === 'double' ? 3 : 2), toLock = canLock && ev.starts_at && new Date(ev.starts_at) > now();
+        html += `<div class="ar-cta ev-org-row"><div><b>Organizer</b><div class="meta">${autoText()}${can ? `${n} players → a ${size}-player bracket${byes ? ` with ${byes} bye${byes === 1 ? '' : 's'} for the top seed${byes === 1 ? '' : 's'}` : ''}. ${toLock ? 'Locking closes registration: everyone sees the final pairings and times at once.' : 'Registration closes when you start.'}` : `You need at least ${ev.format === 'double' ? 3 : 2} players to start.`}</div></div>
+          <div class="row">${toLock ? `<button class="btn" id="lockBtn" type="button" style="white-space:normal" ${can ? '' : 'disabled'}>Lock the players</button>` : ''}${toLock && ev.weekend_zone ? '' : `<button class="btn${toLock ? ' small ghost' : ''}" id="startBtn" type="button" ${can ? '' : 'disabled'}>Start ${toLock ? 'now' : 'the event'}</button>`}${delBtn}</div></div>`;
       }
     } else if (ev.status === 'running') {
       const m = myMatch();
@@ -476,8 +483,9 @@
       } else if (mine) {
         const out = lossesOf(me) >= (ev.format === 'double' ? 2 : 1);
         html = `<div class="ar-cta"><div><b>${out ? 'You\'re out' : 'You\'re through, waiting for your next opponent'}</b><div class="meta">${out ? 'Thanks for playing! Follow the rest in the Bracket tab.' : `${nextAt() ? `Your next match is on ${nextAt()}.` : ''} It appears here once your opponent is known.`.trim().replace(/^It appears/, 'Your next match appears')}</div></div></div>`;
-      } else html = `<div class="ar-cta"><div><b>The event is in progress</b><div class="meta">Follow it in the Bracket and Games tabs. Matches update automatically.</div></div></div>`;
-      if (isOrg()) html += `<div class="ar-cta ev-org-row"><div><span class="meta">${ev.auto ? 'This event runs by itself. Click a match in the bracket to change something.' : 'You\'re the organizer.'}</span></div><div class="row">${canAuto ? `<button class="btn small ghost" id="autoBtn" type="button">${ev.auto ? 'Stop running by itself' : 'Run by itself'}</button>` : ''}${delBtn}</div></div>`;
+      } else if (locked()) html = `<div class="ar-cta"><div><b>The players are locked</b><div class="meta">Nobody can join any more. It starts on ${startText()}. The pairings are in the Bracket tab, the times in the Schedule tab.</div></div></div>`;
+      else html = `<div class="ar-cta"><div><b>The event is in progress</b><div class="meta">Follow it in the Bracket and Games tabs. Matches update automatically.</div></div></div>`;
+      if (isOrg()) html += `<div class="ar-cta ev-org-row"><div>${locked() ? '<b>Locked</b><br>' : ''}<span class="meta">${locked() ? `Everyone sees the final pairings and times. ${ev.auto ? `The matches begin by themselves, the first on ${firstAt()}` : `The planned start is ${startText()}`}. Until the start you can unlock it, for example when someone drops out.` : ev.auto ? 'This event runs by itself. Click a match in the bracket to change something.' : 'You\'re the organizer.'}</span></div><div class="row">${locked() ? '<button class="btn small ghost" id="unlockBtn" type="button" style="white-space:normal">Unlock</button>' : ''}${canAuto ? `<button class="btn small ghost" id="autoBtn" type="button">${ev.auto ? 'Stop running by itself' : 'Run by itself'}</button>` : ''}${delBtn}</div></div>`;
     } else {
       const place = placeOf(me);
       html = `<div class="ar-cta"><div><b>${me && place ? `You finished ${place}` : 'This event is over'}</b><div class="meta">Champion: ${nm(ev.champion)}. Congratulations!</div></div>${isOrg() ? `<div class="row">${delBtn}</div>` : ''}</div>`;
@@ -490,6 +498,18 @@
       if (error) return msg(error.message);
       msg('The bracket is ready! Click a match to add its arena, or add arenas to all ready matches at once.', true);
       openTab('bracket');
+      refresh();
+    });
+    if ($('lockBtn')) $('lockBtn').onclick = confirmBtn($('lockBtn'), 'Lock now? Nobody can join or leave then.', async () => {
+      const { error } = await sb.rpc('event_lock', { p_e: eid });
+      if (error) { msg(error.message); return refresh(); }
+      msg('Locked. The pairings and times are final, and the players have been told.', true);
+      await refresh(); openTab('schedule');
+    });
+    if ($('unlockBtn')) $('unlockBtn').onclick = confirmBtn($('unlockBtn'), 'Unlock? The pairings are taken away.', async () => {
+      const { data, error } = await sb.rpc('event_unlock', { p_e: eid });
+      if (error) { msg(error.message); return refresh(); }
+      msg('Unlocked. Members can join and leave again.' + (data ? ` ${data} player${data === 1 ? ' has' : 's have'} been told.` : ''), true);
       refresh();
     });
     if ($('autoBtn')) $('autoBtn').onclick = confirmBtn($('autoBtn'), ev.auto ? 'Stop? You start the matches then.' : 'Start all ready matches?', async () => {
@@ -689,7 +709,7 @@
     arrows();
     $('bracketNote').textContent = ev.status === 'running' ? 'Updates automatically' : plan ? `Preview for ${ev.max_players} places` : '';
     $('planNote').hidden = !plan;
-    if (plan) $('planNote').textContent = ev.seeding === 'rating' || ownOrder() ? 'Places can change until the start.' : 'The draw is random and made at the start.';
+    if (plan) $('planNote').textContent = ev.seeding === 'rating' || ownOrder() ? `Places can change until ${lockAt() ? 'the players are locked' : 'the start'}.` : `The draw is random and made ${lockAt() ? 'when the players are locked' : 'at the start'}.`;
     if (fresh) document.querySelectorAll('.ev-match').forEach(el => {
       if (el.classList.contains('st-void')) return;
       el.addEventListener('click', e => { if (e.target.closest('a')) return; openMatch(+el.dataset.m); });
@@ -756,7 +776,7 @@
     $('schedule').innerHTML = list.length ? rounds.map(r => { const ms = list.filter(m => m.bracket + m.rnd === r).sort((a, b) => a.num - b.num); return `<h3 class="ev-bk-title">${roundName(ms[0].bracket, ms[0].rnd)}</h3>${ms.map(row).join('')}`; }).join('')
       : `<div class="empty">${ev.starts_at ? `The event is planned to start ${day(ev.starts_at)}, ${hour(ev.starts_at)}. ` : ''}Matches appear here once the event starts.</div>`;
     $('planTimes').hidden = !plan;
-    if (plan) $('planTimes').textContent = `${ev.starts_at ? `Starts ${day(ev.starts_at)}, ${hour(ev.starts_at)}. ` : ''}Each match: ${ev.clocks ? clockParts(ev) : `${ev.match_minutes} min of ${clockText(ev)}`}. ${ev.weekend_zone && ev.starts_at && !asked() ? `One round per day, only on Saturdays and Sundays. These are the days for ${ev.max_players} players; with fewer it can end sooner.` : ev.auto ? `The times are estimates for ${ev.max_players} players: a round begins about 2 minutes after both players are known.` : canAhead ? '' : 'The organizer sets the match times after the start.'}${ev.match_times ? ' If fewer players join, a round has fewer matches: they get the latest times of that round.' : ''}`.trim();
+    if (plan) $('planTimes').textContent = `${ev.starts_at ? `Starts ${day(ev.starts_at)}, ${hour(ev.starts_at)}. ` : ''}Each match: ${ev.clocks ? clockParts(ev) : `${ev.match_minutes} min of ${clockText(ev)}`}. ${ev.weekend_zone && ev.starts_at && !asked() ? `One round per day, only on Saturdays and Sundays. These are the days for ${ev.max_players} players; with fewer it can end sooner.` : ev.auto ? `The times are estimates for ${ev.max_players} players: a round begins about 2 minutes after both players are known.` : canAhead ? '' : 'The organizer sets the match times after the start.'}${ev.match_times ? ' If fewer players join, a round has fewer matches: they get the latest times of that round.' : ''}${lockAt() && lockAt() > now() ? ` The final pairings and times are here on ${lockWhen()}.` : ''}`.trim();
     // Overview: what is on and what comes next; after the end, the last results
     const on = plan ? list.slice(0, 5) : list.filter(m => ['live', 'soon', 'over', 'planned'].includes(phaseOf(m)) || m.status === 'ready').sort((a, b) => (phaseOf(b) === 'live') - (phaseOf(a) === 'live') || byTime(a, b)).slice(0, 5);
     const done = list.filter(m => m.status === 'done').sort((a, b) => b.num - a.num).slice(0, 5);
@@ -944,6 +964,7 @@
   function editChoices() {
     $('xThirdBox').hidden = xFmt() !== 'single'; $('xResetBox').hidden = xFmt() !== 'double';
     $('xCodeBox').hidden = $('xCodeDo').value !== 'new';
+    $('xLockBox').hidden = !canLock || !$('xAuto').checked;
     $('xWeekNote').textContent = weekendNote($('xWeek').checked, $('xWhen').value, xFmt(), +$('xMax').value, ev.weekend_zone || myZone());
   }
   function openEdit() {
@@ -955,7 +976,7 @@
     $('xTabs').hidden = !canOverview; $('xDescBox').hidden = canOverview; editPage.from = true; editPage.typed = false;   // the description is the introduction there
     document.querySelectorAll('.xSetup').forEach(x => x.hidden = !setup);
     $('xNote').textContent = setup ? (players.length ? 'Players who joined are told when the start, the time control, the match length, the format or rated changes.' + (ev.match_times ? ' With another start, format or size, the times you set for single matches are cleared.' : '') : 'Nobody has joined yet: you can change everything.')
-      : 'The bracket has started, so only the name' + (canOverview ? ' and the overview page' : ' and the description') + ' can change. The clock is chosen when you add match arenas.';
+      : (locked() ? 'The players are locked, so only the name' : 'The bracket has started, so only the name') + (canOverview ? ' and the overview page' : ' and the description') + ' can change.' + (locked() ? ' To change more, press Unlock on the event page first.' : ' The clock is chosen when you add match arenas.');
     $('xName').value = ev.name; $('xDesc').value = ev.description || '';
     document.querySelector(`input[name=xfmt][value=${ev.format}]`).checked = true;
     $('xWhen').value = ev.starts_at ? localTime(ev.starts_at) : ''; $('xWhen').dataset.was = $('xWhen').value;
@@ -965,7 +986,7 @@
     fill('xLen', MATCH_LENGTHS.map(m => [m, m + ' minutes']), ev.match_minutes);
     parts.x = canClocks && setup ? clockEditor($('xParts'), ev.clocks, [...document.querySelectorAll('#editForm [data-one]')]) : null;
     $('xSeed').value = ev.seeding; $('xRated').checked = ev.rated;
-    $('xAutoBox').hidden = !canAuto; $('xAuto').checked = !!ev.auto;
+    $('xAutoBox').hidden = !canAuto; $('xAuto').checked = !!ev.auto; $('xLock').innerHTML = lockOptions(ev.lock_minutes);
     $('xWeekBox').hidden = !canWeek; $('xWeek').checked = !!ev.weekend_zone;
     $('xThird').checked = ev.third_place; $('xReset').checked = ev.format === 'double' ? ev.bracket_reset : true;
     $('xCodeDo').innerHTML = hasCode ? '<option value="keep">Keep the present code</option><option value="new">Set a new code</option><option value="none">Remove the code</option>'
@@ -973,7 +994,7 @@
     $('xCode').value = ''; $('editMsg').className = 'msg'; $('xGo').disabled = false;
     editChoices(); $('editDlg').showModal(); $('xName').focus();
   }
-  document.querySelectorAll('input[name=xfmt], #xCodeDo, #xWeek, #xWhen, #xMax').forEach(x => x.addEventListener('change', editChoices));
+  document.querySelectorAll('input[name=xfmt], #xCodeDo, #xAuto, #xWeek, #xWhen, #xMax').forEach(x => x.addEventListener('change', editChoices));
   $('editForm').addEventListener('input', () => editPage.typed = true);
   $('xOverview').onclick = () => { $('editDlg').close(); editPage(editPage.open); };
   $('editClose').onclick = $('xCancel').onclick = () => $('editDlg').close();
@@ -988,6 +1009,8 @@
     }
     const self = canAuto && setup ? $('xAuto').checked : !!ev.auto;
     if (setup && self && !when) return no('Choose the planned start: that is when it starts by itself.');
+    const lock = canLock && setup && self ? +$('xLock').value || null : null, newLock = canLock && setup && lock !== (ev.lock_minutes || null);
+    if (lock && (newLock || when !== ev.starts_at) && new Date(when) - lock * 60000 <= now()) return no(`${lockText(lock)[0].toUpperCase() + lockText(lock).slice(1)} has already passed. Choose a shorter time, or press “Lock the players” on the event page.`);
     const zone = ev.weekend_zone || myZone(), week = canWeek && setup ? $('xWeek').checked : !!ev.weekend_zone;
     if (setup && week && !when) return no('Choose the planned start: a Saturday or Sunday.');
     if (setup && week && !isWeekend(when, zone)) return no('Rounds are only on Saturdays and Sundays. Choose a weekend day for the start, or untick “One round per day”.');
@@ -1004,6 +1027,7 @@
     const flat = c => JSON.stringify((c || []).map(p => [p.m, p.b, p.i, p.p || 0]));
     if (!error && parts.x && flat(many) !== flat(ev.clocks)) { const r = await sb.rpc('event_set_clocks', { p_e: eid, p_clocks: many }); error = r.error; data = Math.max(data || 0, r.data || 0); }
     if (!error && week !== !!ev.weekend_zone) { const r = await sb.rpc('event_set_weekend', { p_e: eid, p_zone: week ? zone : null }); error = r.error; data = Math.max(data || 0, r.data || 0); }
+    if (!error && newLock) error = (await sb.rpc('event_set_lock', { p_e: eid, p_minutes: lock })).error;
     if (!error && self !== !!ev.auto) error = (await sb.rpc('event_set_auto', { p_e: eid, p_on: self })).error;
     if (error) { $('xGo').disabled = false; return no(error.message); }
     if (setup && todo !== 'keep') { hasCode = todo === 'new'; $('codeNote').textContent = hasCode ? 'This event needs an entry code: send it along with the link.' : ''; }

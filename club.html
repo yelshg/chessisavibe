@@ -134,6 +134,7 @@
               <div><label for="eSeed">Seeding</label>
                 <select id="eSeed"><option value="rating">By rating (top seeds meet last)</option><option value="random">Random draw</option></select></div>
               <div><label for="eWhen">Planned start <span class="meta">(optional)</span></label><input id="eWhen" type="datetime-local"></div>
+              <div id="lockBox" hidden><label for="eLock">Lock the players</label><select id="eLock"></select><p class="help" style="margin:6px 0 0">Nobody can join or leave then, and everyone sees the final pairings and times.</p></div>
               <div><label for="eCode">Entry code <span class="meta">(optional)</span></label><input id="eCode" maxlength="30" autocomplete="off" placeholder="Leave empty: any member can join"></div>
             </div>
             <div class="ar-checks">
@@ -289,7 +290,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=69"></script>
 <script src="guard.js?v=2"></script>
-<script src="arena.js?v=12"></script>
+<script src="arena.js?v=13"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -536,7 +537,7 @@
   async function loadTourneys() {
     const since = new Date(Date.now() - 60 * 864e5).toISOString();
     const [{ data: es }, { data: ts }] = await Promise.all([
-      sb.from('events').select(await clockCols(EVENT_FIELDS)).eq('club_id', club.id).or(`status.neq.finished,finished_at.gte.${since}`).order('created_at', { ascending: false }).limit(60),
+      sb.from('events').select(await eventCols()).eq('club_id', club.id).or(`status.neq.finished,finished_at.gte.${since}`).order('created_at', { ascending: false }).limit(60),
       sb.from('tournaments').select(await kindCols(ARENA_FIELDS)).eq('club_id', club.id).gte('ends_at', since).order('starts_at').limit(60)
     ]);
     events = es || []; arenas = ts || [];
@@ -557,7 +558,7 @@
   }
   const eventRow = e => {
     const n = eventCounts[e.id] || 0;
-    const right = e.status === 'registration'
+    const right = lockedNow(e) ? `<span>Starts ${whenText(new Date(e.starts_at))}</span><span class="sub2">${n} players, locked</span>` : e.status === 'registration'
       ? `<span>${e.starts_at ? 'Starts ' + whenText(new Date(e.starts_at)) : 'Registration open'}</span><span class="sub2">${n} / ${e.max_players} players</span>`
       : e.status === 'running' ? `<span class="ar-live">● In progress</span><span class="sub2">${n} players</span>`
       : `<span>${siteNav.sign('trophy')} ${escapeHTML((people[e.champion] || {}).username || '—')}</span><span class="sub2">Finished ${timeAgo(e.finished_at)}</span>`;
@@ -604,6 +605,8 @@
   document.querySelectorAll('input[name=fmt]').forEach(r => r.addEventListener('change', refreshEvent));
   autoReady().then(ok => { $('autoBox').hidden = !ok; });
   weekendReady().then(ok => { $('weekBox').hidden = !ok; });
+  $('eLock').innerHTML = lockOptions();
+  $('eAuto').addEventListener('change', async () => { $('lockBox').hidden = !$('eAuto').checked || !await lockReady(); });
   $('eAuto').addEventListener('change', () => { $('eventNote').textContent = 'Members can register straight away. ' + ($('eAuto').checked ? 'The bracket starts by itself at the planned time.' : "You start the bracket when you're ready."); });
   refreshEvent();
   $('newEventBtn').onclick = () => { $('eventPanel').hidden = false; $('eName').focus(); };
@@ -615,6 +618,8 @@
     let when = null;
     if ($('eWhen').value) { when = new Date($('eWhen').value); if (when < new Date()) return show('eventMsg', 'The planned start is in the past.'); }
     if ($('eAuto').checked && !when) { show('eventMsg', 'Choose the planned start: that is when it starts by itself.'); return $('eWhen').focus(); }
+    const lock = !$('lockBox').hidden && $('eAuto').checked ? +$('eLock').value : 0;
+    if (lock && when - lock * 60000 <= Date.now()) { show('eventMsg', 'The moment to lock the players has already passed. Choose a shorter time or a later start.'); return $('eLock').focus(); }
     // Without a date the organizer plans the matches later, so there are no days to give yet
     const week = !$('weekBox').hidden && $('eWeek').checked && !!when;
     if (week && !isWeekend(when, myZone())) { show('eventMsg', 'Rounds are only on Saturdays and Sundays. Choose a weekend day for the start, or untick “One round per day”.'); return $('eWhen').focus(); }
@@ -642,6 +647,10 @@
     if ($('eAuto').checked) {
       const r = await sb.rpc('event_set_auto', { p_e: data, p_on: true });
       if (r.error) { show('eventMsg', 'The event was created, but it will not start by itself yet. Open it in the list below and use Edit event.'); return loadTourneys(); }
+    }
+    if (lock) {
+      const r = await sb.rpc('event_set_lock', { p_e: data, p_minutes: lock });
+      if (r.error) { show('eventMsg', 'The event was created, but the time to lock the players was not saved. Open it in the list below and use Edit event.'); return loadTourneys(); }
     }
     btn.disabled = false;
     location.href = 'event?id=' + data + '&new=1';
@@ -735,7 +744,7 @@
   $('crTc').onclick = e => { const b = e.target.closest('[data-tc]'); if (b) { crTc = b.dataset.tc; crAll = false; renderClubRatings(); } };
   $('crHow').onclick = () => { const n = $('crNote'); n.hidden = !n.hidden; $('crHow').setAttribute('aria-expanded', !n.hidden); };
   // While a tournament of the club is going on, or has just ended, the ratings follow along
-  const crMoving = () => events.some(e => e.status === 'running') || arenas.some(t => Date.now() > +new Date(t.starts_at) && Date.now() < +new Date(t.ends_at) + 15 * 60e3);
+  const crMoving = () => events.some(e => e.status === 'running' && !lockedNow(e)) || arenas.some(t => Date.now() > +new Date(t.starts_at) && Date.now() < +new Date(t.ends_at) + 15 * 60e3);
 
   function renderAdmins() {
     const list = members.filter(m => m.role !== 'member').sort((a, b) => (b.role === 'owner') - (a.role === 'owner'));
