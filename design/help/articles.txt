@@ -253,10 +253,10 @@ You can't play the computer while you have a game against a member.
 
 === watch-games | play
 T: How do I watch other members play?
-S: Open Watch in the menu. It lists the live games between members and updates by itself. Tournament games are on the tournament's own page.
+S: Open Watch in the menu. It shows the boards of the live games between members, and they follow the moves by themselves. Tournament games are on the tournament's own page.
 K: spectate live games watch friend playing follow game viewer tv evaluation bar eval engine tournament boards
 R: friends-and-following, how-to-join-a-tournament
-Open [Watch](watch) and press **Watch** next to a game. You can search by username, or show only one kind of game.
+Open [Watch](watch) and press the board of a game. You can search by username, or show only one kind of game.
 On a member's profile, **Watch** appears when they are playing.
 Tournament games: open the tournament, or the tab **Watch** under [Tournaments](tournaments).
 - **Only live games** shows just the games being played now. The small boards follow the moves.

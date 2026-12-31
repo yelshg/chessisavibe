@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="design.css?v=5">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=11">
+<link rel="modulepreload" href="chess960.js?v=1">
 <style>
 .wt-bar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--line)}
 .wt-bar input{flex:1;min-width:0;margin:0}
@@ -45,19 +46,20 @@
 .wt-ic,.wt-ic svg{display:block;width:22px;height:22px;flex:none}
 .wt-ic svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wt-ic{color:var(--accent-text)}
-.wt-row{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none}
-.wt-row:last-child{border-bottom:0}
-.wt-row:hover{background:var(--soft)}
+/* Each game: Black's name, the board, White's name. Four boards beside each other, two on phones */
+.wt-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px}
+.wt-row{display:grid;align-content:start;gap:7px;min-width:0;padding:10px;border-radius:var(--cv-r);color:var(--text);text-decoration:none}
+.wt-row:hover{background:var(--soft2)}
 .wt-row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.wt-two{flex:1;min-width:0;display:grid;gap:4px}
-.wt-p{display:flex;align-items:center;gap:8px;min-width:0}
+.wt-p{display:flex;align-items:center;gap:7px;min-width:0;font-size:.92rem;line-height:1.3}
 .wt-p b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wt-p i{width:10px;height:10px;flex:none;border:1px solid var(--muted);background:#fff}
-.wt-p i.b{background:#111}
-.wt-p span{color:var(--muted);font-variant-numeric:tabular-nums}
-.wt-tag{display:block;white-space:nowrap;font-size:.8rem;font-weight:600;color:var(--accent-text)}
-.wt-tc{flex:none;width:66px;font-variant-numeric:tabular-nums}
-@media (max-width:520px){.wt-bar,.wt-row{padding-left:14px;padding-right:14px}.wt-row{gap:10px}.wt-bar{gap:8px}.wt-bar input{padding-left:10px;padding-right:6px}.wt-pick>button{padding:0 9px;gap:5px}}
+.wt-p span{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.wt-row .cb{border-radius:2px;touch-action:auto;pointer-events:none}
+.wt-i{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;color:var(--muted);font-size:.82rem;font-variant-numeric:tabular-nums}.wt-i .wt-ic,.wt-i .wt-ic svg{width:17px;height:17px}
+.wt-tag{white-space:nowrap;font-weight:600;color:var(--accent-text)}
+@media (max-width:1100px){.wt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:720px){.wt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:6px}.wt-row{padding:8px 6px}.wt-p{font-size:.84rem;gap:5px}}
+@media (max-width:520px){.wt-bar{padding-left:14px;padding-right:14px;gap:8px}.wt-bar input{padding-left:10px;padding-right:6px}.wt-pick>button{padding:0 9px;gap:5px}}
 </style>
 </head>
 <body>
@@ -65,7 +67,7 @@
 <header class="site-nav"></header>
 <script src="nav.js?v=30"></script><span id="navUp" hidden></span>
 
-<main class="wrap page" style="max-width:760px">
+<main class="wrap page">
   <h1>Watch</h1>
   <p class="sub" id="count" role="status">Looking for live games…</p>
   <section class="panel" aria-label="Live games">
@@ -85,6 +87,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=70"></script>
 <script src="guard.js?v=2"></script>
+<script src="sound.js?v=4"></script>
+<script src="board.js?v=42"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
@@ -109,7 +113,7 @@
     // One question at a time. One that never comes back is given up, so it can't stop the list for good
     if (Date.now() - asked < GIVE_UP) return; const mine = asked = Date.now();
     try {
-      const { data, error } = await sb.from('games').select('id, white, black, white_rating, black_rating, base_seconds, increment_seconds, time_class, variant, started_at, second:moves->1')
+      const { data, error } = await sb.from('games').select('id, white, black, white_rating, black_rating, base_seconds, increment_seconds, time_class, variant, started_at, fen, second:moves->1')
         .eq('status', 'active').is('tournament_id', null).order('started_at', { ascending: false }).limit(200);
       if (error) throw error; if (mine !== asked) return;
       const list = data.filter(g => g.second != null);   // both players have made a move
@@ -121,7 +125,50 @@
       }
       games = list.filter(g => people[g.white] && people[g.black]).sort((a, b) => points(b) - points(a) || b.id - a.id); failed = false;
     } catch { if (mine !== asked) return; failed = true; }   // no connection: what is shown stays
-    asked = 0; draw(true);
+    asked = 0; draw(true); track();
+  }
+
+  // ---------- The boards ----------
+  // The last move and a check are worked out here with the chess rules. There is no computer evaluation beside these games:
+  // they are still being played, and a player could look at this page on another device
+  let Rules = null, asking = false; const at = {};   // at[id]: the position shown and its last move { fen, from, to }
+  import('./chess960.js?v=1').then(m => { Rules = m.Chess; track(); }).catch(() => {});   // without the rules the boards just have no marks
+  const same = (a, b) => a.split(' ').slice(0, 3).join() === b.split(' ').slice(0, 3).join();
+  const ends = m => m.castle ? { from: m.castle.king[0], to: m.castle.king[1] } : { from: m.from, to: m.to };
+  function nextMove(was, fen) {   // the one move between two positions, if there is just one
+    const c = new Rules(was); for (const m of c.moves({ verbose: true })) { const d = c.move(m), hit = same(c.fen(), fen); c.undo(); if (hit) return ends(d); }
+  }
+  async function track() {
+    if (!Rules || !games || asking) return;
+    const need = [];
+    for (const g of games) { const p = at[g.id]; if (p && p.fen === g.fen) continue; const m = p && nextMove(p.fen, g.fen); if (m) at[g.id] = { fen: g.fen, ...m }; else need.push(g.id); }
+    const here = new Set(games.map(g => String(g.id))); Object.keys(at).forEach(k => here.has(k) || delete at[k]);
+    paint(); if (!need.length) return;
+    asking = true;
+    try {
+      const { data, error } = await sb.from('games').select('id, fen, moves, start_fen').in('id', need.slice(0, 60));
+      if (!error) for (const d of data) {
+        let m = null; try { const c = d.start_fen ? new Rules(d.start_fen) : new Rules(); for (const x of d.moves) m = c.move(x); m = m && same(c.fen(), d.fen) ? ends(m) : null; } catch { m = null; }
+        at[d.id] = { fen: d.fen, ...m }; const g = games.find(x => x.id === d.id); if (g) g.fen = d.fen;
+      }
+    } catch {} finally { asking = false; }
+    paint();
+  }
+  function boardHTML(fen, p) {
+    let k = ''; if (Rules) try { const c = new Rules(fen); if (c.inCheck()) k = fen.split(' ')[1] === 'w' ? 'K' : 'k'; } catch {}
+    const out = [];
+    fen.split(' ')[0].split('/').forEach((r, y) => { let x = 0; for (const ch of r) { const n = +ch || 1; for (let i = 0; i < n; i++, x++) {
+      const sq = 'abcdefgh'[x] + (8 - y), mark = p && (p.from === sq || p.to === sq) ? ' lm' : '';
+      out.push(`<div class="cb-sq ${(x + y) % 2 ? 'd' : 'l'}${mark}${ch === k ? ' chk' : ''}">${+ch ? '' : pieceImg((ch < 'a' ? 'w' : 'b') + ch.toUpperCase(), 'cb-pc')}</div>`);
+    } } });
+    return out.join('');
+  }
+  function paint() {   // only the boards that changed
+    if (games) for (const g of games) {
+      const e = $('games').querySelector(`[data-id="${g.id}"] .cb`); if (!e) continue;
+      const p = at[g.id] && at[g.id].fen === g.fen ? at[g.id] : null, key = [g.fen, p && p.from, p && p.to, !!Rules].join();
+      if (e.dataset.k !== key) { e.dataset.k = key; e.innerHTML = boardHTML(g.fen, p); }
+    }
   }
 
   function draw(fresh) {   // fresh: after asking the server
@@ -130,19 +177,19 @@
     const show = games.filter(g => (type === 'all' || g.time_class === type) && (!q || has(g.white) || has(g.black)));
     const n = failed ? 'No connection. Trying again…' : games.length ? `${games.length} live game${games.length === 1 ? '' : 's'}` : 'Live games between members';
     if ($('count').textContent !== n) $('count').textContent = n;
-    const player = (id, r, c) => `<span class="wt-p"><i class="${c}"></i><b>${escapeHTML(people[id].username)}</b><span>(${r})</span>${flagHTML(people[id].country, 13)}</span>`;
-    const html = show.length ? show.map(g => {
+    const player = (id, r) => `<span class="wt-p">${flagHTML(people[id].country, 13)}<b>${escapeHTML(people[id].username)}</b><span>${r}</span></span>`;
+    const html = show.length ? '<div class="wt-grid">' + show.map(g => {
       const mine = me && (g.white === me || g.black === me), tag = mine ? 'Your game' : known(friends, g) ? 'Friend' : known(followed, g) ? 'Following' : '';
       return `<a class="wt-row" href="game?id=${g.id}" data-id="${g.id}" aria-label="${escapeHTML(`${mine ? 'Your game' : 'Watch'}: ${people[g.white].username} (${g.white_rating}) against ${people[g.black].username} (${g.black_rating}), ${g.variant === 'chess960' ? 'Chess960 ' : ''}${TYPES[g.time_class] || ''} ${clock(g)}`)}">
-        <span class="wt-two">${player(g.white, g.white_rating, 'w')}${player(g.black, g.black_rating, 'b')}</span>${ic(g.time_class)}<span class="wt-tc">${clock(g)}${g.variant === 'chess960' ? '<span class="wt-tag">Chess960</span>' : ''}${tag ? `<span class="wt-tag">${tag}</span>` : ''}</span></a>`;
-    }).join('') : games.length ? '<div class="empty">No live game matches your search.</div>'
+        ${player(g.black, g.black_rating)}<div class="cb" aria-hidden="true"></div>${player(g.white, g.white_rating)}<span class="wt-i">${ic(g.time_class)}${clock(g)}${g.variant === 'chess960' ? '<span class="wt-tag">Chess960</span>' : ''}${tag ? `<span class="wt-tag">${tag}</span>` : ''}</span></a>`;
+    }).join('') + '</div>' : games.length ? '<div class="empty">No live game matches your search.</div>'
       : '<div class="empty">Nobody is playing right now. Games appear here by themselves.<br><a class="btn small" href="play">Play a game</a></div>';
-    if (html === drawn) return;   // nothing new: the list isn't touched while someone is about to click
-    const at = document.activeElement && document.activeElement.dataset.id, had = drawn && new Set([...$('games').querySelectorAll('[data-id]')].map(a => a.dataset.id));
-    drawn = html; $('games').innerHTML = html;
+    if (html === drawn) return paint();   // nothing new: the list isn't touched while someone is about to click
+    const focus = document.activeElement && document.activeElement.dataset.id, had = drawn && new Set([...$('games').querySelectorAll('[data-id]')].map(a => a.dataset.id));
+    drawn = html; $('games').innerHTML = html; paint();
     // A game that has just started comes in softly. Not after a search or a change of time control
     if (had && fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches) $('games').querySelectorAll('[data-id]').forEach(a => { if (!had.has(a.dataset.id) && a.animate) a.animate({ opacity: [0, 1], transform: ['translateY(-8px)', 'none'] }, { duration: 380, easing: 'ease-out' }); });
-    if (at) { const a = $('games').querySelector(`[data-id="${at}"]`); if (a) a.focus({ preventScroll: true }); }
+    if (focus) { const a = $('games').querySelector(`[data-id="${focus}"]`); if (a) a.focus({ preventScroll: true }); }
   }
 
   // ---------- Time control ----------
