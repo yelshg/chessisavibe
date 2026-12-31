@@ -154,7 +154,7 @@
 <script src="coach.js?v=19"></script>
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
-<script src="gamecheck.js?v=6"></script>
+<script src="gamecheck.js?v=7"></script>
 <script src="studyui.js?v=8"></script>
 <script type="module">
   import { Chess, is960 } from './chess960.js?v=1';
@@ -446,7 +446,7 @@
     const box = $('wnLow'), S = sideStats && sideStats[game.me];
     if (!S) { box.innerHTML = '<p class="wn-wait">Checking your moves…</p>'; return; }
     const top = ['brilliant', 'great', 'best', 'excellent', 'good'].filter(k => S.counts[k]).slice(0, 3);
-    const say = coachId === 'off' ? '' : coachIntro(coachId, { acc: S.acc, blunders: S.counts.blunder, misses: S.counts.miss, outcome: 'win', short: true });
+    const say = coachId === 'off' ? '' : coachIntro(coachId, { acc: settled ? S.acc : null, blunders: S.counts.blunder, misses: S.counts.miss, outcome: 'win', short: true });
     const html = `${say ? `<div class="coach">${charAvatar(coachId, 58)}<div class="coach-body"><div class="coach-say">${say}</div></div></div>` : ''}<div class="wn-tops">${top.map(k => `<div><span>${icon(KINDS[k], 24)}<b>${S.counts[k]}</b></span><small>${KINDS[k].label}</small></div>`).join('')}</div>`;
     if (box.dataset.is === html) return;
     const first = !box.dataset.is; box.dataset.is = html; box.innerHTML = html; box.classList.toggle('in', first);
@@ -620,8 +620,8 @@
   // Comparing with the position before the move made every move look a bit worse, more so at low depth.
   const QUICK_GO = 'go depth 12 movetime 400';
   const GAME_GO = GameCheck.FULL_GO;
-  const DEEP_GO = 'go depth 21 nodes 1600000 movetime 240000';
-  const SECOND_GO = 'go depth 18 nodes 600000 movetime 90000';
+  const DEEP_GO = 'go depth 21 nodes 1600000';
+  const SECOND_GO = 'go depth 18 nodes 600000';
   const EVAL_V = 7;   // checks saved with an older engine (or older rules) are redone
   function savedCheck(key) {
     try { const c = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(c) && c.length > 1 && c.every(e => e && e.v === EVAL_V) ? c : null; } catch { return null; }
@@ -652,7 +652,7 @@
     Object.assign(prog, p); tell({ pct: checkPct });
     const say = (el, t) => { if (el.textContent !== t) el.textContent = t; };
     say($('progressText'), !paused || settled ? prog.label : pool.some(h => h.busy) ? 'Pausing after this position…' : 'Analysis paused');
-    say($('progressNote'), prog.note + (!done || settled ? '' : paused ? ' What was found so far is kept while this page is open.' : ' You can review the moves now. Some grades may still change.'));
+    say($('progressNote'), prog.note + (!done || settled ? '' : paused ? ' What was found so far is kept while this page is open.' : ' You can review the moves now. Some grades may still change, and the accuracy comes at the end.'));
     say($('pauseBtn'), paused ? 'Continue' : 'Pause');
     $('pauseBtn').hidden = !done || settled; $('progressLine').hidden = settled;
     $('progressBar').style.width = (prog.of ? prog.n / prog.of * 100 : 0) + '%';
@@ -955,7 +955,8 @@
       return { acc, counts, parts };
     };
     const W = side('white'), B = side('black');
-    game.acc = { white: W.acc, black: B.acc };
+    // The quick look depends on the speed of the device, so its accuracy isn't shown: only the full check gives the same number everywhere
+    game.acc = final ? { white: W.acc, black: B.acc } : null;
     // Store the accuracy so the game lists can show it
     if (final) {
       const keep = s => s.parts.map(p => p.acc == null ? null : [+p.acc.toFixed(1), p.own]), save = game.saveAcc; game.saveAcc = null;
@@ -989,7 +990,7 @@
     const c = meColor(), S = sideStats[c], res = game.result;
     const outcome = res === '1/2-1/2' ? 'draw' : res === '*' ? null : (res === '1-0') === (c === 'w') ? 'win' : 'loss';
     $('coachIntro').hidden = false;
-    const text = coachId === 'off' ? '' : coachIntro(coachId, { acc: S.acc, blunders: S.counts.blunder, misses: S.counts.miss, outcome, short: phone() });
+    const text = coachId === 'off' ? '' : coachIntro(coachId, { acc: settled ? S.acc : null, blunders: S.counts.blunder, misses: S.counts.miss, outcome, short: phone() });
     $('coachIntro').innerHTML = coachHTML(text);
   }
   function openingCtx(i) {
@@ -1209,12 +1210,12 @@
   const botPic = px => `<span class="avatar rv-bot" style="width:${px}px;height:${px}px">${LU.icon('bot')}</span>`;
   function summaryHTML(W, B) {
     const pic = p => p.char ? charAvatar(p.char, 52) : p.bot ? botPic(52) : avatarHTML(p, 52);
-    const who = (p, X, c) => `<div class="rv-p">${pic(p)}<div class="rv-name">${escapeHTML(p.username)}</div><span class="rv-accbox ${c}">${X ? X.acc.toFixed(1) : '…'}<small>accuracy</small></span></div>`;
+    const who = (p, X, c) => `<div class="rv-p">${pic(p)}<div class="rv-name">${escapeHTML(p.username)}</div><span class="rv-accbox ${c}">${X && settled ? X.acc.toFixed(1) : '…'}<small>accuracy${X && !settled ? ', checking' : ''}</small></span></div>`;
     // A count above zero is a button: click it to jump to that kind of move (click again for the next one)
     const n = (X, k, side) => !X ? '<span class="zero">…</span>' : X.counts[k]
       ? `<button type="button" class="rv-jump" data-kind="${k}" data-side="${side}" aria-label="${X.counts[k]} ${KINDS[k].label.toLowerCase()}, ${side === 'w' ? 'White' : 'Black'}: go to ${X.counts[k] === 1 ? 'it' : 'the next one'}" title="Go to ${X.counts[k] === 1 ? 'the' : 'a'} ${KINDS[k].label.toLowerCase()} move${X.counts[k] === 1 ? '' : ' (click again for the next one)'}">${X.counts[k]}</button>` : '<span class="zero">0</span>';
     const head = '<thead><tr><th></th><th class="n" scope="col">White</th><th class="n" scope="col">Black</th></tr></thead>';
-    const part = q => q.acc !== null ? q.acc.toFixed(1) : `<span class="zero" title="${q.book ? 'Only known opening moves' : q.n ? 'Too few moves to say' : 'The game ended before this'}">${q.book ? 'Book' : '–'}</span>`;
+    const part = q => q.acc !== null ? settled ? q.acc.toFixed(1) : '…' : `<span class="zero" title="${q.book ? 'Only known opening moves' : q.n ? 'Too few moves to say' : 'The game ended before this'}">${q.book ? 'Book' : '–'}</span>`;
     return `<div class="rv-players">${who(game.white, W, 'w')}${who(game.black, B, 'b')}</div>
       <section class="rv-learn" id="learn" aria-labelledby="learnHead" hidden></section>
       ${W ? `<table class="rv-tab" id="parts"><caption>Accuracy by part of the game<small>The borders between the parts are approximate. They are set by how many pieces have been moved out or traded. Known opening moves don't count.</small></caption>${head}<tbody>${PARTS.map((t, p) => W.parts[p].n + B.parts[p].n ? `<tr><th scope="row">${t}</th><td class="n">${part(W.parts[p])}</td><td class="n">${part(B.parts[p])}</td></tr>` : '').join('')}</tbody></table>` : ''}

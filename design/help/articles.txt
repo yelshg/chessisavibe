@@ -570,6 +570,7 @@ R: game-review, profile-card
 # Other sites give another number
 Every site has its own way to calculate, and engines look to different depths. A difference of some points is normal. These numbers are estimates and can be wrong.
 Accuracy says how well you played in one game. It is not a rating.
+It appears when the full check is finished. A phone may need longer than a computer, but the number is the same on both.
 Winning chances are calculated with the formula published by Lichess. The accuracy formula is our own.
 
 === analysis-board | learn
