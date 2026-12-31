@@ -83,6 +83,7 @@
     premove:   { name: 'Premove played', group: 'board', dB: -2, rank: 10, len: .2, hint: 'Lighter than a normal move' },
     illegal:   { name: 'Illegal move', group: 'board', dB: -4, rank: 5, len: .2 },
     start:     { name: 'Game start', group: 'game', dB: -1, rank: 50, len: .6 },
+    nextgame:  { name: 'Next game of a match', group: 'game', dB: 1, rank: 52, len: 1.5, hint: 'Knockout matches, with the card on the board' },
     checkmate: { name: 'Checkmate', group: 'board', dB: 2, rank: 60, len: .8, hint: 'The king falls. Replaces the check sound' },
     win:       { name: 'You win', group: 'game', dB: 0, rank: 70, len: 1.1 },
     loss:      { name: 'You lose', group: 'game', dB: -2, rank: 70, len: 1 },
@@ -97,6 +98,7 @@
     lesson:    { name: 'Lesson finished', group: 'learn', dB: -1, rank: 48, len: 1.2 },
     practice:  { name: 'Exercise done', group: 'learn', dB: -1, rank: 45, same: 'solved', hint: 'Same sound as a solved puzzle' }
   };
+  const chime = (b, at, f, v = 1) => strike(b, at, { modes: bar(f).map(([h, a, d]) => [h, a, d * 2.4]), touch: 1.3, rub: [.08, 1800, 1], v });   // a tuned wooden bar that rings on
   const SCORE = {
     move:      (b, t, r) => t.tap(b, 0, { r }),
     opponent:  (b, t, r) => t.tap(b, 0, { r, p: .9, h: .85 }),
@@ -107,6 +109,7 @@
     premove:   (b, t, r) => t.tap(b, 0, { r, v: .8, p: 1.12, dry: true, ring: .75 }),
     illegal:   (b, t, r) => { t.tap(b, 0, { r, p: .82, h: .7, ring: .55, dry: true }); t.tap(b, .07, { r, v: .6, p: .76, h: .7, ring: .6, dry: true }); },
     start:     (b, t, r) => { t.tap(b, 0, { r, v: .7 }); t.tap(b, .15, { r, v: .9, p: .94 }); t.note(b, .15, t.motif[0], .45); },
+    nextgame:  (b, t, r) => { [[0, .4], [.1, .5], [.19, .65], [.27, .8]].forEach(([a, v]) => t.tap(b, a, { r, v, p: .88 })); [[147, 1], [220, .8], [294, .45]].forEach(([f, v]) => chime(b, .38, f, v)); },
     checkmate: (b, t, r) => { t.tap(b, 0, { r, h: 1.2 }); t.note(b, .1, t.low, .7); [[.2, .6], [.275, .4], [.33, .27], [.368, .17], [.395, .1]].forEach(([a, v]) => t.tap(b, a, { r, v, p: 1.1, dry: true, ring: .8 })); },
     win:       (b, t) => { t.note(b, 0, t.motif[0], .8); t.note(b, .13, t.motif[1], .85); t.note(b, .26, t.motif[2], 1); },
     loss:      (b, t) => { t.note(b, 0, t.motif[1], .7); t.note(b, .2, t.motif[0], .7); t.note(b, .2, t.low, .45); },
@@ -189,7 +192,7 @@
   const DEFAULT_SET = 'classic', DEFAULT_VOL = { all: 80, board: 100, learn: 100, note: 100 };
   // The events the older sets have always had. Everything else follows one of these until it is chosen on its own
   const SIX = ['move', 'capture', 'castle', 'check', 'end', 'lowtime'];
-  const FOLLOWS = { opponent: 'move', premove: 'move', promote: 'move', illegal: 'move', checkmate: 'check', start: 'end', open: 'end', win: 'end', loss: 'end', draw: 'end', timeout: 'lowtime',
+  const FOLLOWS = { opponent: 'move', premove: 'move', promote: 'move', illegal: 'move', checkmate: 'check', start: 'end', nextgame: 'start', open: 'end', win: 'end', loss: 'end', draw: 'end', timeout: 'lowtime',
     correct: 'move', wrong: 'move', solved: 'move', lesson: 'move', practice: 'move' };
   // What an older set plays for an event it has no sound for: a close sound of its own, or else the new Classic
   const OWN_STANDIN = { opponent: 'move', premove: 'move', checkmate: 'check', win: 'end', loss: 'end', draw: 'end' }, STANDIN_SET = 'wood';

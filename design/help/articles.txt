@@ -344,6 +344,8 @@ K: bracket locked lock pairings opponent single elimination double elimination m
 R: how-to-join-a-tournament, create-a-tournament, kinds-of-tournaments
 # The match
 You and your opponent play game after game until the time of the match is up. Then the higher score goes through. Some matches change to a faster clock on the way, with a break in between.
+Within a match the next game starts by itself a few seconds after the last one, with no rematch button. A card on the board shows the points and your colour. Between two time controls there can be a break.
+
 If it is a tie, an extra match of 5 minutes with 1 minute each decides. Tied again: the higher seed goes through.
 # Single or double
 - Single elimination: lose one match and you're out.

@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="design.css?v=5">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=11">
-<link rel="stylesheet" href="play.css?v=12">
+<link rel="stylesheet" href="play.css?v=13">
 </head>
 <body>
 
@@ -72,7 +72,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=70"></script>
 <script src="guard.js?v=2"></script>
-<script src="sound.js?v=4"></script>
+<script src="sound.js?v=5"></script>
 <script src="board.js?v=42"></script>
 <script src="playview.js?v=7"></script>
 <script src="gamecheck.js?v=6"></script>
@@ -129,9 +129,12 @@
     board.setOrientation(myColor || 'white');
     $('loading').hidden = true;
     $('gameView').hidden = false;
+    // Coming from the match page just as a game of the match begins
+    cardComes = !!(arena && arena.event_id && myColor && data.status === 'active' && !data.moves.length && Date.now() + offset - new Date(data.started_at) < 8000);
     apply(data);
     subscribe();
     setInterval(tick, 100);
+    if (cardComes) matchFacts(data).then(f => { if (gameId === data.id && g.status === 'active' && !g.moves.length) startCard(data, f); });
     if (myColor) { loadChat(); setInterval(() => { if (chat.open || Date.now() % 15000 < 5000) loadChat(); }, 5000); }
     // Backup in case live updates drop: refresh every 5 seconds
     setInterval(async () => {
@@ -211,6 +214,7 @@
       const mine = last.color === (myColor || 'white')[0]; heardMove = hist.length + last.san;
       setTimeout(() => playMoveSound(last, { mine }));   // a premove goes out first: starting the sound can take a moment
     }
+    if (hist.length || row.status !== 'active') hideCard();
     soundPly = hist.length;
     if (row.status === 'active' && myColor && !hist.length) startSound(row.id);
     pv.set(chess, row.move_ms);
@@ -226,8 +230,9 @@
     if (prevStatus === 'active' && row.status === 'aborted' && row.aborted_by === me && me && !row.tournament_id && row.termination !== 'abortedwaiting') abortWarning(me);
     playPremove();
   }
+  let cardComes = false;   // a knockout match: the card brings its own sound
   // Once per game, also after a reload
-  function startSound(id) { try { if (sessionStorage.getItem('begun') === id + '') return; sessionStorage.setItem('begun', id); } catch {} playSound('start'); if (nine()) msg(label960(g.start_fen) + ': the pieces start on shuffled squares. To castle, move your king onto your rook.', null, 15000); }
+  function startSound(id) { try { if (sessionStorage.getItem('begun') === id + '') return; sessionStorage.setItem('begun', id); } catch {} if (!cardComes) playSound('start'); if (nine()) msg(label960(g.start_fen) + ': the pieces start on shuffled squares. To castle, move your king onto your rook.', null, 15000); }
   // Your turn: play the premove if there is one. The board hands it over once only, and the server refuses a second
   // move for the same turn. While my last move is still on its way it waits; apply() runs again when that has arrived
   function playPremove() {
@@ -483,12 +488,13 @@
     // Knockout matches: the end moves back when the last game of a part ran on, so ask for it again
     if (myColor && arena.event_id && arena.fresh !== 2) {
       if (arena.fresh) return; arena.fresh = 1;
-      const go = r => { if (r && r.data) arena.ends_at = r.data.ends_at; arena.fresh = 2; arenaBanner(b); };
-      sb.from('tournaments').select('ends_at').eq('id', arena.id).maybeSingle().then(go, () => go());
+      const go = r => { if (r && r.data) Object.assign(arena, r.data); arena.fresh = 2; if (g && ['finished', 'aborted'].includes(g.status)) arenaBanner($('banner')); };
+      sb.from('tournaments').select('ends_at, starts_at, clocks').eq('id', arena.id).maybeSingle().then(go, () => go());
       return;
     }
     const back = arena.event_id ? 'Back to the match' : arena.swiss ? 'Back to the tournament' : arena.battle ? 'Back to the battle' : 'Back to the arena';
     const running = new Date(arena.ends_at) > new Date(Date.now() + offset);
+    const again = !!arena.event_id && running && !inBreak(), soon = n => again ? (n > 0 ? `Next game in <b class="cv-num">${n}</b>` : 'Starting the next game') : `${back} in ${n}`;
     let title = 'Game aborted', sub = arena.swiss ? 'A first move didn\'t come in time, so the opponent gets the point.' : 'No result: someone didn\'t make their first move in time.';
     // Knockout matches: a cancelled game counts for the other player (046_knockout_away.sql)
     if (arena.event_id && g.status === 'aborted' && new Date(g.ended_at) < new Date(arena.ends_at)) {
@@ -503,27 +509,99 @@
     }
     b.hidden = false;
     if (b.dataset.done) return; b.dataset.done = 1;
-    b.innerHTML = PlayUI.over({ title, why: sub, rating: myColor && running ? `<span id="backCount">${back} in 3</span>` : null,
-      main: `<a class="cv-btn main" href="tournament?id=${arena.id}">${back}</a>${g.status === 'finished' ? `<a class="cv-btn" href="review?id=${gameId}&start=1">Game review</a>` : ''}`,
-      more: `${myColor && running ? '<button class="cv-link" id="stayHere">Stay here</button>' : ''}${myColor && g.status === 'finished' ? '<button class="cv-link" id="reportBtn" title="Tell the club admins you think your opponent cheated">Report</button>' : ''}`, note: '<div id="reportBox"></div>' });
+    // Between two games of a match there is nothing to press: the countdown is the main thing, the rest are small links
+    const next3 = again && myColor && !arenaBanner.stayed, count = `<span id="backCount" role="status">${soon(3)}</span>`;
+    const acts = `<a class="cv-btn main" href="tournament?id=${arena.id}">${back}</a>${g.status === 'finished' ? `<a class="cv-btn" href="review?id=${gameId}&start=1">Game review</a>` : ''}`;
+    arenaBanner.acts = next3 ? acts : '';
+    b.innerHTML = PlayUI.over({ title, why: sub, rating: myColor && running && !next3 ? count : null, main: next3 ? count : acts,
+      more: `${next3 ? `<a class="cv-link mid" href="tournament?id=${arena.id}">Match page</a>${g.status === 'finished' ? `<a class="cv-link mid" href="review?id=${gameId}&start=1">Game review</a>` : ''}` : ''}${myColor && running ? '<button class="cv-link" id="stayHere">Stay here</button>' : ''}${myColor && g.status === 'finished' ? '<button class="cv-link" id="reportBtn" title="Tell the club admins you think your opponent cheated">Report</button>' : ''}`, note: '<div id="reportBox"></div>' });
     if ($('reportBtn')) $('reportBtn').onclick = () => { stopBack(); showReport(); };
     if ($('stayHere')) $('stayHere').onclick = stopBack;
     if (myColor && running && !backTimer && !arenaBanner.stayed) {
       let n = 3;
       backTimer = setInterval(() => {
         n--;
-        if ($('backCount')) $('backCount').textContent = `${back} in ${n}`;
-        if (n <= 0) { clearInterval(backTimer); nextGame(); }
+        if ($('backCount')) $('backCount').innerHTML = soon(n);
+        if (n <= 0) { clearInterval(backTimer); nextGame(again); }
       }, 1000);
     }
   }
-  // Straight to the next game if the opponent is ready too, otherwise to the match page
-  async function nextGame() {
-    let id = null;
-    if (arena.event_id) { try { id = (await Promise.race([sb.rpc('arena_tick', { p_t: arena.id }), new Promise(r => setTimeout(r, 2000, {}))])).data; } catch {} }
-    location.href = id && +id !== gameId ? 'game?id=' + id : 'tournament?id=' + arena.id;
+  // The break between two clocks of a match (as clockNow in arena.js)
+  function inBreak() {
+    const c = arena.clocks, at = Date.now() + offset; if (!c || !arena.starts_at) return false;
+    let s = +new Date(arena.starts_at);
+    for (let i = 0; i < c.length - 1; i++) {
+      const end = s + c[i].m * 60000; if (at < end) return false;
+      s = end + (c[i].p || 0) * 60000 + (c[i].x || 0) * 1000; if (at < s) return true;
+    }
+    return false;
   }
-  function stopBack() { clearInterval(backTimer); backTimer = null; arenaBanner.stayed = true; if ($('backCount')) $('backCount').remove(); if ($('stayHere')) $('stayHere').remove(); }
+  // Knockout matches: the next game opens here as soon as the server has made it, which it does when both players are ready.
+  // If the opponent isn't there within 8 seconds, or in a break: to the match page, which shows who is waited for
+  async function nextGame(again) {
+    const from = gameId, till = Date.now() + 8000, wait = ms => new Promise(r => setTimeout(r, ms));
+    while (again && Date.now() < till) {
+      let id = null, row = null;
+      try { id = (await Promise.race([sb.rpc('arena_tick', { p_t: arena.id }), wait(2000).then(() => ({}))])).data; } catch {}
+      if (arenaBanner.stayed || from !== gameId) return;
+      if (id && +id !== gameId) {
+        try { row = (await Promise.race([sb.from('games').select('*').eq('id', id).maybeSingle(), wait(2500).then(() => ({}))])).data; } catch {}
+        if (arenaBanner.stayed || from !== gameId) return;
+        if (!row || row.id !== +id) return location.href = 'game?id=' + id;
+        next.row = row; return goNext();
+      }
+      await wait(700); if (arenaBanner.stayed || from !== gameId) return;
+    }
+    location.href = 'tournament?id=' + arena.id;
+  }
+  // The card over the board when a game of a knockout match begins: which game, the points so far, the clock and your colour.
+  // It lets clicks through and leaves by itself, or at the first move
+  async function matchFacts(row) {
+    const late = new Promise(r => setTimeout(r, 1500, null));
+    const [a, b] = await Promise.all([
+      Promise.race([sb.from('tournament_players').select('player, score').eq('tournament_id', row.tournament_id).in('player', [row.white, row.black]).then(r => r.data, () => null), late]),
+      Promise.race([sb.from('games').select('id, base_seconds, increment_seconds').eq('tournament_id', row.tournament_id).lt('id', row.id).order('id', { ascending: false }).then(r => r.data, () => null), late])]);
+    return { score: a && a.length === 2 ? Object.fromEntries(a.map(p => [p.player, p.score])) : null, before: b };
+  }
+  // The card is written on a curtain of two halves. They meet in the middle of the board, and open up and down onto the new game.
+  // It moves like cloth: the middle of each edge goes first and the sides follow, so the edge bends on the way and is straight again at the end
+  function curtain(shut) {
+    const old = $('startCard'); if (old) old.remove(); clearTimeout(startCard.t);
+    const e = document.createElement('div'); e.id = 'startCard'; e.className = 'pg-start wait' + (shut ? ' shut' : ''); e.setAttribute('role', 'status');
+    e.innerHTML = `<svg class="pg-cur" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${'<path class="sh"/>'.repeat(8)}<path class="cl"/><path class="cl"/><path class="ed"/><path class="ed"/></svg><div class="pg-in"></div>`;
+    $('board').parentElement.append(e); if (shut) drapeAt(e, 1, 1); else sway(e, 460, true); return e;
+  }
+  // side and mid: how far the curtain is closed at the sides and in the middle, 0 to 1
+  function drapeAt(e, side, mid) {
+    const y = side * 50.3, c = 2 * mid * 50.3 - y, p = e.firstChild.children, open = Math.min(1, (1 - Math.min(side, mid)) * 12);
+    [y, 100 - y].forEach((v, i) => { const k = i ? 100 - c : c, line = `M0 ${v}Q50 ${k} 100 ${v}`; for (const j of [0, 2, 4, 6, 10]) p[i + j].setAttribute('d', line); p[i + 8].setAttribute('d', `M0 ${i * 100}V${v}Q50 ${k} 100 ${v}V${i * 100}Z`); });
+    for (const x of p) if (!x.classList.contains('cl')) x.style.opacity = open;
+  }
+  function sway(e, ms, closing) {
+    const t0 = performance.now(), lag = .11, soft = t => { t = Math.max(0, Math.min(1, t)); return closing ? 1 - (1 - t) ** 2.4 : 1 - (1 - t ** 1.7) ** 3; };   // gently off, and a long, quiet finish
+    cancelAnimationFrame(sway.f); (function step() {
+      const t = Math.min(1, (performance.now() - t0) / ms), mid = soft(t / (1 - lag)), side = soft((t - lag) / (1 - lag));
+      drapeAt(e, closing ? side : 1 - side, closing ? mid : 1 - mid); if (t < 1 && e.isConnected) sway.f = requestAnimationFrame(step);
+    })();
+  }
+  function startCard(row, facts) {
+    const now = $('startCard'), e = now && now.classList.contains('wait') ? now : curtain(true); cancelAnimationFrame(sway.f); drapeAt(e, 1, 1);   // quite closed while the boards change, also on a slow phone
+    const clock = x => `${+(x.base_seconds / 60).toFixed(1)}+${x.increment_seconds}`, last = facts.before && facts.before[0], side = c => {
+      const p = players[row[c]] || { username: 'Player' };
+      return `<div class="pg-vs-p ${c}">${avatarHTML(p, 64)}<b>${escapeHTML(p.username)}</b><small>${c === 'white' ? 'White' : 'Black'}</small></div>`;
+    };
+    e.classList.remove('wait'); e.lastChild.innerHTML = `<h2>${facts.before ? 'Game ' + (facts.before.length + 1) : 'Next game'}</h2>
+      <div class="pg-vs">${side('white')}<strong class="cv-num">${facts.score ? `${facts.score[row.white]}<i>–</i>${facts.score[row.black]}` : 'vs'}</strong>${side('black')}</div>
+      <p>${last && clock(last) !== clock(row) ? 'Now ' : ''}${clock(row)}${myColor ? `. <b>You play ${myColor === 'white' ? 'White' : 'Black'}</b>` : ''}</p>`;
+    playSound('nextgame'); startCard.t = setTimeout(hideCard, 2000);
+  }
+  function hideCard() {
+    const e = $('startCard'); if (!e || e.classList.contains('out') || e.classList.contains('wait')) return;   // wait: closed, the new game is still on its way
+    clearTimeout(startCard.t); e.classList.add('out');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return e.remove();
+    setTimeout(() => sway(e, 1000), 200); setTimeout(() => e.remove(), 1250);
+  }
+  function stopBack() { clearInterval(backTimer); backTimer = null; arenaBanner.stayed = true; const c = $('backCount'); if (c && arenaBanner.acts) { c.parentElement.innerHTML = arenaBanner.acts; $('banner').querySelectorAll('.mid').forEach(e => e.remove()); } else if (c) c.remove(); if ($('stayHere')) $('stayHere').remove(); }
 
   // Do something on the server, then show the game as it is now
   async function act(fn) {
@@ -780,31 +858,40 @@
     else e.textContent = arena ? 'The next game of this match opens here by itself.' : 'If they play again, the new game opens here by itself.';
     $('banner').append(e);
   }
-  // The board stays where it is. The pieces, names and moves of the old game fade out and those of the new one fade in
+  // The board stays where it is. The pieces, names and moves of the old game fade out and those of the new one fade in.
+  // In a knockout match a curtain closes over the old position instead, and opens on the new one
   async function goNext() {
     const row = next.row; if (!row || next.going) return;
     next.going = true; stopNext();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden || !$('board').animate;
-    const parts = () => [...$('board').querySelectorAll('.cb-pc'), $('topBar'), $('bottomBar'), $('banner'), $('movesBox')], wait = ms => new Promise(r => setTimeout(r, ms));
+    const match = !!arena && !!arena.event_id, drape = match && !row.moves.length; if (drape) curtain(calm);
+    const parts = () => [...(drape ? [] : $('board').querySelectorAll('.cb-pc')), $('topBar'), $('bottomBar'), $('banner'), $('movesBox')], wait = ms => new Promise(r => setTimeout(r, ms));
     const out = calm ? [] : parts().map(e => e.animate({ opacity: [1, 0] }, { duration: 320, easing: 'ease-in', fill: 'forwards' }));
     const people = sb.from('profiles').select('id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid').in('id', [row.white, row.black]).then(r => r.data, () => null);
-    const [ps] = await Promise.all([Promise.race([people, wait(2000)]), wait(calm ? 0 : 340)]);
+    const [ps, facts] = await Promise.all([Promise.race([people, wait(2000)]), match ? matchFacts(row) : null, wait(calm ? 0 : drape ? 480 : 340)]);
     (ps || []).forEach(p => players[p.id] = p);   // ratings and numbers of games have changed
     const was = $('board').getBoundingClientRect(), b = $('banner');
     if (channel) sb.removeChannel(channel);
     pv.stop(); Object.assign(pv, { hist: [], times: [], ply: null, at: null, drawn: '' });
     g = null; chess = new Chess(); startOf = heardMove = barsKey = toolsKey = ''; soundPly = -1; run = null;
+    if (myColor) {   // a player, in a knockout match: everything that belonged to the old game starts afresh
+      if (checker.fens.length) { checker.save(); checker.over = false; checker.run(0); }   // no engine work during a game
+      clearInterval(backTimer); backTimer = null; arenaBanner.stayed = false; arena.fresh = 0; flipped = false;
+      sending = false; sendNo++; firstWarned = lowWarned = false; seenOpp = false; oppGone = awayStart = 0; board.clearPremove('over');
+      myColor = me === row.white ? 'white' : 'black';
+    }
     delete b.dataset.done; b.innerHTML = ''; b.hidden = true;
     gameId = row.id; history.replaceState(history.state, '', 'game?id=' + gameId);   // Back still leads to where you came from
-    next.going = false; apply(row); subscribe(); playSound('start');
+    next.going = false; next.row = null; cardComes = drape; apply(row); subscribe(); if (!cardComes && (!myColor || row.moves.length)) playSound('start');   // a player's own start sound comes from apply()
     out.forEach(a => a.cancel());
+    if (cardComes) startCard(row, facts);
     if (!calm) {
       const now = $('board').getBoundingClientRect(), ease = 'cubic-bezier(.2,.7,.2,1)';
       parts().forEach(e => e.animate({ opacity: [0, 1] }, { duration: 480, easing: 'ease-out' }));
       // On phones the board is a little smaller after a game: let it grow instead of jump
-      if (Math.abs(was.width - now.width) > 1 || Math.abs(was.top - now.top) > 1) $('board').animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${was.left - now.left}px,${was.top - now.top}px) scale(${was.width / now.width})`, 'none'] }, { duration: 480, easing: ease });
+      if (Math.abs(was.width - now.width) > 1 || Math.abs(was.top - now.top) > 1) [$('board'), $('startCard')].forEach(e => e && e.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${was.left - now.left}px,${was.top - now.top}px) scale(${was.width / now.width})`, 'none'] }, { duration: 480, easing: ease }));
     }
-    msg(arena ? 'The next game of the match has started.' : 'They are playing again. This is the new game.', null);
+    if (!$('startCard')) msg(arena ? 'The next game of the match has started.' : 'They are playing again. This is the new game.', null);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !myColor) findNext(); });
 

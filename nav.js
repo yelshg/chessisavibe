@@ -388,7 +388,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   function soundSheet() {
     if (PAGE === 'sounds') return;   // already there
     if (window.openSoundSettings) return openSoundSettings();
-    const s = document.createElement('script'); s.src = 'sound.js?v=4'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
+    const s = document.createElement('script'); s.src = 'sound.js?v=5'; s.onload = () => openSoundSettings(); s.onerror = () => { location.href = 'sounds'; }; document.head.append(s);
   }
 
   // Help and support: the chat that finds answers (help.js), fetched when it's first opened. Without it, the help page
