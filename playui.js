@@ -51,5 +51,47 @@
       ? `<p class="pg-rate" aria-label="Your new rating is ${rating.now}, ${rating.change < 0 ? 'down' : 'up'} ${Math.abs(rating.change)}"><b>${rating.now}</b><span class="${rating.change < 0 ? 'down' : 'up'}">${rating.change < 0 ? '−' : '+'}${Math.abs(rating.change)}</span></p>` : ''}</div>
     ${typeof rating === 'string' ? `<p class="pg-note">${rating}</p>` : ''}<div class="pg-acts">${main}</div>${more ? `<div class="pg-links">${more}</div>` : ''}${note}`;
 
-  window.PlayUI = { icon, tool, menu, ask, clock, over, tag: r => r ? `<span class="pg-tag ${r}">${RESULT[r]}</span>` : '' };
+  // ---------- A game begins ----------
+  // The card is written on a curtain of two halves. They meet in the middle of the board, and open up and down onto the new game.
+  // It moves like cloth: the middle of each edge goes first and the sides follow, so the edge bends on the way and is straight again at the end.
+  // It lets clicks through and leaves by itself, or at the first move
+  const cover = () => document.getElementById('startCard'), still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden; let timer = 0;
+  // Close it: moving, or shut at once
+  function curtain(shut) {
+    clear(); const e = document.createElement('div'); e.id = 'startCard'; e.className = 'pg-start wait' + (shut ? ' shut' : ''); e.setAttribute('role', 'status');
+    e.innerHTML = `<svg class="pg-cur" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${'<path class="sh"/>'.repeat(8)}<path class="cl"/><path class="cl"/><path class="ed"/><path class="ed"/></svg><div class="pg-in"></div>`;
+    document.getElementById('board').parentElement.append(e); if (shut) drapeAt(e, 1, 1); else sway(e, 460, true); return e;
+  }
+  // side and mid: how far the curtain is closed at the sides and in the middle, 0 to 1
+  function drapeAt(e, side, mid) {
+    const y = side * 50.3, c = 2 * mid * 50.3 - y, p = e.firstChild.children, open = Math.min(1, (1 - Math.min(side, mid)) * 12);
+    [y, 100 - y].forEach((v, i) => { const k = i ? 100 - c : c, line = `M0 ${v}Q50 ${k} 100 ${v}`; for (const j of [0, 2, 4, 6, 10]) p[i + j].setAttribute('d', line); p[i + 8].setAttribute('d', `M0 ${i * 100}V${v}Q50 ${k} 100 ${v}V${i * 100}Z`); });
+    for (const x of p) if (!x.classList.contains('cl')) x.style.opacity = open;
+  }
+  function sway(e, ms, closing) {
+    const t0 = performance.now(), lag = .11, soft = t => { t = Math.max(0, Math.min(1, t)); return closing ? 1 - (1 - t) ** 2.4 : 1 - (1 - t ** 1.7) ** 3; };   // gently off, and a long, quiet finish
+    cancelAnimationFrame(sway.f); (function step() {
+      const t = Math.min(1, (performance.now() - t0) / ms), mid = soft(t / (1 - lag)), side = soft((t - lag) / (1 - lag));
+      drapeAt(e, closing ? side : 1 - side, closing ? mid : 1 - mid); if (t < 1 && e.isConnected) sway.f = requestAnimationFrame(step);
+    })();
+  }
+  // white and black: { pic, name }. mid: the points, or nothing for "vs". hold: how long it stays closed
+  function card({ title, white, black, mid = 'vs', line, hold = 1500 }) {
+    const now = cover(), e = now && now.classList.contains('wait') ? now : curtain(true); cancelAnimationFrame(sway.f); drapeAt(e, 1, 1);   // quite closed while the boards change, also on a slow phone
+    const side = (p, c) => `<div class="pg-vs-p ${c.toLowerCase()}">${p.pic}<b>${escapeHTML(p.name)}</b><small>${c}</small></div>`;
+    e.classList.remove('wait'); e.lastChild.innerHTML = `<h2>${title}</h2>
+      <div class="pg-vs">${side(white, 'White')}<strong class="cv-num">${mid}</strong>${side(black, 'Black')}</div>
+      <p>${line}</p>`;
+    if (!soundMuted('start')) playSound('nextgame');   // someone who switched the start sound off wants silence here too
+    timer = setTimeout(uncover, hold);
+  }
+  // Open it. While it is closed and the new game is still on its way (wait) it stays, unless force is true
+  function uncover(force) {
+    const e = cover(); if (!e || e.classList.contains('out') || (e.classList.contains('wait') && force !== true)) return;
+    clearTimeout(timer); e.classList.add('out'); if (still()) return e.remove();
+    setTimeout(() => sway(e, 1000), 200); setTimeout(() => e.remove(), 1250);
+  }
+  function clear() { clearTimeout(timer); cancelAnimationFrame(sway.f); const e = cover(); if (e) e.remove(); }
+
+  window.PlayUI = { icon, tool, menu, ask, clock, over, curtain, card, uncover, clear, still, tag: r => r ? `<span class="pg-tag ${r}">${RESULT[r]}</span>` : '' };
 })();

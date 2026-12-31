@@ -85,6 +85,7 @@ R: quick-match, challenge-a-member, play-the-computer, time-controls
 2. Open [Play](play). On a phone, the big **Play** button on the home page takes you there too.
 3. Choose how much time each player gets. 10 minutes is comfortable for a first game.
 4. Press **Start game** and wait for an opponent.
+When a game begins, a curtain opens on the board and shows who plays, the clock and your colour. Your first move opens it at once.
 To move, click a piece and then a square, or drag the piece.
 # Nobody there?
 We are a young club, so it can be quiet. [Challenge a member](help/challenge-a-member), join a [tournament](tournaments), or [play the computer](computer) in the meantime.
@@ -743,7 +744,7 @@ Choose **Sounds** in the menu, under your name (or under Settings when you aren'
 - **Master volume** for everything
 - Separate volumes for the board, learning and notifications
 - Sound packs, from **Classic** to **Crystal**
-- **Choose each sound yourself** to mix packs
+- **Choose each sound yourself** to mix packs. **New game** is the deep sound when a game begins
 **Restore defaults** puts everything back. You can listen to every pack on the [Sounds page](sounds).
 
 === privacy-settings | settings

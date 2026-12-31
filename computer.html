@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="design.css?v=5">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=11">
-<link rel="stylesheet" href="play.css?v=13">
+<link rel="stylesheet" href="play.css?v=14">
 </head>
 <body>
 
@@ -96,12 +96,12 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=70"></script>
 <script src="guard.js?v=2"></script>
-<script src="sound.js?v=5"></script>
+<script src="sound.js?v=6"></script>
 <script src="board.js?v=42"></script>
 <script src="playview.js?v=7"></script>
 <script src="coach.js?v=19"></script>
 <script src="gamecheck.js?v=6"></script>
-<script src="playui.js?v=2"></script>
+<script src="playui.js?v=3"></script>
 <script type="module">
   import { Chess, is960, start960 } from './chess960.js?v=1';
   import { tag960, line960, label960 } from './name960.js?v=1';
@@ -328,7 +328,7 @@
   function play(m, premove) {
     let move;
     try { move = chess.move(m); } catch { return; }
-    if (!move) return;
+    if (!move) return; PlayUI.uncover();
     times.push(times.length ? clockNow() - moveAt : 0); moveAt = Date.now();
     playMoveSound(move, { mine: move.color === myColor, premove });
     refresh();
@@ -426,7 +426,7 @@
 
   // Choose an opponent and colour: the board waits at the start, the side panel shows the characters
   function showSetup() {
-    board.clearPremove('new'); cancelSearch(); over = false; setMode(true); clearHelp();
+    noCurtain(); board.clearPremove('new'); cancelSearch(); over = false; setMode(true); clearHelp();
     chess = new Chess(); startFen = null; times = []; tc = null;
     $('botChat').hidden = true; $('over').hidden = true;
     // An unfinished game from before: offer to carry on with it (starting a new game replaces it)
@@ -441,7 +441,21 @@
     scrollTo(0, 0);
   }
 
-  function newGame() {
+  // The curtain (playui.js) closes over the old game, or over the board you chose at, and opens on the new one
+  let opening = 0, myPic = '';
+  async function newGame() {
+    if (opening) return; const my = opening = Date.now(), first = setup, pause = PlayUI.still() ? 0 : 480;
+    const closed = () => { PlayUI.curtain(!pause); return new Promise(r => setTimeout(r, pause)); };
+    if (!first) { await closed(); if (opening !== my) return; }
+    setUpGame(); if (first) { await closed(); if (opening !== my) return; }
+    const mine = { pic: myPic || avatarHTML({ username: 'You' }, 64), name: $('meName').textContent }, bot = { pic: charAvatar(botId, 64), name: CH().name }, w = myColor === 'w';
+    if (!chess.history().length && !over) PlayUI.card({ title: first ? 'New game' : 'Rematch', white: w ? mine : bot, black: w ? bot : mine, line: `${startFen ? 'Chess960, ' : ''}${tc ? tcText(tc.base / 60, tc.inc) : startFen ? 'no clock' : 'No clock'}. <b>You play ${w ? 'White' : 'Black'}</b>` });
+    else PlayUI.uncover(true);
+    if (w) return opening = 0;
+    setTimeout(() => { if (opening !== my) return; opening = 0; if (!chess.history().length && !thinking) engineMove(); }, 1700);   // the bot waits until you can see the board
+  }
+  function noCurtain() { opening = 0; PlayUI.clear(); }
+  function setUpGame() {
     board.clearPremove('new'); board.sel = null; cancelSearch(); over = false; setMode(false); clearHelp(); drawTools(); scrollTo(0, 0);
     tc = opt.tc; lowSaid = false;
     startFen = variant === 'chess960' && !practiceFen ? start960(Math.floor(Math.random() * 960)) : null;
@@ -457,9 +471,7 @@
     refresh();
     save();
     say('hello');
-    playSound('start');
     if (startFen) note(label960(startFen) + ': to castle, move your king onto your rook.', 9000);
-    engineMove();
   }
 
   function save() {
@@ -696,7 +708,7 @@
   getMyProfile().then(({ profile }) => {
     if (!profile) return;
     $('meName').textContent = profile.username;
-    $('meAvatar').innerHTML = avatarHTML(profile, 52);
+    $('meAvatar').innerHTML = avatarHTML(profile, 52); myPic = avatarHTML(profile, 64);
   });
 
   // Start: settings from the link, or resume a saved game
@@ -722,7 +734,7 @@
     return s.plies ? s : null;
   }
   function resumeSaved(s) {
-    board.clearPremove('new'); cancelSearch(); over = false; setMode(false); drawTools(); scrollTo(0, 0);
+    noCurtain(); board.clearPremove('new'); cancelSearch(); over = false; setMode(false); drawTools(); scrollTo(0, 0);
     chess = new Chess();
     startFen = null; try { chess.loadPgn(s.pgn); myColor = s.myColor; startFen = s.startFen || null; } catch { chess = new Chess(); }
     setVariant(startFen ? 'chess960' : 'standard');   // a rematch is the same kind of game

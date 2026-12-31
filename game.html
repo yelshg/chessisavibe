@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="design.css?v=5">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=11">
-<link rel="stylesheet" href="play.css?v=13">
+<link rel="stylesheet" href="play.css?v=14">
 </head>
 <body>
 
@@ -72,11 +72,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=70"></script>
 <script src="guard.js?v=2"></script>
-<script src="sound.js?v=5"></script>
+<script src="sound.js?v=6"></script>
 <script src="board.js?v=42"></script>
 <script src="playview.js?v=7"></script>
 <script src="gamecheck.js?v=6"></script>
-<script src="playui.js?v=2"></script>
+<script src="playui.js?v=3"></script>
 <script type="module">
   import { Chess } from './chess960.js?v=1';
   import { tag960, line960, label960 } from './name960.js?v=1';
@@ -129,12 +129,12 @@
     board.setOrientation(myColor || 'white');
     $('loading').hidden = true;
     $('gameView').hidden = false;
-    // Coming from the match page just as a game of the match begins
-    cardComes = !!(arena && arena.event_id && myColor && data.status === 'active' && !data.moves.length && Date.now() + offset - new Date(data.started_at) < 8000);
+    // Opened just as my game begins
+    cardComes = !!(myColor && data.status === 'active' && !data.moves.length && Date.now() + offset - new Date(data.started_at) < 12000);
     apply(data);
     subscribe();
     setInterval(tick, 100);
-    if (cardComes) matchFacts(data).then(f => { if (gameId === data.id && g.status === 'active' && !g.moves.length) startCard(data, f); });
+    if (cardComes) openCard(data);
     if (myColor) { loadChat(); setInterval(() => { if (chat.open || Date.now() % 15000 < 5000) loadChat(); }, 5000); }
     // Backup in case live updates drop: refresh every 5 seconds
     setInterval(async () => {
@@ -214,8 +214,9 @@
       const mine = last.color === (myColor || 'white')[0]; heardMove = hist.length + last.san;
       setTimeout(() => playMoveSound(last, { mine }));   // a premove goes out first: starting the sound can take a moment
     }
-    if (hist.length || row.status !== 'active') hideCard();
+    if (hist.length || row.status !== 'active') PlayUI.uncover();
     soundPly = hist.length;
+    const begins = prevStatus === 'pending' && row.status === 'active' && !!myColor && !hist.length; if (begins) cardComes = true;   // the challenge was accepted
     if (row.status === 'active' && myColor && !hist.length) startSound(row.id);
     pv.set(chess, row.move_ms);
     const tc = `${row.base_seconds / 60 >= 1 ? row.base_seconds / 60 : (row.base_seconds / 60).toFixed(1)}+${row.increment_seconds}`;
@@ -228,9 +229,10 @@
     if (!myColor) watchNext();
     if (prevStatus === 'active' && row.status === 'finished') { refreshBadges(); playResult(myColor && (row.result === '1/2-1/2' ? 'draw' : (row.result === '1-0') === (myColor === 'white') ? 'win' : 'loss'), row.termination); if (myColor && row.moves.length >= 2) checker.finish(row.moves, row.start_fen); }
     if (prevStatus === 'active' && row.status === 'aborted' && row.aborted_by === me && me && !row.tournament_id && row.termination !== 'abortedwaiting') abortWarning(me);
+    if (begins) openCard(row, true);
     playPremove();
   }
-  let cardComes = false;   // a knockout match: the card brings its own sound
+  let cardComes = false;   // the card brings its own sound
   // Once per game, also after a reload
   function startSound(id) { try { if (sessionStorage.getItem('begun') === id + '') return; sessionStorage.setItem('begun', id); } catch {} if (!cardComes) playSound('start'); if (nine()) msg(label960(g.start_fen) + ': the pieces start on shuffled squares. To castle, move your king onto your rook.', null, 15000); }
   // Your turn: play the premove if there is one. The board hands it over once only, and the server refuses a second
@@ -373,7 +375,7 @@
     try { move = chess.move(m); } catch { return; }
     if (!move) return;
     heardMove = chess.history().length + move.san; setTimeout(() => playMoveSound(move, { mine: true, premove }));   // after the move has left: this time is yours
-    soundPly = chess.history().length;
+    PlayUI.uncover(); soundPly = chess.history().length;
     const no = ++sendNo; sending = true; sentAt = Date.now(); sentPly = soundPly - 1;
     pv.set(chess, g.move_ms);
     updateCaptures(chess); tick();
@@ -554,8 +556,7 @@
     }
     location.href = 'tournament?id=' + arena.id;
   }
-  // The card over the board when a game of a knockout match begins: which game, the points so far, the clock and your colour.
-  // It lets clicks through and leaves by itself, or at the first move
+  // The card over the board when a game begins (playui.js): who plays, the clock and your colour, and in a knockout match which game it is and the points
   async function matchFacts(row) {
     const late = new Promise(r => setTimeout(r, 1500, null));
     const [a, b] = await Promise.all([
@@ -563,43 +564,20 @@
       Promise.race([sb.from('games').select('id, base_seconds, increment_seconds').eq('tournament_id', row.tournament_id).lt('id', row.id).order('id', { ascending: false }).then(r => r.data, () => null), late])]);
     return { score: a && a.length === 2 ? Object.fromEntries(a.map(p => [p.player, p.score])) : null, before: b };
   }
-  // The card is written on a curtain of two halves. They meet in the middle of the board, and open up and down onto the new game.
-  // It moves like cloth: the middle of each edge goes first and the sides follow, so the edge bends on the way and is straight again at the end
-  function curtain(shut) {
-    const old = $('startCard'); if (old) old.remove(); clearTimeout(startCard.t);
-    const e = document.createElement('div'); e.id = 'startCard'; e.className = 'pg-start wait' + (shut ? ' shut' : ''); e.setAttribute('role', 'status');
-    e.innerHTML = `<svg class="pg-cur" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${'<path class="sh"/>'.repeat(8)}<path class="cl"/><path class="cl"/><path class="ed"/><path class="ed"/></svg><div class="pg-in"></div>`;
-    $('board').parentElement.append(e); if (shut) drapeAt(e, 1, 1); else sway(e, 460, true); return e;
-  }
-  // side and mid: how far the curtain is closed at the sides and in the middle, 0 to 1
-  function drapeAt(e, side, mid) {
-    const y = side * 50.3, c = 2 * mid * 50.3 - y, p = e.firstChild.children, open = Math.min(1, (1 - Math.min(side, mid)) * 12);
-    [y, 100 - y].forEach((v, i) => { const k = i ? 100 - c : c, line = `M0 ${v}Q50 ${k} 100 ${v}`; for (const j of [0, 2, 4, 6, 10]) p[i + j].setAttribute('d', line); p[i + 8].setAttribute('d', `M0 ${i * 100}V${v}Q50 ${k} 100 ${v}V${i * 100}Z`); });
-    for (const x of p) if (!x.classList.contains('cl')) x.style.opacity = open;
-  }
-  function sway(e, ms, closing) {
-    const t0 = performance.now(), lag = .11, soft = t => { t = Math.max(0, Math.min(1, t)); return closing ? 1 - (1 - t) ** 2.4 : 1 - (1 - t ** 1.7) ** 3; };   // gently off, and a long, quiet finish
-    cancelAnimationFrame(sway.f); (function step() {
-      const t = Math.min(1, (performance.now() - t0) / ms), mid = soft(t / (1 - lag)), side = soft((t - lag) / (1 - lag));
-      drapeAt(e, closing ? side : 1 - side, closing ? mid : 1 - mid); if (t < 1 && e.isConnected) sway.f = requestAnimationFrame(step);
-    })();
-  }
   function startCard(row, facts) {
-    const now = $('startCard'), e = now && now.classList.contains('wait') ? now : curtain(true); cancelAnimationFrame(sway.f); drapeAt(e, 1, 1);   // quite closed while the boards change, also on a slow phone
-    const clock = x => `${+(x.base_seconds / 60).toFixed(1)}+${x.increment_seconds}`, last = facts.before && facts.before[0], side = c => {
-      const p = players[row[c]] || { username: 'Player' };
-      return `<div class="pg-vs-p ${c}">${avatarHTML(p, 64)}<b>${escapeHTML(p.username)}</b><small>${c === 'white' ? 'White' : 'Black'}</small></div>`;
-    };
-    e.classList.remove('wait'); e.lastChild.innerHTML = `<h2>${facts.before ? 'Game ' + (facts.before.length + 1) : 'Next game'}</h2>
-      <div class="pg-vs">${side('white')}<strong class="cv-num">${facts.score ? `${facts.score[row.white]}<i>–</i>${facts.score[row.black]}` : 'vs'}</strong>${side('black')}</div>
-      <p>${last && clock(last) !== clock(row) ? 'Now ' : ''}${clock(row)}${myColor ? `. <b>You play ${myColor === 'white' ? 'White' : 'Black'}</b>` : ''}</p>`;
-    playSound('nextgame'); startCard.t = setTimeout(hideCard, 2000);
+    const clock = x => `${+(x.base_seconds / 60).toFixed(1)}+${x.increment_seconds}`, last = facts.before && facts.before[0], match = !!arena && !!arena.event_id;
+    const side = c => { const p = players[row[c]] || { username: 'Player' }; return { pic: avatarHTML(p, 64), name: p.username }; };
+    PlayUI.card({ white: side('white'), black: side('black'), hold: match ? 2000 : 1500,
+      title: facts.title || (facts.before ? 'Game ' + (facts.before.length + 1) : match ? 'Next game' : !arena ? 'New game' : arena.swiss ? 'Swiss game' : arena.battle ? 'Club battle' : 'Arena game'),
+      mid: facts.score ? `${facts.score[row.white]}<i>–</i>${facts.score[row.black]}` : 'vs',
+      line: `${last && clock(last) !== clock(row) ? 'Now ' : ''}${clock(row)}${match ? '' : ` ${row.time_class}, ${row.rated ? 'rated' : 'casual'}`}${myColor ? `. <b>You play ${myColor === 'white' ? 'White' : 'Black'}</b>` : ''}` });
   }
-  function hideCard() {
-    const e = $('startCard'); if (!e || e.classList.contains('out') || e.classList.contains('wait')) return;   // wait: closed, the new game is still on its way
-    clearTimeout(startCard.t); e.classList.add('out');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return e.remove();
-    setTimeout(() => sway(e, 1000), 200); setTimeout(() => e.remove(), 1250);
+  // A game begins on this page: right after it was opened (closed at once), or while you waited here for an answer
+  async function openCard(row, closing) {
+    const match = !!arena && !!arena.event_id;
+    if (closing || match) PlayUI.curtain(!closing || PlayUI.still());
+    const [facts] = await Promise.all([match ? matchFacts(row) : {}, closing && !PlayUI.still() ? new Promise(r => setTimeout(r, 480)) : null]);
+    if (gameId === row.id && g.status === 'active' && !g.moves.length) startCard(row, facts); else PlayUI.uncover(true);
   }
   function stopBack() { clearInterval(backTimer); backTimer = null; arenaBanner.stayed = true; const c = $('backCount'); if (c && arenaBanner.acts) { c.parentElement.innerHTML = arenaBanner.acts; $('banner').querySelectorAll('.mid').forEach(e => e.remove()); } else if (c) c.remove(); if ($('stayHere')) $('stayHere').remove(); }
 
@@ -770,11 +748,17 @@
     if (error) { msg(error.message); rm.in = null; return syncRematch(); }
     if (yes) {
       if (rm.out) await sb.rpc('cancel_challenge', { p_game: rm.out });   // both asked: drop my copy
-      location.href = 'game?id=' + id;
-      return;
+      return openRematch(id);
     }
     rm.in = null; rm.note = ''; renderRematch();
     if (typeof refreshBadges === 'function') refreshBadges();
+  }
+  // The rematch opens here, on the same board. If it can't be read, its own page is loaded
+  async function openRematch(id) {
+    if (openRematch.id === id || gameId === id) return; openRematch.id = id;
+    let row = null; try { row = (await Promise.race([sb.from('games').select('*').eq('id', id).maybeSingle(), new Promise(r => setTimeout(r, 2500, {}))])).data; } catch {}
+    if (!row || row.id !== +id || row.status !== 'active' || arena) return location.href = 'game?id=' + id;
+    Object.assign(rm, { out: null, in: null, note: '', busy: false }); next.row = row; goNext();
   }
   async function cancelRematch() {
     rm.busy = true; renderRematch();
@@ -793,7 +777,7 @@
       rm.out ? sb.from('games').select('id, status').eq('id', rm.out).maybeSingle() : Promise.resolve({ data: null })
     ]);
     const out = mine.data;
-    if (out && out.status === 'active') { location.href = 'game?id=' + out.id; return; }
+    if (out && out.status === 'active') return openRematch(out.id);
     if (rm.out && out && out.status !== 'pending') { rm.out = null; rm.note = out.status === 'declined' ? `${escapeHTML(name(opp))} declined the rematch` : ''; }
     rm.in = incoming || null;
     if (rm.in) rm.note = '';
@@ -801,7 +785,7 @@
   }
   // Live: offers arrive and answers come back while this page is open (with a slow check as a backup)
   function watchRematch() {
-    if (rm.watching) return;
+    if (rm.watching) return syncRematch();
     rm.watching = true;
     syncRematch();
     const onChange = p => { const r = p.new || {}; if (r.id === rm.out || r.challenger === oppId() || (rm.in && r.id === rm.in.id)) syncRematch(); };
@@ -859,12 +843,12 @@
     $('banner').append(e);
   }
   // The board stays where it is. The pieces, names and moves of the old game fade out and those of the new one fade in.
-  // In a knockout match a curtain closes over the old position instead, and opens on the new one
+  // If nobody has moved yet a curtain closes over the old position instead, and opens on the new one
   async function goNext() {
     const row = next.row; if (!row || next.going) return;
     next.going = true; stopNext();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden || !$('board').animate;
-    const match = !!arena && !!arena.event_id, drape = match && !row.moves.length; if (drape) curtain(calm);
+    const match = !!arena && !!arena.event_id, drape = !row.moves.length; if (drape) PlayUI.curtain(calm);
     const parts = () => [...(drape ? [] : $('board').querySelectorAll('.cb-pc')), $('topBar'), $('bottomBar'), $('banner'), $('movesBox')], wait = ms => new Promise(r => setTimeout(r, ms));
     const out = calm ? [] : parts().map(e => e.animate({ opacity: [1, 0] }, { duration: 320, easing: 'ease-in', fill: 'forwards' }));
     const people = sb.from('profiles').select('id, username, display_name, avatar_url, country, rating_bullet, rating_blitz, rating_rapid, games_bullet, games_blitz, games_rapid').in('id', [row.white, row.black]).then(r => r.data, () => null);
@@ -876,7 +860,7 @@
     g = null; chess = new Chess(); startOf = heardMove = barsKey = toolsKey = ''; soundPly = -1; run = null;
     if (myColor) {   // a player, in a knockout match: everything that belonged to the old game starts afresh
       if (checker.fens.length) { checker.save(); checker.over = false; checker.run(0); }   // no engine work during a game
-      clearInterval(backTimer); backTimer = null; arenaBanner.stayed = false; arena.fresh = 0; flipped = false;
+      clearInterval(backTimer); backTimer = null; arenaBanner.stayed = false; if (arena) arena.fresh = 0; flipped = false;
       sending = false; sendNo++; firstWarned = lowWarned = false; seenOpp = false; oppGone = awayStart = 0; board.clearPremove('over');
       myColor = me === row.white ? 'white' : 'black';
     }
@@ -884,14 +868,14 @@
     gameId = row.id; history.replaceState(history.state, '', 'game?id=' + gameId);   // Back still leads to where you came from
     next.going = false; next.row = null; cardComes = drape; apply(row); subscribe(); if (!cardComes && (!myColor || row.moves.length)) playSound('start');   // a player's own start sound comes from apply()
     out.forEach(a => a.cancel());
-    if (cardComes) startCard(row, facts);
+    if (cardComes) startCard(row, facts || { title: 'Rematch' });
     if (!calm) {
       const now = $('board').getBoundingClientRect(), ease = 'cubic-bezier(.2,.7,.2,1)';
       parts().forEach(e => e.animate({ opacity: [0, 1] }, { duration: 480, easing: 'ease-out' }));
       // On phones the board is a little smaller after a game: let it grow instead of jump
       if (Math.abs(was.width - now.width) > 1 || Math.abs(was.top - now.top) > 1) [$('board'), $('startCard')].forEach(e => e && e.animate({ transformOrigin: ['0 0', '0 0'], transform: [`translate(${was.left - now.left}px,${was.top - now.top}px) scale(${was.width / now.width})`, 'none'] }, { duration: 480, easing: ease }));
     }
-    if (!$('startCard')) msg(arena ? 'The next game of the match has started.' : 'They are playing again. This is the new game.', null);
+    if (!match && !myColor) msg('They are playing again. This is the new game.', null); else if (!$('startCard')) msg(match ? 'The next game of the match has started.' : 'Your rematch has started.', null);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !myColor) findNext(); });
 
