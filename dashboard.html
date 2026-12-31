@@ -75,7 +75,7 @@ html[data-theme="light"] .db{--s1:#d96b0b;--s2:#2f74c0;--heat:217,107,11;--grid:
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=70"></script>
 <script>
-  // Every number comes from site_dashboard() in the database, which answers only the site admin (update 050)
+  // Every number comes from site_dashboard() in the database, which answers only the site admin (updates 050 and 056). It leaves out the admin's test accounts and sends their ids along (skip)
   const $ = id => document.getElementById(id), nf = n => Number(n || 0).toLocaleString('en-US'), E = escapeHTML, NY = 'America/New_York';
   let days = 30, D = null, asking = 0;
   const fmt = (t, o) => new Date(t).toLocaleString('en-US', { timeZone: NY, ...o }), noon = d => new Date(d + 'T12:00:00');
@@ -137,7 +137,9 @@ html[data-theme="light"] .db{--s1:#d96b0b;--s2:#2f74c0;--heat:217,107,11;--grid:
     if (!from || !to) return put('Choose both dates.');
     if (from > to) return put('The first date must be before the second one.');
     if (from < '2020-01-01') return put('Choose a later first date.');
-    const { data, count: n, error } = await sb.from('profiles').select('username, created_at', { count: 'exact' }).gte('created_at', midnight(from)).lt('created_at', midnight(nextDay(to, 1))).order('created_at', { ascending: false }).limit(SHOWN);
+    let ask = sb.from('profiles').select('username, created_at', { count: 'exact' }).gte('created_at', midnight(from)).lt('created_at', midnight(nextDay(to, 1)));
+    if (D.skip && D.skip.length) ask = ask.not('id', 'in', `(${D.skip.join(',')})`);
+    const { data, count: n, error } = await ask.order('created_at', { ascending: false }).limit(SHOWN);
     if (my !== pick.ask || !pick.open) return;
     if (error || n == null) return put("Couldn't count the members. Check your connection and choose the dates again.");
     const long = d => noon(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -172,7 +174,7 @@ html[data-theme="light"] .db{--s1:#d96b0b;--s2:#2f74c0;--heat:217,107,11;--grid:
       <section class="panel" style="grid-column:1/-1"><div class="panel-head"><h2>Tournaments</h2></div>${table(['Name', 'Type', 'When', '#Joined', '#Played', '#Games', 'State'], D.tournaments.map(t => { const ahead = new Date(t.starts_at) > new Date(D.at); return [`<a href="${t.page}?id=${t.id}">${E(t.name)}</a>`, (t.variant === 'chess960' ? 'Chess960 ' + KIND[t.kind].toLowerCase() : KIND[t.kind]) || E(t.kind), fmt(t.starts_at, { weekday: 'short', month: 'short', day: 'numeric' }), nf(t.joined), ahead ? '–' : nf(t.played), ahead ? '–' : nf(t.games), state(t)]; }), 'No tournaments yet.')}</section>
       <section class="panel"><div class="panel-head"><h2>Newest members</h2></div>${table(['Member', 'Joined', '#Games', 'Last online'], D.newest.map(r => [who(r.username), timeAgo(r.created_at), nf(r.games), seen(r)]), 'No members yet.')}</section>
       <section class="panel"><div class="panel-head"><h2>Most active members</h2></div>${table(['Member', '#Games', '#Won', 'Last online'], D.active.map(r => [who(r.username), nf(r.games), Math.round(r.won / r.games * 100) + '%', seen(r)]), 'No games between members in this period.')}</section>`;
-    $('asof').textContent = `Only you can see this page. As of ${fmt(D.at, { hour: 'numeric', minute: '2-digit' })}, US Eastern.`;
+    $('asof').textContent = `Only you can see this page. As of ${fmt(D.at, { hour: 'numeric', minute: '2-digit' })}, US Eastern.${D.skip && D.skip.length ? ` Without your ${many(D.skip.length, 'test account', 'test accounts')}.` : ''}`;
   }
   const tip = $('tip'), hideTip = () => { tip.hidden = true; };
   const say = html => { $('note').innerHTML = html; $('note').hidden = !html; };
