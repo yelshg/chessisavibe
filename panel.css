@@ -31,7 +31,7 @@
   .st-pn > .st-fold.mv,.st-pane > .st-fold.mv{border-top:1px solid var(--cv-line)}
   .rv-moves li:not(.rv-var){grid-template-columns:48px 112px 112px minmax(0,1fr)} .rv-moves.has-times li:not(.rv-var){grid-template-columns:48px 112px 112px minmax(0,1fr)}
   #movesPanel .rv-moves li,#movesPanel .rv-moves.has-times li:not(.rv-var){padding:0 16px 0 0;border:0} .rv-moves .mn{padding-left:16px;font-size:var(--cv-t2)}
-  #movesPanel .rv-moves li:nth-child(even){background:color-mix(in srgb,var(--cv-panel) 70%,transparent) !important}
+  #movesPanel .rv-moves{background:color-mix(in srgb,var(--cv-panel) 70%,transparent)}
   .rv-mv{font-size:.9375rem} .rv-moves .rv-times{justify-self:end}
   .st .cv-moves{grid-template-columns:48px 112px 112px minmax(0,1fr);font-size:.9375rem} .st .cv-moves > *{border:0} .st .cv-moves > i{grid-column:1;padding:0 0 0 16px;font-size:var(--cv-t2)} .st .cv-moves > button{font-size:.9375rem;padding:0 8px} .st .cv-moves > :is(p,div){grid-column:1/-1;padding-right:16px;padding-left:16px !important}
   .st-acts{gap:0 20px;margin:0 -16px;padding:0 16px;border-color:var(--cv-line)} .st-acts .cv-link{min-height:38px}
