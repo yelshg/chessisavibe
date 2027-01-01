@@ -208,8 +208,10 @@
       // A new move clears the drawn arrows (like the big chess sites)
       const key = l => l ? l.from + l.to : '';
       if (key(last) !== key(this.last) || (chess && this.chess && chess.fen() !== this.chess.fen())) this.shapes = [];
-      // While you are choosing a premove the opponent may move: the piece you hold and an open promotion choice stay as they are
-      const was = this.opts.canPremove && this.sel, p = was && chess.get(was), box = this.opts.canPremove && this.el.querySelector('.cb-promo');
+      // While you are choosing a premove the opponent may move: the piece you hold and an open promotion choice stay as they are.
+      // The same when the position is only drawn again (in Game Review, when new grades arrive)
+      const fen = chess && chess.fen(), keep = this.opts.canPremove || fen === this.drawn; this.drawn = fen;
+      const was = keep && this.sel, p = was && chess.get(was), box = keep && this.el.querySelector('.cb-promo');
       this.chess = chess; this.last = last || null; this.sel = p && this.usable(p.color) ? was : null; this.render();
       if (box && this.usable(box.dataset.color)) this.el.appendChild(box);
     }
