@@ -87,7 +87,7 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
 .pg .pr-feedback{margin:0 0 12px;border-radius:0;background:var(--cv-panel);color:var(--cv-ivory);font-size:var(--cv-t2);box-shadow:inset 4px 0 0 var(--cv-dust)} .pg .pr-feedback b{color:inherit} .pg .pr-feedback.good{box-shadow:inset 4px 0 0 var(--cv-good)} .pg .pr-feedback.warn{box-shadow:inset 4px 0 0 var(--cv-brass)} .pg .pr-feedback.bad{box-shadow:inset 4px 0 0 var(--cv-bad)}
 .pg .pr-lines{margin:0 0 12px;font-size:var(--cv-t2)} .pg .pr-lines div{border-radius:0;background:none;padding:4px 0;border-bottom:1px solid var(--cv-line)}
 .pg .cv-eval{position:absolute;right:calc(100% + 8px);top:0;bottom:0;width:20px} .pg .cv-eval span{font-size:10px;inset:auto -4px 6px} .pg .cv-eval.neg span{inset:6px -4px auto}
-.pg .cv-eval.flipped i{inset:0 0 auto} .pg .cv-eval.flipped span{inset:6px -4px auto} .pg .cv-eval.flipped.neg span{inset:auto -4px 6px}
+.pg .cv-eval.flipped i{--ey:calc(var(--e,50%) - 100%)} .pg .cv-eval.flipped span{inset:6px -4px auto} .pg .cv-eval.flipped.neg span{inset:auto -4px 6px}
 
 /* ---------- Marks on the board: each one looks different, whatever board and pieces are set ---------- */
 .pg .cb-sq.lm{background-image:linear-gradient(var(--cv-last),var(--cv-last)),var(--sq-img,none)} .cb-no-highlight .pg .cb-sq.lm{background-image:var(--sq-img,none)}
@@ -127,7 +127,7 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
   .pg-pre{min-height:44px;padding:4px 2px} .pg-mid .msg.show{position:absolute;left:0;right:0;bottom:0;z-index:3;margin:0;padding:12px 14px;background:var(--cv-panel);color:var(--cv-ivory)}
   .pg-say{position:absolute;left:12px;right:12px;bottom:4px;z-index:2;margin:0;padding:8px 12px;pointer-events:none} .pg .pr-feedback{margin:4px 0 0;padding:6px 10px} .pg .pr-lines{margin:0} .pg .pr-lines div{padding:1px 0;font-size:.8125rem;line-height:1.55}
   .pg-ctl{justify-content:space-between;min-height:68px;padding:4px 8px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--cv-line)} .pg-ctl .cv-tool{flex:1 1 0;min-width:44px} .pg-ask{flex-wrap:nowrap} .pg-ask p{flex:1 1 0;line-height:1.25}
-  .pg .cv-eval,.pg .cv-eval.flipped{inset:100% 0 auto;width:auto;height:10px} .pg .cv-eval i,.pg .cv-eval.flipped i{inset:0 auto 0 0;width:var(--e,50%);height:auto} .pg .cv-eval span{display:none} .pg .cv-eval::after{left:calc(50% - 1px);right:auto;top:0;bottom:0;width:2px;height:auto}
+  .pg .cv-eval,.pg .cv-eval.flipped{inset:100% 0 auto;width:auto;height:10px} .pg .cv-eval i,.pg .cv-eval.flipped i{--ex:calc(var(--e,50%) - 100%);--ey:0} .pg .cv-eval span{display:none} .pg .cv-eval::after{left:calc(50% - 1px);right:auto;top:0;bottom:0;width:2px;height:auto}
   html.nav-focus .pg-main ~ footer{display:none}
   .pg.done .cv-taken{display:none}
   /* After the game the names get smaller and the result takes their room */
@@ -159,7 +159,7 @@ html:not([data-theme="light"]) .cv-taken .cap-b{filter:none;margin-right:-11px} 
   .pg .moves{display:flex;overflow:auto hidden;scrollbar-width:none;border-bottom:1px solid var(--cv-line)} .pg .moves li,.pg .moves li:nth-child(odd){display:flex;flex:none;gap:2px;min-height:44px;border:0} .pg .moves .mn{padding-left:8px} .pg .gx-times{display:none} .pg .gx-mv{min-height:44px}
   .pg-ctl{justify-content:space-between;min-height:52px;padding:0;border:0} .pg-ctl .cv-tool{flex:1 1 0;min-width:44px;min-height:50px;padding:4px 2px} .pg-ask{flex-wrap:nowrap} .pg-ask p{flex:1 1 0;font-size:var(--cv-t2);line-height:1.2} .pg-ask .cv-btn{padding:0 10px}
   .pg-pre{min-height:40px;padding:2px 0} .pg-net,.pg-offer{margin:4px 0;padding:6px 10px} .pg-over{gap:8px;padding:4px 0} .pg-over .cv-btn{min-height:44px;padding:0 12px;font-size:var(--cv-t2)} .pg-res .cv-h3{font-size:1.5rem} .pg-res p{margin-top:2px;font-size:var(--cv-t2)}
-  .pg .cv-eval,.pg .cv-eval.flipped{inset:0 calc(100% + 3px) 0 auto;width:11px;height:auto} .pg .cv-eval i{inset:auto 0 0;width:auto;height:var(--e,50%)} .pg .cv-eval.flipped i{inset:0 0 auto;width:auto;height:var(--e,50%)} .pg .cv-eval::after{left:0;right:0;top:calc(50% - 1px);bottom:auto;width:auto;height:2px} .pg .cv-eval span{display:none}
+  .pg .cv-eval,.pg .cv-eval.flipped{inset:0 calc(100% + 3px) 0 auto;width:11px;height:auto} .pg .cv-eval i{--ex:0;--ey:calc(100% - var(--e,50%))} .pg .cv-eval.flipped i{--ex:0;--ey:calc(var(--e,50%) - 100%)} .pg .cv-eval::after{left:0;right:0;top:calc(50% - 1px);bottom:auto;width:auto;height:2px} .pg .cv-eval span{display:none}
   .pg-say{position:static;margin:0 0 4px;padding:6px 10px} html.nav-focus .pg-main ~ footer{display:none}
 }
 

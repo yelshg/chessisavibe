@@ -301,12 +301,12 @@ html.cb-no-coords .cv-board .co,html.cb-no-legal .cv-dot::after{display:none}
 .cv-board .mk{border-radius:50%;outline:2px solid rgba(13,14,15,.55)}
 /* Evaluation bar: the ivory part is White's. The number stands on the side that is better. On phones it lies above the board */
 .cv-eval{position:relative;width:36px;background:#3d4144;box-shadow:inset 0 0 0 1px var(--cv-dust);overflow:hidden}
-.cv-eval i{position:absolute;inset:auto 0 0;height:var(--e,50%);background:#f4eee3;transition:height .3s ease-out,width .3s ease-out}
+.cv-eval i{position:absolute;inset:0;background:#f4eee3;transform:translate(var(--ex,0),var(--ey,calc(100% - var(--e,50%))));will-change:transform}   /* --e is moved by slideBar in board.js */
 .cv-eval::after{content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;background:var(--cv-orange)}
 .cv-eval span{position:absolute;z-index:1;inset:auto 0 8px;color:#0d0e0f;font-size:13px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
 .cv-eval.neg span{inset:8px 0 auto;color:#fff}
 @media (max-width:860px) and (orientation:portrait){
-  .cv-eval{width:100%;height:26px}.cv-eval i{inset:0 auto 0 0;width:var(--e,50%);height:auto}
+  .cv-eval{width:100%;height:26px}.cv-eval i{--ex:calc(var(--e,50%) - 100%);--ey:0}
   .cv-eval::after{left:calc(50% - 1px);right:auto;top:0;bottom:0;width:2px;height:auto}
   .cv-eval span,.cv-eval.neg span{inset:5px auto auto 10px}.cv-eval.neg span{left:auto;right:10px}
 }

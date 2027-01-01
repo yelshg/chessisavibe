@@ -60,9 +60,10 @@
     if (e.mate != null) return `${s} can force checkmate in ${Math.abs(e.mate)}`;
     return a < 50 ? 'The game is level' : a < 150 ? `${s} is a little better` : a < 350 ? `${s} is clearly better` : `${s} is winning`;
   }
-  function evalBar(el, e, flipped) {
-    el.style.setProperty('--e', (e ? winPct(e.cp) : 50).toFixed(1) + '%');
-    el.classList.toggle('neg', !!e && e.cp < 0); el.classList.toggle('flipped', !!flipped);
+  // No value yet for this position: the bar waits where it is, without a number. off: there is nothing to wait for, so back to the middle
+  function evalBar(el, e, flipped, off) {
+    if (e || off) { slideBar(el, e ? winPct(e.cp) : 50); el.classList.toggle('neg', !!e && e.cp < 0); }
+    el.classList.toggle('flipped', !!flipped);
     el.querySelector('span').textContent = fmt(e).replace(/^\+/, '');
     el.setAttribute('aria-label', e ? `Evaluation: ${words(e)}, ${fmt(e)}` : 'Evaluation: not known yet');
   }

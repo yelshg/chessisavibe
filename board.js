@@ -637,6 +637,24 @@
     berserk: ic('<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>'),
     check: ic('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
   };
-  Object.assign(window, { moveSquares, moveGlide, GAME_ICONS, Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT,
+  // The evaluation bar follows its value like a weight on a soft spring: a new reading changes where it is going, never how fast it is
+  // moving, so many readings in a row still look like one movement. The styles turn --e into a transform (design.css).
+  const bars = new WeakMap(), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function slideBar(el, pct) {
+    let b = bars.get(el); if (!b) bars.set(el, b = { x: 50, v: 0, to: 50, run: 0, t: 0 });
+    b.to = Math.max(0, Math.min(100, pct));
+    const put = () => el.style.setProperty('--e', +b.x.toFixed(3) + '%');
+    if (calm.matches || document.hidden || !el.offsetParent) { cancelAnimationFrame(b.run); b.run = 0; b.x = b.to; b.v = 0; return put(); }
+    if (b.run || b.x === b.to) return;
+    const W = 11; b.t = 0;
+    const step = now => {
+      const dt = b.t ? Math.min(.05, (now - b.t) / 1000) : 1 / 60; b.t = now;
+      const d = b.x - b.to, k = Math.exp(-W * dt), c = b.v + W * d; b.x = b.to + (d + c * dt) * k; b.v = (b.v - W * c * dt) * k;
+      if (Math.abs(b.x - b.to) < .02 && Math.abs(b.v) < .2) { b.x = b.to; b.v = 0; b.run = 0; } else b.run = requestAnimationFrame(step);
+      put();
+    };
+    b.run = requestAnimationFrame(step);
+  }
+  Object.assign(window, { slideBar, moveSquares, moveGlide, GAME_ICONS, Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT,
     updateCaptures, BOARD_THEMES, PIECE_SETS, PREMOVE_COLORS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars, squareCSS });
 })();

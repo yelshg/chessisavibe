@@ -32,17 +32,17 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="modulepreload" href="chess960.js?v=1">
 <link rel="stylesheet" href="pages.css?v=106">
-<link rel="stylesheet" href="design.css?v=5">
+<link rel="stylesheet" href="design.css?v=6">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=11">
 <link rel="stylesheet" href="explorer.css?v=3">
 <link rel="stylesheet" href="editor.css?v=3">
-<link rel="stylesheet" href="study.css?v=4">
+<link rel="stylesheet" href="study.css?v=5">
 <link rel="stylesheet" href="panel.css?v=2">
 </head>
 <body>
 <header class="site-nav"></header>
-<script src="nav.js?v=30"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=31"></script><span id="navUp" hidden></span>
 
 <main class="cv st-main">
   <div class="st" id="st">
@@ -172,12 +172,12 @@
 <script src="auth.js?v=70"></script>
 <script src="guard.js?v=2"></script>
 <script src="sound.js?v=6"></script>
-<script src="board.js?v=42"></script>
+<script src="board.js?v=43"></script>
 <script src="gamecheck.js?v=7"></script>
 <script src="explorer.js?v=4"></script>
 <script src="editor.js?v=3"></script>
 <script src="learnui.js?v=1"></script>
-<script src="studyui.js?v=8"></script>
+<script src="studyui.js?v=9"></script>
 <script type="module">
   import { Chess, is960 } from './chess960.js?v=1';
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -233,7 +233,7 @@
     if (n === undefined || i < 0) return; e.preventDefault(); const b = all[(n + all.length) % all.length]; b.click(); b.focus();
   });
   let shown = null;
-  function setEval(e) { shown = e; S.evalBar($('evalbar'), e, board.orientation === 'black'); }
+  function setEval(e, off) { shown = e; S.evalBar($('evalbar'), e, board.orientation === 'black', off); }
 
   // ---------- Open a game or a position ----------
   const say = t => { $('pasteErr').textContent = t; };
@@ -587,7 +587,7 @@
     const on = $('engOn').checked && view === 'analysis';
     $('lines').style.minHeight = on ? P.lines * 36 + 'px' : '';
     updateThreat();
-    if (!on) { $('engDepth').textContent = 'Off'; $('lines').innerHTML = '<div class="st-ln none">Turn the engine on to see its best lines.</div>'; $('lines').classList.remove('stale'); needJudge(); drawJudge(); return setEval(null); }
+    if (!on) { $('engDepth').textContent = 'Off'; $('lines').innerHTML = '<div class="st-ln none">Turn the engine on to see its best lines.</div>'; $('lines').classList.remove('stale'); needJudge(); drawJudge(); return setEval(null, true); }
     const fen = cur.fen;
     if (fen === lineFen && !lineNext) return;
     lineStale = true; $('lines').classList.add('stale');
@@ -616,7 +616,7 @@
     lineEng.postMessage(P.time ? 'go movetime ' + P.time * 1000 : 'go infinite');
   }
   function onLine(line) {
-    if (line.startsWith('bestmove')) { lineBusy = false; lineIgnore = false; if (lineNext) startLines(); return; }
+    if (line.startsWith('bestmove')) { lineBusy = false; lineIgnore = false; if (lineNext) startLines(); else if (live()) setEval(lineData[0]); return; }
     if (!line.startsWith('info') || !lineFen || lineNext || lineIgnore || !/ multipv \d/.test(line) || !/ pv /.test(line) || / (lower|upper)bound/.test(line)) return;
     const k = +line.match(/ multipv (\d+)/)[1] - 1, d = +(line.match(/ depth (\d+)/) || [0, 0])[1];
     if (lineStale) { lineStale = false; lineData = []; lineDepth = 0; }
@@ -631,7 +631,7 @@
   function drawLines(note) {
     if (view !== 'analysis' || !$('engOn').checked) return;
     $('engDepth').textContent = lineDepth ? `Depth ${lineDepth}, Stockfish 19` : 'Stockfish 19';
-    if (live()) setEval(lineData[0]);
+    if (live() && lineData[0].depth >= Math.max(10, Math.min(20, known(cur)?.depth || 0))) setEval(lineData[0]);   // the first, shallow looks jump about
     drawJudge();   // also redraws the arrows
     tellExplorer();
     if (note) return $('lines').innerHTML = `<div class="st-ln none">${note}</div>`;

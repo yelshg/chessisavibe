@@ -370,7 +370,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   function lookSheet() {
     if (PAGE === 'profile') { location.hash = '#board'; return; }   // the settings page has all of it already
     if (!window.setBoardPrefs) {                                    // a page without a board: fetch the board's file first
-      const s = document.createElement('script'); s.src = 'board.js?v=42'; s.onload = lookSheet; document.head.append(s); return;
+      const s = document.createElement('script'); s.src = 'board.js?v=43'; s.onload = lookSheet; document.head.append(s); return;
     }
     const now = getBoardPrefs(), pic = (k, c) => { const u = pieceSrc(c, k); return `<img src="${u}" alt="" loading="lazy"${u.startsWith('http') ? ' onerror="cbPieceFallback(this)"' : ''}>`; };
     const d = sheet('Board and pieces', `<h3>Board</h3><div class="cv-swatches" data-g="board">${Object.entries(BOARD_THEMES).map(([k, t]) => `<button type="button" data-v="${k}" aria-pressed="${k === now.board}"><span class="s"><i style="background:${squareCSS(t, 0, 0)}"></i><i style="background:${squareCSS(t, 1, 0)}"></i></span>${esc(t.label)}</button>`).join('')}</div>
