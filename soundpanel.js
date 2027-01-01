@@ -9,7 +9,7 @@
 
   function mount(box, { open = false } = {}) {
     const id = 'snd' + ++n, packs = g => Object.entries(SOUND_SETS).filter(([, s]) => s.group === g).map(([k, s]) => `<div class="pk"><button type="button" class="pl" data-try="${k}" aria-label="Listen to ${s.label}"${k === 'none' ? ' hidden' : ''}>${PLAY}</button>
-      <label><input type="radio" name="${id}" value="${k}"><span><b>${s.label}</b><small>${k === 'none' ? 'No sounds' : g === 'new' ? SoundPacks.PACKS[s.pack].line : s.by}${k === 'classic' ? '. The default' : ''}</small></span></label></div>`).join('');
+      <label><input type="radio" name="${id}" value="${k}"><span><b>${s.label}</b><small>${k === 'none' ? 'No sounds' : g === 'new' ? SoundPacks.PACKS[s.pack].line : s.by}${k === defaultSet() ? '. The default' : ''}</small></span></label></div>`).join('');
     box.classList.add('cv-snd');
     box.innerHTML = `<label class="cv-switch">Sound<input type="checkbox" data-on></label>
       <div class="body">

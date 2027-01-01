@@ -66,7 +66,7 @@
     shapes:     { label: 'Shapes', by: 'flugsio', license: 'CC BY-SA 4.0' },
     letter:     { label: 'Letters', by: 'usolando', license: 'AGPLv3+' }
   };
-  const DEFAULT_PREFS = { board: 'sand', pieces: 'cburnett', coords: true, legal: true, highlight: true, autoQueen: false, confirmResign: true, premove: true, premoveColor: 'blue', site: '' };   // site: the site's colour, '' for orange or the dark squares' colour
+  const DEFAULT_PREFS = { get board() { return window.newHere && newHere() ? 'oak' : 'sand'; }, pieces: 'cburnett', coords: true, legal: true, highlight: true, autoQueen: false, confirmResign: true, premove: true, premoveColor: 'blue', site: '' };   // site: the site's colour, '' for orange or the dark squares' colour
   // The two squares of a premove: a colour of their own, so they never look like the last move
   const PREMOVE_COLORS = { blue: { label: 'Blue', c: '#2f7de0' }, violet: { label: 'Violet', c: '#8a55dc' }, pink: { label: 'Pink', c: '#d9488f' }, green: { label: 'Green', c: '#3c9a3f' }, grey: { label: 'Grey', c: '#59636f' } };
   function getBoardPrefs() {

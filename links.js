@@ -1,6 +1,10 @@
 // Clean addresses: /event/9 instead of /event?id=9. Loaded first on every page, together with <base href="/">.
 // Old addresses keep working: they are read as before and shown the clean way. The server side is cloudflare/links-worker.js;
 // without it, 404.html opens the old address. The list below must be the same in both files.
+// Someone who opens the site for the first time starts with the new board, pieces and sounds ("start" 2). Whoever was here before
+// keeps the old ones (1). For members auth.js decides by the day they joined
+try { if (!localStorage.getItem('start')) localStorage.setItem('start', localStorage.length ? '1' : '2'); } catch {}
+window.newHere = () => { try { return localStorage.getItem('start') === '2'; } catch { return false; } };
 (() => {
   const MAIN = { event: 'id', tournament: 'id', game: 'id', review: 'id', player: 'u', club: 'c', course: 'c', endgame: 't', messages: 'u', practice: 'p', saved: 'c' };
   const OK = /^\w[\w.-]*$/, parts = path => path.split('/').filter(Boolean);

@@ -189,7 +189,7 @@
   };
   // The recorded sets are much louder than the rest: turned down a little, so changing packs needs no change of volume (dB)
   const TRIM = { sfx: -6, nes: -7, piano: -4.5, futuristic: -6 };
-  const DEFAULT_SET = 'classic', DEFAULT_VOL = { all: 80, board: 100, learn: 100, note: 100 };
+  const defaultSet = () => window.newHere && newHere() ? 'crystal' : 'classic', DEFAULT_VOL = { all: 80, board: 100, learn: 100, note: 100 };
   // The events the older sets have always had. Everything else follows one of these until it is chosen on its own
   const SIX = ['move', 'capture', 'castle', 'check', 'end', 'lowtime'];
   const FOLLOWS = { opponent: 'move', premove: 'move', promote: 'move', illegal: 'move', checkmate: 'check', start: 'end', nextgame: 'start', open: 'end', win: 'end', loss: 'end', draw: 'end', timeout: 'lowtime',
@@ -212,13 +212,13 @@
     return P = { set, vol, off: Array.isArray(p.off) ? SOUND_EVENTS.filter(ev => p.off.includes(ev)) : [] };
   }
   function store(p) {
-    const out = { ...p.set }; for (const ev of SIX) out[ev] = out[ev] || DEFAULT_SET;
+    const out = { ...p.set }; for (const ev of SIX) out[ev] = out[ev] || defaultSet();
     if (Object.keys(DEFAULT_VOL).some(k => p.vol[k] !== DEFAULT_VOL[k])) out.vol = p.vol;
     if (p.off.length) out.off = p.off;
     try { localStorage.setItem('soundPick', JSON.stringify(out)); } catch {}
     changed();
   }
-  const setFor = (ev, p = prefs()) => p.set[ev] || (FOLLOWS[ev] ? setFor(FOLLOWS[ev], p) : DEFAULT_SET);
+  const setFor = (ev, p = prefs()) => p.set[ev] || (FOLLOWS[ev] ? setFor(FOLLOWS[ev], p) : defaultSet());
   const getSoundPick = () => Object.fromEntries(SOUND_EVENTS.map(ev => [ev, setFor(ev)]));
   const soundPack = () => { const v = Object.values(getSoundPick()); return v.every(x => x === v[0]) ? v[0] : 'mixed'; };
   function setSoundPack(id) { if (SOUND_SETS[id]) { const p = prefs(); store({ ...p, set: Object.fromEntries(SIX.map(ev => [ev, id])) }); } }
@@ -456,10 +456,10 @@
   let panel = null; const mine = document.currentScript && document.currentScript.src;
   function soundPanel() {
     if (window.SoundPanel) return Promise.resolve(window.SoundPanel);
-    return panel = panel || new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('soundpanel.js?v=2', mine || location.href).href; s.onload = () => ok(window.SoundPanel); s.onerror = () => { panel = null; no(); }; document.head.append(s); });
+    return panel = panel || new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('soundpanel.js?v=3', mine || location.href).href; s.onload = () => ok(window.SoundPanel); s.onerror = () => { panel = null; no(); }; document.head.append(s); });
   }
   const openSoundSettings = () => soundPanel().then(p => p.open(), () => { location.href = 'sounds'; });
 
-  Object.assign(window, { SOUND_SETS, SOUND_EVENTS, playSound, playOpening, playMoveSound, playResult, soundOn, setSound, previewSound, previewPack, stopPreview, getSoundPick, soundPack, setSoundPack, setSoundFor,
+  Object.assign(window, { SOUND_SETS, defaultSet, SOUND_EVENTS, playSound, playOpening, playMoveSound, playResult, soundOn, setSound, previewSound, previewPack, stopPreview, getSoundPick, soundPack, setSoundPack, setSoundFor,
     soundVolume, setSoundVolume, soundMuted, setSoundMuted, soundState, restoreSounds, soundSource: source, soundPanel, openSoundSettings });
 })();

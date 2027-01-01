@@ -47,7 +47,7 @@ main.cv:not([data-cv]){background-color:transparent}
 
 /* ---------- Buttons, fields, switches ---------- */
 .cv-btn,.btn{border-radius:99px;box-shadow:var(--rim),var(--lift1)}
-.cv-btn:not(.main,.line,.done){background:linear-gradient(165deg,color-mix(in srgb,var(--cv-raised) 90%,#fff),var(--cv-raised) 60%)} .cv-btn:not(.main,.line,.done):hover{background:var(--cv-ivory)}
+.cv-btn:where(:not(.main,.line,.done)){background:linear-gradient(165deg,color-mix(in srgb,var(--cv-raised) 90%,#fff),var(--cv-raised) 60%)} .cv-btn:where(:not(.main,.line,.done)):hover{background:var(--cv-ivory)}
 .cv-btn.main,.btn:not(.ghost,.danger,.social-btn),.st-main .btn:not(.ghost),.lu .btn:not(.ghost){background:var(--main);box-shadow:var(--main-lift)} .cv-btn.main:hover{filter:brightness(1.07)}
 .cv-btn.line{background:color-mix(in srgb,currentColor 8%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 34%,transparent)} .cv-btn.line:hover{background:var(--cv-ivory)}
 .btn.ghost,.btn.danger,.btn.social-btn{border-color:transparent;box-shadow:var(--rim),var(--lift1)} .btn.small{border-radius:99px}
@@ -128,7 +128,7 @@ input[type="checkbox"]:not(.cv-switch *):not(.cv-tog *){border-radius:6px}
   .hm-ask{right:auto;bottom:auto;margin:10px 12px 0;border-radius:24px;padding:8px 10px 8px 20px}
   .hm-pad[data-cv],.hc .hc-top,.hc .hc-stuck,.lu-next{margin-inline:8px;border-radius:24px}
   .hm-all{gap:8px;padding:10px 12px} .cv-rank{gap:8px;padding:0 12px 12px} .cv-rank > *{border-radius:16px}
-  .hm-play{left:calc(var(--navw,0px) + 12px);right:12px;bottom:calc(var(--navb) + 6px)} .hm-play .cv-btn{border-radius:24px;box-shadow:var(--main-lift),0 10px 26px rgba(0,0,0,.45)}
+  .hm-play{background:none;left:calc(var(--navw,0px) + 12px);right:12px;bottom:calc(var(--navb) + 6px)} .hm-play .cv-btn{border-radius:24px;box-shadow:var(--main-lift),0 10px 26px rgba(0,0,0,.45)}
   .op-go{left:calc(var(--navw,0px) + 12px);right:12px;bottom:calc(var(--navb,0px) + 6px);border-radius:99px}
   .lu-row:hover{box-shadow:0 0 0 8px var(--cv-panel)}
 }
@@ -153,3 +153,5 @@ input[type="checkbox"]:not(.cv-switch *):not(.cv-tog *){border-radius:6px}
 @media (min-width:861px) and (max-width:1160px){.cv-seat .plate{padding:11px 7px;gap:3px 4px} .cv-seat b{font-size:1rem} .cv-seat .plate span{font-size:.85rem}}
 @media (max-width:860px){.lu-nav{margin-top:14px} .lu-nav button{padding:0 16px} .lu-nav [aria-selected="true"]{border:0}}
 html body .club-badge:not(.cl-card *){border-radius:20%} .cl-edit{border-radius:20%}
+/* Home has dark and light parts in the light theme: no fade under its menu */
+html[data-theme="light"]:not(.nav-focus) body:has(main.home):not(.ph-rv)::after{display:none}

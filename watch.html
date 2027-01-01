@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="expect" href="#navUp" blocking="render">
 <base href="/">
-<script src="links.js?v=2"></script>
+<script src="links.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="pages.css?v=107">
 <link rel="stylesheet" href="design.css?v=7">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
-<link rel="stylesheet" href="nav.css?v=12">
+<link rel="stylesheet" href="nav.css?v=13">
 <link rel="modulepreload" href="chess960.js?v=1">
 <style>
 .wt-bar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--line)}
@@ -61,12 +61,12 @@
 @media (max-width:720px){.wt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:6px}.wt-row{padding:8px 6px}.wt-p{font-size:.84rem;gap:5px}}
 @media (max-width:520px){.wt-bar{padding-left:14px;padding-right:14px;gap:8px}.wt-bar input{padding-left:10px;padding-right:6px}.wt-pick>button{padding:0 9px;gap:5px}}
 </style>
-<link rel="stylesheet" href="float.css?v=2">
+<link rel="stylesheet" href="float.css?v=3">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=31"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=32"></script><span id="navUp" hidden></span>
 
 <main class="wrap page">
   <h1>Watch</h1>
@@ -86,10 +86,10 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="help/">Help</a> · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=70"></script>
+<script src="auth.js?v=71"></script>
 <script src="guard.js?v=2"></script>
-<script src="sound.js?v=6"></script>
-<script src="board.js?v=43"></script>
+<script src="sound.js?v=7"></script>
+<script src="board.js?v=44"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);

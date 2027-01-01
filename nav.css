@@ -184,3 +184,7 @@ html.fp-off.ph-lock{overflow:auto;height:auto} html.fp-off.ph-lock body{position
 .cv-app-note{padding-top:14px;border-top:1px solid var(--cv-line);color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.5}
 /* Opened as an app: the page may use the whole screen, so what lies at its edges keeps clear of the phone's corners and bottom line */
 html.app-fit body{padding-right:env(safe-area-inset-right)} html.app .cv-sheet:not(.aside){padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)} html.app .cv-sheet > div{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+/* After a tap: no frame on the menu or on the buttons of its windows, and no grey flash on phones */
+html.by-tap .site-nav :is(a,button):focus-visible,html.by-tap .cv-sheet :is(a,button):focus-visible{outline:none}
+.cv-phone :is(a,button),.cv-sheet :is(a,button){-webkit-tap-highlight-color:transparent}
+.cv-phone :is(a,button):active{color:#f4eee3}

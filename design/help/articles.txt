@@ -723,6 +723,7 @@ Choose **Board and pieces** in the menu. You can do this during a game too.
 - Boards and piece sets
 - Letters and numbers, dots for possible moves, and the last move
 - Premoves and their colour
+New here? You start with the **Oak** board and the **Classic** pieces.
 The same choices are in [Settings, Board & Pieces](profile#board).
 When you are logged in, your choice is saved to your account.
 
@@ -744,7 +745,7 @@ R: no-sound, board-and-pieces
 Choose **Sounds** in the menu, under your name (or under Settings when you aren't logged in).
 - **Master volume** for everything
 - Separate volumes for the board, learning and notifications
-- Sound packs, from **Classic** to **Crystal**
+- Sound packs, from **Classic** to **Crystal**. New members start with **Crystal**
 - **Choose each sound yourself** to mix packs. **New game** is the deep sound when a game begins
 **Restore defaults** puts everything back. You can listen to every pack on the [Sounds page](sounds).
 

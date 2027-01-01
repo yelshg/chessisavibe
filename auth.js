@@ -404,7 +404,7 @@ const SYNC_RELOAD = {
 };
 const SYNC_LISTEN = { puzzles: ['puzzleStats', 'puzzleSeen', 'puzzleSetup'] };   // pages that update themselves ('accountsync')
 // New members start with the Oak board and the Staunty pieces. Whoever joined before this moment keeps what they had
-const NEW_LOOK = { since: '2026-12-28T06:00:00Z', board: 'oak', pieces: 'staunty' };
+const NEW_LOOK = { since: '2026-12-28T06:00:00Z', board: 'oak', pieces: 'cburnett', soundSince: '2027-01-01T03:00:00Z', sound: 'crystal' };
 const accountSync = (() => {
   const META = 'accountSync';   // { owner, fresh, k: { item: { r: version last seen, d: 1 if changed here since, ids } } }
   const rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem, tracked = new Set(SYNC_KEYS);
@@ -494,6 +494,9 @@ const accountSync = (() => {
     if (error) { available = false; return { error }; }
     available = true;
     const server = Object.fromEntries(list.map(r => [r.key, r.rev]));
+    // What counts for whatever this member never chose: the start of the day they joined, on every device
+    const wasNew = window.newHere && newHere(), isNew = Date.parse(session.user.created_at) > Date.parse(NEW_LOOK.soundSince);
+    if (get('start') !== (isNew ? '2' : '1')) { put('start', isNew ? '2' : '1'); applied(['boardPrefs', 'soundPick'].filter(k => get(k) == null)); }
     let m = meta();
     // First time with this account: settings saved before member_data existed
     if (m.fresh && SYNC_KEYS.some(k => !server[k])) {
@@ -504,8 +507,11 @@ const accountSync = (() => {
       // A new member who hasn't picked a board or pieces, also not before signing up
       const look = parse(get('boardPrefs'), {});
       if (!server.boardPrefs && !old.boardPrefs && Date.parse(session.user.created_at) > Date.parse(NEW_LOOK.since)
-        && (look.board || 'sand') === 'sand' && (look.pieces || 'cburnett') === 'cburnett' && !look.site) {
+        && (look.board || 'sand') === 'sand' && (look.pieces || 'cburnett') === 'cburnett' && !look.site && !(wasNew && look.board)) {
         put('boardPrefs', JSON.stringify({ ...look, board: NEW_LOOK.board, pieces: NEW_LOOK.pieces })); was.push('boardPrefs'); m.k.boardPrefs = { r: 0, d: 1 };
+      }
+      if (isNew && !server.soundPick && !old.soundPick && get('soundPick') == null) {
+        put('soundPick', JSON.stringify(Object.fromEntries(['move', 'capture', 'castle', 'check', 'end', 'lowtime'].map(k => [k, NEW_LOOK.sound])))); was.push('soundPick'); m.k.soundPick = { r: 0, d: 1 };
       }
       setMeta(m); applied(was);
     }
