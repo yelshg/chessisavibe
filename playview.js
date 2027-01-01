@@ -45,6 +45,8 @@
       if (!same) { this.stop(); this.ply = null; }
       this.list(); this.draw();
     }
+    // Who won by checkmate or on time ('w' or 'b'), otherwise null: the last position then shows the two icons
+    finish(winner) { this.winner = winner || null; this.board.setEnd(this.chess && this.at === this.hist.length ? this.winner : null); }
     list() {
       const max = Math.max(4000, ...this.times), h = this.hist;
       const cell = i => h[i] ? `<button type="button" class="gx-mv" data-ply="${i + 1}">${sanHTML(h[i].san, i % 2)}</button>` : '<span></span>';
@@ -69,6 +71,7 @@
         this.drawn = key; this.at = at;
         this.board.set(pos, last ? moveSquares(last) : null);
       }
+      this.board.setEnd(at === n ? this.winner : null);
       this.moves.querySelectorAll('.on').forEach(b => b.classList.remove('on'));
       const cur = this.moves.querySelector(`[data-ply="${at}"]`);
       if (cur) {

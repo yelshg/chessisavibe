@@ -184,6 +184,10 @@
       e.preventDefault(); e.stopPropagation();   // the arrow keys also step through the moves
     });
   }
+  // The two icons at the end of a game (drawn for this site)
+  const FALLEN = '<circle cx="10" cy="10" r="10" fill="#d8342c"/><path class="ce-king" d="M9.350 3.300h1.300v1.150h1.150v1.250h-1.150v1.100c.5.150.850.500 1 .950.650-.500 1.600-.550 2.250-.100.950.650 1.100 1.950.350 2.950l-1.500 1.900H7.250l-1.500-1.900C5 9.600 5.150 8.300 6.100 7.650c.650-.450 1.600-.400 2.250.100.150-.450.500-.800 1-.950V5.700H8.200V4.450h1.150zM7.150 13.200h5.700l.550 1.800H6.600z" fill="#1b1414"/>';
+  const CROWN = '<circle class="ce-ring" cx="10" cy="10" r="9.4" fill="none" stroke="#7fd069" stroke-width="1.1"/><circle cx="10" cy="10" r="10" fill="#5fae4b"/><path class="ce-crown" d="M5.400 13.900 4.500 7.300l3.150 2.450L10 5.600l2.350 4.150L15.500 7.300l-.900 6.600z" fill="#fff" stroke="#fff" stroke-width=".7" stroke-linejoin="round"/>';
+
   class Board {
     // opts: { orientation, canMove(color) -> bool, legal(square) -> verbose moves, onMove({from,to,promotion}), pieces (set, for previews) }
     // Game pages also give: canPremove(color) -> bool (the opponent is thinking), onPremove(premove or null, why), keys (play with the keyboard)
@@ -330,8 +334,31 @@
       }
       this.el.innerHTML = html;
       this.drawShapes();
+      if (this.end) this.drawEnd();
       if (this.drag && this.drag.ghost) { const img = this.el.querySelector(`[data-sq="${this.drag.from}"] .cb-pc`); if (img) img.style.opacity = '.3'; }
       if (this.anim) this.slide(this.anim);
+    }
+
+    // ---------- The end of a game: a fallen king on the loser, a crown on the winner ----------
+    // winner: 'w' or 'b' after checkmate or time; null takes the two icons away. They appear once, one after the other (pages.css)
+    setEnd(winner) {
+      if ((winner || null) === (this.end || null)) return;
+      this.end = winner || null; this.endAt = performance.now();
+      const e = this.el.querySelector('.cb-end'); if (e) e.remove();
+      if (this.end) this.drawEnd(); else this.el.querySelectorAll('.cb-sq.mated').forEach(q => q.classList.replace('mated', 'chk'));   // no new drawing: a piece may be gliding
+    }
+    drawEnd() {
+      this.el.querySelectorAll('.cb-sq.chk').forEach(q => q.classList.replace('chk', 'mated'));   // its red fades away
+      const mark = (p, body, d) => {
+        const [x, y] = this.xy(p.square).map(n => n * 12.5), bx = Math.min(x + 5.55, 97.25), by = Math.max(y - 5.75, 2.75);   // the king's corner, whole at the board's edge
+        return `<svg viewBox="0 0 20 20" style="left:${bx}cqw;top:${by}cqw;--fx:${x - bx}cqw;--fy:${y + .6 - by}cqw;--d:${d}s">${body}</svg>`;
+      };
+      const kings = this.chess.board().flat().filter(p => p && p.type === 'k');
+      const box = document.createElement('div'); box.className = 'cb-end'; box.setAttribute('aria-hidden', 'true');   // the page says the result in words
+      box.innerHTML = kings.map(p => p.color === this.end ? mark(p, CROWN, 1.25) : mark(p, FALLEN, .6)).join('');
+      // The board is drawn again now and then: carry on where the icons were, don't start over
+      this.el.style.setProperty('--endt', ((performance.now() - this.endAt) / 1000).toFixed(2) + 's');
+      this.el.appendChild(box);
     }
 
     // Glide a piece from one square to another (set board.anim = { from, to } just before set()).

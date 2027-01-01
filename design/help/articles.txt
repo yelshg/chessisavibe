@@ -182,6 +182,7 @@ In a normal game each player has 2 minutes for the first move. Otherwise the gam
 In tournaments it is shorter: 30 seconds in arenas and knockouts, 1 minute in Swiss.
 # During the game
 Your clock runs on when you close the page or lose your connection. Our server ends the game when the time is up, even when nobody has the page open.
+When a game ends by checkmate or on time, the winner's king gets a crown and the loser's king a fallen king.
 To come back, open [Play](play) and choose **Games**, or open the game's address again. The board is as you left it.
 When your opponent has left the page, it says **Away** next to their name.
 
