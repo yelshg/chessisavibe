@@ -7,14 +7,16 @@
   //   blunder: chance per move of a human-type slip (a plausible but worse move)
   //   spread: how far (centipawns) below the best move it will still happily play
   //   likes: 'captures' | 'checks' | 'quiet' | 'trades' | null, which kinds of moves it prefers
+  // The ids stay as they are when a name changes: saved games, settings and pictures use them
+  // (pip is Ollie, bea is Pip, viktor is Otter).
   const CHARACTERS = {
-    pip:    { name: 'Pip',    level: 1, elo: 400, color: '#f2a93b', title: 'Brand-new player', blurb: 'Just learned how the knight moves. Very excited about it.', blunder: .30, spread: 400, likes: 'captures' },
-    bea:    { name: 'Bea',    level: 2, elo: 700, color: '#e06c9f', title: 'Park regular', blurb: 'Plays every Saturday in the park and loves trading pieces.', blunder: .2, spread: 220, likes: 'trades' },
+    pip:    { name: 'Ollie',  level: 1, elo: 400, color: '#f2a93b', title: 'Brand-new player', blurb: 'Just learned how the knight moves. Very excited about it.', blunder: .30, spread: 400, likes: 'captures' },
+    bea:    { name: 'Pip',    level: 2, elo: 700, color: '#e06c9f', title: 'Park regular', blurb: 'Plays every Saturday in the park and loves trading pieces.', blunder: .2, spread: 220, likes: 'trades' },
     rosa:   { name: 'Rosa',   level: 3, elo: 1000, color: '#3f9a8c', title: 'Patient teacher', blurb: 'A kind club coach. Plays fair, explains everything.', blunder: .12, spread: 150, likes: null, coach: true },
     dex:    { name: 'Dex',    level: 4, elo: 1300, color: '#ff7a2f', title: 'Hype attacker', blurb: 'All gas, no brakes. Goes for your king every game.', blunder: .1, spread: 120, likes: 'checks', coach: true },
     mei:    { name: 'Mei',    level: 5, elo: 1650, color: '#5b8def', title: 'Calm strategist', blurb: 'Quiet, solid and patient. Waits for you to slip.', blunder: .06, spread: 60, likes: 'quiet' },
     tariq:  { name: 'Tariq',  level: 6, elo: 1950, color: '#9b6bd6', title: 'Tactics wizard', blurb: 'Loves sharp positions, sacrifices and traps.', blunder: .04, spread: 45, likes: 'captures' },
-    viktor: { name: 'Viktor', level: 7, elo: 2250, color: '#7a8594', title: 'Old master', blurb: 'Fifty years of tournaments. Says exactly what he thinks.', blunder: .02, spread: 25, likes: null, coach: true },
+    viktor: { name: 'Otter',  level: 7, elo: 2250, color: '#7a8594', title: 'Old master', blurb: 'Fifty years of tournaments. Says exactly what he thinks.', blunder: .02, spread: 25, likes: null, coach: true },
     nova:   { name: 'Nova',   level: 8, elo: 2700, color: '#2b2f3a', title: 'The prodigy', blurb: 'Nobody knows where Nova learned. Rarely talks, rarely loses.', blunder: 0, spread: 0, likes: null }
   };
   for (const id in CHARACTERS) CHARACTERS[id].id = id;
@@ -178,7 +180,7 @@
       gotMated: ['{move}. Mate. Study the moves before it; the loss happened there.'],
       winning: [' Winning. Now technique.'],
       losing: [' Lost position. Resist.'],
-      startSelf: ['Viktor. We look at your game.', 'Sit. Let us see.'],
+      startSelf: ['Otter. We look at your game.', 'Sit. Let us see.'],
       sumGood: ['{acc}% accuracy. Respectable.'],
       sumOk: ['{acc}% accuracy. Too many errors.'],
       sumBad: ['{acc}% accuracy. We have work to do.'],

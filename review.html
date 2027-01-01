@@ -45,7 +45,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=38"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=39"></script><span id="navUp" hidden></span>
 
 <main class="cv lu-in st-main">
   <p class="st-src" id="loading">Loading game…</p>
@@ -152,7 +152,7 @@
 <script src="sound.js?v=7"></script>
 <script src="board.js?v=48"></script>
 <script src="reviewmoves.js?v=1"></script>
-<script src="coach.js?v=20"></script>
+<script src="coach.js?v=21"></script>
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
 <script src="gamecheck.js?v=9"></script>
@@ -563,14 +563,14 @@
       // The bot's side: one of the club's characters (newer games keep which one), or "Stockfish level N" (older ones)
       const botSide = saved.myColor === 'b' ? saved.white : saved.black;
       const bot = n => n !== botSide ? { username: n }
-        : CHARACTERS[saved.botId] ? { username: n, bot: true, char: saved.botId }
+        : CHARACTERS[saved.botId] ? { username: CHARACTERS[saved.botId].name, bot: true, char: saved.botId }
         : { username: n, bot: true, char: saved.level ? charByLevel(saved.level).id : null };
       game = {
         moves: saved.moves, start: saved.start, result: saved.result, reason: saved.reason, key: 'review:local:' + saved.date,
         white: bot(saved.white), black: bot(saved.black),
         orientation: saved.myColor === 'b' ? 'black' : 'white', back: 'computer', me: saved.myColor === 'b' ? 'b' : 'w',
         reviewed: !!saved.acc, clk: keptClock(saved.clk, saved.moves),
-        share: { date: saved.date, event: 'Game vs ' + (saved.myColor === 'b' ? saved.white : saved.black) }
+        share: { date: saved.date, event: 'Game vs ' + bot(botSide).username }
       };
       game.saveAcc = acc => {
         const all = JSON.parse(localStorage.getItem('botGames') || '[]');

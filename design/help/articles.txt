@@ -90,7 +90,7 @@ To move, click a piece and then a square, or drag the piece.
 # Nobody there?
 We are a young club, so it can be quiet. [Challenge a member](help/challenge-a-member), join a [tournament](tournaments), or [play the computer](computer) in the meantime.
 # New to chess?
-Start with Pip, the easiest of our eight computer opponents, and the beginner lessons under [Endgames](endgames).
+Start with Ollie, the easiest of our eight computer opponents, and the beginner lessons under [Endgames](endgames).
 
 === quick-match | play | F
 T: How do I find an opponent?
@@ -242,11 +242,11 @@ Chess960 games don't change your rating.
 
 === play-the-computer | play | F
 T: How do I play against the computer?
-S: Open Play the computer and choose one of eight opponents, from Pip (about 400) to Nova (about 2700). You don't need an account.
+S: Open Play the computer and choose one of eight opponents, from Ollie (about 400) to Nova (about 2700). You don't need an account.
 K: bot bots ai engine stockfish computer opponent level easy hard robot hint undo take back
 R: chess960, practice-positions, tools-paused
 1. Open [Play the computer](computer).
-2. Choose your opponent. Their ratings are rough guides: Pip 400, Bea 700, Rosa 1000, Dex 1300, Mei 1650, Tariq 1950, Viktor 2250 and Nova 2700.
+2. Choose your opponent. Their ratings are rough guides: Ollie 400, Pip 700, Rosa 1000, Dex 1300, Mei 1650, Tariq 1950, Otter 2250 and Nova 2700.
 3. Choose your colour, a clock or no clock, and the starting position.
 4. Press play.
 You can switch on extra help, such as comments, an evaluation bar and arrows. You can also take moves back.

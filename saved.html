@@ -36,7 +36,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=38"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=39"></script><span id="navUp" hidden></span>
 
 <main class="cv lu">
   <header class="lu-head lu-pad"><div><h1 class="cv-h1">Review your games</h1><p class="cv-lead">Your own mistakes teach you the most. Stockfish finds them, a coach explains them, and you can play each one again.</p></div></header>
@@ -86,7 +86,7 @@
 <script src="guard.js?v=2"></script>
 <script src="sound.js?v=7"></script>
 <script src="board.js?v=48"></script>
-<script src="coach.js?v=20"></script>
+<script src="coach.js?v=21"></script>
 <script src="learnui.js?v=1"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -126,7 +126,7 @@
   }
   function localRecent() {
     let L = []; try { L = JSON.parse(localStorage.getItem('botGames')) || []; } catch {}
-    recent = L.filter(g => g && g.moves && g.moves.length > 1 && g.date).map(g => ({ color: g.myColor === 'b' ? 'b' : 'w', opp: g.myColor === 'b' ? g.white : g.black, res: resOf(g.result, g.myColor === 'b' ? 'b' : 'w'), n: Math.ceil(g.moves.length / 2), kind: 'Computer, in this browser', acc: g.acc ? g.acc[g.myColor === 'b' ? 'black' : 'white'] : null, date: g.date, url: 'review?local=' + encodeURIComponent(g.date) }))
+    recent = L.filter(g => g && g.moves && g.moves.length > 1 && g.date).map(g => ({ color: g.myColor === 'b' ? 'b' : 'w', opp: CHARACTERS[g.botId] ? CHARACTERS[g.botId].name : g.myColor === 'b' ? g.white : g.black, res: resOf(g.result, g.myColor === 'b' ? 'b' : 'w'), n: Math.ceil(g.moves.length / 2), kind: 'Computer, in this browser', acc: g.acc ? g.acc[g.myColor === 'b' ? 'black' : 'white'] : null, date: g.date, url: 'review?local=' + encodeURIComponent(g.date) }))
       .sort((a, b) => new Date(b.date) - new Date(a.date));
     drawRecent();
   }
