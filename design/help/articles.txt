@@ -675,7 +675,7 @@ For a tournament you joined, you are told:
 - When the pairings are final, and who your next opponent is.
 - About an hour before it starts, or before a planned knockout match. If you join later than that, there is no reminder.
 - When the organizer removes you, sets or takes back your result, cancels the tournament or ends it early.
-On a phone they are under **More**, For you.
+On a phone they are under **More**, below your name.
 We don't send notifications to your phone when the site is closed.
 
 === profile-card | members

@@ -124,7 +124,7 @@ html.nav-room .site-nav .cv-fly:not(.tip){left:0}
 .pop-switch i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:var(--f1);background:#d6d2ca;transition:transform .15s}
 .pop-switch input:checked + i{background:var(--cv-orange)}.pop-switch input:checked + i::after{transform:translateX(16px);background:var(--cv-on-orange)}
 .pop-switch input:focus-visible + i{outline:2px solid var(--cv-orange);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.site-nav *,.cv-sheet *,.ub-pop *{transition:none !important}}
+@media (prefers-reduced-motion:reduce){.site-nav *,.cv-sheet *,.ub-pop *{transition:none !important} .nav-live{animation:none}}
 @media print{.site-nav{display:none}body{padding:0}}
 
 /* ---------- Fair play: tools paused during a live game (guard.js) ---------- */
@@ -140,18 +140,28 @@ html.fp-off.ph-lock{overflow:auto;height:auto} html.fp-off.ph-lock body{position
 .fp-cover.strip p{font-size:var(--cv-t2)} .fp-cover.strip .cv-link{min-height:var(--cv-tap);display:inline-flex;align-items:center}
 .fp-spot{padding:clamp(32px,6vw,72px) clamp(20px,6vw,90px);border-block:1px solid var(--cv-line)} .fp-spot p{max-width:46ch;margin:12px 0 18px}
 .fp-say{font-size:var(--cv-t4);line-height:1.4;margin-bottom:10px}
-/* The full menu on phones: main names large with their icon, their pages lighter and set in below them */
-.cv-sheet .cv-all:not(.pg-more){grid-template-columns:minmax(0,1fr)} .cv-all section{border-top:1px solid var(--cv-line);scroll-margin:80px 0 0} .cv-all section:first-child{border-top:0} .cv-all section > div{padding-bottom:12px}
-.cv-sheet .cv-all h3{margin:0}
-.cv-all section :is(a,button){width:auto;margin-left:35px;padding:7px 0;border-bottom:0;font-weight:500} .cv-all section a{display:grid;align-content:center} .cv-all section button{width:calc(100% - 35px)} .cv-all section small{color:var(--cv-dust)}
-.cv-all .cv-grp{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin:0;padding:8px 0;color:var(--cv-ivory);font:700 var(--cv-t4)/1.3 var(--cv-text);letter-spacing:-.01em}
-.cv-grp .cv-ic{width:23px;height:23px;color:var(--cv-accent)} .cv-grp .cv-ic:last-child{width:19px;height:19px;margin-left:auto;color:var(--cv-dust);transition:transform var(--cv-fast)} .cv-grp[aria-expanded="true"] .cv-ic:last-child{transform:rotate(90deg)}
-.cv-all .on .cv-grp[aria-expanded="false"],.cv-all a.cv-grp[aria-current]{color:var(--cv-accent)} .cv-all a.cv-grp{text-decoration:none} .cv-all a.cv-grp .cv-ic:last-child{margin-left:0} .cv-grp[aria-expanded="true"] .nav-badge{display:none}
+/* The full menu on phones: one long page of boxes, a line for each destination */
+.cv-sheet .cv-all:not(.pg-more){display:block}
+.cv-sheet .cv-all section h3{margin:0 0 9px;padding:0 1px;color:var(--cv-dust);font:500 1.0625rem/1.3 var(--cv-text)} .cv-all section + section{margin-top:35px}
+.cv-box{border-radius:12px;background:var(--box);overflow:hidden}
+.cv-all .cv-box :is(a,button){position:relative;display:flex;align-items:center;width:100%;min-height:52px;margin:0;padding:6px 16px 6px 17px;border:0;color:var(--cv-ivory);font:500 1.0625rem/1.25 var(--cv-text);text-align:left;text-decoration:none}
+.cv-box :is(a,button) + :is(a,button)::before{content:"";position:absolute;left:59px;right:0;top:0;height:1px;background:var(--cv-line);opacity:.55}
+.cv-box .ic{position:relative;flex:none;width:42px;color:var(--cv-accent)} .cv-box .ic .cv-ic{display:block;width:26px;height:26px} .cv-box .n{flex:1;min-width:0} .cv-box .n small{color:var(--cv-dust);font-weight:400}
+.cv-box a > .cv-ic,.cv-box button > .cv-ic{width:19px;height:19px;color:var(--cv-dust);opacity:.75}
+.cv-box :is(a,button):active{background:var(--cv-raised)} .cv-all .cv-box [aria-current]{color:var(--cv-accent)}
+.cv-all .cv-box .nav-badge{position:absolute;left:15px;top:-6px;margin:0;box-shadow:0 0 0 2px var(--box)}
+.cv-sheet{--box:#25282c} html[data-theme="light"] .cv-sheet{--box:#fff}
+@media (max-height:500px) and (orientation:landscape){.cv-phone.in{display:none}}
+/* A red light that blinks: games are being played */
+.nav-live{width:10px;height:10px;flex:none;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 0 rgba(255,59,48,.7);animation:navLive 1.2s ease-in-out infinite}
+@keyframes navLive{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,59,48,.65)}50%{opacity:.35;box-shadow:0 0 0 6px rgba(255,59,48,0)}}
+.go .nav-live{margin-left:auto;margin-right:16px} html[data-nav="mini"] .go .nav-live{position:absolute;left:calc(50% + 8px);top:8px;margin:0}
+.cv-phone .nav-live{position:absolute;right:calc(50% + 11px);top:8px;width:9px;height:9px} .cv-box .nav-live{position:absolute;left:21px;top:-3px}
 .cv-sheet:focus{outline:none}
 @media (max-width:860px){
   html.cv-still{overflow:hidden}
   .cv-sheet{max-height:90svh}   /* svh: the height doesn't change when the browser's address bar slides away */
-  .cv-sheet.top:not(.aside){margin:0 0 auto;max-height:100svh;border-top:0;border-bottom:4px solid var(--cv-orange)}
+  .cv-sheet.top:not(.aside){margin:0;width:100%;height:100dvh;max-height:100dvh;border:0;background:var(--cv-ink)} .cv-sheet.top:not(.aside) > header{background:var(--cv-ink);border-bottom:0;padding-left:17px} .cv-sheet.top:not(.aside) > div:not(.cv-phone){padding:6px 17px calc(var(--navb) + 30px)}
 }
 /* Phones: from page to page like the board on the home page (hm-land in home.css), while the bottom bar stays in place (browsers that can't do it just change the page).
    What turns it on stands in each page's head: from this file it comes too late */
@@ -166,11 +176,9 @@ html.fp-off.ph-lock{overflow:auto;height:auto} html.fp-off.ph-lock body{position
   .lu-top #light:not(:empty){animation:cvLand 1s cubic-bezier(.2,.75,.25,1) both} :is(#go,#mods,.pl-page #board,#slotNew):not(:empty){animation:cvIn .5s ease-out both}
   /* The full menu slides in and out, and an opened name shows its pages softly */
   .cv-sheet.top:not(.aside),.cv-sheet.top:not(.aside)::backdrop{transition:opacity .35s ease-out,transform .2s ease-out}
-  .cv-sheet.top.away{opacity:0;transform:translateY(-28px);pointer-events:none} .cv-sheet.top.away::backdrop{opacity:0} .cv-sheet.top.away,.cv-sheet.top.away::backdrop{transition-duration:.18s !important}
-  @starting-style{.cv-sheet.top[open]:not(.aside){opacity:0;transform:translateY(-28px)} .cv-sheet.top[open]:not(.aside)::backdrop{opacity:0}}
-  .cv-all section > div:not([hidden]){animation:cvOpen .5s cubic-bezier(.2,.75,.25,1)}
+  .cv-sheet.top.away{opacity:0;transform:translateY(14px);pointer-events:none} .cv-sheet.top.away::backdrop{opacity:0} .cv-sheet.top.away,.cv-sheet.top.away::backdrop{transition-duration:.18s !important}
+  @starting-style{.cv-sheet.top[open]:not(.aside){opacity:0;transform:translateY(14px)} .cv-sheet.top[open]:not(.aside)::backdrop{opacity:0}}
 }
-@keyframes cvOpen{from{opacity:0;transform:translateY(-6px)}}
 @keyframes cvLeave{to{opacity:0}}
 @keyframes cvIn{from{opacity:0}}
 @keyframes cvLand{from{transform:translateY(2%) scale(1.07);opacity:0}}
@@ -183,7 +191,7 @@ html.fp-off.ph-lock{overflow:auto;height:auto} html.fp-off.ph-lock body{position
 .cv-more summary::after{content:"";width:8px;height:8px;margin:0 6px 0 auto;border:solid var(--cv-dust);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform var(--cv-fast)} .cv-more[open] summary::after{transform:rotate(45deg)}
 .cv-app-note{padding-top:14px;border-top:1px solid var(--cv-line);color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.5}
 /* Opened as an app: the page may use the whole screen, so what lies at its edges keeps clear of the phone's corners and bottom line */
-html.app-fit body{padding-right:env(safe-area-inset-right)} html.app .cv-sheet:not(.aside){padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)} html.app .cv-sheet > div{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+html.app-fit body{padding-right:env(safe-area-inset-right)} html.app .cv-sheet:not(.aside){padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)} html.app .cv-sheet:not(.top) > div{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
 /* After a tap: no frame on the menu or on the buttons of its windows, and no grey flash on phones */
 html.by-tap .site-nav :is(a,button):focus-visible,html.by-tap .cv-sheet :is(a,button):focus-visible{outline:none}
 .cv-phone :is(a,button),.cv-sheet :is(a,button){-webkit-tap-highlight-color:transparent}

@@ -131,7 +131,7 @@ html.member .hm-hero .cv-h1{font-size:clamp(2.5rem,4.6vw,4.6rem);overflow-wrap:a
   .hm-play{position:fixed;z-index:38;left:0;right:0;bottom:var(--navb);display:block;view-transition-name:hm-play}
   .hm-play .cv-btn{position:relative;display:flex;justify-content:flex-start;min-height:60px;padding:0 20px;border-radius:0;font:800 1.75rem/1 var(--cv-display);letter-spacing:-.02em} .hm-play .cv-btn:active{transform:none}
   .hm-play img{position:absolute;right:16px;bottom:5px;width:auto;height:92px;filter:drop-shadow(0 6px 5px rgba(0,0,0,.45));transition:translate .12s ease-out} .hm-play .cv-btn:active img{translate:0 -6px}
-  .site-nav .cv-phone{border-top-color:var(--cv-night)} .site-nav .cv-phone [aria-current]::before{display:none}   /* no orange line right under the orange button */
+  .site-nav .cv-phone{border-top-color:var(--cv-night)}
   html{scroll-padding-bottom:calc(105px + var(--navb))}
   .hm-foot{padding-bottom:calc(28px + 97px)} body .toasts{bottom:calc(12px + 97px + var(--navb))}
   .hm-hero .guest .hm-go .main{display:none} #tcGo.main{background:var(--cv-raised);color:var(--cv-ivory)}

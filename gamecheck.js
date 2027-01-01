@@ -6,8 +6,8 @@
 (function () {
   // The same check Game Review does for every position. The limit is a number of positions looked at, not a time: with an
   // empty memory (see evaluate) every device then gets the same answer. No time limit: the clock runs on while a phone is locked, so a search would be cut short and give other grades
-  const FULL_GO = 'go depth 18 nodes 600000';
-  const PRE_KEY = 'reviewPre', PRE_V = 2;          // checked positions waiting for the review: { v, e: { fen: result } }
+  const FULL_GO = 'go depth 18 nodes 15000';
+  const PRE_KEY = 'reviewPre', PRE_V = 3;          // checked positions waiting for the review: { v, e: { fen: result } }
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
   const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // White's winning chances
 

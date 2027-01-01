@@ -35,17 +35,17 @@
 <link rel="stylesheet" href="pages.css?v=107">
 <link rel="stylesheet" href="design.css?v=7">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
-<link rel="stylesheet" href="nav.css?v=13">
+<link rel="stylesheet" href="nav.css?v=14">
 <link rel="stylesheet" href="learn.css?v=3">
 <link rel="stylesheet" href="study.css?v=6">
 <link rel="stylesheet" href="review.css?v=11">
 <link rel="stylesheet" href="panel.css?v=3">
-<link rel="stylesheet" href="float.css?v=3">
+<link rel="stylesheet" href="float.css?v=4">
 </head>
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=32"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=33"></script><span id="navUp" hidden></span>
 
 <main class="cv lu-in st-main">
   <p class="st-src" id="loading">Loading game…</p>
@@ -147,7 +147,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="help/">Help</a> · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=71"></script>
+<script src="auth.js?v=72"></script>
 <script src="guard.js?v=2"></script>
 <script src="sound.js?v=7"></script>
 <script src="board.js?v=44"></script>
@@ -155,7 +155,7 @@
 <script src="coach.js?v=19"></script>
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
-<script src="gamecheck.js?v=7"></script>
+<script src="gamecheck.js?v=8"></script>
 <script src="studyui.js?v=9"></script>
 <script type="module">
   import { Chess, is960 } from './chess960.js?v=1';
@@ -164,7 +164,7 @@
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const params = pageQuery();
-  // Opened unseen by a member's own pages (cardcheck.js) to check one game for their player card: the same check with one engine, no quick look, no sound
+  // Opened unseen by a member's own pages (cardcheck.js) to check one game for their player card: the same check with one engine, no first grades, no sound
   const QUIET = !!window.QUIET, tell = m => { if (QUIET) parent.postMessage({ cardcheck: +params.get('id'), ...m }, location.origin); };
 
   // How each move is rated, by how much it lowered the mover's chances of winning (in percentage points)
@@ -612,18 +612,20 @@
   const analyse = (fen, go, eng, fresh) => GameCheck.evaluate(Chess, eng || (spare ||= makeEngine()), fen, go, fresh);
 
   // Whole-game check, in two steps:
-  // 1. A quick look at every position (depth 12), good enough to open the review within seconds.
-  // 2. The full check in the background: depth 18 or 600,000 positions looked at, then a deeper look at the moves
-  //    that matter. Its ratings replace the quick ones when it's finished.
-  // Positions already checked while the game was played (gamecheck.js) are used in both.
+  // 1. Every position, 15,000 positions looked at for each. Good enough to open the review with.
+  // 2. A much closer look (100,000) at the moves that matter, and at the other moves where a great one may have been found.
+  //    Its ratings replace the first ones when it's finished.
+  // Measured on 12 games: this is about a twentieth of the work of the check before (600,000 and 1,600,000), and the
+  // accuracy comes out about as close to other sites' as it did then. The limits are positions, never time: the same on every device.
+  // Positions already checked while the game was played (gamecheck.js) are used.
   // For every move that wasn't Stockfish's choice, the position after its choice is checked too, so
   // the move played is compared with the best move in the same kind of position (same side to move).
   // Comparing with the position before the move made every move look a bit worse, more so at low depth.
-  const QUICK_GO = 'go depth 12 movetime 400';
   const GAME_GO = GameCheck.FULL_GO;
-  const DEEP_GO = 'go depth 21 nodes 1600000';
-  const SECOND_GO = 'go depth 18 nodes 600000';
-  const EVAL_V = 7;   // checks saved with an older engine (or older rules) are redone
+  const DEEP_GO = 'go depth 21 nodes 100000';
+  const SECOND_GO = 'go depth 18 nodes 20000';
+  const RUN = 4;      // at most so many neighbouring moves are looked at closely by one engine in one go
+  const EVAL_V = 8;   // checks saved with an older engine (or older rules) are redone
   function savedCheck(key) {
     try { const c = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(c) && c.length > 1 && c.every(e => e && e.v === EVAL_V) ? c : null; } catch { return null; }
   }
@@ -683,50 +685,41 @@
     pool.forEach(h => { h.hold = hold; });
     const pre = { ...GameCheck.loadPre(), ...unseen.load() };
     GameCheck.start();
-    if (!QUIET) {
-      evals = await checkGame(pool, pre, true);   // almost instant when the game was already checked while it was played
-      finishAnalysis(false);
-    }
-    evals = await checkGame(pool, pre, false);
+    evals = await checkGame(pool, pre);
     pool.forEach(h => h.w.terminate()); GameCheck.stop();
     keepCheck(game.key, evals); if (!QUIET) GameCheck.clearPre(); unseen.clear();
     finishAnalysis(true);
     drawProgress({ label: 'Analysis complete', note: `All ${fens.length} positions checked.` }); $('progressBox').hidden = false;
   }
 
-  // Check every position and return the evaluations. While the quick look runs, `evals` fills up as it goes.
-  async function checkGame(helpers, pre, quick) {
-    const E = [], n = helpers.length, posGo = quick ? QUICK_GO : GAME_GO;
-    if (quick) evals = E;
-    const kept = new Set();   // engines that may use what they remember about earlier positions
+  // Check every position and return the evaluations. During the first step `evals` fills up as it goes.
+  async function checkGame(helpers, pre) {
+    const E = []; if (!QUIET) evals = E;
     const look = async (fen, eng) => {
       if (pre[fen]) return pre[fen];
-      return analyse(fen, posGo, eng, !quick);
+      return analyse(fen, GAME_GO, eng, true);
     };
     const altFen = i => i < sans.length && E[i] ? GameCheck.altFen(Chess, fens[i], E[i].best, ucis[i]) : null;   // the position after Stockfish's choice
     const needsAlt = i => !!altFen(i) && (!E[i + 1] || GameCheck.mayHaveLost(E[i], E[i + 1], i % 2 === 0));
-    let total = fens.length * 1.9, checked = 0, shownPct = 0;   // the later looks are guessed at first, then counted
+    let total = fens.length * (QUIET ? 1.9 : 1.3), checked = 0, shownPct = 0;   // the later looks are guessed at first, then counted
     // Shown to the member: first the positions, then (full check) the moves that are checked again
-    const seenPos = new Set(), all = fens.length, name = quick ? 'Initial analysis' : 'Deep analysis'; let again = null;
+    const seenPos = new Set(), all = fens.length; let again = null;
     const show = () => {
-      if (again) return drawProgress({ label: `Deep analysis, step ${again.step} of 3`, n: again.looks, of: again.of, note: `${again.what}: ${again.looks} of ${again.of} checks done. These take longer.` });
+      if (again) return drawProgress({ label: `Deep analysis, step ${again.step} of 2`, n: again.looks, of: again.of, note: `${again.what}: ${again.looks} of ${again.of} checks done.` });
       const n = seenPos.size;
-      drawProgress({ label: quick ? name : name + ', step 1 of 3', n, of: all, note: n < all ? `${n} of ${all} positions checked, ${all - n} to go.` : `All ${all} positions checked. Comparing the last moves.` });
+      drawProgress({ label: 'Initial analysis', n, of: all, note: n < all ? `${n} of ${all} positions checked, ${all - n} to go.` : `All ${all} positions checked. Comparing the last moves.` });
     };
     const tick = i => {
       checked++; seenPos.add(i);
       const pct = shownPct = Math.max(shownPct, Math.min(99, Math.round(checked / total * 100)));   // never goes backwards
-      if (quick || QUIET) checkPct = pct;
+      if (!done || QUIET) checkPct = pct;
       if (again) again.looks++;
       show();
-      if (quick && stage !== 'check' && (checked % 8 === 0 || i === ply)) render();
+      if (!done && !QUIET && stage !== 'check' && (checked % 8 === 0 || i === ply)) render();
     };
-    // Each engine works through a run of consecutive positions (in the quick look, what it learned about one
-    // makes the next one much quicker). An engine that finishes early takes the second half of the biggest run still left.
-    // The full check goes by fixed groups instead (gamecheck.js), so the same game gets the same ratings on every device.
+    // The check goes by fixed groups (gamecheck.js), so the same game gets the same ratings on every device.
     // Every finished group is kept: a page that is closed or reloaded half-way carries on from there
     show();
-    const runs = helpers.map((_, k) => ({ next: Math.floor(k * fens.length / n), end: Math.floor((k + 1) * fens.length / n) }));
     const altDone = new Set();
     const doAlt = async (i, eng) => {
       if (altDone.has(i)) return;
@@ -737,7 +730,7 @@
       tick(i);
     };
     let one = 0;
-    if (!quick) await Promise.all(helpers.map(async eng => {
+    await Promise.all(helpers.map(async eng => {
       for (let g; (g = one++) * GameCheck.GROUP < fens.length;) {
         const from = g * GameCheck.GROUP, end = Math.min(fens.length, from + GameCheck.GROUP), had = fens.slice(from, end).every(f => pre[f]);
         if (!had) { Object.assign(pre, await GameCheck.checkGroup(Chess, eng, fens, ucis, g, tick)); QUIET ? unseen.save(pre) : GameCheck.savePre(pre); }
@@ -745,28 +738,14 @@
         for (let i = from; i < end - 1; i++) await doAlt(i, eng);   // already known: checked inside the group
       }
     }));
-    else await Promise.all(helpers.map(async (eng, k) => {
-      let run = runs[k];
-      for (;;) {
-        if (run.next >= run.end) {
-          const big = runs.reduce((a, b) => (b.end - b.next > a.end - a.next ? b : a));
-          if (big.end - big.next < 2) break;
-          const mid = big.next + Math.ceil((big.end - big.next) / 2);
-          run = runs[k] = { next: mid, end: big.end }; big.end = mid;
-        }
-        const i = run.next++;
-        E[i] = { ...await look(fens[i], eng), v: EVAL_V };
-        tick(i);
-        // Now that the position after move i-1 is known, check Stockfish's choice there if needed
-        if (i > 0 && E[i - 1]) await doAlt(i - 1, eng);
-      }
-    }));
-    // The last position of each run: its next position was checked by another engine
+    // The last position of each group: its next position was checked by another engine
     let next = 0;
     const left = fens.map((f, i) => i).filter(i => !altDone.has(i));
     await Promise.all(helpers.map(async eng => { while (next < left.length) await doAlt(left[next++], eng); }));
+    // The first grades, while the closer looks go on. A copy: what is on the page changes only when everything is finished
+    if (!QUIET) { evals = E.map(e => ({ ...e })); finishAnalysis(false); }
     let R = rate(E);
-    if (!quick) {
+    {
       // Second look, much deeper, at every move that wasn't excellent (good, inaccuracy, mistake, miss, blunder):
       // the first pass can stop short of its depth, pick the wrong "best" move and blame a good move.
       // The position before, after Stockfish's choice and after the move played are all checked again.
@@ -781,22 +760,19 @@
         for (const j of [i - 2, i - 4]) if (j >= 0 && R[j] && !R[j].forced && !flagged.includes(j)) flagged.push(j);
       }
       flagged.sort((a, b) => a - b);
-      // Neighbouring moves share positions (the position after one move is the position before the next),
-      // so each position is searched deeply only once, and one engine takes neighbours together
-      const deepSeen = new Map();
-      const deepOf = (fen, eng) => {
-        if (!deepSeen.has(fen)) { deepSeen.set(fen, analyse(fen, DEEP_GO, eng, !kept.has(eng))); kept.add(eng); }
-        return deepSeen.get(fen);
-      };
+      // Neighbouring moves share positions (the position after one move is the position before the next), so one engine
+      // takes a few neighbours together and remembers inside that run. The runs are the same on every device
       total = checked + flagged.length * 3;
       const near = [];
-      for (const i of flagged) if (near.length && near[near.length - 1].at(-1) === i - 1) near[near.length - 1].push(i); else near.push([i]);
+      for (const i of flagged) if (near.length && near[near.length - 1].at(-1) === i - 1 && near[near.length - 1].length < RUN) near[near.length - 1].push(i); else near.push([i]);
+      near.sort((a, b) => b.length - a.length);   // the long ones first, so that no engine is left with a long one at the end
       next = 0;
-      if (flagged.length) { again = { step: 2, what: 'A closer look at the moves that matter', looks: 0, of: flagged.length * 3 }; show(); }
+      if (flagged.length) { again = { step: 1, what: 'A closer look at the moves that matter', looks: 0, of: flagged.length * 3 }; show(); }
       await Promise.all(helpers.map(async eng => {
-        while (next < near.length) { const run = near[next++], had = run.every(i => unseen.deep[i]); for (const [k, i] of run.entries()) {
+        while (next < near.length) { const run = near[next++], had = run.every(i => unseen.deep[i]), seen = new Map();
+          const deepOf = async (fen, eng) => { if (!seen.has(fen)) seen.set(fen, await analyse(fen, DEEP_GO, eng, !seen.size)); return seen.get(fen); };
+          for (const i of run) {
           if (had) { E[i].deep = unseen.deep[i]; tick(i); tick(i); tick(i); continue; }
-          if (!k) kept.delete(eng);
           const b = await deepOf(fens[i], eng); tick(i);
           const deep = { cp: b.cp, mate: b.mate, best: b.best, pv: b.pv };
           const f = GameCheck.altFen(Chess, fens[i], b.best, ucis[i]);
@@ -827,12 +803,12 @@
     }).filter(i => i >= 0).sort((a, b) => !!sacOf(b) - !!sacOf(a)).slice(0, 24);
     total = checked + seconds.length;
     next = 0;
-    if (!quick && seconds.length) { again = { step: 3, what: 'Looking for great moves', looks: 0, of: seconds.length }; show(); }
+    if (seconds.length) { again = { step: 2, what: 'Looking for great moves', looks: 0, of: seconds.length }; show(); }
     await Promise.all(helpers.map(async eng => {
       while (next < seconds.length) {
         const i = seconds[next++];
         const others = new Chess(fens[i]).moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).filter(u => u !== ucis[i]);
-        if (others.length) { const s = await analyse(fens[i], (quick ? QUICK_GO : SECOND_GO) + ' searchmoves ' + others.join(' '), eng, !quick); E[i].second = { cp: s.cp, mate: s.mate }; }
+        if (others.length) { const s = await analyse(fens[i], SECOND_GO + ' searchmoves ' + others.join(' '), eng, true); E[i].second = { cp: s.cp, mate: s.mate }; }
         tick(i);
       }
     }));
@@ -945,7 +921,7 @@
     }
     return i < partsAt[0] ? 0 : i < partsAt[1] ? 1 : 2;
   }
-  // final: the full check is finished. Before that the review can already be used, with the quick look's ratings.
+  // final: the full check is finished. Before that the review can already be used, with the first ratings.
   function finishAnalysis(final) {
     done = true; settled = !!final;
     rateMoves();
@@ -963,7 +939,7 @@
       return { acc, counts, parts };
     };
     const W = side('white'), B = side('black');
-    // The quick look depends on the speed of the device, so its accuracy isn't shown: only the full check gives the same number everywhere
+    // The accuracy is shown only when the closer looks are in: one number, the same everywhere
     game.acc = final ? { white: W.acc, black: B.acc } : null;
     // Store the accuracy so the game lists can show it
     if (final) {
@@ -1287,7 +1263,7 @@
   addEventListener('resize', () => { if (game && fens.length) fitBars(); });
 
   // The same line as on the analysis board: the grade, what it means, and the evaluation of the position on the board
-  let settled = false;   // the full check is finished; before that, grades come from the first quick look
+  let settled = false;   // the full check is finished; before that, grades come from the first look
   function drawVerdict(K, title, small, e) {
     $('verdict').innerHTML = `<div class="st-vd${K ? '' : ' plain'}">${K ? icon(K, 34) : ''}<div><b>${title}</b><small>${small}</small></div><span class="sc">${e ? S.fmt(e) : '…'}</span></div>`;
     $('anaLink').href = anaURL();
@@ -1574,15 +1550,15 @@
     const m = M[n - 1], uci = m.from + m.to + (m.promotion || ''), was = F[n - 1], first = n === 1 && settled, white = (base + n) % 2 === 1;
     // Two engines share the work where the device can carry them (not while the game itself is still being checked)
     const two = settled && GameCheck.many() > 1 ? helper ||= makeEngine() : null;
-    const full = async (f, eng) => { if (!triedAt.has(f)) { if (!live()) return null; triedAt.set(f, await analyse(f, GAME_GO, eng, true)); } return triedAt.get(f); };
-    const altOf = B => !B || B.alt || first && B.best === ucis[base] ? null : GameCheck.altFen(Chess, was, B.best, uci);
-    // The position before: the game's own check when it is finished, which looked deeper
-    const know = first ? evals[base].deep || evals[base] : triedAt.get(was), soon = altOf(know);
+    const full = async (f, eng) => { if (!triedAt.has(f)) { if (!live()) return null; triedAt.set(f, await analyse(f, DEEP_GO, eng, true)); } return triedAt.get(f); };
+    const altOf = B => !B || B.alt ? null : GameCheck.altFen(Chess, was, B.best, uci);
+    // The position before: the game's own closer look when there was one
+    const know = first && evals[base].deep || triedAt.get(was), soon = altOf(know);
     let [A, B] = await Promise.all([full(F[n], two), know || full(was), soon && full(soon)]); if (!A || !B) return false;
     if (live()) exEval = A;
     if (new Chess(was).moves().length === 1) { tried.set(key, { loss: 0, kind: 'best', why: null, forced: true, uci, B, was }); return true; }
     if (!GameCheck.isBest(B, uci, A) && !B.alt) {
-      const f = GameCheck.altFen(Chess, was, B.best, uci), a = first && B.best === ucis[base] ? evals[base + 1] : f && await full(f);
+      const f = GameCheck.altFen(Chess, was, B.best, uci), a = f && await full(f);
       if (f && !a) return false;
       if (a) B = { ...B, alt: { cp: a.cp, mate: a.mate } };
     }

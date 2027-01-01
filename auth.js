@@ -359,7 +359,7 @@ async function updateAuthLink() {
   // Parts of a page meant only for visitors who aren't members yet (e.g. "Create an account")
   document.querySelectorAll('[data-guest-only]').forEach(el => { el.hidden = !!session; });
   siteNav.account(session ? { in: true, name: profile ? profile.username : '', html: profile ? avatarHTML({ ...profile, last_seen_at: null }, 25) : '' } : { in: false, name: '', html: '', admin: false });
-  if (!session) { closePop(); Challenges.stop(); }
+  if (!session) { closePop(); Challenges.stop(); liveLight.stop(); }
   if (session) { refreshBadges(); listenForNotifications(); Challenges.start(session.user.id); checkAdmin(); accountSync.useAccount(session.user.id); accountSync.start(); syncCourseProgress(); }
 }
 window.updateAuthLink = updateAuthLink;
@@ -607,10 +607,26 @@ async function saveSettingsToAccount() {
 }
 window.saveSettingsToAccount = saveSettingsToAccount;
 
+// A red light beside Watch for the site admin: on as long as the Watch page has a game to show. The same games as there:
+// running, between two members, not in a tournament, both have made a move. Asked every 15 seconds while the page is in sight
+const liveLight = (() => {
+  let on = 0, busy = 0;
+  const show = n => { siteNav.live(n); try { n ? sessionStorage.setItem('liveNow', n) : sessionStorage.removeItem('liveNow'); } catch {} };
+  async function ask() {
+    if (!on || document.hidden || Date.now() - busy < 8e3) return; busy = Date.now();
+    try { const { data, error } = await sb.from('games').select('id, second:moves->1').eq('status', 'active').is('tournament_id', null).order('started_at', { ascending: false }).limit(50); if (!error && on) show(data.filter(g => g.second != null).length); } catch {}   // no connection: the light stays as it is
+    busy = 0;
+  }
+  for (const ev of ['visibilitychange', 'online', 'pageshow']) addEventListener(ev, ask);
+  return {
+    start() { if (on) return; try { siteNav.live(+sessionStorage.getItem('liveNow') || 0); } catch {} on = setInterval(ask, 15e3); ask(); },   // from page to page the light doesn't go out
+    stop() { clearInterval(on); on = 0; show(0); }
+  };
+})();
 // Club admins get a "Fair play" line in the menu
 async function checkAdmin() {
   const { data } = await sb.rpc('is_admin');
-  if (data === true) siteNav.account({ admin: true });
+  if (data === true) { siteNav.account({ admin: true }); liveLight.start(); } else liveLight.stop();
 }
 
 // ---------- Search members (opened from the menu) ----------

@@ -83,8 +83,15 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     place: '<path d="M12 21s-6.500-6.200-6.500-11a6.500 6.500 0 0 1 13 0C18.500 14.800 12 21 12 21z"/><circle cx="12" cy="10" r="2.300"/>',
     pin: '<path d="M9 4h6M10 4v6l-3 4h10l-3-4V4M12 14v6"/>', flag: '<path d="M6 21V4M6 5h12l-2.500 4L18 13H6"/>', pause: '<path d="M9 5.500v13M15 5.500v13"/>',
     check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', pencil: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', note: '<path d="M10 17.500V5l8-1.500V16"/><circle cx="7.500" cy="17.500" r="2.500"/><circle cx="15.500" cy="16" r="2.500"/>',
+    // The phone's full menu: a picture for every line
+    bot: '<path d="M5 9h14v9.500H5zM12 9V5.500M9.500 13.200v.6M14.500 13.200v.6M3 12.500v3M21 12.500v3"/><circle cx="12" cy="4.500" r="1"/>', crown: '<path d="M5 18.500h14M5.500 15.500 4 7.500l4.500 3L12 5l3.500 5.500 4.500-3-1.500 8z"/>',
+    target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.500"/><path d="M12 12v.01"/>', again: '<path d="M4.500 12a7.500 7.500 0 1 0 2.500-5.600M4.500 4v4h4M12 8v4.500l3 1.800"/>',
+    compass: '<circle cx="12" cy="12" r="8.500"/><path d="m15.500 8.500-2 5-5 2 2-5z"/>', shield: '<path d="M12 3.500 5 6v5.500c0 4.500 3 7.500 7 9 4-1.500 7-4.500 7-9V6z"/><path d="m9 12 2.200 2.200L15 10"/>',
+    volume: '<path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>', install: '<path d="M12 4v11M8 11.500l4 4 4-4M5 19.500h14"/>', info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11.500v5M12 8v.01"/>',
+    out: '<path d="M14 4h4.500v16H14M8 16l-4-4 4-4M4.500 12H14"/>',
     half: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'
   };
+  const ROW_IC = { online: 'play', computer: 'bot', tournaments: 'trophy', learnhome: 'learn', openings: 'learn', endgames: 'crown', practice: 'target', review: 'again', analysisboard: 'analysis', explorer: 'compass', editor: 'pencil', me: 'user', sounds: 'volume', theme: 'half', fairplay: 'shield', about: 'info', logout: 'out' };
   const icon = k => `<svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
   const sign = k => icon(k).replace('cv-ic', 'cv-ic sign');
   const signs = () => document.querySelectorAll('[data-ic]:empty').forEach(e => { e.innerHTML = sign(e.dataset.ic); });
@@ -163,6 +170,9 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   header.innerHTML = '<a class="cv-skip" href="#content">Skip to the page</a><nav class="cv cv-rail" data-cv="dark" aria-label="Site"></nav><div class="nav-scrim" hidden></div><nav class="cv cv-phone" data-cv="dark" aria-label="Site, phone"></nav>';
   const rail = header.querySelector('.cv-rail'), phone = header.querySelector('.cv-phone'), scrim = header.querySelector('.nav-scrim');
   const badge = k => `<span class="nav-badge" data-badge="${k}" hidden></span>`;
+  // A red light beside Watch while members are playing each other. Only the site admin gets it (auth.js asks and calls siteNav.live)
+  const LIVE = '<span class="nav-live" data-live hidden><span class="cv-hide"> games are being played</span></span>'; let liveNow = 0;
+  function showLive() { document.querySelectorAll('[data-live]').forEach(e => { e.hidden = !liveNow; }); }
   const ext = h => /^https?:/.test(h || '') ? ' target="_blank" rel="noopener"' : '';
   let off = null;   // pages paused during a live game (guard.js)
   const isOff = h => !!(off && h && off.has(pageOf(h))), OFF = h => isOff(h) ? ' data-off aria-disabled="true"' : '';
@@ -179,7 +189,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     const item = m => {
       if (m.row) return `<div class="nav-row">${m.row.map(s => `<div class="cv-it${isHere(s) ? ' on' : ''}" data-k="${s[0]}"><a class="go" data-pop="${s[0]}" data-name="${s[1]}" href="${s[3]}" aria-label="${s[1]}" aria-haspopup="dialog" aria-expanded="false"${CUR(isHere(s), s[3])}>${icon(s[0])}${badge(s[0])}</a></div>`).join('')}</div>`;
       const on = holdsHere(m), face = m.k === 'account' && who.html ? `<span class="nav-face">${who.html}</span>` : icon(m.k === 'account' ? 'user' : m.k);
-      const body = `${face}<span class="t">${esc(m.n)}</span>`, name = ` aria-label="${esc(m.group && m.n !== m.group ? m.group + ', ' + m.n : m.n)}"`;
+      const body = `${face}<span class="t">${esc(m.n)}</span>${m.k === 'watch' ? LIVE : ''}`, name = ` aria-label="${esc(m.group && m.n !== m.group ? m.group + ', ' + m.n : m.n)}"`;
       const cls = `cv-it${on ? ' on' : ''}${m.cls ? ' ' + m.cls : ''}`;
       if (!m.sub) return `<div class="${cls}" data-k="${m.k}">${m.act ? `<button type="button" class="go" data-act="${m.act}"${name}>${body}</button>` : `<a class="go" href="${m.h}"${name}${CUR(on, m.h)}${OFF(m.h)}>${body}</a>`}</div>`;
       return `<div class="${cls}" data-k="${m.k}"><button type="button" class="go" data-group="${m.k}" aria-expanded="false" aria-haspopup="true"${name}${on ? ' aria-current="true"' : ''}>${body}<span class="t nav-ar">${icon('next')}</span></button></div>`;
@@ -196,10 +206,11 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   function drawPhone() {
     const bar = MENU.filter(m => m.bar), inBar = bar.some(holdsHere);
     phone.innerHTML = bar.map(m => `<a href="${m.bar}"${CUR(holdsHere(m), m.bar)}${OFF(m.bar)}>${icon(m.k)}${m.n}</a>`).join('') +
-      `<button type="button" data-act="menu" aria-haspopup="dialog"${!inBar && PAGE !== 'index' ? ' aria-current="true"' : ''}>${icon('more')}More${badge('all')}</button>`;
+      `<button type="button" data-act="menu" aria-haspopup="dialog"${!inBar && PAGE !== 'index' ? ' aria-current="true"' : ''}>${icon('more')}More${badge('all')}${LIVE}</button>`;
     showBadges();
   }
   function showBadges() {
+    showLive();
     const all = count.messages + count.notifications;
     document.querySelectorAll('[data-badge]').forEach(b => {
       const n = b.dataset.badge === 'all' ? all : count[b.dataset.badge] || 0, own = b.closest('[data-name]');
@@ -352,23 +363,28 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     d.addEventListener('close', () => { document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', esc); if (!document.querySelector('.cv-sheet.aside[open]')) room(0); if (back && back.isConnected && d.contains(document.activeElement)) back.focus({ focusVisible: false }); });
   }
   function fullMenu() {
-    // The bar's own destinations are left out, unless the bar is hidden (during a game)
-    const noBar = !phone.offsetParent && getComputedStyle(phone).display === 'none', inBar = h => !noBar && MENU.some(m => m.bar === h);
-    const part = (n, rows, ic) => rows ? `<section${rows.includes('aria-current') ? ' class="on"' : ''}><h3><button type="button" class="cv-grp" aria-expanded="false" aria-controls="cvm-${ic}">${icon(ic)}<span>${n}${ic === 'friends' ? badge('all') : ''}</span>${icon('next')}</button></h3><div id="cvm-${ic}" hidden>${rows}</div></section>` : '', T = tools(), one = m => m.act ? [m.k, m.n, '', null, null, m.act] : [m.k, m.n, m.d || '', m.h, m.on];
-    const solo = m => `<section><h3><a class="cv-grp" href="${m.h}"${CUR(m.on.test(PAGE), m.h)}${OFF(m.h)}>${icon(m.k)}<span>${m.n}</span></a></h3></section>`;
-    const login = T.find(m => m.k === 'login'), inbox = T.find(m => m.row), acc = T.find(m => m.k === 'account' || m.k === 'settings');
+    // Everything on one long page: boxes with one line for each destination. The bar's own destinations are left out,
+    // unless the bar is hidden (during a game)
+    const noBar = !phone.offsetParent && getComputedStyle(phone).display === 'none', inBar = h => !noBar && MENU.some(m => m.bar && m.bar === h);
+    const T = tools(), one = m => m.act ? [m.k, m.n, '', null, null, m.act] : [m.k, m.n, '', m.h, m.on], of = k => { const m = MENU.find(x => x.k === k); return m.sub || [one(m)]; };
+    const login = T.find(m => m.k === 'login'), inbox = T.find(m => m.row), acc = T.find(m => m.k === 'account' || m.k === 'settings'), my = k => acc.sub.find(s => s[0] === k);
+    const row = s => { const [k, name, , h, , act] = s, body = `<span class="ic">${icon(ROW_IC[k] || k)}${k in count ? badge(k) : ''}${k === 'watch' ? LIVE : ''}</span><span class="n">${esc(name)}${isOff(h) ? '<small>Unavailable during your game</small>' : ''}</span>${icon('next')}`;
+      return act ? `<button type="button" data-act="${act}">${body}</button>` : `<a href="${esc(h)}"${ext(h)}${CUR(isHere(s), h)}${OFF(h)}>${body}</a>`; };
+    const part = (name, list) => { const rows = list.filter(s => s && !inBar(s[3])); return rows.length ? `<section><h3>${esc(name)}</h3><div class="cv-box">${rows.map(row).join('')}</div></section>` : ''; };
+    const box = k => inbox && inbox.row.find(s => s[0] === k);
     const d = sheet('Menu', `${login ? `<a class="cv-btn main nav-join" href="account">${login.n}</a>` : ''}<div class="cv-all">` +
-      (inbox ? part('For you', [...inbox.row.slice(1), inbox.row[0]].map(s => line(s, true)).join(''), 'friends') : '') +
-      MENU.filter(m => m.sub || m.own).map(m => m.own ? solo(m) : part(m.n, m.sub.filter(s => !inBar(s[3])).map(s => line(s, true)).join(''), m.k)).join('') +
-      part('Club', [...menu().filter(m => !m.sub && !m.own && !inBar(m.h)).map(one), one(FIND)].map(s => line(s, true)).join(''), 'clubs') +
-      part(acc.group || acc.n, [one(LOOK), ...(inbox ? [] : [one(HELP)]), ...acc.sub].map(s => line(s, true)).join(''), acc.k === 'settings' ? 'settings' : 'user') + '</div>', 'top');
+      part('Play', [...(noBar ? of('home') : []), ...of('play'), ...of('watch'), ...of('puzzles')]) +
+      part('Learn', of('learn')) +
+      part('Tools', of('analysis')) +
+      part('Community', [one(MENU.find(m => m.k === 'clubs')), box('friends'), one(FIND)]) +
+      (inbox ? part(acc.n, [my('me'), box('messages'), box('notifications'), my('settings'), who.admin && one(MENU.find(m => m.k === 'dashboard'))]) : '') +
+      part('Look and sound', [one(LOOK), my('sounds'), my('theme'), ...(inbox ? [] : [my('settings')])]) +
+      part('More', [my('install'), one(HELP), my('fairplay'), my('about'), my('logout')]) + '</div>', 'top');
+    if (!noBar && !d.classList.contains('aside')) {   // the bar stays in reach below the open menu; More closes it again
+      const b = document.createElement('div'); b.className = 'cv-phone in'; b.dataset.cv = 'dark'; b.innerHTML = phone.innerHTML; b.querySelectorAll('[aria-current]').forEach(x => x.removeAttribute('aria-current'));
+      const m = b.querySelector('[data-act]'); m.removeAttribute('data-act'); m.removeAttribute('aria-haspopup'); m.dataset.close = ''; m.setAttribute('aria-current', 'true'); m.setAttribute('aria-label', 'Close the menu'); d.append(b);
+    }
     if (!d.classList.contains('aside')) { d.tabIndex = -1; d.focus(); }   // not the close button, which Safari would outline
-    d.addEventListener('click', e => {   // a main name opens its pages and closes the others
-      const g = e.target.closest('button.cv-grp'); if (!g) return;
-      const open = g.getAttribute('aria-expanded') !== 'true';
-      d.querySelectorAll('button.cv-grp').forEach(x => { const on = open && x === g; x.setAttribute('aria-expanded', on); x.parentElement.nextElementSibling.hidden = !on; });
-      if (open) g.closest('section').scrollIntoView({ block: 'nearest' });
-    });
     showBadges(); return d;
   }
   function lookSheet() {
@@ -464,6 +480,7 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     page: PAGE, pageOf, sync, sheet, look: lookSheet,
     account(next) { const was = JSON.stringify(who); Object.assign(who, next); if (JSON.stringify(who) !== was) { redraw(true); drawPhone(); } },
     lock(pages) { off = pages; redraw(true); drawPhone(); },
+    live(n) { if (liveNow !== n) { liveNow = n; showLive(); } },
     badge(k, n) { count[k] = n || 0; showBadges(); },
     // During a game on a phone the bar makes way; the game's own buttons then hold a Menu button (menuButton)
     focus(on) { root.classList.toggle('nav-focus', !!on); this.playing(on); },
