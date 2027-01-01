@@ -121,7 +121,7 @@ html.nav-room .site-nav .cv-fly:not(.tip){left:0}
 .pop-switch{display:inline-flex;align-items:center;gap:10px;margin:0;color:#d6d2ca;font-size:.86rem;font-weight:600;cursor:pointer}
 .pop-switch input{position:absolute;opacity:0;width:1px;height:1px}
 .pop-switch i{position:relative;width:38px;height:22px;border-radius:var(--cv-r);background:#4a4f52}
-.pop-switch i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:2px;background:#d6d2ca;transition:transform .15s}
+.pop-switch i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:var(--f1);background:#d6d2ca;transition:transform .15s}
 .pop-switch input:checked + i{background:var(--cv-orange)}.pop-switch input:checked + i::after{transform:translateX(16px);background:var(--cv-on-orange)}
 .pop-switch input:focus-visible + i{outline:2px solid var(--cv-orange);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.site-nav *,.cv-sheet *,.ub-pop *{transition:none !important}}

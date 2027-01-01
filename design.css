@@ -195,7 +195,7 @@ a[href^="mailto:"]{overflow-wrap:anywhere}
 .cv-field.bad input{border-color:var(--cv-bad)} .cv-field.bad small{color:var(--cv-bad)}
 .cv-switch{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:var(--cv-tap);cursor:pointer}
 .cv-switch input{appearance:none;position:relative;width:46px;height:26px;margin:0;border-radius:var(--cv-r);background:var(--cv-line);cursor:pointer;transition:background var(--cv-fast)}
-.cv-switch input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:2px;background:var(--cv-sand);transition:transform var(--cv-fast),background var(--cv-fast)}
+.cv-switch input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:var(--f1);background:var(--cv-sand);transition:transform var(--cv-fast),background var(--cv-fast)}
 .cv-switch input:checked{background:var(--cv-orange)} .cv-switch input:checked::after{transform:translateX(20px);background:var(--cv-on-orange)}
 .cv-range{width:100%;accent-color:var(--cv-accent)}
 

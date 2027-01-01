@@ -92,7 +92,7 @@
   .ph-top{display:flex !important;align-items:center;flex:none;height:44px;padding:0 4px}
   .ph-top h1{flex:1;margin:0;font-weight:700;text-align:center;font-family:var(--display);font-size:1.08rem;letter-spacing:-.01em}
 
-  .ph-eval{position:relative;flex:none;height:20px;margin:2px 12px 4px;overflow:hidden;border-radius:4px;background:#3d4144} html[data-theme="light"] .ph-eval{outline:1px solid var(--cv-line)} .ph-eval::after{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:1px;background:var(--cv-orange);opacity:.7}
+  .ph-eval{position:relative;flex:none;height:20px;margin:2px 12px 4px;overflow:hidden;border-radius:var(--f1);background:#3d4144} html[data-theme="light"] .ph-eval{outline:1px solid var(--cv-line)} .ph-eval::after{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:1px;background:var(--cv-orange);opacity:.7}
   .ph-eval i{display:block;height:100%;background:#f4eee3;transition:width .25s}
   .ph-eval span{position:absolute;left:8px;top:0;z-index:1;font-size:12px;line-height:20px;font-weight:700;color:#0d0e0f;font-variant-numeric:tabular-nums}
   .ph-eval.b span{left:auto;right:8px;color:#f4f3f0}
@@ -113,7 +113,7 @@
   .ph-slot .coach-body{position:relative} .ph-slot .coach-body::before{content:"";position:absolute;z-index:1;left:-5px;bottom:20px;width:10px;height:10px;background:var(--cv-raised);transform:rotate(45deg)}
   .ph-head{display:flex !important;align-items:center;gap:7px;margin-bottom:3px}
   .ph-head b{flex:1;min-width:0;font-size:1rem}
-  .ph-head span{flex:none;padding:3px 8px;border-radius:4px;background:var(--cv-ink);font-size:var(--cv-t2);font-weight:700;font-variant-numeric:tabular-nums}
+  .ph-head span{flex:none;padding:3px 8px;border-radius:var(--f1);background:var(--cv-ink);font-size:var(--cv-t2);font-weight:700;font-variant-numeric:tabular-nums}
 
   .ph-check{flex:none;padding:18px 14px max(26px,var(--lift));margin-top:auto}
   [data-stage="check"] .ph-check{display:block !important}

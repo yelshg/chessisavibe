@@ -1,0 +1,155 @@
+/* Chess Is A Vibe: the "Floating" look. Loaded after every other style sheet, on every page.
+   Round shapes, panels that lie a little above the page, one soft light from the top left.
+   Sizes and places stay in the other sheets; here are only corners, surfaces, shadows and the floating menu.
+   --f1 buttons and fields, --f2 panels and cards, --f3 the menu and windows, --f0 small things (moves, symbols, tags) */
+:root{
+  --f0:8px; --f1:14px; --f2:20px; --f3:28px; --fb:12px;
+  --cv-r:14px; --radius:20px; --radius-sm:14px;
+  --rim:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 1px 0 rgba(255,255,255,.07);
+  --lift1:0 4px 12px rgba(0,0,0,.28); --lift2:0 12px 30px rgba(0,0,0,.32); --lift3:0 22px 54px rgba(0,0,0,.48);
+  --shadow:0 10px 26px rgba(0,0,0,.26); --shadow-lg:var(--lift3);
+  --menu:#202327; --well:rgba(0,0,0,.3); --chosen:#f4eee3; --on-chosen:#17191a;
+  --bg:#121417; --panel:#1c1f22; --soft:#232629; --soft2:#33383d; --line:#33383d;
+  --main:linear-gradient(165deg,color-mix(in srgb,var(--cv-orange) 86%,#fff),var(--cv-orange) 62%) var(--cv-orange);
+  --main-lift:inset 0 1px 1px rgba(255,255,255,.45),0 8px 20px color-mix(in srgb,var(--cv-orange) 24%,transparent);
+}
+:root,[data-cv="dark"],html[data-theme="light"] [data-cv="turn"]{--cv-ink:#121417;--cv-panel:#1c1f22;--cv-raised:#232629;--cv-line:#33383d}
+html[data-theme="light"]{
+  --rim:inset 0 0 0 1px rgba(40,30,10,.07),inset 0 1px 0 #fff;
+  --lift1:0 3px 9px rgba(60,45,20,.13); --lift2:0 10px 26px rgba(60,45,20,.13); --lift3:0 20px 48px rgba(60,45,20,.24); --shadow:0 8px 22px rgba(60,45,20,.1);
+  --well:rgba(70,55,25,.1); --chosen:#fff; --on-chosen:#17191a;
+  --bg:#f5f1e8; --panel:#fdfbf7; --soft:#e9e5da; --soft2:#dcd7ca; --line:#d9d4c7;
+}
+html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-cv="turn"]{--cv-ink:#f5f1e8;--cv-panel:#fdfbf7;--cv-raised:#e9e5da;--cv-line:#d3cec0}
+html:not([data-theme="light"]) body:not(.home-body){background:radial-gradient(900px 620px at 82% 0,#272b31,transparent) no-repeat,var(--bg)}
+.cv:not([data-cv]){background-color:transparent}
+
+/* ---------- The menu ---------- */
+@media (min-width:861px){
+  :root{--cv-rail:240px;--cv-mini:88px}
+  .site-nav .cv-rail{inset:10px auto 10px 10px;width:calc(var(--cv-rail) - 18px);height:auto;border:0;border-radius:var(--f3);background:linear-gradient(170deg,#292d32,var(--menu) 38%);box-shadow:var(--rim),0 14px 34px rgba(0,0,0,.34);overflow:hidden}
+  .site-nav .cv-rail .cv-it{margin:0 8px} .site-nav .cv-rail .go{border-radius:var(--f1)} html:not([data-nav="mini"]) .site-nav .cv-rail .go{padding-left:14px} html:not([data-nav="mini"]) .site-nav .cv-mark{padding-left:12px}
+  .site-nav .cv-rail .nav-row{padding:0 6px} .site-nav .cv-rail .nav-row .cv-it{margin:0 2px}
+  .site-nav .cv-rail .cv-it.on::before{display:none}
+  .site-nav .cv-rail .cv-it.on > .go{background:var(--chosen);color:var(--on-chosen);box-shadow:var(--lift1)} .site-nav .cv-rail .cv-it.on > .go .cv-ic{color:var(--on-chosen)}
+  html[data-theme="light"] .site-nav .cv-rail .cv-it.on > .go{background:#f4eee3}
+  .site-nav .cv-rail .cv-sub1 :is(a,button){border-radius:var(--f1);padding-left:53px}
+}
+.site-nav .cv-fly{padding:8px;border-radius:var(--f2);background:#2a2e33;box-shadow:var(--rim),var(--lift3)} .site-nav .cv-fly :is(a,button){border-radius:var(--f1)} .site-nav .cv-fly.tip{padding:0 14px;border-radius:12px;background:#f4eee3;box-shadow:var(--lift1)}
+.ub-pop{border-radius:var(--f2);box-shadow:var(--rim),var(--lift3)}
+@media (max-width:860px) and (orientation:portrait),(max-width:860px) and (min-height:501px){
+  :root:not(.nav-focus){--navb:calc(var(--cv-bar) + 18px + env(safe-area-inset-bottom))}
+  .site-nav .cv-phone{inset:auto 10px calc(8px + env(safe-area-inset-bottom));height:var(--cv-bar);padding:0 6px;border:0;border-radius:26px;background:linear-gradient(170deg,#2c3035,var(--menu) 45%);box-shadow:var(--rim),0 12px 30px rgba(0,0,0,.42)}
+  .cv-phone [aria-current]::before{inset:auto 38% 5px;height:3px;border-radius:9px}
+}
+.cv-sheet{border:0;border-radius:var(--f3);box-shadow:var(--rim),var(--lift3)} .cv-sheet > header{border-radius:var(--f3) var(--f3) 0 0}
+@media (max-width:860px){.cv-sheet{border-radius:var(--f3) var(--f3) 0 0} .cv-sheet.top:not(.aside),.cv-sheet.find{border:0;border-radius:0 0 var(--f3) var(--f3)} .cv-sheet.top > header,.cv-sheet.find > header{border-radius:0}}
+
+/* ---------- Buttons, fields, switches ---------- */
+.cv-btn,.btn{border-radius:99px;box-shadow:var(--rim),var(--lift1)}
+.cv-btn:not(.main,.line,.done){background:linear-gradient(165deg,color-mix(in srgb,var(--cv-raised) 90%,#fff),var(--cv-raised) 60%)} .cv-btn:not(.main,.line,.done):hover{background:var(--cv-ivory)}
+.cv-btn.main,.btn:not(.ghost,.danger,.social-btn),.st-main .btn:not(.ghost),.lu .btn:not(.ghost){background:var(--main);box-shadow:var(--main-lift)} .cv-btn.main:hover{filter:brightness(1.07)}
+.cv-btn.line{background:color-mix(in srgb,currentColor 8%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 34%,transparent)} .cv-btn.line:hover{background:var(--cv-ivory)}
+.btn.ghost,.btn.danger,.btn.social-btn{border-color:transparent;box-shadow:var(--rim),var(--lift1)} .btn.small{border-radius:99px}
+.cv-btn:active,.btn:active{transform:translateY(1px) scale(.985)}
+.cv-btn:disabled,.btn:disabled{box-shadow:none}
+input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"]),select,textarea{border-radius:var(--f1)}
+.cv-pick{padding:4px;gap:3px;border:0;border-radius:18px;background:var(--well);overflow:visible}
+.cv-pick button{min-height:42px;border-left:0;border-radius:var(--f1)}
+.cv-pick [aria-pressed="true"]{background:var(--chosen);color:var(--on-chosen);box-shadow:var(--lift1)} .cv-pick [aria-pressed="true"] small{color:inherit}
+.cv-switch input,.cv-switch input::after,.pl-switch i{border-radius:99px} .cv-switch input::after{box-shadow:0 2px 4px rgba(0,0,0,.35)}
+.tabs{border-radius:18px} .tabs button{border-radius:var(--f1)}
+.cv-tool,.ib,.choice,.pz-act{border-radius:var(--f1)}
+.cv-tabs :is([aria-selected="true"],[aria-current]){border-bottom-color:transparent;background:linear-gradient(var(--cv-orange),var(--cv-orange)) bottom/100% 3px no-repeat}
+
+/* ---------- Panels and cards: the first and last thing in a panel follow its corners ---------- */
+.panel,.card,.rating,.lr-card,.club-hero{border-color:transparent;border-radius:var(--f2);box-shadow:var(--rim),var(--shadow)}
+.panel > :first-child:not(.btn,input){border-top-left-radius:inherit;border-top-right-radius:inherit} .panel > :last-child:not(.btn,input){border-bottom-left-radius:inherit;border-bottom-right-radius:inherit}
+.cv-note,.st-warn,.banner,.msg,.toast{border-radius:var(--f1)} .cv-note{border-left:0;padding-left:18px}
+.cv-tip,.adm-tip,.pz-tip{border-radius:10px}
+.cv-bar,.cv-bar i,.lu-bar,.op-scale i{border-radius:99px} .lu-bar{overflow:hidden}
+dialog{border-radius:var(--f3) !important}
+
+/* ---------- Boards ---------- */
+:is(.cv-frame,.pg-board,.st-board,.pz-board,.board-col) .cb,#board.cb{border-radius:var(--fb)}
+:is(.pg-board,.st-board) .cb{box-shadow:var(--lift2)}
+.mini,.mini .cb{border-radius:9px}
+.cv-eval{border-radius:10px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)} .gb-bar{border-radius:6px}
+@media (max-width:860px){:root{--fb:10px}}
+/* ---------- Tiles: loose cards with room between them, in place of a grid of lines ---------- */
+.hm-all,.hc-cards,.ov-tiles,.ev-tiles{gap:12px;background:none;border:0}
+.hm-all{padding:14px clamp(12px,2vw,26px)}
+.hc .hc-cards{gap:12px;background:none;border:0}
+:is(.hm-all a,.hc .hc-cards li,.ov-tiles > div,.ev-tile){border-radius:var(--f2);background:linear-gradient(165deg,color-mix(in srgb,var(--cv-panel) 94%,#fff),var(--cv-panel) 55%);box-shadow:var(--rim),var(--shadow)}
+.hm-all a,.hc-cards li{transition:transform .16s ease-out,background var(--cv-fast),color var(--cv-fast)} .hc .hc-cards a{border-radius:inherit}
+@media (hover:hover){.hm-all a:hover,.hc-cards li:hover{transform:translateY(-3px)} .hm-all a:hover{background:var(--main)} .hc .hc-cards a:hover{background:none}}
+@media (prefers-reduced-motion:reduce){.hm-all a:hover,.hc-cards li:hover{transform:none}}
+
+/* ---------- The eight opponents ---------- */
+.cv-rank{gap:10px;padding:0 14px 14px} .cv-rank > *{border-radius:var(--f2);overflow:hidden;box-shadow:var(--rim),var(--lift1)}
+.op-stage{overflow:visible}
+
+/* ---------- Coloured sections are blocks with round corners ---------- */
+.hm-pad[data-cv],.hc .hc-top,.hc .hc-stuck,.lu-next{margin-inline:14px;border:0;border-radius:var(--f3)} .hm-pad[data-cv] + .hm-pad[data-cv]{margin-top:14px} .hc .hc-top{margin-top:10px} .hc .hc-stuck{margin-bottom:14px} .lu-next{box-shadow:var(--rim),var(--shadow)}
+.hm-pad.hm-puz{margin-bottom:14px}
+.hm-ask{right:18px;bottom:18px;min-height:60px;border-radius:99px;padding:8px 10px 8px 26px;box-shadow:var(--lift2)}
+.lu-row,.lu-var{border-radius:var(--f1)} .lu-row:hover{box-shadow:0 0 0 12px var(--cv-panel)}
+.lu-nav{gap:4px;border:0} .lu-nav button{border:0;border-radius:var(--f1)} .lu-nav [aria-selected="true"]{background:var(--chosen);color:var(--on-chosen);box-shadow:var(--lift1)} .lu-nav [aria-selected="true"] small{color:inherit}
+.lu-bd .cv-board,.lu-row .cv-board{border-radius:10px;overflow:hidden} .cv-swatches .s{border-radius:10px;overflow:hidden}
+.lu-top .cv-board{border-radius:0 0 0 var(--f3)}
+.hc .hc-short{border:0;padding:18px 22px;border-radius:var(--f2);background:var(--cv-panel);box-shadow:var(--rim)}
+.hc-text ul li::before,.lu-dots li::before,.lu-lv i{border-radius:50%}
+
+/* ---------- Side panels: the game, Analysis, Game Review, Play ---------- */
+@media (min-width:861px) and (min-height:501px){
+  .pg-side{padding:8px 10px 6px;border-radius:var(--f2);background:linear-gradient(170deg,color-mix(in srgb,var(--cv-panel) 93%,#fff),var(--cv-panel) 40%);box-shadow:var(--rim),var(--lift2)}
+  .pg:not(.done) .cv-clock:not(.long){margin-top:6px;font-size:clamp(2.6rem,min(5vw,8.5vh),4.9rem)} .pg-mid,html.nav-room .pg-mid{padding-top:10px;padding-bottom:8px} .pg-ctl{min-height:64px;padding-top:6px}
+  .pg .cv-turn,html.nav-room .pg .cv-turn{padding:6px 10px;border-left:0;border-radius:var(--f1)} .pg .cv-turn.on{background:color-mix(in srgb,var(--cv-orange) 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cv-orange) 45%,transparent)}
+  .pg-mid,html.nav-room .pg-mid{padding-left:10px;padding-right:10px} .pg-ctl,html.nav-room .pg-ctl{padding-left:0}
+  .st-pn{border-radius:var(--f2);background:linear-gradient(170deg,color-mix(in srgb,var(--cv-panel) 93%,#fff),var(--cv-panel) 40%);box-shadow:var(--rim),var(--lift2)}
+}
+.pg-av,.pg-av :is(.avatar,.char-av){border-radius:15px !important} .pg-run{border-radius:12px;margin-right:6px;box-shadow:none}
+.pg-tag{border-radius:99px} .pg-net,.pg-offer{border-left:0;border-radius:var(--f1);box-shadow:var(--rim),var(--lift1)} .pg-offer{box-shadow:inset 0 0 0 1px var(--cv-orange),var(--lift1)} .pg-net{box-shadow:inset 0 0 0 1px var(--cv-bad),var(--lift1)}
+.pg .cv-taken,.st-who .cv-taken{border-radius:8px}
+:is(.moves,.cv-moves,.st-var,.st-line) :is(.cur,.on,[aria-current]){border-radius:var(--f0)}
+.st-ev{border-radius:7px} .cv-graph{border-radius:12px;overflow:hidden} .cv-graph:hover{overflow:visible}
+.st-who i{border-radius:4px}
+.xp-seg{padding:4px;gap:3px;border:0;border-radius:18px;background:var(--well);overflow:visible} .xp-seg button{border-left:0;border-radius:var(--f1);min-height:40px} .xp-seg button[aria-pressed="true"]{background:var(--chosen);color:var(--on-chosen);box-shadow:var(--lift1)}
+.pz-th{border-left:0 !important} .lu .pz-i::before{border-radius:50%} .pz-tip{border-radius:12px} .pz-start .msg{border-radius:var(--f1);border-left:0}
+input[type="checkbox"]:not(.cv-switch *):not(.cv-tog *){border-radius:6px}
+
+/* ---------- Tournaments, clubs, messages ---------- */
+.ov-banner{border-radius:var(--f3)} .ov-jump{margin-top:12px;padding:4px;border:0;border-radius:18px;box-shadow:var(--rim),var(--shadow)} .ov-jump button{border-radius:var(--f1)} .ov-words b{border-radius:99px} .ov-edit{border-radius:var(--f2)}
+.ms .chat{border-radius:var(--f2)} .bubble{border-radius:18px} .coach-say{border-radius:6px 16px 16px 16px}
+.wn-panel{border-radius:var(--f2)}
+
+/* ---------- Phones ---------- */
+@media (max-width:860px){
+  .hm-ask{right:auto;bottom:auto;margin:10px 12px 0;border-radius:24px;padding:8px 10px 8px 20px}
+  .hm-pad[data-cv],.hc .hc-top,.hc .hc-stuck,.lu-next{margin-inline:8px;border-radius:24px}
+  .hm-all{gap:8px;padding:10px 12px} .cv-rank{gap:8px;padding:0 12px 12px} .cv-rank > *{border-radius:16px}
+  .hm-play{left:calc(var(--navw,0px) + 12px);right:12px;bottom:calc(var(--navb) + 6px)} .hm-play .cv-btn{border-radius:24px;box-shadow:var(--main-lift),0 10px 26px rgba(0,0,0,.45)}
+  .op-go{left:calc(var(--navw,0px) + 12px);right:12px;bottom:calc(var(--navb,0px) + 6px);border-radius:99px}
+  .lu-row:hover{box-shadow:0 0 0 8px var(--cv-panel)}
+}
+/* ---------- Finishing touches ---------- */
+.pl-page .panel{border:0;border-radius:var(--f2);background:linear-gradient(170deg,color-mix(in srgb,var(--cv-panel) 93%,#fff),var(--cv-panel) 40%);box-shadow:var(--rim),var(--lift2)}
+@media (min-width:861px) and (min-height:501px){.st-pn{padding-top:8px}}
+.cv-seat .tick,.cv-seat .ok{border-radius:0 0 0 14px}
+.lu dialog,.cv-dialog{border-top:0} .ls-goal,.ls-say,.ls-coach{border-left:0} .ls-say{border-radius:var(--f1)} .ls-goal{padding:12px 16px;border-radius:var(--f1);background:color-mix(in srgb,var(--cv-teal) 14%,transparent)}
+@media (max-width:860px) and (min-height:501px){
+  /* the page fades out under the floating menu */
+  html:not(.nav-focus) body:not(.ph-rv)::after{content:"";position:fixed;z-index:30;left:0;right:0;bottom:0;height:var(--navb);background:linear-gradient(transparent,var(--bg) 55%);pointer-events:none}
+}
+/* ---------- Dashboard, pictures and small labels ---------- */
+.db-per{padding:4px;gap:3px;border:0;border-radius:18px;background:var(--well)} .db-per button{border-left:0;border-radius:var(--f1)} .db-per :is([aria-pressed="true"],[aria-selected="true"],.on){background:var(--chosen);color:var(--on-chosen);box-shadow:var(--lift1)}
+.db-kpi{border:0;border-radius:var(--f2);overflow:hidden;box-shadow:var(--rim),var(--shadow)} .db-ex{border:0;border-radius:var(--f1)} .db-st,.db-new li,.db-tip{border-radius:8px} .db-heat i{border-radius:4px}
+.avatar:not(.char-av):not([style*="50%"]){border-radius:26%}
+.tn-sum{border-left:0;border-radius:var(--f1);box-shadow:var(--rim)} .vs .avatar{border-radius:26%}
+/* chosen lines and notes: a soft fill in place of a bar on the left */
+.lu-var,.ls-coach .coach-say,.ls-drop [aria-current],.lu .pz-th:has(input:checked),.pt-chat,.lu-moment.on,.lu .pr-bot[aria-current],.ed-msg,.st-var > div,.st-warn,.xp-eng,.st-main .coach-say{border-left-color:transparent}
+.lu .pz-th:has(input:checked),.ls-drop [aria-current],.lu-moment.on,.lu .pr-bot[aria-current]{border-radius:var(--f1);background:color-mix(in srgb,var(--cv-orange) 13%,transparent);box-shadow:none}
+.st-warn,.xp-eng,.pt-chat{border-radius:var(--f1);border-left:0} .lu .pz-th{padding-left:8px} .ed-msg{padding-left:0}
+@media (min-width:861px) and (max-width:1160px){.cv-seat .plate{padding:11px 7px;gap:3px 4px} .cv-seat b{font-size:1rem} .cv-seat .plate span{font-size:.85rem}}
+@media (max-width:860px){.lu-nav{margin-top:14px} .lu-nav button{padding:0 16px} .lu-nav [aria-selected="true"]{border:0}}
+html body .club-badge:not(.cl-card *){border-radius:20%} .cl-edit{border-radius:20%}

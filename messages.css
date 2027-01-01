@@ -24,7 +24,7 @@
 .ms-who small{color:var(--muted);font-size:.8rem;font-weight:400}
 .ms-who small:empty{display:none}
 .ms-ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ms-tool{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:40px;height:40px;padding:0 9px;border:0;border-radius:3px;background:none;color:var(--muted);font:600 .88rem/1 inherit;font-family:inherit;cursor:pointer;flex:none}
+.ms-tool{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:40px;height:40px;padding:0 9px;border:0;border-radius:var(--f1);background:none;color:var(--muted);font:600 .88rem/1 inherit;font-family:inherit;cursor:pointer;flex:none}
 .ms-tool:hover{background:var(--soft);color:var(--text)}
 .ms-tool.wide{border:1px solid var(--line);color:var(--text);padding:0 13px}
 .ms #back{display:none}
