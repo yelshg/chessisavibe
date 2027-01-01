@@ -304,6 +304,14 @@
   // ---------- Before the start: the bracket for all places, drawn the way the server does it (event_start) ----------
   let plan = false, expected = [];
   const ownOrder = () => players.filter(p => p.place).length;   // how many players the organizer has put in order
+  // How the seeds are decided, in words. A saved order that is simply the order of joining is not the organizer's choice of opponents
+  function seedingText() {
+    const usual = ev.seeding === 'rating' ? `By ${ev.time_class} rating` : 'Random draw', own = players.filter(p => p.place).sort((a, b) => a.place - b.place);
+    if (!own.length) return usual;
+    if (own.some((p, i) => i && new Date(p.joined_at) < new Date(own[i - 1].joined_at))) return 'Chosen by the organizer';
+    // Two or more who joined after the order was saved: among themselves they are sorted the usual way (event_start)
+    return 'In order of joining' + (players.length - own.length > 1 ? `. The last ${players.length - own.length}: ${usual[0].toLowerCase() + usual.slice(1)}` : '');
+  }
   const timeKey = m => `${m.bracket}-${m.rnd}-${m.slot}`;
   const expectedAt = (m, side) => { const n = /^Seed (\d+)$/.exec(m['seat' + side] || ''); return n ? expected[n[1] - 1] || null : null; };
   function planned() {
@@ -432,7 +440,7 @@
     items.push(`<ul class="ar-facts">
       <li><span>Format</span><b>${ev.format === 'double' ? 'Double elimination' : 'Single elimination'}</b></li>
       ${ev.format === 'single' ? `<li><span>Third place</span><b>${ev.third_place ? 'Play-off between losing semi-finalists' : 'No play-off'}</b></li>` : `<li><span>Grand final</span><b>${ev.bracket_reset ? 'Reset if the losers\' bracket winner wins' : 'One match'}</b></li>`}
-      <li><span>Seeding</span><b>${plan && ownOrder() ? 'Chosen by the organizer' : ev.seeding === 'rating' ? `By ${ev.time_class} rating` : 'Random draw'}</b></li>
+      <li><span>Seeding</span><b>${seedingText()}</b></li>
       <li><span>Matches</span><b>${ev.match_minutes}-minute arenas${ev.clocks ? ': ' + clockParts(ev) : ', ' + clockText(ev)}</b></li>
       <li><span>Going through</span><b>Higher arena score, then more wins, then the last decisive game</b></li>
       <li><span>First move</span><b>Within 30 seconds, or the opponent gets the game</b></li>
