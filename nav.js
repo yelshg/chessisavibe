@@ -205,10 +205,27 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
   }
   function drawPhone() {
     const bar = MENU.filter(m => m.bar), inBar = bar.some(holdsHere);
-    phone.innerHTML = bar.map(m => `<a href="${m.bar}"${CUR(holdsHere(m), m.bar)}${OFF(m.bar)}>${icon(m.k)}${m.n}</a>`).join('') +
-      `<button type="button" data-act="menu" aria-haspopup="dialog"${!inBar && PAGE !== 'index' ? ' aria-current="true"' : ''}>${icon('more')}More${badge('all')}${LIVE}</button>`;
-    showBadges();
+    phone.innerHTML = bar.map(m => `<a href="${m.bar}"${CUR(holdsHere(m), m.bar)}${OFF(m.bar)}>${icon(m.k)}<span class="n">${m.n}</span></a>`).join('') +
+      `<button type="button" data-act="menu" aria-haspopup="dialog"${!inBar && PAGE !== 'index' ? ' aria-current="true"' : ''}>${icon('more')}<span class="n">More</span>${badge('all')}${LIVE}</button>`;
+    homeName(); showBadges();
   }
+  // While a page is read downwards the phone's bar is one round Home button; upwards, at the top, or after a tap on it, it is whole again
+  // (float.css, bar-home). Not on pages with a board in use: there it never moves
+  const FOLDS = !/^(play|game|computer|puzzles|course|endgame|practice|review|analysis|explorer|editor|messages)$/.test(PAGE), floats = matchMedia('(max-width:860px) and (orientation:portrait),(max-width:860px) and (min-height:501px)');   // the floating bar, as in float.css; held sideways the menu stands at the left
+  let folded = false, lastY = scrollY, turnY = scrollY, down = false;
+  function homeName() { const h = phone.querySelector('a'); if (folded) h.setAttribute('aria-label', 'Show the menu'); else h.removeAttribute('aria-label'); }
+  function foldBar(on) { on = on && floats.matches; if (on === folded) return; folded = on; root.classList.toggle('bar-home', on); homeName(); }
+  if (FOLDS) addEventListener('scroll', () => {
+    const most = root.scrollHeight - innerHeight, y = Math.max(0, Math.min(scrollY, most)), by = y - lastY;   // iPhones let a page bounce past its ends
+    if (!by) return; lastY = y;
+    if (y < 40 || most < 160) { turnY = y; return foldBar(false); }
+    if (Math.abs(by) > innerHeight * .9) { turnY = y; return; }   // a jump (Back, a link within the page), not a swipe
+    if (by > 0 !== down) { down = by > 0; turnY = y - by; }
+    if (down && y - turnY > 30) foldBar(true); else if (!down && turnY - y > 14) foldBar(false);
+  }, { passive: true });
+  phone.addEventListener('click', e => { if (!folded) return; e.preventDefault(); e.stopImmediatePropagation(); turnY = lastY; foldBar(false); }, true);
+  floats.addEventListener('change', () => foldBar(false));
+  phone.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) foldBar(false); });   // with a keyboard every button is in reach
   function showBadges() {
     showLive();
     const all = count.messages + count.notifications;

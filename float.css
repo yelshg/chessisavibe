@@ -156,5 +156,20 @@ input[type="checkbox"]:not(.cv-switch *):not(.cv-tog *){border-radius:6px}
 @media (min-width:861px) and (max-width:1160px){.cv-seat .plate{padding:11px 7px;gap:3px 4px} .cv-seat b{font-size:1rem} .cv-seat .plate span{font-size:.85rem}}
 @media (max-width:860px){.lu-nav{margin-top:14px} .lu-nav button{padding:0 16px} .lu-nav [aria-selected="true"]{border:0}}
 html body .club-badge:not(.cl-card *){border-radius:20%} .cl-edit{border-radius:20%}
+/* Phones, reading downwards: the bar draws together to one round Home button, and Play on the home page moves down beside it (nav.js, bar-home) */
+@media (max-width:860px) and (orientation:portrait),(max-width:860px) and (min-height:501px){
+  .site-nav .cv-phone{--ft:.3s cubic-bezier(.3,.75,.25,1);grid-template-columns:1fr 1fr 1fr 1fr 1fr;transition:right var(--ft),grid-template-columns var(--ft)}
+  .site-nav .cv-phone > *{transition:opacity .2s .08s,visibility 0s} .cv-phone .n{height:1em;transition:height var(--ft),opacity .16s .1s} .site-nav .cv-phone > :first-child{transition:gap var(--ft)}
+  .site-nav .cv-phone [aria-current]::before{transition:opacity .2s}
+  html.bar-home .site-nav .cv-phone{right:calc(100% - 24px - var(--cv-bar));grid-template-columns:1fr 0fr 0fr 0fr 0fr}
+  html.bar-home .site-nav .cv-phone > :not(:first-child){opacity:0;visibility:hidden;transition:opacity .1s,visibility 0s .1s}
+  html.bar-home .site-nav .cv-phone > :first-child{gap:0} html.bar-home .site-nav .cv-phone > :first-child .n{height:0;opacity:0;transition:height var(--ft),opacity .1s} html.bar-home .site-nav .cv-phone [aria-current]::before{opacity:0}
+  body:not(.ph-rv)::after{transition:opacity .25s} html.bar-home body:not(.ph-rv)::after{opacity:0}
+}
+@media (max-width:860px) and (orientation:portrait){
+  .hm-play{transition:left .3s cubic-bezier(.3,.75,.25,1),right .3s cubic-bezier(.3,.75,.25,1),bottom .3s cubic-bezier(.3,.75,.25,1)}
+  html.bar-home .hm-play{left:calc(24px + var(--cv-bar) + 10px);right:24px;bottom:calc(var(--barb) + 3px)}
+}
+@media (prefers-reduced-motion:reduce){.hm-play,body::after{transition:none !important}}
 /* Home has dark and light parts in the light theme: no fade under its menu */
 html[data-theme="light"]:not(.nav-focus) body:has(main.home):not(.ph-rv)::after{display:none}
