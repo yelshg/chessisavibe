@@ -191,7 +191,7 @@
       this.el = el; this.opts = opts;
       this.orientation = opts.orientation || 'white';
       this.sel = null; this.last = null; this.drag = null; this.chess = null;
-      this.shapes = []; this.draw = null;   // right-click arrows and circles
+      this.shapes = []; this.draw = null;   // right-click arrows and highlighted squares
       this.pre = null;                      // the premove waiting for the opponent, one at most: { from, to, promotion, color, ply }
       el.classList.add('cb');
       ALL_BOARDS.add(this);
@@ -368,8 +368,9 @@
     }
 
     // ---------- Right-click drawing ----------
-    // Right-click and drag: arrow (L-shaped for a knight's jump). Right-click a square: circle.
-    // Hold Shift for green, Ctrl for red, Alt for blue. A left click clears them.
+    // Right-click and drag: arrow (L-shaped for a knight's jump). Right-click a square: the whole square turns red.
+    // Hold Shift for green, Ctrl for red (a square: orange), Alt for blue. A left click clears them.
+    squareColor(e) { return e.shiftKey ? 'rgba(63,174,90,.85)' : e.ctrlKey || e.metaKey ? 'rgba(240,160,48,.9)' : e.altKey ? 'rgba(58,143,224,.85)' : 'rgba(234,112,89,.94)'; }
     shapeColor(e) { return e.shiftKey ? '#3fae5a' : e.ctrlKey || e.metaKey ? '#e0453a' : e.altKey ? '#3a8fe0' : '#f0a030'; }
     xy(sq) {
       let f = FILES.indexOf(sq[0]), r = 8 - +sq[1];
@@ -378,7 +379,8 @@
     }
     shapeSVG(s, preview) {
       const op = preview ? .55 : .8;
-      if (s.from === s.to) {
+      if (s.from === s.to) {   // a circle: a hint to look at this piece. Squares the member highlights are painted instead (drawShapes)
+        if (s.paint) return '';
         const [x, y] = this.xy(s.from);
         return `<circle cx="${x}" cy="${y}" r=".45" fill="none" stroke="${s.color}" stroke-width=".07" opacity="${op}"/>`;
       }
@@ -426,6 +428,12 @@
         this.el.appendChild(svg);
       }
       const d = this.draw;
+      // Highlighted squares: the colour lies on the square itself, under the piece
+      this.el.querySelectorAll('.cb-sq.hl').forEach(q => { q.classList.remove('hl'); q.style.backgroundImage = ''; q.querySelectorAll('span').forEach(x => { x.style.color = ''; }); });
+      for (const s of d ? [...this.shapes, d] : this.shapes) {
+        const q = s.paint && s.from === s.to && this.el.querySelector(`[data-sq="${s.from}"]`); if (!q) continue;
+        q.classList.add('hl'); q.style.backgroundImage = `linear-gradient(${s.paint},${s.paint}),var(--sq-img,none)`; q.querySelectorAll('span').forEach(x => { x.style.color = '#17191a'; });
+      }
       svg.innerHTML = this.shapes.map(s => this.shapeSVG(s)).join('') + (d && d.to ? this.shapeSVG(d, true) : '');
     }
 
@@ -433,7 +441,7 @@
       if (e.button === 2) {   // start drawing
         const sq = this.squareAt(e.clientX, e.clientY);
         if (this.pre) { e.preventDefault(); return this.clearPremove('cancelled'); }
-        if (sq) { e.preventDefault(); this.draw = { from: sq, to: sq, color: this.shapeColor(e) }; this.drawShapes(); }
+        if (sq) { e.preventDefault(); this.draw = { from: sq, to: sq, color: this.shapeColor(e), paint: this.squareColor(e) }; this.drawShapes(); }
         return;
       }
       if (e.button === 0 && this.shapes.length) this.clearShapes();

@@ -583,6 +583,7 @@ Open the [Analysis board](analysis). You don't need an account.
 Choose **Open & share**, paste the PGN or FEN, or choose a file. Then you can also get a **Full game review**.
 # Look around
 - Another move from the same position becomes a side line.
+- On a computer, right-click a square to turn it red. Hold the right button and drag to draw an arrow. A left click clears them.
 - Switch the engine on or off with the switch, or press E.
 - In the settings you choose the number of lines, how long it thinks, and whether threats are shown.
 # Keep it
