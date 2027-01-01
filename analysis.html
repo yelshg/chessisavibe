@@ -174,7 +174,7 @@
 <script src="guard.js?v=2"></script>
 <script src="sound.js?v=7"></script>
 <script src="board.js?v=48"></script>
-<script src="gamecheck.js?v=8"></script>
+<script src="gamecheck.js?v=9"></script>
 <script src="explorer.js?v=6"></script>
 <script src="editor.js?v=3"></script>
 <script src="learnui.js?v=1"></script>
@@ -224,7 +224,7 @@
     if (view === 'setup' && was !== 'setup') {
       if (lineEng && lineBusy) lineEng.postMessage('stop');
       lineNext = null; lineFen = null; chk = false;   // so the engine starts again when you come back
-      $('arrows').innerHTML = ''; updateThreat(); needJudge(); ed.setActive(true); ed.load(cur.fen); setEval(null);
+      $('arrows').innerHTML = ''; board.setEnd(null); updateThreat(); needJudge(); ed.setActive(true); ed.load(cur.fen); setEval(null);
     } else if (was === 'setup' && view !== 'setup') ed.setActive(false);
     if (view === 'analysis') render();
   }
@@ -303,16 +303,20 @@
   function lineNow() { const L = []; for (let n = cur; n; n = n.parent) L.unshift(n); for (let n = cur.kids[0]; n; n = n.kids[0]) L.push(n); return L; }
   function render() {
     if (view !== 'analysis' || !root) return;
-    board.set(new Chess(cur.fen), cur.uci ? moveSquares(cur.mv) : null);
+    const here = new Chess(cur.fen);
+    board.set(here, cur.uci ? moveSquares(cur.mv) : null);
+    board.setEnd(here.isCheckmate() ? (here.turn() === 'w' ? 'b' : 'w') : null);   // checkmate: the two icons of the board (board.js)
     bars(); updateCaptures(new Chess(cur.fen));
     $('posTitle').textContent = names.white !== 'White' || names.black !== 'Black' ? `${names.white} – ${names.black}` : is960(root.fen) ? 'Chess960' : root.fen !== START ? 'Custom position' : root.kids.length ? '' : 'Starting position';
     $('posResult').textContent = result.replace('1/2-1/2', '½–½').replace('-', '–');
     $('first').disabled = $('prev').disabled = !cur.parent; $('next').disabled = $('last').disabled = !cur.kids[0];
     $('delBtn').disabled = !cur.parent;
-    const main = lineNow().slice(1).map(n => n.san), canReview = root.fen === START && main.length >= 1;
+    const line = lineNow(), main = line.slice(1).map(n => n.san), canReview = main.length >= 1;
+    // How this line ended: by the position itself if it is over, otherwise as the opened game says
+    const why = canReview ? gameOverReason(new Chess(line[line.length - 1].fen)) : null, res = why === 'checkmate' ? (line[line.length - 1].fen.split(' ')[1] === 'w' ? '0-1' : '1-0') : why ? '1/2-1/2' : result;
     $('reviewBtn').setAttribute('aria-disabled', !canReview); $('reviewBtn').tabIndex = canReview ? 0 : -1;
-    $('reviewBtn').title = root.fen !== START ? 'Game Review only works for games from the normal starting position' : 'Full game review of the line on the board';
-    $('reviewBtn').href = canReview ? `review?moves=${main.map(encodeURIComponent).join('.')}${result ? '&r=' + encodeURIComponent(result) : ''}&o=${board.orientation[0]}&start=1` : 'review';
+    $('reviewBtn').title = canReview ? 'Full game review of the line on the board' : 'Make a move first';
+    $('reviewBtn').href = canReview ? `review?moves=${main.map(encodeURIComponent).join('.')}${res ? '&r=' + encodeURIComponent(res) : ''}${why ? '&why=' + why : ''}${root.fen !== START ? '&f=' + encodeURIComponent(root.fen) : ''}${names.white !== 'White' ? '&w=' + encodeURIComponent(names.white) : ''}${names.black !== 'Black' ? '&b=' + encodeURIComponent(names.black) : ''}&o=${board.orientation[0]}&start=1` : 'review';
     $('pracBtn').href = 'practice?fen=' + encodeURIComponent(cur.fen); $('pracBtn').setAttribute('aria-disabled', is960(cur.fen) || new Chess(cur.fen).isGameOver());
     $('collBtn').disabled = !root.kids.length; $('shareBtn').disabled = !root.kids.length && root.fen === START;
     updateLines();
@@ -651,7 +655,7 @@
     const on = view === 'analysis' && $('engOn').checked;
     if (on && P.threat && thrMove && thrFor === cur.fen) svg += arrow(thrMove, '#e0453a');
     if (on && P.arrow && live()) svg += arrow(lineData[0].pv[0], '#1f9483');
-    if (on && P.badge && P.judge && judged && judged.node === cur && cur.uci) svg += S.badgeAt(board, moveSquares(cur.mv).to, S.iconBody(KINDS[judged.kind]));
+    if (on && P.badge && P.judge && !board.end && judged && judged.node === cur && cur.uci) svg += S.badgeAt(board, moveSquares(cur.mv).to, S.iconBody(KINDS[judged.kind]));
     $('arrows').innerHTML = svg;
   }
   // The threat: the best move for the other side if they could move now (a "null move")

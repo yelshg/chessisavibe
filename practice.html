@@ -310,7 +310,7 @@
     over = true; stopBot();
     const win = r === 'checkmate' && chess.turn() !== myColor, loss = r === 'checkmate' && chess.turn() === myColor;
     playResult(win ? 'win' : loss ? 'loss' : 'draw', r); say(win ? 'lose' : loss ? 'win' : 'draw', true);
-    $('feedback').hidden = true; $('result').innerHTML = LU.finish({ title: win ? 'You won' : loss ? escapeHTML(CH().name) + ' won' : 'Draw', text: REASON_TEXT[r] ? (r === 'checkmate' ? 'By ' : '') + escapeHTML(REASON_TEXT[r]) + '.' : '' }); $('result').hidden = false;
+    $('feedback').hidden = true; $('result').innerHTML = LU.finish({ title: win ? 'You won' : loss ? escapeHTML(CH().name) + ' won' : 'Draw', text: REASON_TEXT[r] ? escapeHTML(REASON_TEXT[r][0].toUpperCase() + REASON_TEXT[r].slice(1)) + '.' : '' }); $('result').hidden = false;
     endActs('<button type="button" class="cv-btn main" id="rAgain">Try again</button><button type="button" class="cv-btn" id="rBack">Take back</button>');
     draw();
     return true;
@@ -350,6 +350,7 @@
     siteNav.playing(!over && chess.history().length > base);
     const last = lastMove();
     board.set(chess, last ? { from: last.from, to: last.to } : null);
+    board.setEnd(over && chess.isCheckmate() ? (chess.turn() === 'w' ? 'b' : 'w') : null);   // the two icons at the end (board.js)
     const toMove = chess.turn() === 'w' ? 'White' : 'Black';
     $('turn').className = 'ls-turn ' + chess.turn(); $('turn').hidden = over;
     $('turnText').textContent = chess.turn() === myColor ? `${toMove}: your move` : `${toMove} to move`;
@@ -538,7 +539,7 @@
     if (on) { board.clearShapes(); return draw(); }
     b.classList.add('on');
     const x = run.log[+b.dataset.i], c = new Chess(x.fen), m = c.move(x.san); c.undo();
-    board.set(c, null); board.shapes = [{ from: m.from, to: m.to, color: '#e5534b' }, { from: x.best.slice(0, 2), to: x.best.slice(2, 4), color: '#1f9483' }]; board.drawShapes();
+    board.set(c, null); board.setEnd(null); board.shapes = [{ from: m.from, to: m.to, color: '#e5534b' }, { from: x.best.slice(0, 2), to: x.best.slice(2, 4), color: '#1f9483' }]; board.drawShapes();
     if (matchMedia('(max-width:860px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 

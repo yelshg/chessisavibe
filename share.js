@@ -1,6 +1,6 @@
 // Chess Is A Vibe: the Share window in game review (link, PGN + FEN, image, animated GIF, embed code).
 // GIFs are made in the browser with gifenc by Matt DesLauriers (MIT licence, github.com/mattdesl/gifenc).
-import { Chess } from './chess960.js?v=1';
+import { Chess, is960 } from './chess960.js?v=1';
 const GIFENC = 'https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js';
 
 const $ = (root, sel) => root.querySelector(sel);
@@ -44,7 +44,7 @@ export function shareLink(game) {
   if (game.reason) p.set('why', game.reason);
   const d = isoDate(game.share && game.share.date); if (d) p.set('d', d);
   if (game.orientation === 'black') p.set('o', 'b');
-  if (game.start) p.set('f', game.start);   // Chess960
+  if (game.start) p.set('f', game.start);   // Chess960, or a position someone set up
   return absURL('review?' + p);
 }
 
@@ -58,13 +58,14 @@ export function buildPGN(game, withClocks) {
   if (s.blackElo) tags.push(['BlackElo', String(s.blackElo)]);
   tags.push(['TimeControl', s.timeControl || '-']);
   if (game.reason) tags.push(['Termination', REASONS[game.reason] || 'Normal']);
-  if (game.start) tags.push(['Variant', 'Chess960'], ['SetUp', '1'], ['FEN', game.start]);
+  if (game.start) tags.push(...(is960(game.start) ? [['Variant', 'Chess960']] : []), ['SetUp', '1'], ['FEN', game.start]);
   tags.push(['Link', shareLink(game)]);
   const head = tags.map(([k, v]) => `[${k} "${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`).join('\n');
-  const tokens = [];
+  const tokens = [], t0 = (game.start || '').split(' '), off = (Math.max(1, +t0[5] || 1) - 1) * 2 + (t0[1] === 'b' ? 1 : 0);   // half-moves before the first one
   game.moves.forEach((san, i) => {
-    if (i % 2 === 0) tokens.push((i / 2 + 1) + '.');
-    else if (withClocks && s.clocks) tokens.push((Math.floor(i / 2) + 1) + '...');
+    const k = i + off;
+    if (k % 2 === 0) tokens.push((k / 2 + 1) + '.');
+    else if (!i || withClocks && s.clocks) tokens.push((Math.floor(k / 2) + 1) + '...');
     tokens.push(san);
     if (withClocks && s.clocks) tokens.push(`{[%clk ${clk(s.clocks[i])}]}`);
   });

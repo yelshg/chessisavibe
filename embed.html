@@ -64,7 +64,7 @@
 <script src="sound.js?v=7"></script>
 <script src="board.js?v=48"></script>
 <script type="module">
-  import { Chess, is960 } from './chess960.js?v=1';
+  import { Chess } from './chess960.js?v=1';
   const $ = id => document.getElementById(id);
   const P = new URLSearchParams(location.search);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -79,13 +79,14 @@
   // Replay the moves to get every position
   const c = new Chess(), fens = [], played = [];
   try {
-    if (is960(P.get('f') || '')) c.load(P.get('f'));   // Chess960: the starting position
+    if (P.get('f')) c.load(P.get('f'));   // another start: Chess960, or a position someone set up
     fens.push(c.fen());
     for (const san of (P.get('moves') || '').split('.').filter(Boolean).slice(0, 1200)) { const m = c.move(san); played.push(m); fens.push(c.fen()); }
   } catch {}
   if (played.length) start(); else document.body.innerHTML = '<p class="err">This game couldn\'t be shown.</p>';   // nothing below may run without a game
 
   function start() {
+  const t0 = fens[0].split(' '), off = (Math.max(1, +t0[5] || 1) - 1) * 2 + (t0[1] === 'b' ? 1 : 0), num = p => `${Math.ceil((p + off) / 2)}${(p + off) % 2 ? '.' : '...'}`;   // the number of a move
   let ply = Math.min(Math.max(+P.get('ply') || 0, 0), played.length);
 
   const review = new URL('review', location.href);
@@ -109,8 +110,8 @@
         + (p ? window.pieceImg(p.color + p.type.toUpperCase(), '', set) : '') + '</div>';   // falls back to GitHub if the CDN refuses
     }
     $('board').innerHTML = html;
-    $('board').setAttribute('aria-label', ply ? `Chess board after ${Math.ceil(ply / 2)}${ply % 2 ? '.' : '...'} ${played[ply - 1].san}` : 'Chess board, starting position');
-    $('move').innerHTML = ply ? `<b>${Math.ceil(ply / 2)}${ply % 2 ? '.' : '...'} ${moveNote(played[ply - 1].san)}</b> · move ${ply} of ${played.length}` : `Start · ${played.length} moves`;
+    $('board').setAttribute('aria-label', ply ? `Chess board after ${num(ply)} ${played[ply - 1].san}` : 'Chess board, starting position');
+    $('move').innerHTML = ply ? `<b>${num(ply)} ${moveNote(played[ply - 1].san)}</b> · move ${ply} of ${played.length}` : `Start · ${played.length} moves`;
     $('first').disabled = $('prev').disabled = ply === 0;
     $('next').disabled = $('last').disabled = ply === played.length;
   }

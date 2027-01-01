@@ -89,6 +89,7 @@
   }
   // It only matters when the move might have lost something: comparing with the position before overstates
   // the loss, so if even that is under 1% the move is fine
+  const whiteMoves = fen => fen.split(' ')[1] === 'w';   // a game can start with Black to move
   const mayHaveLost = (before, after, white) => (white ? 1 : -1) * (winPct(before.cp) - winPct(after.cp)) >= 1;
 
   // The full check goes by fixed groups of eight positions. One engine takes a group, starts with an empty memory and keeps
@@ -102,7 +103,7 @@
       const r = await look(fens[i]); if (tick) tick(i);
       if (i === from) continue;
       const b = out[fens[i - 1]], a = altFen(Chess, fens[i - 1], b.best, ucis[i - 1]);
-      if (a && mayHaveLost(b, r, i % 2 === 1)) { await look(a); if (tick) tick(i - 1); }
+      if (a && mayHaveLost(b, r, whiteMoves(fens[i - 1]))) { await look(a); if (tick) tick(i - 1); }
     }
     return out;
   }
@@ -186,7 +187,7 @@
       }
       if (this.over) for (let i = GROUP - 1; i < this.ucis.length; i += GROUP) {
         const b = this.known.get(this.fens[i]), a = this.known.get(this.fens[i + 1]);
-        if (!b || !a || !b.best || b.best === this.ucis[i] || !mayHaveLost(b, a, i % 2 === 0)) continue;
+        if (!b || !a || !b.best || b.best === this.ucis[i] || !mayHaveLost(b, a, whiteMoves(this.fens[i]))) continue;
         const f = altFen(this.Chess, this.fens[i], b.best, this.ucis[i]);
         if (f && !this.known.has(f) && free(f)) return { key: f, go: async eng => ({ [f]: await evaluate(this.Chess, eng, f, FULL_GO, true) }) };
       }

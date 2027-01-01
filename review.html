@@ -155,12 +155,12 @@
 <script src="coach.js?v=20"></script>
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
-<script src="gamecheck.js?v=8"></script>
+<script src="gamecheck.js?v=9"></script>
 <script src="studyui.js?v=11"></script>
 <script type="module">
   import { Chess, is960 } from './chess960.js?v=1';
   import { tag960, line960 } from './name960.js?v=1';
-  import { openShare } from './share.js?v=5';
+  import { openShare } from './share.js?v=6';
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const params = pageQuery();
@@ -199,6 +199,10 @@
   let myId = null;
   let lit = [], cas = [];   // per move: the squares to light up, and king and rook when castling in Chess960
   let fens = [], sans = [], ucis = [], evals = [], ply = 0, done = false;
+  // The game can start from a position someone set up (own), also with Black to move or at a later move number.
+  // off: half-moves before the first one; whiteAt(i), noOf(i): is move i White's, and its number
+  let off = 0, own = false;
+  const whiteAt = i => (i + off) % 2 === 0, noOf = i => Math.floor((i + off) / 2) + 1, numOf = (i, dots = '...') => noOf(i) + (whiteAt(i) ? '.' : dots);
 
   // ---------- Opening book (openings.js): known positions, matched by the board so move order doesn't matter ----------
   const posKey = fen => fen.split(' ').slice(0, 3).join(' ');
@@ -333,7 +337,7 @@
       stripSig = sig;
       box.innerHTML = sans.map((s, i) => {
         const r = rated && results[i], loud = r && S.LOUD.includes(r.kind);
-        return `${i % 2 ? '' : `<span class="ph-n">${i / 2 + 1}.</span>`}<button type="button" data-p="${i + 1}">${fig(s, i % 2)}${loud ? icon(KINDS[r.kind], 16, 'rv-ico rv-mk') : ''}</button>`;
+        return `${whiteAt(i) || !i ? `<span class="ph-n">${numOf(i, '…')}</span>` : ''}<button type="button" data-p="${i + 1}">${fig(s, i % 2)}${loud ? icon(KINDS[r.kind], 16, 'rv-ico rv-mk') : ''}</button>`;
       }).join('');
     }
     const old = box.querySelector('.cur'); if (old) old.classList.remove('cur');
@@ -371,10 +375,10 @@
   }
   function openOptions() {
     const upto = sans.slice(0, ex ? ex.base : ply).map(encodeURIComponent).join('.');
-    $('phOpts').innerHTML = `${game.start ? `<p style="margin:0;cursor:default;font-weight:400">${line960(game.start)}</p>` : ''}
+    $('phOpts').innerHTML = `${game.start ? `<p style="margin:0;cursor:default;font-weight:400">${own ? 'From a set-up position' : line960(game.start)}</p>` : ''}
       ${stage === 'review' ? `<div class="ph-coach"><span>Coach</span>${coachPicker()}</div><button type="button" data-tap="play">Play through the game</button>${phoneFind()}` : ''}
       <button type="button" data-tap="flip">Flip the board</button>
-      <a href="explorer?moves=${upto}&o=${board.orientation[0]}">Opening explorer</a>
+      ${own ? '' : `<a href="explorer?moves=${upto}&o=${board.orientation[0]}">Opening explorer</a>`}
       <button type="button" data-tap="saveGame">Add to saved games</button>
       <button type="button" data-tap="shareGame">Share game</button>
       <button type="button" class="ph-cancel" data-ph="close">Close</button>`;
@@ -540,12 +544,12 @@
       const moves = params.get('moves').split('.').filter(Boolean).slice(0, 1200);
       const name = (k, d) => (params.get(k) || '').trim().slice(0, 40) || d;
       const result = ['1-0', '0-1', '1/2-1/2'].includes(params.get('r')) ? params.get('r') : '*';
-      const start = is960(params.get('f') || '') ? params.get('f') : null;   // Chess960: the starting position
-      try { const t = new Chess(start || undefined); moves.forEach(m => t.move(m)); } catch { return missing(); }
+      let start = params.get('f') || null;   // another start: Chess960, or a position someone set up
+      try { const t = new Chess(start || undefined); start = t.fen() === new Chess().fen() ? null : t.fen(); moves.forEach(m => t.move(m)); } catch { return missing(); }
       if (moves.length < 1) return missing();
       const who = n => /^Stockfish level [1-8]$/.test(n) ? { username: n, bot: true } : { username: n };
       game = {
-        moves, start, result, reason: (params.get('why') || '').slice(0, 20) || null, key: 'review:shared:' + (start ? start.split('/')[0] + ':' : '') + moves.join('.').slice(0, 200),
+        moves, start, result, reason: (params.get('why') || '').slice(0, 20) || null, key: 'review:shared:' + (start ? (is960(start) ? start.split('/')[0] : start) + ':' : '') + moves.join('.').slice(0, 200),
         white: who(name('w', 'White')), black: who(name('b', 'Black')),
         orientation: params.get('o') === 'b' ? 'black' : 'white', back: '/',
         share: { date: /^\d{4}-\d{2}-\d{2}$/.test(params.get('d') || '') ? params.get('d') : null, event: 'Shared game' }
@@ -576,7 +580,8 @@
     }
     // Replay the moves to get every position
     const c = new Chess(game.start || undefined);
-    fens = [c.fen()];
+    fens = [c.fen()]; own = !!game.start && !is960(game.start);
+    { const t = fens[0].split(' '); off = (Math.max(1, +t[5] || 1) - 1) * 2 + (t[1] === 'b' ? 1 : 0); }
     for (const san of game.moves) {
       const m = c.move(san);
       sans.push(m.san); ucis.push(m.from + m.to + (m.promotion || '')); lit.push(moveSquares(m)); cas.push(m);
@@ -592,7 +597,7 @@
     renderAcc();
     $('resultText').textContent = `${game.result.replace(/1\/2/g, '½')}${REASON_TEXT[game.reason] ? ' · ' + REASON_TEXT[game.reason] : ''}`;
     $('resultText2').textContent = $('resultText').textContent;
-    if (game.start) ['resultText', 'resultText2'].forEach(k => $(k).insertAdjacentHTML('beforeend', ' · ' + tag960(game.start)));
+    if (game.start) ['resultText', 'resultText2'].forEach(k => $(k).insertAdjacentHTML('beforeend', ' · ' + (own ? 'From a set-up position' : tag960(game.start))));
     document.title = `Review: ${game.white.username} vs ${game.black.username} — Chess Is A Vibe`;
     ply = fens.length - 1;
     render();
@@ -700,7 +705,7 @@
       return analyse(fen, GAME_GO, eng, true);
     };
     const altFen = i => i < sans.length && E[i] ? GameCheck.altFen(Chess, fens[i], E[i].best, ucis[i]) : null;   // the position after Stockfish's choice
-    const needsAlt = i => !!altFen(i) && (!E[i + 1] || GameCheck.mayHaveLost(E[i], E[i + 1], i % 2 === 0));
+    const needsAlt = i => !!altFen(i) && (!E[i + 1] || GameCheck.mayHaveLost(E[i], E[i + 1], whiteAt(i)));
     let total = fens.length * (QUIET ? 1.9 : 1.3), checked = 0, shownPct = 0;   // the later looks are guessed at first, then counted
     // Shown to the member: first the positions, then (full check) the moves that are checked again
     const seenPos = new Set(), all = fens.length; let again = null;
@@ -750,7 +755,7 @@
       // the first pass can stop short of its depth, pick the wrong "best" move and blame a good move.
       // The position before, after Stockfish's choice and after the move played are all checked again.
       // Also when the score swings against the player even though it was the first pass's own choice: then that choice is suspect
-      const swing = i => { const wb = winPct(E[i].cp), wa = winPct(E[i + 1].cp); return i % 2 === 0 ? wb - wa : wa - wb; };
+      const swing = i => { const wb = winPct(E[i].cp), wa = winPct(E[i + 1].cp); return whiteAt(i) ? wb - wa : wa - wb; };
       const flagged = R.map((r, i) => r && !r.forced && (r.loss >= 2 || r.kind === 'miss' || swing(i) >= 2 || r.cpLoss >= 130) ? i : -1).filter(i => i >= 0);
       // The first pass can see trouble a move or two late and blame the wrong move. Before a mistake, look
       // deeper at the same player's two previous moves too: the real error is often there.
@@ -889,7 +894,7 @@
     for (let i = 0; i < sans.length; i++) {
       const before = E[i], after = E[i + 1];
       if (!before || !after) { results[i] = null; continue; }
-      const white = i % 2 === 0;
+      const white = whiteAt(i);
       // Only one legal move: nothing to choose, so it's the best move
       if (new Chess(fens[i]).moves().length === 1) { results[i] = { loss: 0, kind: 'best', why: null, acc: 100, forced: true }; continue; }
       const D = before.deep;
@@ -928,7 +933,7 @@
     $('progressBox').hidden = final;
     // Game accuracy: the plain average of what each move is worth (moveAccuracy), never below 0
     const side = color => {
-      const idx = results.map((x, i) => i).filter(i => results[i] && (i % 2 === 0) === (color === 'white'));
+      const idx = results.map((x, i) => i).filter(i => results[i] && whiteAt(i) === (color === 'white'));
       // Book moves show in the counts but not in accuracy: playing known theory says little about the player
       const accIdx = idx.filter(i => results[i].kind !== 'book');
       const accOf = own => own.length ? Math.max(0, own.reduce((s, i) => s + results[i].acc, 0) / own.length) : 100;
@@ -1021,7 +1026,7 @@
   const playLine = (fen, line) => { try { const c = new Chess(fen); for (const u of line) c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }); return c; } catch { return null; } };
   // What the move did to the structure and to the safety of the pieces, and what Stockfish's move would have done
   function themesOf(i, mv, bm) {
-    const me = i % 2 === 0 ? 'w' : 'b', them = me === 'w' ? 'b' : 'w';
+    const me = whiteAt(i) ? 'w' : 'b', them = me === 'w' ? 'b' : 'w';
     const before = new Chess(fens[i]), after = new Chess(fens[i + 1]);
     const t = {};
     // Pawn structure: made by the move itself, or by the trade Stockfish expects next (reply and recapture)
@@ -1071,7 +1076,7 @@
 
   // What the coach knows about move i: who played it, what it did, Stockfish's choice and the answer to it
   function moveCtx(i) {
-    const r = results[i], whiteMoved = i % 2 === 0;
+    const r = results[i], whiteMoved = whiteAt(i);
     const pos = new Chess(fens[i]), wasCheck = pos.inCheck(), mv = pos.move(sans[i]);
     const toMove = (fen, u) => { try { return new Chess(fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || 'q' }); } catch { return null; } };
     const b = bestOf(i), bm = b && b !== ucis[i] ? toMove(fens[i], b) : null;
@@ -1094,9 +1099,9 @@
       move: sans[i], best: bm ? bm.san : '', reply: rm ? rm.san : '', hungPiece: hung, hungFor,
       bestCaptures: bm && bm.captured, bestChecks: bm && /[+#]$/.test(bm.san),
       mateIn: r.why && r.why.mateIn, allowsMate: r.why && r.why.allowsMate, punish: r.why && r.why.punish,
-      castled: /[kq]/.test(mv.flags), earlyQueen: i < 12 && mv.piece === 'q' && !mv.captured,
-      develop: i < 16 && 'nb'.includes(mv.piece) && /[18]$/.test(mv.from),
-      kingWalk: i < 20 && mv.piece === 'k' && !/[kq]/.test(mv.flags) && !wasCheck && !mv.captured,
+      castled: /[kq]/.test(mv.flags), earlyQueen: !own && i < 12 && mv.piece === 'q' && !mv.captured,
+      develop: !own && i < 16 && 'nb'.includes(mv.piece) && /[18]$/.test(mv.from),
+      kingWalk: !own && i < 20 && mv.piece === 'k' && !/[kq]/.test(mv.flags) && !wasCheck && !mv.captured,
       checkmate: !!(e && e.mate === 0), afterCp: e ? (whiteMoved ? e.cp : -e.cp) : 0,
       opening: openingCtx(i),
       leftBook: i > 0 && i < 40 && !openingAt(i) && !!openingAt(i - 1),
@@ -1158,17 +1163,17 @@
   // ---------- Learning from the game: the moments that cost something, and playing them again ----------
   // Misses, mistakes and blunders of one player. With none of those, the inaccuracies
   function moments(side = momentSide || meColor()) {
-    const of = kinds => results.map((r, i) => r && kinds.includes(r.kind) && (i % 2 === 0) === (side === 'w') ? i + 1 : 0).filter(Boolean);
+    const of = kinds => results.map((r, i) => r && kinds.includes(r.kind) && whiteAt(i) === (side === 'w') ? i + 1 : 0).filter(Boolean);
     const big = of(['miss', 'mistake', 'blunder']); return big.length ? big : of(['inaccuracy']);
   }
   // The position before a move, against the computer: the member's chance to find something better
-  const againURL = p => `practice?fen=${encodeURIComponent(fens[p - 1])}&color=${p % 2 ? 'white' : 'black'}&t=${encodeURIComponent('Your game, move ' + Math.ceil(p / 2))}`;
+  const againURL = p => `practice?fen=${encodeURIComponent(fens[p - 1])}&color=${whiteAt(p - 1) ? 'white' : 'black'}&t=${encodeURIComponent('Your game, move ' + noOf(p - 1))}`;
   function drawLearn() {
     if (!done) return;
     const side = momentSide || meColor(), L = moments(side), name = c => game[c === 'w' ? 'white' : 'black'].username;
     $('learn').hidden = false;
     $('learn').innerHTML = `<div class="rv-lh"><h3 id="learnHead">Moments to learn from</h3><div class="cv-pick" role="group" aria-label="Whose moves">${['w', 'b'].map(c => `<button type="button" data-side="${c}" aria-pressed="${c === side}">${c === game.me ? 'You' : escapeHTML(name(c))}</button>`).join('')}</div></div>`
-      + (L.length ? L.slice(0, allMoments ? 99 : 5).map(p => { const K = KINDS[results[p - 1].kind], b = bestOf(p - 1); return LU.moment({ attrs: `data-moment="${p}"`, mark: icon(K, 20), name: `${Math.ceil(p / 2)}${p % 2 ? '.' : '...'} ${fig(sans[p - 1])}`, text: K.label, change: `${fmtEval(evals[p - 1])} → ${fmtEval(evals[p])}`, better: b && b !== ucis[p - 1] ? fig(uciToSan(fens[p - 1], b)) : '' }); }).join('') + (L.length > 5 && !allMoments ? `<button type="button" class="cv-link lu-lk rv-more" data-all>Show all ${L.length}</button>` : '')
+      + (L.length ? L.slice(0, allMoments ? 99 : 5).map(p => { const K = KINDS[results[p - 1].kind], b = bestOf(p - 1); return LU.moment({ attrs: `data-moment="${p}"`, mark: icon(K, 20), name: `${numOf(p - 1)} ${fig(sans[p - 1])}`, text: K.label, change: `${fmtEval(evals[p - 1])} → ${fmtEval(evals[p])}`, better: b && b !== ucis[p - 1] ? fig(uciToSan(fens[p - 1], b)) : '' }); }).join('') + (L.length > 5 && !allMoments ? `<button type="button" class="cv-link lu-lk rv-more" data-all>Show all ${L.length}</button>` : '')
         : '<p class="cv-sub">No clear mistakes here. Well played.</p>');
   }
   $('summary').addEventListener('click', e => {
@@ -1231,7 +1236,7 @@
   $('summary').addEventListener('click', e => {
     const b = e.target.closest('.rv-jump'); if (!b) return;
     const white = b.dataset.side === 'w';
-    const list = results.map((r, i) => r && r.kind === b.dataset.kind && (i % 2 === 0) === white ? i + 1 : 0).filter(Boolean);
+    const list = results.map((r, i) => r && r.kind === b.dataset.kind && whiteAt(i) === white ? i + 1 : 0).filter(Boolean);
     if (!list.length) return;
     // When already on one of these moves, go to the next; otherwise start at the first
     const target = list.find(p => p > ply) || list[0];
@@ -1303,7 +1308,7 @@
     // Comment about the current move
     if (!ply) $('comment').innerHTML = '<span class="meta">Starting position. Use the buttons, or the arrow keys: ← → one move, ↑ ↓ start and end, Space to play through the game.</span>';
     else {
-      const num = Math.ceil(ply / 2) + (ply % 2 ? '.' : '...');
+      const num = numOf(ply - 1);
       const moveTxt = `<b>${num} ${fig(sans[ply - 1])}</b>`;
       if (!r) $('comment').innerHTML = `<span class="rv-lead">${moveTxt} <span class="meta">checking…</span></span>`;
       else {
@@ -1344,15 +1349,16 @@
     vars.forEach((v, vi) => { if (v.moves.length) (at[v.base] ||= []).push(vi); });
     const lines = b => (at[b] || []).map(varLine).join('');
     let html = '';
-    for (let i = 0; i < sans.length; i += 2) {
-      const n = i / 2 + 1, dots = '<span class="rv-dots">…</span>';
+    const from = whiteAt(0) ? 0 : -1;   // Black moves first: the first row has no move by White
+    for (let i = from; i < sans.length; i += 2) {
+      const n = noOf(i), dots = '<span class="rv-dots">…</span>';
       if (at[i]) {   // a side line instead of White's move: split the row around it
         html += `<li><span class="mn">${n}.</span>${cell(i)}${i + 1 < sans.length ? dots : '<span></span>'}${times(i, -1)}</li>${lines(i)}`;
         if (i + 1 < sans.length) html += `<li><span class="mn">${n}.</span>${dots}${cell(i + 1)}${times(-1, i + 1)}</li>`;
-      } else html += `<li><span class="mn">${n}.</span>${cell(i)}${i + 1 < sans.length ? cell(i + 1) : '<span></span>'}${times(i, i + 1)}</li>`;
+      } else html += `<li><span class="mn">${n}.</span>${i < 0 ? dots : cell(i)}${i + 1 < sans.length ? cell(i + 1) : '<span></span>'}${times(i, i + 1)}</li>`;
       html += lines(i + 1);
     }
-    if (sans.length % 2 === 0) html += lines(sans.length);   // tried after the game's last move
+    if ((sans.length - from) % 2 === 0) html += lines(sans.length);   // tried after the game's last move
     $('moves').innerHTML = html;
     $('moves').classList.toggle('has-times', !!game.moveMs);
     S.follow($('moves'));   // the current move stays visible without moving the page
@@ -1381,7 +1387,7 @@
   function varLine(vi) {
     const v = vars[vi];
     return '<li class="rv-var">' + v.moves.map((s, k) => {
-      const p = v.base + k, n = Math.floor(p / 2) + 1;
+      const p = v.base + k + off, n = Math.floor(p / 2) + 1;
       const num = p % 2 === 0 ? `${n}.` : k === 0 ? `${n}...` : '';
       const cur = ex && ex.v === v && ex.moves.length === k + 1;
       const r = tried.get(triedKey(v.base, v.moves, k + 1)), tag = r && S.LOUD.includes(r.kind) ? icon(KINDS[r.kind], 18, 'rv-ico rv-mk k-' + r.kind) + `<span class="cv-hide">${KINDS[r.kind].label}</span>` : '';
@@ -1399,7 +1405,7 @@
   // One graph, in the panel and in the summary: click, drag or use the arrow keys to go to a move
   const graph = new S.Graph($('graph'), p => go(p)), sumGraph = new S.Graph($('sumGraph'), p => done && openAt(p));
   function drawGraph() {
-    const pts = fens.map((_, i) => ({ e: evals[i] || null, kind: i && results[i - 1] ? results[i - 1].kind : null, name: i ? `${Math.ceil(i / 2)}${i % 2 ? '.' : '…'} ${sans[i - 1]}` : 'Start', move: i ? sans[i - 1] : '' }));
+    const pts = fens.map((_, i) => ({ e: evals[i] || null, kind: i && results[i - 1] ? results[i - 1].kind : null, name: i ? `${numOf(i - 1, '…')} ${sans[i - 1]}` : 'Start', move: i ? sans[i - 1] : '' }));
     graph.set(pts, ex ? ex.base : ply); sumGraph.set(pts, ply);
   }
   S.split($('split'), $('board').parentElement); S.folds($('movesPanel'));
@@ -1548,7 +1554,7 @@
     const base = ex.base, list = ex.moves.slice(), n = list.length, key = triedKey(base, list, n);
     if (!n || tried.has(key)) return false;
     const c = new Chess(fens[base]), F = [c.fen()], M = []; for (const s of list) { M.push(c.move(s)); F.push(c.fen()); }
-    const m = M[n - 1], uci = m.from + m.to + (m.promotion || ''), was = F[n - 1], first = n === 1 && settled, white = (base + n) % 2 === 1;
+    const m = M[n - 1], uci = m.from + m.to + (m.promotion || ''), was = F[n - 1], first = n === 1 && settled, white = whiteAt(base + n - 1);
     // Two engines share the work where the device can carry them (not while the game itself is still being checked)
     const two = settled && GameCheck.many() > 1 ? helper ||= makeEngine() : null;
     const full = async (f, eng) => { if (!triedAt.has(f)) { if (!live()) return null; triedAt.set(f, await analyse(f, DEEP_GO, eng, true)); } return triedAt.get(f); };
@@ -1619,7 +1625,7 @@
   // "12. Nf3 Nc6 13. d4" style text, starting after `base` half-moves
   function lineText(base, list, cls) {
     return list.map((s, i) => {
-      const p = base + i, white = p % 2 === 0, n = Math.floor(p / 2) + 1;
+      const p = base + i + off, white = p % 2 === 0, n = Math.floor(p / 2) + 1;
       const num = white ? `${n}. ` : i === 0 ? `${n}... ` : '';
       return `<span class="${typeof cls === 'function' ? cls(i) : cls || ''}">${num}${s}</span>`;
     }).join(' ');
