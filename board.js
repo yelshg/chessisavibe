@@ -638,6 +638,27 @@
     const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
     return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
   }
+  // ---------- Moves as text: the same outline symbols for both sides ----------
+  // Only what is shown changes: the move itself stays plain SAN everywhere else, and its letter stays in the text (for copying and
+  // for screen readers). A move is read by its structure, so castling and anything that isn't a move is left as it is.
+  const FIGURES = {
+    K: ['M13.5 2V10M9.5 6H17.5 M13.5 13C4 6 0 18 7 24L5 30H22L20 24C27 18 23 6 13.5 13Z', 'M7 24Q13.5 21 20 24'],
+    Q: ['M3 8L9 16L13.5 4L18 16L24 8L21 24H6Z M7 26H20L23 30H4Z', ''],
+    R: ['M4 4H9V10H11V4H16V10H18V4H23V12L19 16V25L22 30H5L8 25V16L4 12Z', 'M8 16H19M8 25H19'],
+    B: ['M13.5 2C11 7 4 13 5 19Q6 23 10 24H17Q21 23 22 19C23 13 16 7 13.5 2Z M8 26H19L22 30H5Z', 'M17 9L12 15'],
+    N: ['M8 9L12 3L16 8Q24 11 23 22V30H6Q5 25 11 21L15 17L5 21L1 17Z', 'M11 10L12 10.8M16 15Q16 19 11 22']
+  };
+  const sanEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const figure = p => `<svg class="fn-i" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g transform="translate(2.5 0)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.7" d="${FIGURES[p][0]}"/>${FIGURES[p][1] ? `<path stroke-width="1.5" d="${FIGURES[p][1]}"/>` : ''}</g></svg><bdi class="fn-l">${p}</bdi>`;
+  const PIECE_MOVE = /^([KQRBN])([a-h]?[1-8]?x?[a-h][1-8][+#]?[!?]{0,2})$/, PROMOTION = /^((?:[a-h]x)?[a-h][18]=)([QRBN])([+#]?[!?]{0,2})$/;
+  function moveFig(san) {
+    let m = PIECE_MOVE.exec(san); if (m) return `<bdi class="fn">${figure(m[1])}${m[2]}</bdi>`;
+    m = PROMOTION.exec(san); return m ? `<bdi class="fn">${m[1]}${figure(m[2])}${m[3]}</bdi>` : sanEsc(san);
+  }
+  // The same, or plain letters for members who chose those
+  const moveNote = san => { let l = false; try { l = localStorage.getItem('notation') === 'letter'; } catch {} return l ? sanEsc(san) : moveFig(san); };
+  // A line of moves in text, like "1.d4 d5 2.Bf4"
+  const moveLine = (text, draw = moveFig) => String(text).split(' ').map(t => { const m = /^(\d+\.+)?(.*)$/.exec(t); return (m[1] || '') + draw(m[2]); }).join(' ');
   function moveListHTML(history) {
     let html = '';
     for (let i = 0; i < history.length; i += 2) {
@@ -692,6 +713,6 @@
     };
     b.run = requestAnimationFrame(step);
   }
-  Object.assign(window, { slideBar, moveSquares, moveGlide, GAME_ICONS, Board, PIECES, formatClock, moveListHTML, gameOverReason, REASON_TEXT,
+  Object.assign(window, { slideBar, moveSquares, moveGlide, GAME_ICONS, Board, PIECES, formatClock, moveFig, moveNote, moveLine, moveListHTML, gameOverReason, REASON_TEXT,
     updateCaptures, BOARD_THEMES, PIECE_SETS, PREMOVE_COLORS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars, squareCSS });
 })();

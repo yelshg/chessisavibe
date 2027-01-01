@@ -31,7 +31,7 @@
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="modulepreload" href="chess960.js?v=1">
-<link rel="stylesheet" href="pages.css?v=108">
+<link rel="stylesheet" href="pages.css?v=109">
 <link rel="stylesheet" href="design.css?v=7">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=14">
@@ -41,7 +41,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=36"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=37"></script><span id="navUp" hidden></span>
 
 <main class="cv pg-main">
   <!-- Choosing an opponent -->
@@ -98,9 +98,9 @@
 <script src="auth.js?v=72"></script>
 <script src="guard.js?v=2"></script>
 <script src="sound.js?v=7"></script>
-<script src="board.js?v=47"></script>
-<script src="playview.js?v=8"></script>
-<script src="coach.js?v=19"></script>
+<script src="board.js?v=48"></script>
+<script src="playview.js?v=9"></script>
+<script src="coach.js?v=20"></script>
 <script src="gamecheck.js?v=8"></script>
 <script src="playui.js?v=3"></script>
 <script type="module">
@@ -622,7 +622,7 @@
     if (opt.engine) $('engLines').innerHTML = r.lines.map(l => {
       const g = new Chess(fen), sans = [];
       for (const u of l.pv.slice(0, 6)) { try { sans.push(g.move(mv(u)).san); } catch { break; } }
-      return `<div><b>${scoreText(l, white)}</b> ${sans.join(' ')}</div>`;
+      return `<div><b>${scoreText(l, white)}</b> ${sans.map(moveNote).join(' ')}</div>`;
     }).join('');
     if (chess.turn() !== myColor) return;
     const list = [];
@@ -651,9 +651,9 @@
     const brilliant = b.best === uci && b.lines[1] && GameCheck.isBrilliant(GameCheck.sacrifice(Chess, before, uci), GameCheck.winPct(scoreOf(b.lines[0])), GameCheck.winPct(scoreOf(b.lines[1])));
     const loss = b.best === uci ? 0 : Math.max(0, scoreOf(b.lines[0]) + scoreOf(a.lines[0]));
     const [, label, tone] = brilliant ? [0, 'a brilliant move!!', 'good'] : KINDS.find(k => loss <= k[0]);
-    let tip = ''; if (loss > 40) try { tip = ` Better was <b>${new Chess(before).move(mv(b.best)).san}</b>.`; } catch {}
+    let tip = ''; if (loss > 40) try { tip = ` Better was <b>${moveNote(new Chess(before).move(mv(b.best)).san)}</b>.`; } catch {}
     $('feedback').className = 'pr-feedback' + (tone ? ' ' + tone : '');
-    $('feedback').innerHTML = `<b>${last.san}</b> is <b>${label}</b>.${tip}`; $('feedback').hidden = false;
+    $('feedback').innerHTML = `<b>${moveNote(last.san)}</b> is <b>${label}</b>.${tip}`; $('feedback').hidden = false;
   }
 
   $('newGame').onclick = startGame;

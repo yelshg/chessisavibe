@@ -32,12 +32,12 @@
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
 <link rel="modulepreload" href="chess960.js?v=1">
-<link rel="stylesheet" href="pages.css?v=108">
+<link rel="stylesheet" href="pages.css?v=109">
 <link rel="stylesheet" href="design.css?v=7">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=14">
 <link rel="stylesheet" href="learn.css?v=3">
-<link rel="stylesheet" href="study.css?v=6">
+<link rel="stylesheet" href="study.css?v=7">
 <link rel="stylesheet" href="review.css?v=11">
 <link rel="stylesheet" href="panel.css?v=3">
 <link rel="stylesheet" href="float.css?v=4">
@@ -45,7 +45,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=36"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=37"></script><span id="navUp" hidden></span>
 
 <main class="cv lu-in st-main">
   <p class="st-src" id="loading">Loading game…</p>
@@ -150,13 +150,13 @@
 <script src="auth.js?v=72"></script>
 <script src="guard.js?v=2"></script>
 <script src="sound.js?v=7"></script>
-<script src="board.js?v=47"></script>
+<script src="board.js?v=48"></script>
 <script src="reviewmoves.js?v=1"></script>
-<script src="coach.js?v=19"></script>
+<script src="coach.js?v=20"></script>
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
 <script src="gamecheck.js?v=8"></script>
-<script src="studyui.js?v=10"></script>
+<script src="studyui.js?v=11"></script>
 <script type="module">
   import { Chess, is960 } from './chess960.js?v=1';
   import { tag960, line960 } from './name960.js?v=1';
@@ -1105,7 +1105,7 @@
     };
   }
   // Phones: which move this is, how good it was, and the score
-  const phHead = (p, e) => headOf(results[p - 1], sans[p - 1], e), headOf = (r, san, e) => { const K = r && KINDS[r.kind]; return r ? `<div class="ph ph-head">${icon(K, 22)}<b>${san} is ${r.forced ? 'the only legal move' : K.phrase}</b>${e ? `<span>${fmtEval(e)}</span>` : ''}</div>` : ''; };
+  const phHead = (p, e) => headOf(results[p - 1], sans[p - 1], e), headOf = (r, san, e) => { const K = r && KINDS[r.kind]; return r ? `<div class="ph ph-head">${icon(K, 22)}<b>${fig(san)} is ${r.forced ? 'the only legal move' : K.phrase}</b>${e ? `<span>${fmtEval(e)}</span>` : ''}</div>` : ''; };
   function drawCoach() {
     $('view').classList.toggle('with-coach', coachId !== 'off');   // phones keep a little more room for a coach
     const box = $('coachBox');
@@ -1168,7 +1168,7 @@
     const side = momentSide || meColor(), L = moments(side), name = c => game[c === 'w' ? 'white' : 'black'].username;
     $('learn').hidden = false;
     $('learn').innerHTML = `<div class="rv-lh"><h3 id="learnHead">Moments to learn from</h3><div class="cv-pick" role="group" aria-label="Whose moves">${['w', 'b'].map(c => `<button type="button" data-side="${c}" aria-pressed="${c === side}">${c === game.me ? 'You' : escapeHTML(name(c))}</button>`).join('')}</div></div>`
-      + (L.length ? L.slice(0, allMoments ? 99 : 5).map(p => { const K = KINDS[results[p - 1].kind], b = bestOf(p - 1); return LU.moment({ attrs: `data-moment="${p}"`, mark: icon(K, 20), name: `${Math.ceil(p / 2)}${p % 2 ? '.' : '...'} ${escapeHTML(sans[p - 1])}`, text: K.label, change: `${fmtEval(evals[p - 1])} → ${fmtEval(evals[p])}`, better: b && b !== ucis[p - 1] ? escapeHTML(uciToSan(fens[p - 1], b)) : '' }); }).join('') + (L.length > 5 && !allMoments ? `<button type="button" class="cv-link lu-lk rv-more" data-all>Show all ${L.length}</button>` : '')
+      + (L.length ? L.slice(0, allMoments ? 99 : 5).map(p => { const K = KINDS[results[p - 1].kind], b = bestOf(p - 1); return LU.moment({ attrs: `data-moment="${p}"`, mark: icon(K, 20), name: `${Math.ceil(p / 2)}${p % 2 ? '.' : '...'} ${fig(sans[p - 1])}`, text: K.label, change: `${fmtEval(evals[p - 1])} → ${fmtEval(evals[p])}`, better: b && b !== ucis[p - 1] ? fig(uciToSan(fens[p - 1], b)) : '' }); }).join('') + (L.length > 5 && !allMoments ? `<button type="button" class="cv-link lu-lk rv-more" data-all>Show all ${L.length}</button>` : '')
         : '<p class="cv-sub">No clear mistakes here. Well played.</p>');
   }
   $('summary').addEventListener('click', e => {
@@ -1304,7 +1304,7 @@
     if (!ply) $('comment').innerHTML = '<span class="meta">Starting position. Use the buttons, or the arrow keys: ← → one move, ↑ ↓ start and end, Space to play through the game.</span>';
     else {
       const num = Math.ceil(ply / 2) + (ply % 2 ? '.' : '...');
-      const moveTxt = `<b>${num} ${sans[ply - 1]}</b>`;
+      const moveTxt = `<b>${num} ${fig(sans[ply - 1])}</b>`;
       if (!r) $('comment').innerHTML = `<span class="rv-lead">${moveTxt} <span class="meta">checking…</span></span>`;
       else {
         const K = KINDS[r.kind];
@@ -1331,7 +1331,7 @@
 
   // What a move missed or allowed, and what was best (same: it was Stockfish's choice)
   function whyText(r, bestSan, same, e) {
-    const w = r.why || {};
+    const w = r.why || {}; bestSan = fig(bestSan);
     if (w.mateIn) return w.mateIn === 1 ? ` <b>${bestSan}</b> was checkmate.` : ` There was a forced mate in ${w.mateIn}, starting with <b>${bestSan}</b>.`;
     if (w.allowsMate) return ` This lets your opponent force mate${w.allowsMate > 1 ? ' in ' + w.allowsMate : ''}. Best was <b>${bestSan}</b>.`;
     if (w.punish) return ` The move before was a mistake; <b>${bestSan}</b> would have punished it.`;
@@ -1361,8 +1361,8 @@
 
     drawGraph(); drawFind();
   }
-  // "Nf3" shows as a knight picture and "f3"
-  const fig = (san, black) => 'NBRQK'.includes(san[0]) ? pieceImg((black ? 'b' : 'w') + san[0], black ? 'rv-fig fig-b' : 'rv-fig') + san.slice(1) : san;
+  // "Nf3" shows as a knight symbol and "f3" (board.js)
+  const fig = moveFig;
   function cell(i) {
     const r = results[i], K = r ? KINDS[r.kind] : null;
     const loud = K && S.LOUD.includes(r.kind);
@@ -1385,7 +1385,7 @@
       const num = p % 2 === 0 ? `${n}.` : k === 0 ? `${n}...` : '';
       const cur = ex && ex.v === v && ex.moves.length === k + 1;
       const r = tried.get(triedKey(v.base, v.moves, k + 1)), tag = r && S.LOUD.includes(r.kind) ? icon(KINDS[r.kind], 18, 'rv-ico rv-mk k-' + r.kind) + `<span class="cv-hide">${KINDS[r.kind].label}</span>` : '';
-      return `${num ? `<span class="rv-vn">${num}</span>` : ''}<button type="button" class="rv-mv${cur ? ' cur' : ''}" data-var="${vi}" data-k="${k}">${s}${tag}</button>`;
+      return `${num ? `<span class="rv-vn">${num}</span>` : ''}<button type="button" class="rv-mv${cur ? ' cur' : ''}" data-var="${vi}" data-k="${k}">${fig(s)}${tag}</button>`;
     }).join('') + '</li>';
   }
   function uciToSan(fen, uci) {
@@ -1399,7 +1399,7 @@
   // One graph, in the panel and in the summary: click, drag or use the arrow keys to go to a move
   const graph = new S.Graph($('graph'), p => go(p)), sumGraph = new S.Graph($('sumGraph'), p => done && openAt(p));
   function drawGraph() {
-    const pts = fens.map((_, i) => ({ e: evals[i] || null, kind: i && results[i - 1] ? results[i - 1].kind : null, name: i ? `${Math.ceil(i / 2)}${i % 2 ? '.' : '…'} ${sans[i - 1]}` : 'Start' }));
+    const pts = fens.map((_, i) => ({ e: evals[i] || null, kind: i && results[i - 1] ? results[i - 1].kind : null, name: i ? `${Math.ceil(i / 2)}${i % 2 ? '.' : '…'} ${sans[i - 1]}` : 'Start', move: i ? sans[i - 1] : '' }));
     graph.set(pts, ex ? ex.base : ply); sumGraph.set(pts, ply);
   }
   S.split($('split'), $('board').parentElement); S.folds($('movesPanel'));

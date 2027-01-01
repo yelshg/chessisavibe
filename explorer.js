@@ -315,7 +315,7 @@
     toast(t) { const el = this.ui.toast; el.textContent = t; el.classList.add('show'); clearTimeout(this.tt); this.tt = setTimeout(() => el.classList.remove('show'), 2200); }
     fig(san) {
       if (this.o.fig) return this.o.fig(san);
-      return localStorage.getItem('notation') !== 'letter' && 'NBRQK'.includes(san[0]) ? pieceImg('w' + san[0], 'rv-fig') + esc(san.slice(1)) : esc(san);
+      return moveNote(san);   // board.js
     }
 
     // ---------- What the page calls ----------
@@ -428,7 +428,7 @@
       const o = this.opening(), n = this.pos.path.length;
       this.ui.name.innerHTML = o ? `<span class="xp-eco">${esc(o.eco)}</span><b>${esc(o.name)}</b>${o.exact ? '' : '<small title="This exact position has no name of its own">last named</small>'}`
         : `<b>${n ? 'Unnamed position' : keyOf(this.pos.start) === keyOf(START) ? 'Starting position' : 'Custom position'}</b>`;
-      const t = this.lineText(); this.ui.line.textContent = t; this.ui.line.title = t; this.ui.line.hidden = !t;
+      const t = this.lineText(); this.ui.line.innerHTML = moveLine(t, s => this.fig(s)); this.ui.line.title = t; this.ui.line.hidden = !t;
     }
     rows() {
       const d = this.data, total = d.white + d.draws + d.black;
@@ -602,7 +602,7 @@
       this.ui.repb.innerHTML = `<div class="xp-row"><div class="xp-seg small" role="group" aria-label="Repertoire side">${[['w', 'White'], ['b', 'Black']].map(([v, t]) => `<button type="button" data-side="${v}" aria-pressed="${v === side}">${t}</button>`).join('')}</div>
           <button type="button" class="btn small ghost" data-a="saveline"${path.length ? '' : ' disabled'}>${lineIn ? 'Line saved' : 'Save this line'}</button><button type="button" class="btn small ghost" data-a="savepos">${here ? 'Position saved' : 'Save position'}</button></div>
         <p class="xp-small">Use + next to a move to save just that move for ${side === 'w' ? 'White' : 'Black'}. Members can open their repertoire on any device.</p>
-        ${list.length ? `<ul class="xp-list">${list.map(e => `<li><button type="button" data-open="${esc(e.id)}"><b>${esc(e.n || 'Custom position')}</b><small>${KIND[e.k] || ''}${e.m ? ' · ' + esc(e.m) : ''}</small></button><button type="button" class="xp-del" data-del="${esc(e.id)}" title="Remove" aria-label="Remove ${esc(e.n || 'this entry')}">${IC.x}</button></li>`).join('')}</ul>` : `<p class="xp-small">Nothing saved for ${side === 'w' ? 'White' : 'Black'} yet.</p>`}`;
+        ${list.length ? `<ul class="xp-list">${list.map(e => `<li><button type="button" data-open="${esc(e.id)}"><b>${esc(e.n || 'Custom position')}</b><small>${KIND[e.k] || ''}${e.m ? ' · ' + e.m.split(' ').map(s => this.fig(s)).join(' ') : ''}</small></button><button type="button" class="xp-del" data-del="${esc(e.id)}" title="Remove" aria-label="Remove ${esc(e.n || 'this entry')}">${IC.x}</button></li>`).join('')}</ul>` : `<p class="xp-small">Nothing saved for ${side === 'w' ? 'White' : 'Black'} yet.</p>`}`;
     }
     keep(kind, path) {
       const side = this.p.side, { start } = this.pos, id = Repertoire.id(side, kind, start, path), sideName = side === 'w' ? 'White' : 'Black';

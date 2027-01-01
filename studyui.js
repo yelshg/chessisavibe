@@ -71,8 +71,8 @@
   // ---------- The evaluation graph: hover, click, drag, or use the arrow keys ----------
   // new Graph(el, onPick).set([{ e, kind, name }], at): one entry for each position; e is null while it hasn't been checked
   class Graph {
-    constructor(el, onPick) {
-      this.el = el; this.pick = onPick; this.pts = []; this.at = 0;
+    constructor(el, onPick, fig = moveFig) {
+      this.el = el; this.pick = onPick; this.fig = fig; this.pts = []; this.at = 0;
       el.classList.add('cv-graph'); el.tabIndex = 0; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', 'Evaluation graph. Use the arrow keys to go through the moves');
       el.innerHTML = '<div class="g"></div><div class="at" hidden></div><span class="cv-tip" hidden></span>';
       this.g = el.firstChild; this.line = el.children[1]; this.tip = el.children[2];
@@ -93,7 +93,7 @@
     say(i) { const p = this.pts[i]; return p ? `${p.name}${p.e ? ' ' + fmt(p.e) : ', not checked'}${p.kind ? ', ' + KINDS[p.kind].label.toLowerCase() : ''}` : ''; }
     hover(i) {
       const on = i != null && this.pts[i]; this.line.hidden = this.tip.hidden = !on; if (!on) return;
-      const x = i / this.n * 100; this.line.style.left = x + '%'; this.tip.textContent = this.say(i);
+      const x = i / this.n * 100; this.line.style.left = x + '%'; const p = this.pts[i], say = this.say(i); this.tip.textContent = say; if (p.move) this.tip.innerHTML = this.tip.innerHTML.replace(p.move, () => this.fig(p.move));
       const half = this.tip.offsetWidth / 2, w = this.el.clientWidth; this.tip.style.left = Math.max(half, Math.min(w - half, x / 100 * w)) + 'px';
     }
     set(pts, at) {

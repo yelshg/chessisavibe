@@ -5,7 +5,6 @@
 html[data-theme="light"] .xp{--xp-pop:#2f5fa8}
 .xp [hidden]{display:none !important}
 .xp svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.xp .rv-fig{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.24em;margin-right:1px}
 .xp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .xp-small{margin:6px 0;color:var(--cv-sand);font-size:var(--cv-t2);line-height:1.5}
 .xp-acts{display:flex;flex-wrap:wrap;gap:8px}

@@ -30,7 +30,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ChessIsAVibe"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=108">
+<link rel="stylesheet" href="pages.css?v=109">
 <link rel="stylesheet" href="design.css?v=7">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=14">
@@ -42,7 +42,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=36"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=37"></script><span id="navUp" hidden></span>
 
 <main class="cv lu" id="pzPanel">
   <!-- Choose puzzles -->
@@ -86,7 +86,7 @@
 <script src="auth.js?v=72"></script>
 <script src="guard.js?v=2"></script>
 <script src="sound.js?v=7"></script>
-<script src="board.js?v=47"></script>
+<script src="board.js?v=48"></script>
 <script src="learnui.js?v=1"></script>
 <script type="module">
   import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
@@ -377,7 +377,7 @@
   }
   const hard = r => r < 1200 ? 1 : r < 1800 ? 2 : 3;
   // The solution in words: the moves from the position on the board at the start
-  function solutionText() { const c = new Chess(pz[1]); c.move(moveOf(sol[0])); let out = '', first = true; for (const u of sol.slice(1)) { const no = c.moveNumber(), w = c.turn() === 'w', m = c.move(moveOf(u)); out += (w ? no + '.' : first ? no + '...' : '') + m.san + ' '; first = false; } return out.trim(); }
+  function solutionText() { const c = new Chess(pz[1]); c.move(moveOf(sol[0])); let out = '', first = true; for (const u of sol.slice(1)) { const no = c.moveNumber(), w = c.turn() === 'w', m = c.move(moveOf(u)); out += (w ? no + '.' : first ? no + '...' : '') + moveNote(m.san) + ' '; first = false; } return out.trim(); }
   function renderPanel(state) {
     const finished = ['done', 'fail', 'solution', 'showing'].includes(state), over = finished && state !== 'fail' && state !== 'showing';
     const toMove = myColor === 'w' ? 'White' : 'Black', draw = isDrawPuzzle(pz);
@@ -387,7 +387,7 @@
     $('pzSub').innerHTML = LU.level(hard(pz[3]), `Rated ${pz[3]}`) + (own ? `<span>${escapeHTML(LABEL(own))}</span>` : '');
     $('turnBox').className = 'ls-turn ' + myColor; $('turnBox').textContent = `${toMove} to move${draw ? ' and draw' : ''}`; $('turnBox').hidden = over;
     const change = counted && lastDelta !== null ? ` Your rating: ${stats.r} (${lastDelta >= 0 ? '+' : '−'}${Math.abs(lastDelta)}).` : '';
-    $('fb').innerHTML = state === 'done' ? LU.finish({ title: failedOnce || hinted ? 'Solved' : draw ? 'Correct, a draw' : 'Correct', text: (failedOnce || hinted ? 'You found it in the end.' : 'First try, without help.') + change + (otherMove ? ` Your move works too. The main line plays ${escapeHTML(otherMove)}.` : '') })
+    $('fb').innerHTML = state === 'done' ? LU.finish({ title: failedOnce || hinted ? 'Solved' : draw ? 'Correct, a draw' : 'Correct', text: (failedOnce || hinted ? 'You found it in the end.' : 'First try, without help.') + change + (otherMove ? ` Your move works too. The main line plays ${moveNote(otherMove)}.` : '') })
       : state === 'solution' ? LU.say('learn', 'That was the solution.', 'Try it once yourself, so that it stays with you.' + change)
       : state === 'fail' ? LU.say('bad', 'Not this one.', 'Try again, look for a hint, or see the solution.' + change)
       : state === 'showing' ? LU.say('learn', 'The solution')
@@ -395,7 +395,7 @@
       : hinted ? LU.say('learn', hinted === 1 ? 'Look at this piece.' : 'This is the move.', 'With a hint, this puzzle counts as missed.') : `<p class="cv-sub">${draw ? 'You are worse here. Find the way to save the game.' : 'Find the best move. Look at checks, captures and threats first.'}</p>`;
     // Afterwards: the idea, by name and in one sentence, and the moves
     const keys = pz[4].filter(k => INDEX.themes[k]), main = keys.find(k => INDEX.themes[k].group !== 'Game phase') || keys[0];
-    $('info').innerHTML = over ? `${main ? `<h2>${escapeHTML(LABEL(main))}</h2><p style="margin:4px 0 12px;line-height:1.55">${escapeHTML(INDEX.themes[main].info)}</p>` : ''}<p class="cv-num"><b>${escapeHTML(solutionText())}</b></p>${keys.length > 1 ? `<p class="cv-sub cv-small" style="margin-top:8px">Also: ${keys.filter(k => k !== main).map(k => escapeHTML(LABEL(k))).join(', ')}</p>` : ''}<p class="cv-small cv-sub" style="margin-top:8px">${pz[0].startsWith('civ-') ? 'A classic textbook position' : `<a href="https://lichess.org/training/${encodeURIComponent(pz[0])}" target="_blank" rel="noopener">Puzzle ${escapeHTML(pz[0])}</a> from Lichess (CC0)`}</p>` : '';
+    $('info').innerHTML = over ? `${main ? `<h2>${escapeHTML(LABEL(main))}</h2><p style="margin:4px 0 12px;line-height:1.55">${escapeHTML(INDEX.themes[main].info)}</p>` : ''}<p class="cv-num"><b>${solutionText()}</b></p>${keys.length > 1 ? `<p class="cv-sub cv-small" style="margin-top:8px">Also: ${keys.filter(k => k !== main).map(k => escapeHTML(LABEL(k))).join(', ')}</p>` : ''}<p class="cv-small cv-sub" style="margin-top:8px">${pz[0].startsWith('civ-') ? 'A classic textbook position' : `<a href="https://lichess.org/training/${encodeURIComponent(pz[0])}" target="_blank" rel="noopener">Puzzle ${escapeHTML(pz[0])}</a> from Lichess (CC0)`}</p>` : '';
     $('hist').innerHTML = Array.from({ length: 10 }, (_, i) => { const w = stats.hist[i]; return `<i class="${w === undefined ? '' : w ? 'on' : 'miss'}"></i>`; }).join(''); $('hist').setAttribute('aria-label', `Your last ${stats.hist.length} puzzles: ${stats.hist.filter(Boolean).length} right first time`);
     $('myRating').innerHTML = `<span>Rating ${stats.r}</span><span><b>${stats.s}</b> of ${stats.n} solved</span><span>${stats.streak} in a row</span>`;
     $('hintBtn').disabled = $('solBtn').disabled = state !== 'play'; if (state === 'fail') $('solBtn').disabled = false;

@@ -1139,7 +1139,6 @@ html[data-theme="light"] .pl-tcmenu,html[data-theme="light"] .pl-row{border-colo
 .rv-moves.has-times li:not(.rv-var){grid-template-columns:34px 1fr 1fr 76px}
 .rv-mv{display:inline-flex;align-items:center;justify-self:start;color:var(--mc,var(--text))}
 .rv-mv.cur{color:#000}
-.rv-fig{width:19px;height:19px;margin:-2px 1px -2px -2px}
 .rv-times{display:flex;flex-direction:column;gap:2px;font-size:.68rem;color:var(--muted);line-height:1}
 .rv-t{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-height:9px}
 .rv-t i{display:block;height:7px;border-radius:var(--f1)}
@@ -1255,7 +1254,6 @@ a.lr-card:hover{border-color:var(--accent);transform:translateY(-2px)}
 .crs-moves .mn{color:var(--faint);font-size:.8rem}
 .crs-moves span:not(.mn){justify-self:start;padding:2px 6px;border-radius:var(--f1);font-weight:600}
 .crs-moves span.cur{background:var(--accent-soft);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
-.crs-fig{font-style:normal;font-size:1.08em;margin-right:1px}
 .crs-foot{padding:14px 14px 12px}
 .crs-bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
 .crs-bar span{display:block;height:100%;width:0;border-radius:99px;background:#3fae5a;transition:width .3s ease}
@@ -1469,14 +1467,6 @@ a.pr-opt:hover{background:var(--soft2,#34343b)}
 .gx-mv{justify-self:start;border:0;background:none;color:var(--text);font:inherit;font-weight:600;padding:3px 8px;margin-left:-8px;border-radius:var(--f1);cursor:pointer;white-space:nowrap}
 .gx-mv:hover{background:var(--soft2)}
 .gx-mv.on{background:var(--accent);color:var(--accent-ink)}
-.gx-fig{font-style:normal;font-size:1.25em;line-height:1;margin-right:3px}
-.gx-fig.w{color:#fff}
-.gx-fig.b{color:#000}
-/* A clear white edge around Black's pieces in the move lists */
-html:not([data-theme="light"]) .gx-fig.b,.gx-mv.on .gx-fig.b{text-shadow:1.2px 0 #fff,-1.2px 0 #fff,0 1.2px #fff,0 -1.2px #fff,.9px .9px #fff,-.9px .9px #fff,.9px -.9px #fff,-.9px -.9px #fff}
-html[data-theme="light"] .gx-fig.w,.gx-mv.on .gx-fig.w{text-shadow:.7px 0 #333,-.7px 0 #333,0 .7px #333,0 -.7px #333}
-html:not([data-theme="light"]) .rv-fig.fig-b{filter:brightness(0) drop-shadow(.4px 0 0 #fff) drop-shadow(-.4px 0 0 #fff) drop-shadow(0 .4px 0 #fff) drop-shadow(0 -.4px 0 #fff);margin-left:3px;margin-right:2px}
-html:not([data-theme="light"]) .rv-mv .rv-fig.fig-b{filter:brightness(0) drop-shadow(.8px 0 0 #fff) drop-shadow(-.8px 0 0 #fff) drop-shadow(0 .8px 0 #fff) drop-shadow(0 -.8px 0 #fff);margin-left:-1px}
 .gx-times{display:grid;gap:1px;font-size:.68rem;line-height:1.25;color:var(--muted)}
 .gx-t{display:flex;align-items:center;gap:5px}
 .gx-t i{height:5px;border-radius:var(--f1);background:#d9d6cf;flex:none}
@@ -1791,4 +1781,7 @@ html,body{overscroll-behavior-y:none}
   .card{margin:20px auto;padding:22px 18px}
   footer .wrap{padding-top:16px;padding-bottom:16px}
 }
-
+/* Moves as text: an outline symbol in the colour of the move, the same for both sides (moveFig in board.js) */
+.fn{unicode-bidi:normal;white-space:nowrap}
+.fn-l{font-size:0}
+svg.fn-i{display:inline-block!important;position:static;flex:none;width:max(13px,1.05em)!important;height:max(13px,1.05em)!important;margin:0 -1px 0 0!important;vertical-align:-.14em;opacity:1}

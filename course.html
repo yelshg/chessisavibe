@@ -30,11 +30,11 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ChessIsAVibe"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script type="importmap">{"integrity":{"https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js":"sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js" integrity="sha384-A9KE46F70Ao1BUdhGSxgP0+9OhPjBrpf6gsBehqG12SbeKbFWnO7bwtNT68I4xKh" crossorigin="anonymous">
-<link rel="stylesheet" href="pages.css?v=108">
+<link rel="stylesheet" href="pages.css?v=109">
 <link rel="stylesheet" href="design.css?v=7">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=14">
-<link rel="stylesheet" href="explorer.css?v=4">
+<link rel="stylesheet" href="explorer.css?v=5">
 <link rel="stylesheet" href="play.css?v=16">
 <link rel="stylesheet" href="learn.css?v=3">
 <link rel="stylesheet" href="float.css?v=4">
@@ -42,7 +42,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=36"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=37"></script><span id="navUp" hidden></span>
 
 <main class="cv lu">
   <!-- The course: what it is about, its variations in learning order, and the ways to practise -->
@@ -105,9 +105,9 @@
 <script src="auth.js?v=72"></script>
 <script src="guard.js?v=2"></script>
 <script src="sound.js?v=7"></script>
-<script src="board.js?v=47"></script>
-<script src="coach.js?v=19"></script>
-<script src="explorer.js?v=4"></script>
+<script src="board.js?v=48"></script>
+<script src="coach.js?v=20"></script>
+<script src="explorer.js?v=6"></script>
 <script src="learnui.js?v=1"></script>
 <script src="courses/london.js?v=9"></script>
 <script src="courses/queens-gambit.js?v=1"></script>
@@ -205,6 +205,7 @@
     $('coach').innerHTML = `${charAvatar(C.id, 48)}<div class="coach-body"><b>${C.name}</b><div class="coach-say">${html}</div></div>`;
   }
   const b = s => `<b>${escapeHTML(s)}</b>`;
+  const mb = (san, i) => `<b>${i == null ? '' : moveNo(i)}${moveFig(san)}</b>`;   // a move
   const moveNo = i => `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'}`;
 
   // How many moves this line shares with one you've already learned
@@ -266,7 +267,7 @@
         board.anim = { from: m.from, to: m.to }; board.set(chess, m); playMoveSound(m, { mine: false });
         const note = moves[ply].note; ply++; busy = false; drawMoves();
         // The opponent's explanation stays in the bubble (in Learn it sits above the next instruction)
-        oppNote = note ? `${b(moveNo(ply - 1) + m.san)} ${escapeHTML(note)}` : '';
+        oppNote = note ? `${mb(m.san, ply - 1)} ${escapeHTML(note)}` : '';
         if (mode === 'drill') oppNote = '';
         if (oppNote && (mode === 'practice' || ply >= moves.length)) say(oppNote);
         step();
@@ -276,7 +277,7 @@
     const next = moves[ply];
     if (mode === 'learn') {
       showHint();
-      say(`${oppNote ? oppNote + '<br><br>' : ''}Play ${b(moveNo(ply) + next.san)}. ${escapeHTML(next.note || 'Follow the arrow.')}`);
+      say(`${oppNote ? oppNote + '<br><br>' : ''}Play ${mb(next.san, ply)}. ${escapeHTML(next.note || 'Follow the arrow.')}`);
     }
     oppNote = '';
   }
@@ -292,18 +293,18 @@
     if (got.san !== want.san) {
       board.set(chess, lastMove());               // put the piece back
       const alt = soundAlternative(got.san);
-      if (alt) { if (mode === 'learn') showHint(); say(`${b(got.san)} is a good move too: ${alt}. This line plays something else, so try again.`); return; }
+      if (alt) { if (mode === 'learn') showHint(); say(`${mb(got.san)} is a good move too: ${alt}. This line plays something else, so try again.`); return; }
       wrongHere++; misses++; playSound('wrong');
-      if (mode === 'learn') { showHint(); say(`Not that one. Follow the arrow: ${b(moveNo(ply) + want.san)}. ${escapeHTML(want.note || '')}`, 'warn'); return; }
-      if (wrongHere >= (mode === 'drill' ? 3 : HINT_AFTER[settings.diff])) { showHint(); say(`Here's a hint: the arrow shows the move. ${b(want.san)}.`, 'warn'); }
-      else say(`Not quite, ${b(got.san)} isn't the line here. Try again.`, 'warn');
+      if (mode === 'learn') { showHint(); say(`Not that one. Follow the arrow: ${mb(want.san, ply)}. ${escapeHTML(want.note || '')}`, 'warn'); return; }
+      if (wrongHere >= (mode === 'drill' ? 3 : HINT_AFTER[settings.diff])) { showHint(); say(`Here's a hint: the arrow shows the move. ${mb(want.san)}.`, 'warn'); }
+      else say(`Not quite, ${mb(got.san)} isn't the line here. Try again.`, 'warn');
       return;
     }
     const m = chess.move(mv);
     board.set(chess, m); playMoveSound(m);
     const note = want.note; ply++; wrongHere = 0; drawMoves();
-    if (mode === 'practice') say(`${b(moveNo(ply - 1) + m.san)}${note ? ' ' + escapeHTML(note) : ' Correct.'}`, 'good');
-    else if (mode === 'drill') say(`${b(moveNo(ply - 1) + m.san)}`, 'good');
+    if (mode === 'practice') say(`${mb(m.san, ply - 1)}${note ? ' ' + escapeHTML(note) : ' Correct.'}`, 'good');
+    else if (mode === 'drill') say(`${mb(m.san, ply - 1)}`, 'good');
     step();
   }
   const lastMove = () => { const h = chess.history({ verbose: true }); return h.length ? h[h.length - 1] : null; };
@@ -313,8 +314,7 @@
   }
 
   // ---------- Move list, progress bar, and the analysis / computer links ----------
-  const FIG = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' };
-  const figSan = s => escapeHTML(s).replace(/^([KQRBN])/, (_, p) => `<i class="crs-fig">${FIG[p]}</i>`);
+  const figSan = moveFig;   // board.js
   function drawMoves() {
     const h = chess.history();
     let html = '';
@@ -536,7 +536,7 @@
     if (info) {
       if (!$('hLight').innerHTML) $('hLight').innerHTML = LU.light(info.fen, white ? { files: 'bcdefg', ranks: '654321' } : { files: 'bcdefg', ranks: '876543', flip: true });
       const sides = [['White', info.white, '#f4eee3'], ['Black', info.black, '#0d0e0f']]; if (!white) sides.reverse();
-      $('hIdea').innerHTML = `<div><p class="lu-mv">${info.line.split(/ (?=\d+\.)/).map(x => `<span><i>${x.match(/^\d+\./)[0]}</i>${escapeHTML(x.replace(/^\d+\./, ''))}</span>`).join('')}</p><p style="margin-top:12px;line-height:1.6">${escapeHTML(ideaText())}</p></div>` + sides.map(([n, l, c]) => `<div><h3>What ${n} wants</h3>${ul(l, c)}</div>`).join('');
+      $('hIdea').innerHTML = `<div><p class="lu-mv">${info.line.split(/ (?=\d+\.)/).map(x => `<span><i>${x.match(/^\d+\./)[0]}</i>${moveLine(x.replace(/^\d+\./, ''))}</span>`).join('')}</p><p style="margin-top:12px;line-height:1.6">${escapeHTML(ideaText())}</p></div>` + sides.map(([n, l, c]) => `<div><h3>What ${n} wants</h3>${ul(l, c)}</div>`).join('');
     }
     // Variations
     $('hVarText').textContent = `${groups.length} variations. Open one to see its lines in the order to learn them, and what they are about. Working from top to bottom is a good way through the course.`;

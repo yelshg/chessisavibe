@@ -28,7 +28,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ChessIsAVibe"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="pages.css?v=108">
+<link rel="stylesheet" href="pages.css?v=109">
 <link rel="stylesheet" href="design.css?v=7">
 <style>@media (max-width:860px) and (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}</style>
 <link rel="stylesheet" href="nav.css?v=14">
@@ -38,7 +38,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=36"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=37"></script><span id="navUp" hidden></span>
 
 <main class="cv lu">
   <header class="lu-head lu-pad"><div><h1 class="cv-h1">Openings</h1><p class="cv-lead">Choose a side, then an opening. Learn explains every move; Practice and Drill make it stick.</p></div>
@@ -58,7 +58,7 @@
 <script src="auth.js?v=72"></script>
 <script src="guard.js?v=2"></script>
 <script src="sound.js?v=7"></script>
-<script src="board.js?v=47"></script>
+<script src="board.js?v=48"></script>
 <script src="learnui.js?v=1"></script>
 <script>
   const $ = id => document.getElementById(id), L = LearnUI;
@@ -78,7 +78,7 @@
     $('list').innerHTML = KINDS.map(([, n, d], k) => {
       const its = all.filter(x => kind(x.c) === k); if (!its.length) return '';
       return `<div class="lu-grp"><h2>${n}</h2><p>${d}</p></div><ul class="lu-list">${its.map(x => L.row({ fen: x.c.fen, flip, name: x.c.name, text: x.c.blurb, href: 'course?c=' + x.c.id,
-        meta: `<span class="cv-num">${x.c.line}</span><span>${x.c.v} variations, ${x.c.n} lines</span>${x.c.lv ? x.c.lv.map((v, i) => L.level(i + 1, `${v} ${L.levelName(i + 1).toLowerCase()}`)).join('') : ''}`,
+        meta: `<span class="cv-num">${moveLine(x.c.line)}</span><span>${x.c.v} variations, ${x.c.n} lines</span>${x.c.lv ? x.c.lv.map((v, i) => L.level(i + 1, `${v} ${L.levelName(i + 1).toLowerCase()}`)).join('') : ''}`,
         prog: x, unit: 'lines', state: 'Not started', badge: x.star === x.total ? 'star' : x.done === x.total ? 'done' : '', badgeText: 'All learned', act: x.done ? 'Continue' : 'Start', due: x.due ? { href: `course?c=${x.c.id}&mode=drill`, text: `${L.many(x.due, 'line')} due today` } : null })).join('')}</ul>`;
     }).join('');
   }

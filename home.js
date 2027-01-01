@@ -137,7 +137,7 @@ const puzzle = (() => {
     last = r.move; board.clearShapes(); playMoveSound(r.move, { as: r.ok ? r.solved ? 'solved' : 'correct' : 'wrong' }); marks = [[to, r.ok]];
     if (!r.ok) { mode = 'bad'; clean = false; draw(); text('Not this one. Try again, or see how it goes.', count(false) || $('pzSub').textContent); return buttons(); }
     step++;
-    if (r.solved) { mode = 'done'; draw(); text(chess.isCheckmate() ? 'Checkmate. Solved!' : 'Solved!', (count(clean && !hints) + (r.instead ? ` The main line plays ${r.instead}.` : '') + ' A new one comes tomorrow.').trim()); return buttons(); }
+    if (r.solved) { mode = 'done'; draw(); text(chess.isCheckmate() ? 'Checkmate. Solved!' : 'Solved!', (count(clean && !hints) + (r.instead ? ` The main line plays ${r.instead}.` : '') + ' A new one comes tomorrow.').trim()); if (r.instead) $('pzSub').innerHTML = $('pzSub').innerHTML.replace(` ${r.instead}.`, () => ` ${moveNote(r.instead)}.`); return buttons(); }
     marks = []; draw(); mode = 'wait'; text('Good. Keep going.'); buttons();
     later(() => { auto(); mode = 'play'; text(`${side()} to move, ${left()} left.`); buttons(); }, 500);
   }

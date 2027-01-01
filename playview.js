@@ -2,9 +2,7 @@
    Shows the moves with the time each one took, and lets you step back through the game.
    Load after board.js. */
 (function () {
-  const FIG = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞' };
-  const sanHTML = (s, black) => localStorage.getItem('notation') === 'letter' ? s
-    : s.replace(/^[KQRBN]/, p => `<i class="gx-fig ${black ? 'b' : 'w'}">${FIG[p]}\uFE0E</i>`);
+  const sanHTML = moveNote;   // board.js
   const secs = ms => {
     if (ms < 60000) return (ms / 1000).toFixed(1) + 's';
     const s = Math.round(ms / 1000);

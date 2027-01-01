@@ -217,7 +217,7 @@
   //   afterCp (mover's view, centipawns), seed
   function coachSay(coachId, ctx) {
     const T = L[coachId] || L.rosa, s = ctx.seed || 0;
-    const v = { move: '<b>' + ctx.move + '</b>', best: ctx.best ? '<b>' + ctx.best + '</b>' : 'another move', reply: '<b>' + (ctx.reply || '') + '</b>',
+    const v = { move: '<b>' + moveFig(ctx.move) + '</b>', best: ctx.best ? '<b>' + moveFig(ctx.best) + '</b>' : 'another move', reply: '<b>' + moveFig(ctx.reply || '') + '</b>',
       you: 'you', You: 'You', your: 'your', name: ctx.name, n: ctx.mateIn || ctx.allowsMate || '' };
     const bad = ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(ctx.kind);
     if (ctx.checkmate) return ctx.mine ? cap(fill(pick(T.best, s), v) + fill(pick(T.checkmate, s), v)) : cap(fill(pick(T.gotMated, s), v));
