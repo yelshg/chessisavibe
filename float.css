@@ -22,7 +22,7 @@ html[data-theme="light"]{
 }
 html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-cv="turn"]{--cv-ink:#f5f1e8;--cv-panel:#fdfbf7;--cv-raised:#e9e5da;--cv-line:#d3cec0}
 html:not([data-theme="light"]) body:not(.home-body){background:radial-gradient(900px 620px at 82% 0,#272b31,transparent) no-repeat,var(--bg)}
-.cv:not([data-cv]){background-color:transparent}
+main.cv:not([data-cv]){background-color:transparent}
 
 /* ---------- The menu ---------- */
 @media (min-width:861px){
