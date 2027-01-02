@@ -34,7 +34,7 @@ const ratingStats = (() => {
     const id = player.id, out = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await sb.from('games')
-        .select('id, white, black, time_class, result, termination, moves, white_rating, black_rating, rating_change, black_rating_change, white_games, black_games, white_accuracy, black_accuracy, ended_at, created_at')
+        .select('id, white, black, time_class, result, termination, moves, white_rating, black_rating, rating_change, black_rating_change, white_games, black_games, white_accuracy, black_accuracy, tournament_id, ended_at, created_at')
         .or(`white.eq.${id},black.eq.${id}`).eq('status', 'finished').eq('rated', true)
         .order('ended_at', { ascending: true }).order('id').range(from, from + 999);
       if (error) throw error;
@@ -43,7 +43,7 @@ const ratingStats = (() => {
         const change = g.rating_change == null ? 0 : w ? g.rating_change : (g.black_rating_change ?? -g.rating_change);
         const oppPlayed = (w ? g.black_games : g.white_games) || 0;
         out.push({
-          id: g.id, t: +new Date(g.ended_at || g.created_at), c: g.time_class, w,
+          id: g.id, tid: g.tournament_id, t: +new Date(g.ended_at || g.created_at), c: g.time_class, w,
           res: g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === w ? 'win' : 'loss',
           // A rating counts only once the player has enough rated games in that time control
           r: before != null && played + 1 >= RATED_AFTER ? before + change : null, b: before != null && played >= RATED_AFTER ? before : null,

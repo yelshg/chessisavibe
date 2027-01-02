@@ -164,6 +164,8 @@
   document.getElementById('yr').textContent = new Date().getFullYear();
   const $ = id => document.getElementById(id);
   const params = pageQuery();
+  // ?id=9&at=31: opened from a card in the Activity feed, straight at that move (at=end: where the game ended). o=b: seen from Black's side
+  const landing = params.has('id') && params.has('at');
   // Opened unseen by a member's own pages (cardcheck.js) to check one game for their player card: the same check with one engine, no first grades, no sound
   const QUIET = !!window.QUIET, tell = m => { if (QUIET) parent.postMessage({ cardcheck: +params.get('id'), ...m }, location.origin); };
 
@@ -267,6 +269,7 @@
   // game (the final position) → check (Stockfish at work) → sum (accuracy and counts) → review (move by move).
   // Wider screens ignore the stage and show the board and the panel side by side.
   const phoneMQ = matchMedia('(max-width:700px) and (min-height:501px)'), phone = () => phoneMQ.matches;
+  let sumSeen = false;   // opened at a move: Back leaves the page, until the summary has been opened
   let stage = 'game', checkPct = 0, replay = null, replayAt = 0, checkShown = false;
   // The coach and the move comment sit above the board on a phone, in the panel otherwise
   function placeCoach() {
@@ -407,8 +410,8 @@
   $('phNext').onclick = () => $('next').click();
   $('phBack').onclick = () => {
     if (playing) setPlay(false);
-    if (stage === 'review') return $('backSummary').click();
-    if (stage !== 'game') { if (ex) resume(); setStage('game'); ply = fens.length - 1; return render(); }
+    if (stage === 'review' && !(landing && !sumSeen)) return $('backSummary').click();
+    if (stage !== 'game' && stage !== 'review') { if (ex) resume(); setStage('game'); ply = fens.length - 1; return render(); }
     if (document.referrer.startsWith(location.origin) && history.length > 1) history.back(); else location.href = game.back;
   };
   // Choosing a move (or a point on the graph) in the list closes it
@@ -499,7 +502,7 @@
         moves: g.moves, start: g.start_fen, result: g.result, reason: g.termination, key: 'review:game:' + g.id,
         white: P[g.white] || { username: 'White' }, black: P[g.black] || { username: 'Black' },
         whiteRating: g.white_games >= RATED_AFTER ? g.white_rating : null, blackRating: g.black_games >= RATED_AFTER ? g.black_rating : null,
-        orientation: me === g.black ? 'black' : 'white', back: `game?id=${g.id}`,
+        orientation: me === g.black || (landing && me !== g.white && params.get('o') === 'b') ? 'black' : 'white', back: `game?id=${g.id}`,
         me: me && me === g.white ? 'w' : me && me === g.black ? 'b' : null,
         clk: clockData(g), saveRef: { game_id: g.id }, moveMs: g.move_ms && g.move_ms.length === g.moves.length ? g.move_ms : null,
         share: {
@@ -520,6 +523,8 @@
         return r.error && g.white_accuracy == null ? saveAll(acc) : r;
       };
       else if (g.white_accuracy == null) game.saveAcc = saveAll;
+      // Its brilliant moves, for the Activity feed on profiles (update 057)
+      if (game.me && g.brilliant_moves === null) game.saveBest = at => sb.rpc('save_brilliant_moves', { p_game: g.id, p_moves: at });
     } else if (params.get('bot')) {
       // A saved game against Stockfish (only the player who played it can open it)
       const id = +params.get('bot');
@@ -600,9 +605,14 @@
     if (game.start) ['resultText', 'resultText2'].forEach(k => $(k).insertAdjacentHTML('beforeend', ' · ' + (own ? 'From a set-up position' : tag960(game.start))));
     document.title = `Review: ${game.white.username} vs ${game.black.username} — Chess Is A Vibe`;
     ply = fens.length - 1;
+    if (landing) {   // the check goes on meanwhile
+      const at = parseInt(params.get('at'), 10); if (at >= 0) ply = Math.min(at, ply);
+      started = true; $('startReview').textContent = 'Back to review'; $('startReview').disabled = false; showReview(); $('phBack').setAttribute('aria-label', 'Back');
+    }
     render();
     analyseAll().catch(e => { tell({ failed: true }); throw e; });
     // Won and new here: "You won" first, after a moment with the final position (straight away after a "Game review" button)
+    if (landing) return;
     if (newWin()) params.has('start') ? openWin() : winTimer = setTimeout(openWin, 1100);
     else if (phone() && params.has('start')) startCheck();   // came from a "Game review" button: no need to press it twice
   }
@@ -944,7 +954,8 @@
     if (final) {
       const keep = s => s.parts.map(p => p.acc == null ? null : [+p.acc.toFixed(1), p.own]), save = game.saveAcc; game.saveAcc = null;
       let saved = null; try { saved = save && save(game.acc, { w: keep(W), b: keep(B) }); } catch {}
-      Promise.resolve(saved).then(r => tell({ done: true, saved: !(r && r.error) }), () => tell({ done: true, saved: false }));
+      let best = null; try { best = game.saveBest && game.saveBest(results.map((x, i) => x && x.kind === 'brilliant' ? i + 1 : 0).filter(Boolean)); } catch {} game.saveBest = null;
+      Promise.all([saved, Promise.resolve(best).catch(() => {})]).then(x => x[0]).then(r => tell({ done: true, saved: !(r && r.error) }), () => tell({ done: true, saved: false }));
     }
     $('summary').innerHTML = summaryHTML(W, B);
     sideStats = { w: W, b: B };
@@ -1236,7 +1247,7 @@
     const target = list.find(p => p > ply) || list[0];
     openAt(target);
   });
-  $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; if (lineEng) lineEng.postMessage('stop'); lineNext = null; lineFen = null; setStage('sum'); render(); };
+  $('backSummary').onclick = () => { $('sumPanel').hidden = false; $('movesPanel').hidden = true; if (lineEng) lineEng.postMessage('stop'); lineNext = null; lineFen = null; sumSeen = true; if (phone() && !done) return startCheck(); setStage('sum'); render(); };
 
   // ---------- Drawing ----------
   const bestOf = i => evals[i] ? (evals[i].deep && evals[i].deep.best) || evals[i].best : null;

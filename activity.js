@@ -1,15 +1,19 @@
 // Chess Is A Vibe: the Activity feed on a player's profile (player.html). It celebrates milestones: rating gains, new
 // highs, many wins in a day, winning streaks, strong opponents beaten, games played and tournaments won.
-// Nothing is stored: everything is worked out from the rated games and tournament results that anyone can see already.
+// Everything is worked out from the rated games and tournament results that anyone can see already. Brilliant moves are saved by
+// Game Review (games.brilliant_moves, update 057). A card opens its game at the moment it is about.
 const activityFeed = (() => {
   const LABEL = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
   const STEP = 50, GAIN = 20, MANY = 5, UPSET = 100, FIRST = 5, MORE = 10;
   const COUNTS = new Set([10, 25, 50, 100, 250, 500]), num = n => n.toLocaleString();
   const dayOf = t => new Date(t).toDateString(), esc = escapeHTML;
 
+  // Where a card leads: the game at a move (ply: half-moves played), or where it ended, seen from this player's side
+  const at = (g, ply) => `review?id=${g.id}&at=${ply || 'end'}${g.w ? '' : '&o=b'}`;
+
   // ---------- What is worth celebrating ----------
-  // games: the rated games, oldest first (see ratings.js). cups: [{ t, name, place, field, url }]. Newest first in the answer
-  function milestones(games, cups, joined) {
+  // games: the rated games, oldest first (see ratings.js). cups: [{ t, name, place, field, url }], best: [{ id, ply, san }]. Newest first in the answer
+  function milestones(games, cups, joined, best_ = []) {
     const out = [], days = new Map(), best = {}, highs = new Map();
     let run = 0, wins = 0, top = 0;
     const streaks = [];
@@ -19,29 +23,31 @@ const activityFeed = (() => {
       days.get(key).push(g);
       // Rating: the first one, then each new 50 (only the highest of a day)
       if (g.r != null) {
-        if (best[g.c] == null) { best[g.c] = g.r; out.push({ kind: 'first', t: g.t, c: g.c, r: g.r }); }
-        else if (g.r > best[g.c]) { const s = Math.floor(g.r / STEP) * STEP; if (s > best[g.c]) highs.set(key, { kind: 'high', t: g.t, c: g.c, r: s }); best[g.c] = g.r; }
+        if (best[g.c] == null) { best[g.c] = g.r; out.push({ kind: 'first', t: g.t, c: g.c, r: g.r, url: at(g) }); }
+        else if (g.r > best[g.c]) { const s = Math.floor(g.r / STEP) * STEP; if (s > best[g.c]) highs.set(key, { kind: 'high', t: g.t, c: g.c, r: s, url: at(g) }); best[g.c] = g.r; }
       }
       // Wins in a row, in all time controls
       run = won ? run + 1 : 0;
-      if (run && run % 5 === 0) streaks.push({ kind: 'streak', t: g.t, n: run, key });
-      if (won && ++wins === 1) out.push({ kind: 'win1', t: g.t });
+      if (run && run % 5 === 0) streaks.push({ kind: 'streak', t: g.t, n: run, key, url: at(g) });
+      if (won && ++wins === 1) out.push({ kind: 'win1', t: g.t, url: at(g) });
       // The strongest opponent beaten so far, clearly stronger than this player
-      if (won && g.or != null) { if (g.b != null && g.or - g.b >= UPSET && g.or > top) out.push({ kind: 'upset', t: g.t, c: g.c, r: g.or, id: g.id, url: g.url, w: g.w }); top = Math.max(top, g.or); }
-      if (COUNTS.has(n) || n % 1000 === 0) out.push({ kind: 'count', t: g.t, n });
+      if (won && g.or != null) { if (g.b != null && g.or - g.b >= UPSET && g.or > top) out.push({ kind: 'upset', t: g.t, c: g.c, r: g.or, id: g.id, url: at(g), w: g.w, key: 'end' + g.id }); top = Math.max(top, g.or); }
+      if (COUNTS.has(n) || n % 1000 === 0) out.push({ kind: 'count', t: g.t, n, url: at(g) });
     });
     out.push(...highs.values());
     // A good day in one time control: many wins, or a good gain
     const many = new Set();
     for (const [key, l] of days) {
-      const a = l[0], z = l[l.length - 1], up = a.b != null && z.r != null ? z.r - a.b : null, w = l.filter(g => g.res === 'win').length;
-      if (w >= MANY && (up == null || up > 0)) { many.add(key); out.push({ kind: 'many', t: z.t, c: z.c, n: w, r: z.r, up, all: l.map(g => g.res) }); }
-      else if (up >= GAIN) out.push({ kind: 'gain', t: z.t, c: z.c, r: z.r, up, n: w });
+      const a = l[0], z = l[l.length - 1], up = a.b != null && z.r != null ? z.r - a.b : null, won = l.filter(g => g.res === 'win'), w = won.length, url = at(won[w - 1] || z);   // the day's last win
+      if (w >= MANY && (up == null || up > 0)) { many.add(key); out.push({ kind: 'many', t: z.t, c: z.c, n: w, r: z.r, up, all: l.map(g => g.res), url }); }
+      else if (up >= GAIN) out.push({ kind: 'gain', t: z.t, c: z.c, r: z.r, up, n: w, url });
     }
+    for (const x of best_) { const g = games.find(g => g.id === x.id); if (g && (x.ply % 2 === 1) === g.w) out.push({ kind: 'best', t: g.t, c: g.c, san: x.san, ply: x.ply, id: g.id, w: g.w, url: at(g, x.ply), key: 'ply' + g.id + '-' + x.ply }); }
     out.push(...streaks.filter(s => s.n >= 10 || !many.has(s.key)));   // five in a row on a day with its own card: said once
-    cups.forEach(c => out.push({ kind: 'cup', ...c }));
+    // A tournament: the last game won in it, where there is one in the list; the deciding game of a knockout ends it
+    cups.forEach(c => { const g = [...games].reverse().find(g => g.res === 'win' && (c.tid ? g.tid === c.tid : Math.abs(g.t - c.t) < 3e5)); out.push({ kind: 'cup', ...c, page: c.url, url: g ? at(g) : c.url }); });
     if (joined) out.push({ kind: 'joined', t: +new Date(joined) });
-    const rank = ['gain', 'many', 'high', 'upset', 'streak', 'cup', 'count', 'first', 'win1', 'joined'];   // at the same moment
+    const rank = ['best', 'gain', 'many', 'high', 'upset', 'streak', 'cup', 'count', 'first', 'win1', 'joined'];   // at the same moment
     return out.sort((a, b) => b.t - a.t || rank.indexOf(a.kind) - rank.indexOf(b.kind));
   }
 
@@ -55,7 +61,13 @@ const activityFeed = (() => {
   };
   const row = n => `<span class="af-pawns" aria-hidden="true">${Array(Math.min(n, 10)).fill('<svg viewBox="46 42 68 78">' + pawn(0) + '</svg>').join('')}</span>`;
 
-  let icons = {}, who = null, own = false, list = [], shown = FIRST, boards = {};
+  const GEM = '<svg class="af-gem" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#1fa89b"/><path d="M32 25H68L81 42Q83 44 80 47L53 77Q50 81 47 77L20 47Q17 44 19 42Z" fill="#fff"/><path d="M21 43H79M32 26L50 76 68 26M32 26L50 43 68 26" fill="none" stroke="#1fa89b" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const board = m => `<span class="af-board" data-board="${m.key}" aria-hidden="true"></span>`;
+  // The whole card is one link, on its headline; a link inside the card (the tournament's page) stays on top of it
+  const opens = (m, html) => m.url ? html.replace(/<h3([^>]*)>(.*?)<\/h3>/, (_, a, t) => `<h3${a}><a class="af-open" href="${esc(m.url)}">${t}</a></h3>`) : html;
+  const GO = '<svg class="af-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+
+  let icons = {}, who = null, own = false, list = [], shown = FIRST, boards = {}, played = {};
   const ico = c => `<span class="af-ico rt-${c}" aria-hidden="true">${icons[c]}</span>`;
   const big = c => `<span class="af-big" aria-hidden="true">${icons[c]}</span>`;
   const rating = (m, up) => m.r == null ? '' : `<p class="af-r">${ico(m.c)}<b>${m.r}</b>${up && m.up ? ` <span class="up">+${m.up}</span>` : ''}</p>`;
@@ -68,44 +80,54 @@ const activityFeed = (() => {
     first: m => [`<h3>First ${LABEL[m.c]} Rating!</h3><p class="af-n">${ico(m.c)}<b>${m.r}</b></p>`, big(m.c)],
     streak: m => [`<h3>${m.n} Wins in a Row!</h3>${row(m.n)}`, ''],
     win1: () => ['<h3>First Win!</h3><p class="af-sub">In a rated game</p>', ART.joined],
-    upset: m => [`<h3>Beat a <em>${m.r}</em> Player!</h3><p class="af-sub">The strongest opponent beaten so far, in ${LABEL[m.c]}</p><p><a class="af-link" href="${esc(m.url)}">See the game</a></p>`, `<a class="af-board" href="${esc(m.url)}" data-board="${m.id}" tabindex="-1" aria-hidden="true"></a>`],
+    upset: m => [`<h3>Beat a <em>${m.r}</em> Player!</h3><p class="af-sub">The strongest opponent beaten so far, in ${LABEL[m.c]}</p>`, board(m)],
+    best: m => [`<h3 class="br">A Brilliant Move!</h3><p class="af-n">${GEM}<b>${esc(m.san)}</b></p><p class="af-sub">${LABEL[m.c]}</p>`, board(m)],
     count: m => [`<h3>Played ${num(m.n)} Rated Games!</h3>`, ART.joined],
-    cup: m => [`<h3 class="hi">${m.place === 1 ? 'Won a Tournament!' : TH[m.place] + ' Place!'}</h3><p class="af-name"><a class="af-link" href="${esc(m.url)}">${esc(m.name)}</a></p>${m.field ? `<p class="af-sub">${num(m.field)} players</p>` : ''}`, ART.cup],
+    cup: m => [`<h3 class="hi">${m.place === 1 ? 'Won a Tournament!' : TH[m.place] + ' Place!'}</h3><p class="af-name"><a class="af-link" href="${esc(m.page)}">${esc(m.name)}</a></p>${m.field ? `<p class="af-sub">${num(m.field)} players</p>` : ''}`, ART.cup],
     joined: () => ['<h3>Joined Chess Is A Vibe!</h3><p class="af-sub">Welcome to the club</p>', ART.joined]
   };
 
   function draw() {
     const box = document.getElementById('activityBox'), pic = avatarHTML({ ...who, last_seen_at: null }, 40), part = list.slice(0, shown);
-    box.innerHTML = part.map(m => { const [text, art] = VIEW[m.kind](m); return `<article class="af af-${m.kind}"><header>${pic}<div><b>${esc(who.username)}</b> ${flagHTML(who.country, 13)}<time datetime="${new Date(m.t).toISOString()}" title="${esc(new Date(m.t).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }))}">${timeAgo(m.t)}</time></div></header><div class="af-body"><div class="af-text">${text}</div><div class="af-art">${art}</div></div></article>`; }).join('')
+    box.innerHTML = part.map(m => { const [text, art] = VIEW[m.kind](m); return `<article class="af af-${m.kind}"><header>${pic}<div><b>${esc(who.username)}</b> ${flagHTML(who.country, 13)}<time datetime="${new Date(m.t).toISOString()}" title="${esc(new Date(m.t).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }))}">${timeAgo(m.t)}</time></div>${m.url ? GO : ''}</header><div class="af-body"><div class="af-text">${opens(m, text)}</div><div class="af-art">${art}</div></div></article>`; }).join('')
       + (own && list.every(m => m.kind === 'joined') ? '<p class="af-none">Play rated games and your milestones will show up here. <a href="play">Play a game</a></p>' : '')
       + (list.length > shown ? '<button type="button" class="af-more">Show more</button>' : '');
     const more = box.querySelector('.af-more');
     if (more) more.onclick = () => { const at = shown; shown += MORE; draw(); const a = box.querySelectorAll('.af')[at]; if (a) { a.tabIndex = -1; a.focus({ preventScroll: true }); } };
-    fillBoards(part.filter(m => m.kind === 'upset'));
+    fillBoards(part.filter(m => m.key && VIEW[m.kind](m)[1].includes('data-board')));
   }
   // The last position of a won game, seen from the winner's side, with the visitor's own board and pieces
   async function fillBoards(want) {
-    const ask = want.filter(m => !(m.id in boards)).map(m => m.id);
-    if (ask.length) { const { data } = await sb.from('games').select('id, fen').in('id', ask); (data || []).forEach(g => { boards[g.id] = g.fen; }); }
+    const ends = want.filter(m => m.kind === 'upset' && !boards[m.key]).map(m => m.id), mid = want.filter(m => m.kind === 'best' && !boards[m.key]);
+    if (ends.length) { const { data } = await sb.from('games').select('id, fen').in('id', ends); (data || []).forEach(g => { boards['end' + g.id] = { fen: g.fen }; }); }
+    if (mid.length) try {   // the position right after the move: the game is played up to it
+      const { Chess } = await import('./chess960.js?v=1');
+      for (const m of mid) { const g = played[m.id], c = new Chess(g.start_fen || undefined); let l; for (const san of g.moves.slice(0, m.ply)) l = c.move(san); boards[m.key] = { fen: c.fen(), lit: [l.from, l.to] }; }
+    } catch {}   // without it the card still says which move it was
     want.forEach(m => {
-      const a = document.querySelector(`#activityBox [data-board="${m.id}"]`), fen = boards[m.id]; if (!a || a.firstChild || !fen) return;
+      const a = document.querySelector(`#activityBox [data-board="${m.key}"]`), { fen, lit = [] } = boards[m.key] || {}; if (!a || a.firstChild || !fen) return;
       const sq = fen.split(' ')[0].split('/').flatMap(r => [...r].flatMap(x => /\d/.test(x) ? Array(+x).fill('') : [(x === x.toLowerCase() ? 'b' : 'w') + x.toUpperCase()])); if (sq.length !== 64) return;
-      const cells = sq.map((p, i) => `<span class="${(i + (i >> 3)) % 2 ? 'd' : 'l'}">${p ? pieceImg(p) : ''}</span>`); a.innerHTML = (m.w ? cells : cells.reverse()).join('');
+      const cells = sq.map((p, i) => `<span class="${(i + (i >> 3)) % 2 ? 'd' : 'l'}${lit.includes('abcdefgh'[i % 8] + (8 - (i >> 3))) ? ' br' : ''}">${p ? pieceImg(p) : ''}</span>`); a.innerHTML = (m.w ? cells : cells.reverse()).join('');
     });
   }
 
   // Tournaments: first place with at least 3 players, second and third with at least 8. Team battles don't count as one player's win
   async function cupsOf(id) {
     const [a, k] = await Promise.all([sb.rpc('tournament_record', { p_player: id }), sb.from('events').select('id, name, finished_at').eq('champion', id).eq('status', 'finished').limit(200)]);
-    return [...(a.data || []).filter(x => x.format !== 'battle' && x.games > 0 && (x.place === 1 ? x.field >= 3 : x.place <= 3 && x.field >= 8)).map(x => ({ t: +new Date(x.ended), name: x.name, place: x.place, field: x.field, url: 'tournament?id=' + x.tournament_id })),
+    return [...(a.data || []).filter(x => x.format !== 'battle' && x.games > 0 && (x.place === 1 ? x.field >= 3 : x.place <= 3 && x.field >= 8)).map(x => ({ t: +new Date(x.ended), name: x.name, place: x.place, field: x.field, tid: x.tournament_id, url: 'tournament?id=' + x.tournament_id })),
       ...(k.data || []).filter(x => x.finished_at).map(x => ({ t: +new Date(x.finished_at), name: x.name, place: 1, field: 0, url: 'event?id=' + x.id }))];
+  }
+  // The brilliant moves Game Review found. Before update 057, or without a connection: none
+  async function bestOf(id) {
+    const { data } = await sb.from('games').select('id, moves, start_fen, brilliant_moves').or(`white.eq.${id},black.eq.${id}`).eq('status', 'finished').eq('rated', true).not('brilliant_moves', 'is', null).neq('brilliant_moves', '{}').order('ended_at', { ascending: false }).limit(200);
+    return (data || []).flatMap(g => { played[g.id] = g; return g.brilliant_moves.filter(n => g.moves[n - 1]).map(n => ({ id: g.id, ply: n, san: g.moves[n - 1] })); });
   }
   // games: null when they couldn't be loaded
   async function start(player, games, ic, isOwn) {
     who = player; icons = ic; own = isOwn; const box = document.getElementById('activityBox');
     if (!games) { box.innerHTML = '<p class="af-none">Activity couldn\'t be loaded right now.</p>'; return; }
-    const cups = await cupsOf(player.id).catch(() => []);
-    list = milestones(games, cups, player.created_at); shown = FIRST; draw();
+    const [cups, best] = await Promise.all([cupsOf(player.id).catch(() => []), bestOf(player.id).catch(() => [])]);
+    list = milestones(games, cups, player.created_at, best); shown = FIRST; draw();
   }
   return { start, milestones };
 })();
