@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="nav.css?v=14">
 <link rel="stylesheet" href="playercard.css?v=2">
 <link rel="stylesheet" href="activity.css?v=2">
+<link rel="stylesheet" href="feed.css?v=1">
 <style>
   /* Your games: the visitor's record against this player */
   #vsPanel{min-width:0}
@@ -94,9 +95,10 @@
           <div class="panel-head"><h2>Games Played <span class="count" id="clubGameCount"></span></h2></div>
           <div id="clubGamesBox"></div>
         </section>
-        <section class="panel" data-show="overview" aria-label="Activity">
+        <section class="panel" id="activityPanel" data-show="overview" aria-label="Activity">
           <div class="panel-head"><h2>Activity</h2></div>
-          <div id="activityBox"></div>
+          <div id="activityWrite"></div>
+        <div id="activityBox"></div>
         </section>
         <!-- Friends -->
         <section class="panel" data-show="friends">
@@ -144,14 +146,15 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="help/">Help</a> · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=72"></script>
+<script src="auth.js?v=73"></script>
 <script src="guard.js?v=2"></script>
 <script src="arena.js?v=13"></script>
 <script src="sound.js?v=8"></script>
 <script src="board.js?v=48"></script>
 <script src="openings.js?v=2"></script>
 <script src="ratings.js?v=6"></script>
-<script src="activity.js?v=2"></script>
+<script src="feed.js?v=1"></script>
+<script src="activity.js?v=3"></script>
 <script src="cardcheck.js?v=1"></script>
 <script src="playercard.js?v=1"></script>
 <script>
@@ -226,7 +229,7 @@
     renderHead();
     const ratingsReady = ratingStats.start(player, IC, player.id === me);
     route();
-    await Promise.all([ratingsReady, loadFriends(), loadRelation(), loadFollow(), loadClubGames(), loadLive(), loadTheme(), loadRecord(), renderClubs(), ratingsReady.then(() => activityFeed.start(player, ratingStats.games(), IC, player.id === me))]);
+    await Promise.all([ratingsReady, loadFriends(), loadRelation(), loadFollow(), loadClubGames(), loadLive(), loadTheme(), loadRecord(), renderClubs(), ratingsReady.then(() => activityFeed.start(player, ratingStats.games(), IC, mine, +params.get('post') || null, +params.get('c') || null))]);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) loadLive(); }); setInterval(() => { if (!document.hidden) loadLive(); }, 15000);   // Watch appears and goes as games start and end
   }
 

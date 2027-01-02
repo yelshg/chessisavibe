@@ -2,6 +2,7 @@
 // highs, many wins in a day, winning streaks, strong opponents beaten, games played and tournaments won.
 // Everything is worked out from the rated games and tournament results that anyone can see already. Brilliant moves are saved by
 // Game Review (games.brilliant_moves, update 057). A card opens its game at the moment it is about.
+// Posts of this player and their friends, and the reactions and comments under everything, come from feed.js.
 const activityFeed = (() => {
   const LABEL = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
   const STEP = 50, GAIN = 20, MANY = 5, UPSET = 100, FIRST = 5, MORE = 10;
@@ -28,7 +29,7 @@ const activityFeed = (() => {
       }
       // Wins in a row, in all time controls
       run = won ? run + 1 : 0;
-      if (run && run % 5 === 0) streaks.push({ kind: 'streak', t: g.t, n: run, key, url: at(g) });
+      if (run && run % 5 === 0) streaks.push({ kind: 'streak', id: g.id, t: g.t, n: run, key, url: at(g) });
       if (won && ++wins === 1) out.push({ kind: 'win1', t: g.t, url: at(g) });
       // The strongest opponent beaten so far, clearly stronger than this player
       if (won && g.or != null) { if (g.b != null && g.or - g.b >= UPSET && g.or > top) out.push({ kind: 'upset', t: g.t, c: g.c, r: g.or, id: g.id, url: at(g), w: g.w, key: 'end' + g.id }); top = Math.max(top, g.or); }
@@ -39,8 +40,8 @@ const activityFeed = (() => {
     const many = new Set();
     for (const [key, l] of days) {
       const a = l[0], z = l[l.length - 1], up = a.b != null && z.r != null ? z.r - a.b : null, won = l.filter(g => g.res === 'win'), w = won.length, url = at(won[w - 1] || z);   // the day's last win
-      if (w >= MANY && (up == null || up > 0)) { many.add(key); out.push({ kind: 'many', t: z.t, c: z.c, n: w, r: z.r, up, all: l.map(g => g.res), url }); }
-      else if (up >= GAIN) out.push({ kind: 'gain', t: z.t, c: z.c, r: z.r, up, n: w, url });
+      if (w >= MANY && (up == null || up > 0)) { many.add(key); out.push({ kind: 'many', day: a.id, t: z.t, c: z.c, n: w, r: z.r, up, all: l.map(g => g.res), url }); }
+      else if (up >= GAIN) out.push({ kind: 'gain', day: a.id, t: z.t, c: z.c, r: z.r, up, n: w, url });
     }
     for (const x of best_) { const g = games.find(g => g.id === x.id); if (g && (x.ply % 2 === 1) === g.w) out.push({ kind: 'best', t: g.t, c: g.c, san: x.san, ply: x.ply, id: g.id, w: g.w, url: at(g, x.ply), key: 'ply' + g.id + '-' + x.ply }); }
     out.push(...streaks.filter(s => s.n >= 10 || !many.has(s.key)));   // five in a row on a day with its own card: said once
@@ -67,6 +68,9 @@ const activityFeed = (() => {
   const opens = (m, html) => m.url ? html.replace(/<h3([^>]*)>(.*?)<\/h3>/, (_, a, t) => `<h3${a}><a class="af-open" href="${esc(m.url)}">${t}</a></h3>`) : html;
   const GO = '<svg class="af-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
 
+  // The name a card keeps in the database, for its reactions and comments
+  const cardOf = m => ({ gain: 'day:' + m.day, many: 'day:' + m.day, high: `high:${m.c}-${m.r}`, first: 'first:' + m.c, streak: 'streak:' + m.id, upset: 'upset:' + m.id, best: `best:${m.id}-${m.ply}`, count: 'count:' + m.n, cup: 'cup:' + m.cup })[m.kind] || m.kind;
+
   let icons = {}, who = null, own = false, list = [], shown = FIRST, boards = {}, played = {};
   const ico = c => `<span class="af-ico rt-${c}" aria-hidden="true">${icons[c]}</span>`;
   const big = c => `<span class="af-big" aria-hidden="true">${icons[c]}</span>`;
@@ -87,14 +91,37 @@ const activityFeed = (() => {
     joined: () => ['<h3>Joined Chess Is A Vibe!</h3><p class="af-sub">Welcome to the club</p>', ART.joined]
   };
 
+  // One milestone card. Made once, so that what is open or being written in it stays
+  function cardEl(m) {
+    const [text, art] = VIEW[m.kind](m), pic = avatarHTML({ ...who, last_seen_at: null }, 40), d = document.createElement('div');
+    d.innerHTML = `<article class="af af-${m.kind}"><header>${pic}<div><b>${esc(who.username)}</b> ${flagHTML(who.country, 13)}<time datetime="${new Date(m.t).toISOString()}" title="${esc(new Date(m.t).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }))}">${timeAgo(m.t)}</time></div>${m.url ? GO : ''}</header><div class="af-body"><div class="af-text">${opens(m, text)}</div><div class="af-art">${art}</div></div></article>`;
+    if (Feed.on) Feed.foot(d.firstChild, Feed.card(cardOf(m)));
+    return d.firstChild;
+  }
+  const postItem = x => { const m = { kind: 'post', t: +new Date(x.at), x }; m.el = Feed.article(x, () => { list = list.filter(y => y !== m); draw(); }); return m; };
+  // What may show now: nothing older than the oldest post that is loaded, while there are more posts
+  const ready = () => { const o = list.find(m => m.x && m.x.id === Feed.oldest); return Feed.more && o ? list.filter(m => m.pin || m.t >= o.t) : list; };
+  const sort = () => list.sort((a, b) => !!b.pin - !!a.pin || b.t - a.t);   // stable: milestones of the same moment keep their order
+
   function draw() {
-    const box = document.getElementById('activityBox'), pic = avatarHTML({ ...who, last_seen_at: null }, 40), part = list.slice(0, shown);
-    box.innerHTML = part.map(m => { const [text, art] = VIEW[m.kind](m); return `<article class="af af-${m.kind}"><header>${pic}<div><b>${esc(who.username)}</b> ${flagHTML(who.country, 13)}<time datetime="${new Date(m.t).toISOString()}" title="${esc(new Date(m.t).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }))}">${timeAgo(m.t)}</time></div>${m.url ? GO : ''}</header><div class="af-body"><div class="af-text">${opens(m, text)}</div><div class="af-art">${art}</div></div></article>`; }).join('')
-      + (own && list.every(m => m.kind === 'joined') ? '<p class="af-none">Play rated games and your milestones will show up here. <a href="play">Play a game</a></p>' : '')
-      + (list.length > shown ? '<button type="button" class="af-more">Show more</button>' : '');
+    const box = document.getElementById('activityBox'), all = ready(), part = all.slice(0, shown); part.forEach(m => { m.el ||= cardEl(m); });
+    box.replaceChildren(...part.map(m => m.el));
+    if (own && list.every(m => m.kind === 'joined')) box.insertAdjacentHTML('beforeend', '<p class="af-none">Play rated games and your milestones will show up here. <a href="play">Play a game</a></p>');
+    if (all.length > shown || Feed.more) box.insertAdjacentHTML('beforeend', '<button type="button" class="af-more">Show more</button>');
     const more = box.querySelector('.af-more');
-    if (more) more.onclick = () => { const at = shown; shown += MORE; draw(); const a = box.querySelectorAll('.af')[at]; if (a) { a.tabIndex = -1; a.focus({ preventScroll: true }); } };
-    fillBoards(part.filter(m => m.key && VIEW[m.kind](m)[1].includes('data-board')));
+    if (more) more.onclick = async () => {
+      const at = Math.min(shown, all.length); more.disabled = true;
+      try { while (ready().length < at + MORE && Feed.more) { const have = new Set(list.map(m => m.x && m.x.id)); list.push(...(await Feed.next()).filter(x => !have.has(x.id)).map(postItem)); sort(); } }
+      catch (e) { more.disabled = false; return showToast('<div><p>' + esc(e.message) + '</p></div>'); }
+      shown = at + MORE; draw(); const a = box.querySelectorAll('.af')[at]; if (a) { a.tabIndex = -1; a.focus({ preventScroll: true }); }
+    };
+    fillBoards(part.filter(m => m.key && m.kind !== 'post' && VIEW[m.kind](m)[1].includes('data-board')));
+  }
+  // From a notification: that post or card comes first, with its comments open
+  async function openAt(post, comment) {
+    const m = list.find(m => m.x ? m.x.id === post : Feed.card(cardOf(m)).id === post); if (!m) return showToast('<div><p>This post isn\'t available any more.</p></div>');
+    m.pin = true; sort(); draw(); m.el.classList.add('here'); m.el.scrollIntoView({ block: 'start' });
+    if (!comment) return; await m.el.openThread(); const c = m.el.querySelector(`[data-c="${comment}"]`); if (c) { c.classList.add('here'); c.firstElementChild.scrollIntoView({ block: 'center' }); }
   }
   // The last position of a won game, seen from the winner's side, with the visitor's own board and pieces
   async function fillBoards(want) {
@@ -114,20 +141,22 @@ const activityFeed = (() => {
   // Tournaments: first place with at least 3 players, second and third with at least 8. Team battles don't count as one player's win
   async function cupsOf(id) {
     const [a, k] = await Promise.all([sb.rpc('tournament_record', { p_player: id }), sb.from('events').select('id, name, finished_at').eq('champion', id).eq('status', 'finished').limit(200)]);
-    return [...(a.data || []).filter(x => x.format !== 'battle' && x.games > 0 && (x.place === 1 ? x.field >= 3 : x.place <= 3 && x.field >= 8)).map(x => ({ t: +new Date(x.ended), name: x.name, place: x.place, field: x.field, tid: x.tournament_id, url: 'tournament?id=' + x.tournament_id })),
-      ...(k.data || []).filter(x => x.finished_at).map(x => ({ t: +new Date(x.finished_at), name: x.name, place: 1, field: 0, url: 'event?id=' + x.id }))];
+    return [...(a.data || []).filter(x => x.format !== 'battle' && x.games > 0 && (x.place === 1 ? x.field >= 3 : x.place <= 3 && x.field >= 8)).map(x => ({ t: +new Date(x.ended), name: x.name, place: x.place, field: x.field, tid: x.tournament_id, cup: 't' + x.tournament_id, url: 'tournament?id=' + x.tournament_id })),
+      ...(k.data || []).filter(x => x.finished_at).map(x => ({ t: +new Date(x.finished_at), name: x.name, place: 1, field: 0, cup: 'e' + x.id, url: 'event?id=' + x.id }))];
   }
   // The brilliant moves Game Review found. Before update 057, or without a connection: none
   async function bestOf(id) {
     const { data } = await sb.from('games').select('id, moves, start_fen, brilliant_moves').or(`white.eq.${id},black.eq.${id}`).eq('status', 'finished').eq('rated', true).not('brilliant_moves', 'is', null).neq('brilliant_moves', '{}').order('ended_at', { ascending: false }).limit(200);
     return (data || []).flatMap(g => { played[g.id] = g; return g.brilliant_moves.filter(n => g.moves[n - 1]).map(n => ({ id: g.id, ply: n, san: g.moves[n - 1] })); });
   }
-  // games: null when they couldn't be loaded
-  async function start(player, games, ic, isOwn) {
-    who = player; icons = ic; own = isOwn; const box = document.getElementById('activityBox');
-    if (!games) { box.innerHTML = '<p class="af-none">Activity couldn\'t be loaded right now.</p>'; return; }
-    const [cups, best] = await Promise.all([cupsOf(player.id).catch(() => []), bestOf(player.id).catch(() => [])]);
-    list = milestones(games, cups, player.created_at, best); shown = FIRST; draw();
+  // games: null when they couldn't be loaded. mine: the profile of who is looking, if signed in. post, comment: what to open, from a notification
+  async function start(player, games, ic, mine, post, comment) {
+    who = player; icons = ic; own = !!mine && mine.id === player.id; const box = document.getElementById('activityBox'), write = document.getElementById('activityWrite');
+    const [posts, cups, best] = await Promise.all([Feed.start(player, mine, post), games ? cupsOf(player.id).catch(() => []) : [], games ? bestOf(player.id).catch(() => []) : []]);
+    if (!games && !posts) { box.innerHTML = '<p class="af-none">Activity couldn\'t be loaded right now.</p>'; return; }
+    list = [...(posts || []).map(postItem), ...(games ? milestones(games, cups, player.created_at, best) : [])]; sort(); shown = FIRST; draw();
+    const ed = posts && Feed.composer(x => { list.push(postItem(x)); sort(); shown++; draw(); }); write.replaceChildren(...(ed ? [ed] : []));
+    if (post && posts) openAt(post, comment).catch(() => {});
   }
   return { start, milestones };
 })();

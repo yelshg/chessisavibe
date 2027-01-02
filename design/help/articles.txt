@@ -655,13 +655,32 @@ One check: sent. Two checks: delivered. Two in blue: seen.
 **Chat** in the game opens your messages with your opponent.
 The other person sees that you are typing, unless you hide when you are online.
 
+=== activity-feed | members
+T: How do posts and the Activity feed work?
+S: Write on your own feed or on a friend's feed: open the profile and use the box under Activity. Type @ to tag a member. Everyone signed in can react, comment and reply.
+K: post feed activity wall write tag mention @ like reaction celebrate love funny comment reply thread milestone edit delete
+R: friends-and-following, block-or-report-messages, notifications
+Every profile has an **Activity** feed with milestones, such as a first win or a brilliant move, and with posts.
+# Write a post
+Open your own profile, or the profile of a friend, and use the box at the top of **Activity**. On other profiles there is no box: you have to be friends first.
+# Tag a member
+Type **@** and the first letters of the name, then choose the member. They get a notification.
+# React
+On a computer, hold the mouse over **Like** and choose one of the six reactions. On a phone, press **Like** first. Choose the same one again to take it back.
+# Comments and replies
+Press **Comment** under a post or a milestone. Press **Reply** under a comment to answer it. You can reply to replies too.
+# Edit, delete or report
+Press the three dots. You can edit and delete what you wrote. On your own feed you can also delete what others wrote. **Report** sends a copy to the site admins.
+# Who can see it?
+Every signed-in member. Visitors without an account only see the milestones. Members who blocked each other don't see each other's posts.
+
 === block-or-report-messages | members
 T: How do I block someone or report a message?
 S: Open the conversation and choose Block, or choose Report on the message. The other person isn't told. The site admins see only the reported message and your note.
 K: harassment abuse insult block unblock report bully spam rude stop messages stalking unsafe
 R: report-cheating, messages, contact-us
 # Block
-Open the conversation in [Messages](messages) and choose **Block**. You can't message each other any more. **Unblock** undoes it.
+Open the conversation in [Messages](messages) and choose **Block**. You can't message each other any more, and you don't see each other's posts and comments. **Unblock** undoes it.
 # Report
 Choose the message and then **Report**. You can add what is wrong with it. The site admins see that one message and your note, nothing else from your conversation.
 For anything else, such as a profile or a club, [write to us](help/contact-us).
@@ -669,7 +688,7 @@ If someone is in danger, contact your local emergency service first. We are volu
 
 === notifications | members
 T: Where do I see my notifications?
-S: Press the bell in the menu. It shows friend requests, challenges, club news and tournaments. A number shows how many are new.
+S: Press the bell in the menu. It shows friend requests, challenges, posts and comments, club news and tournaments. A number shows how many are new.
 K: bell alerts notices badge unread clear push phone notification reminder tournament changed cancelled moved time
 R: messages, club-chat-and-news, sounds
 Press the bell in the menu, or open [Notifications](notifications) for the whole list. **Clear all** empties it.
@@ -759,6 +778,8 @@ K: privacy private hide online last seen status data public visible email who ca
 R: delete-account, friends-and-following, log-out-everywhere
 # Everyone can see
 Your username, display name, picture, status, country, ratings, and your games against members.
+# Signed-in members can see
+Your posts, comments and reactions in the [Activity feed](help/activity-feed) on profiles.
 # Nobody else can see
 Your email address, your games against the computer, your collections and your learning progress. Messages are only for you and the other person.
 # You decide

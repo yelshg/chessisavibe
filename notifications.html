@@ -49,7 +49,7 @@
 <footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="help/">Help</a> · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
-<script src="auth.js?v=72"></script>
+<script src="auth.js?v=73"></script>
 <script src="guard.js?v=2"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
@@ -140,6 +140,8 @@
           text = `${name} accepted your ${tcText(x)} challenge`;
           acts = `<a class="btn small ${x.status === 'active' ? '' : 'ghost'}" href="game?id=${x.id}">${x.status === 'active' ? 'Play now' : 'View game'}</a>`;
         } else text = `${name} declined your ${tcText(x)} challenge`;
+      } else if (feedNote(n)) {
+        const fn = feedNote(n); text = `${name} ${fn.text}`; acts = `<a class="btn small ghost" href="${fn.url}">See it</a>`;
       } else if (tournamentNote(n)) {
         const t = arenas[n.tournament_id], x = events[n.event_id], tn = tournamentNote(n, (x || t || {}).name, name);
         text = `${tn.go ? `<a href="${tn.url}"><b>${tn.name}</b></a>` : `<b>${tn.name}</b>`}<br>${tn.text}`;

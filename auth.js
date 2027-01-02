@@ -292,7 +292,9 @@ async function popNotifications(me) {
     const g = games[n.game_id], a = arenas[n.tournament_id], e = events[n.event_id], c = clubs[n.club_id];
     const clubURL = c ? 'club?c=' + encodeURIComponent(c.slug) : 'clubs';
     const tn = tournamentNote(n, (e || a || {}).name, who);
-    if (tn) { title = tn.name; sub = `<span style="display:block;white-space:normal">${tn.text}</span>`; url = tn.url; }
+    const fn = feedNote(n);
+    if (fn) { sub = fn.text[0].toUpperCase() + fn.text.slice(1); url = fn.url; }
+    else if (tn) { title = tn.name; sub = `<span style="display:block;white-space:normal">${tn.text}</span>`; url = tn.url; }
     else switch (n.type) {
       case 'friend_request': sub = 'Sent you a friend request'; url = playerURL(p.username);
         if (pendingBy[n.actor]) acts = `<button class="pop-btn" data-fr-accept="${pendingBy[n.actor]}">Accept</button>`; break;
@@ -897,6 +899,14 @@ async function liveGames(ids) {
 }
 window.liveGames = liveGames;
 
+// Posts, comments, tags and reactions in the Activity feed on a profile (feed.js). who: the member's name as HTML
+function feedNote(n) {
+  const i = n.info || {}; if (!/^feed_/.test(n.type) || !i.owner) return null;
+  const text = { feed_post: 'wrote on your feed', feed_tag: `mentioned you in a ${i.what === 'post' ? 'post' : 'comment'}`, feed_reply: 'replied to your comment',
+    feed_comment: i.mine ? `commented on your ${i.on === 'milestone' ? 'milestone' : 'post'}` : `commented on a ${i.on === 'milestone' ? 'milestone' : 'post'} on your feed`, feed_react: `reacted to your ${i.what === 'milestone' ? 'milestone' : i.what === 'post' ? 'post' : 'comment'}` }[n.type];
+  const url = playerURL(i.owner); return text && { text, url: `${url}${url.includes('?') ? '&' : '?'}post=${+i.root}${+n.post_id !== +i.root ? '&c=' + (+n.post_id) : ''}` };
+}
+
 async function onNewNotification(n) {
   if (n.type === 'challenge') return Challenges.sync();
   refreshBadges();
@@ -904,6 +914,12 @@ async function onNewNotification(n) {
     const { data: who } = await sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle();
     if (who) showToast(avatarHTML(who, 36) + '<div><p><b>' + escapeHTML(who.username) + '</b> just signed up</p><div class="t-acts"><a class="t-btn" href="' +
       playerURL(who.username) + '">See profile</a></div></div>');
+    return;
+  }
+  const fn = feedNote(n);
+  if (fn) {
+    const { data: who } = await sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', n.actor).maybeSingle();
+    if (who) showToast(avatarHTML(who, 36) + '<div><p><b>' + escapeHTML(who.username) + '</b> ' + fn.text + '</p><div class="t-acts"><a class="t-btn" href="' + fn.url + '">See it</a></div></div>');
     return;
   }
   if (TOUR_NOTES.test(n.type)) {

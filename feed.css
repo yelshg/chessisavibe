@@ -1,0 +1,42 @@
+/* Posts, comments and reactions in the Activity feed (feed.js) */
+#activityWrite:empty{display:none} #activityWrite{padding:18px 20px;border-bottom:1px solid var(--line)}
+.fd-edit{display:flex;gap:12px;align-items:flex-start} .fd-field{flex:1;min-width:0;position:relative} .fd-edit.bare>.avatar,.fd-edit.bare>:first-child:not(.fd-field){display:none}
+.fd-field textarea{display:block;width:100%;min-height:42px;max-height:320px;margin:0;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--soft2);color:var(--text);font:inherit;font-size:1rem;line-height:1.400;resize:none;overflow-y:auto}
+.fd-field textarea::placeholder{color:var(--muted)} .fd-field textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+.slim textarea{min-height:38px;padding:8px 12px}
+.fd-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:8px} .fd-row[hidden]{display:none} .fd-hint{margin-right:auto;color:var(--muted);font-size:.82rem} .fd-err{margin:8px 0 0;color:var(--danger);font-size:.9rem}
+.fd-names{position:absolute;z-index:30;left:0;right:0;max-width:300px;margin:4px 0 0;padding:5px;list-style:none;border:1px solid var(--line);border-radius:10px;background:var(--panel,var(--bg));box-shadow:0 10px 30px rgba(0,0,0,.35)} .fd-names[hidden]{display:none}
+.fd-names li{display:flex;align-items:center;gap:10px;min-height:42px;padding:5px 9px;border-radius:7px;cursor:pointer;color:var(--text)} .fd-names li:hover,.fd-names [aria-selected=true]{background:var(--soft2)}
+.fd-post header .fd-more{margin-left:auto}
+.fd-name{color:var(--text);font-weight:700;text-decoration:none} .fd-name:hover{text-decoration:underline}
+.fd-text{margin:12px 0 0;color:var(--text);line-height:1.500;white-space:pre-wrap;overflow-wrap:anywhere} .fd-tag{color:var(--accent-text);font-weight:600;text-decoration:none} .fd-tag:hover{text-decoration:underline}
+.fd-foot{position:relative;z-index:2;margin-top:14px} .fd-foot:has(.fd-pick:not([hidden])){z-index:6}
+.fd-sums{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.86rem} .fd-foot>.fd-sums{justify-content:space-between;padding-bottom:9px} .fd-sums[hidden]{display:none} .fd-n{margin-left:auto;padding:4px 0;border:0;background:none;color:inherit;font:inherit;cursor:pointer} .fd-n:hover{text-decoration:underline}
+.fd-sum{display:inline-flex;align-items:center} .fd-sum .fd-ri{width:19px;height:19px;margin-right:-5px;border-radius:50%} .fd-sum b{margin-left:10px;font-weight:500;font-variant-numeric:tabular-nums}
+.fd-acts{display:flex;align-items:center;gap:6px} .fd-foot>.fd-acts{padding-top:5px;border-top:1px solid var(--line)}
+.fd-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--muted);font:600 .9rem/1 inherit;font-family:inherit;cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none} .fd-btn.on{color:var(--text)} .fd-btn .fd-ri{width:22px;height:22px}
+@media (hover:hover){.fd-btn:hover{background:var(--soft2);color:var(--text)}}
+.fd-ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}
+.fd-foot>.fd-acts>.fd-like:first-child{margin-left:-12px}
+.fd-like{position:relative;display:inline-flex}
+.fd-pick{position:absolute;z-index:20;left:0;bottom:calc(100% + 4px);display:flex;gap:5px;padding:6px 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel,#fff);box-shadow:0 8px 28px rgba(0,0,0,.38);animation:fd-up .16s ease-out} .fd-pick[hidden]{display:none} .fd-pick.low{bottom:auto;top:calc(100% + 4px)}
+.fd-pick::after{content:'';position:absolute;left:0;right:0;top:100%;height:8px} .fd-pick.low::after{top:auto;bottom:100%}
+.fd-pick button{position:relative;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transition:transform .14s} .fd-pick .fd-ri{display:block;width:44px;height:44px} .fd-pick [aria-pressed=true]{box-shadow:0 0 0 3px var(--accent)}
+.fd-pick i{position:absolute;left:50%;bottom:calc(100% + 7px);padding:4px 8px;border-radius:6px;background:#111;color:#fff;font:600 .72rem/1 inherit;font-family:inherit;font-style:normal;white-space:nowrap;transform:translateX(-50%);opacity:0;pointer-events:none}
+.fd-pick button:focus-visible{outline:3px solid var(--accent);outline-offset:2px} .fd-pick button:focus-visible i{opacity:1}
+@media (hover:hover){.fd-pick button:hover{transform:translateY(-4px) scale(1.120)} .fd-pick button:hover i{opacity:1}}
+@keyframes fd-up{from{opacity:0;transform:translateY(8px) scale(.96)}}
+.fd-thread{margin-top:12px} .fd-thread[hidden]{display:none} .fd-list{margin:0;padding:0;list-style:none} .fd-thread>.fd-edit{margin-top:14px}
+.fd-c{margin-top:14px} .fd-c:focus{outline:none} .fd-c.here>.fd-one{border-radius:10px;box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 16%,transparent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.fd-c>.fd-list{margin-left:14px;padding-left:15px;border-left:2px solid var(--line)} .fd-c>.fd-list:empty{display:none} .fd-c>.fd-list.flat{margin-left:0;padding-left:0;border-left:0}
+.fd-one{display:flex;gap:10px;align-items:flex-start} .fd-in{flex:1;min-width:0} .fd-in>.fd-edit{margin-top:8px}
+.fd-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-height:30px} .af .fd-head time{display:inline;margin:0} .fd-to{color:var(--muted);font-size:.84rem} .fd-head .fd-more{margin-left:auto} @media (min-width:521px){.fd-to.phone{display:none}} @media (min-width:361px){.fd-to.small{display:none}} .p-main #activityPanel{overflow:visible}
+.fd-in .fd-text{margin:1px 0 0} .fd-in .fd-acts{margin-left:-10px} .fd-in .fd-btn{min-height:36px;padding:0 10px;font-size:.84rem} .fd-in .fd-btn .fd-ri,.fd-in .fd-btn .fd-ic{width:18px;height:18px}
+.fd-gone,.fd-wait{margin:0;color:var(--muted);font-size:.9rem;font-style:italic}
+.fd-more{position:relative} .fd-more summary{display:flex;align-items:center;justify-content:center;width:36px;height:32px;border-radius:8px;color:var(--muted);cursor:pointer;list-style:none} .fd-more summary::-webkit-details-marker{display:none} .fd-more summary:hover{background:var(--soft2)}
+.fd-more>div{position:absolute;z-index:25;right:0;top:100%;display:grid;min-width:130px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--panel,var(--bg));box-shadow:0 10px 30px rgba(0,0,0,.35)} .fd-more div button{min-height:40px;padding:0 12px;border:0;border-radius:7px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer} .fd-more div button:hover{background:var(--soft2)}
+.af:has(.fd-more[open]),.fd-c:has(.fd-more[open]){position:relative;z-index:8} .af.here{box-shadow:inset 3px 0 0 var(--accent)}
+.fd-dialog{width:min(420px,calc(100vw - 32px));padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--panel,var(--bg));color:var(--text)} .fd-dialog::backdrop{background:rgba(0,0,0,.55)} .fd-dialog h2{margin:0 0 8px;font-size:1.200rem} .fd-dialog p{margin:0 0 14px;color:var(--muted)} .fd-dialog textarea{width:100%;margin-bottom:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft2);color:var(--text);font:inherit} .fd-dialog .row{display:flex;gap:8px}
+@media (max-width:520px){#activityWrite{padding:16px} .fd-c>.fd-list{margin-left:6px;padding-left:8px} .fd-c .fd-c .fd-one{gap:8px} .fd-c .fd-c .fd-c .fd-c>.fd-list{margin-left:0;padding-left:0;border-left:0} .fd-pick{gap:3px;padding:6px} .fd-hint{display:none} .fd-field textarea{font-size:16px}}
+@media (max-width:360px){.fd-c .fd-c .fd-c>.fd-list{margin-left:0;padding-left:0;border-left:0}}
+@media (prefers-reduced-motion:reduce){.fd-pick{animation:none} .fd-pick button{transition:none}}
