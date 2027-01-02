@@ -714,5 +714,5 @@
     b.run = requestAnimationFrame(step);
   }
   Object.assign(window, { slideBar, moveSquares, moveGlide, GAME_ICONS, Board, PIECES, formatClock, moveFig, moveNote, moveLine, moveListHTML, gameOverReason, REASON_TEXT,
-    updateCaptures, BOARD_THEMES, PIECE_SETS, PREMOVE_COLORS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars, squareCSS });
+    updateCaptures, BOARD_THEMES, PIECE_SETS, PREMOVE_COLORS, getBoardPrefs, setBoardPrefs, applyBoardPrefs, pieceSrc, pieceImg, themeVars, squareCSS, END_ICONS: { crown: CROWN, fallen: FALLEN } });
 })();

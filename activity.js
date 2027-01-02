@@ -30,7 +30,7 @@ const activityFeed = (() => {
       // Wins in a row, in all time controls
       run = won ? run + 1 : 0;
       if (run && run % 5 === 0) streaks.push({ kind: 'streak', id: g.id, t: g.t, n: run, key, url: at(g) });
-      if (won && ++wins === 1) out.push({ kind: 'win1', t: g.t, url: at(g) });
+      if (won && ++wins === 1) out.push({ kind: 'win1', t: g.t, id: g.id, url: at(g), w: g.w, key: 'end' + g.id });
       // The strongest opponent beaten so far, clearly stronger than this player
       if (won && g.or != null) { if (g.b != null && g.or - g.b >= UPSET && g.or > top) out.push({ kind: 'upset', t: g.t, c: g.c, r: g.or, id: g.id, url: at(g), w: g.w, key: 'end' + g.id }); top = Math.max(top, g.or); }
       if (COUNTS.has(n) || n % 1000 === 0) out.push({ kind: 'count', t: g.t, n, url: at(g) });
@@ -71,7 +71,7 @@ const activityFeed = (() => {
   // The name a card keeps in the database, for its reactions and comments
   const cardOf = m => ({ gain: 'day:' + m.day, many: 'day:' + m.day, high: `high:${m.c}-${m.r}`, first: 'first:' + m.c, streak: 'streak:' + m.id, upset: 'upset:' + m.id, best: `best:${m.id}-${m.ply}`, count: 'count:' + m.n, cup: 'cup:' + m.cup })[m.kind] || m.kind;
 
-  let icons = {}, who = null, own = false, list = [], shown = FIRST, boards = {}, played = {};
+  let icons = {}, who = null, own = false, list = [], shown = FIRST, boards = {}, played = {}, look = Promise.resolve({});
   const ico = c => `<span class="af-ico rt-${c}" aria-hidden="true">${icons[c]}</span>`;
   const big = c => `<span class="af-big" aria-hidden="true">${icons[c]}</span>`;
   const rating = (m, up) => m.r == null ? '' : `<p class="af-r">${ico(m.c)}<b>${m.r}</b>${up && m.up ? ` <span class="up">+${m.up}</span>` : ''}</p>`;
@@ -83,7 +83,7 @@ const activityFeed = (() => {
     high: m => [`<h3 class="hi">New Rating Milestone!</h3><p class="af-n">${ico(m.c)}<b>${m.r}</b></p><p class="af-sub">${LABEL[m.c]}</p>`, ART.high],
     first: m => [`<h3>First ${LABEL[m.c]} Rating!</h3><p class="af-n">${ico(m.c)}<b>${m.r}</b></p>`, big(m.c)],
     streak: m => [`<h3>${m.n} Wins in a Row!</h3>${row(m.n)}`, ''],
-    win1: () => ['<h3>First Win!</h3><p class="af-sub">In a rated game</p>', ART.joined],
+    win1: m => ['<h3>First Win!</h3><p class="af-sub">In a rated game</p>', board(m)],
     upset: m => [`<h3>Beat a <em>${m.r}</em> Player!</h3><p class="af-sub">The strongest opponent beaten so far, in ${LABEL[m.c]}</p>`, board(m)],
     best: m => [`<h3 class="br">A Brilliant Move!</h3><p class="af-n">${GEM}<b>${esc(m.san)}</b></p><p class="af-sub">${LABEL[m.c]}</p>`, board(m)],
     count: m => [`<h3>Played ${num(m.n)} Rated Games!</h3>`, ART.joined],
@@ -123,20 +123,60 @@ const activityFeed = (() => {
     m.pin = true; sort(); draw(); m.el.classList.add('here'); m.el.scrollIntoView({ block: 'start' });
     if (!comment) return; await m.el.openThread(); const c = m.el.querySelector(`[data-c="${comment}"]`); if (c) { c.classList.add('here'); c.firstElementChild.scrollIntoView({ block: 'center' }); }
   }
-  // The last position of a won game, seen from the winner's side, with the visitor's own board and pieces
+  // ---------- Small boards ----------
+  // Always in the board and pieces of the member whose profile this is, seen from their side.
+  // A win plays its last moves and ends with the crown and the fallen king; a brilliant move stands still at that move
+  const LAST = 6, STEP_MS = 850, END_MS = 4200, TIMES = 3, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const cells = fen => fen.split(' ')[0].split('/').flatMap(r => [...r].flatMap(x => /\d/.test(x) ? Array(+x).fill('') : [(x === x.toLowerCase() ? 'b' : 'w') + x.toUpperCase()]));
   async function fillBoards(want) {
-    const ends = want.filter(m => m.kind === 'upset' && !boards[m.key]).map(m => m.id), mid = want.filter(m => m.kind === 'best' && !boards[m.key]);
-    if (ends.length) { const { data } = await sb.from('games').select('id, fen').in('id', ends); (data || []).forEach(g => { boards['end' + g.id] = { fen: g.fen }; }); }
-    if (mid.length) try {   // the position right after the move: the game is played up to it
-      const { Chess } = await import('./chess960.js?v=1');
-      for (const m of mid) { const g = played[m.id], c = new Chess(g.start_fen || undefined); let l; for (const san of g.moves.slice(0, m.ply)) l = c.move(san); boards[m.key] = { fen: c.fen(), lit: [l.from, l.to] }; }
-    } catch {}   // without it the card still says which move it was
+    const ends = want.filter(m => m.kind !== 'best' && !boards[m.key]).map(m => m.id), need = want.some(m => !boards[m.key]);
+    if (need) try {
+      const [{ Chess }, { data }] = await Promise.all([import('./chess960.js?v=1'), ends.length ? sb.from('games').select('id, fen, moves, start_fen').in('id', ends) : { data: [] }]);
+      const play = (g, n, keep) => { const c = new Chess(g.start_fen || undefined), all = g.moves.slice(0, n), f = []; if (keep > all.length) f.push({ fen: c.fen(), lit: [] }); all.forEach((san, i) => { const l = c.move(san); if (i >= all.length - keep) f.push({ fen: c.fen(), lit: [l.from, l.to] }); }); return f; };
+      want.filter(m => m.kind === 'best' && !boards[m.key]).forEach(m => { boards[m.key] = play(played[m.id], m.ply, 1); });
+      (data || []).forEach(g => { try { boards['end' + g.id] = play(g, 1e4, LAST + 1); } catch { if (g.fen) boards['end' + g.id] = [{ fen: g.fen, lit: [] }]; } });   // moves that can't be played: the last position as it is saved
+    } catch {}   // without it the card still says what happened
+    const p = own ? getBoardPrefs() : await look || {};
     want.forEach(m => {
-      const a = document.querySelector(`#activityBox [data-board="${m.key}"]`), { fen, lit = [] } = boards[m.key] || {}; if (!a || a.firstChild || !fen) return;
-      const sq = fen.split(' ')[0].split('/').flatMap(r => [...r].flatMap(x => /\d/.test(x) ? Array(+x).fill('') : [(x === x.toLowerCase() ? 'b' : 'w') + x.toUpperCase()])); if (sq.length !== 64) return;
-      const cells = sq.map((p, i) => `<span class="${(i + (i >> 3)) % 2 ? 'd' : 'l'}${lit.includes('abcdefgh'[i % 8] + (8 - (i >> 3))) ? ' br' : ''}">${p ? pieceImg(p) : ''}</span>`); a.innerHTML = (m.w ? cells : cells.reverse()).join('');
+      const a = m.el.querySelector('[data-board]'), f = boards[m.key]; if (!a || a.firstChild) return;
+      if (!f || !f.length || cells(f[0].fen).length !== 64) { if (m.kind === 'win1') a.outerHTML = ART.joined; return; }
+      a.innerHTML = '<span></span>'.repeat(64); a.film = { f: f.map(x => ({ c: cells(x.fen), lit: x.lit })), w: m.w, end: m.kind !== 'best' }; paint(a, p); show(a, f.length - 1, true); if (f.length > 1) seen.observe(a);
     });
   }
+  const spot = (a, i) => a.children[a.film.w ? i : 63 - i];   // square 0 is a8
+  function paint(a, p) {   // the squares, and which pieces
+    const t = BOARD_THEMES[p.board] || BOARD_THEMES.sand; a.film.set = PIECE_SETS[p.pieces] ? p.pieces : 'cburnett';
+    for (let i = 0; i < 64; i++) a.children[i].style.background = squareCSS(t, i % 8, i >> 3);
+  }
+  function show(a, n, last) {
+    const { f, w, set, end } = a.film, now = f[n], was = a.film.was || [], sq = i => 'abcdefgh'[i % 8] + (8 - (i >> 3)), old = a.querySelector('.af-end'); if (old) old.remove();
+    now.c.forEach((p, i) => {
+      const e = spot(a, i); e.className = now.lit.includes(sq(i)) ? end ? 'lm' : 'br' : ''; if (was[i] === p + set) return; e.innerHTML = p ? pieceImg(p, '', set) : '';
+      if (!p || n === 0 || !was.length || calm.matches) return;   // it glides from where it stood: the move itself, and the rook when castling
+      let from = was.findIndex((q, k) => q === p + set && now.c[k] !== p); if (sq(i) === now.lit[1]) from = now.c.findIndex((_, k) => sq(k) === now.lit[0]); if (from < 0) return;
+      const d = w ? 1 : -1; e.style.zIndex = 2; e.firstChild.animate([{ transform: `translate(${((from % 8) - (i % 8)) * d * 100}%,${((from >> 3) - (i >> 3)) * d * 100}%)` }, { transform: 'none' }], { duration: 260, easing: 'ease-in-out' }).onfinish = () => { e.style.zIndex = ''; };
+    });
+    a.film.was = now.c.map(p => p + set); a.film.n = n;
+    if (!last || !end) return;
+    const box = document.createElement('i'); box.className = 'af-end' + (calm.matches || !a.film.on ? ' still' : '');
+    box.innerHTML = ['K', 'k'].map(k => { const win = (k === 'K') === w, i = now.c.indexOf(k === 'K' ? 'wK' : 'bK'), j = w ? i : 63 - i; return `<svg class="${win ? 'won' : 'lost'}" viewBox="0 0 20 20" style="left:${Math.min(j % 8 + 1, 7.35) * 12.5}%;top:${Math.max(j >> 3, .65) * 12.5}%">${win ? END_ICONS.crown : END_ICONS.fallen}</svg>`; }).join('');
+    a.append(box);
+  }
+  // Like a GIF: it runs while it is in sight, three times, and then rests at the end. Not for members who asked their device for less motion
+  function run(a) {
+    const m = a.film; clearTimeout(m.timer); if (!m.on || calm.matches || !a.isConnected) return; const z = m.f.length - 1;
+    if (m.n === z) { if (m.times++ >= TIMES) return; m.was = null; show(a, 0); } else show(a, m.n + 1, m.n + 1 === z);
+    m.timer = setTimeout(() => run(a), m.n === z ? END_MS : STEP_MS);
+  }
+  const seen = new IntersectionObserver(l => l.forEach(({ target: a, isIntersecting: y }) => {
+    const m = a.film; clearTimeout(m.timer); m.on = y; if (y) { m.times = 0; m.timer = setTimeout(() => run(a), 900); } else if (m.n !== m.f.length - 1) { m.was = null; show(a, m.f.length - 1, true); }
+  }), { threshold: .6 });
+  // On your own profile the boards follow a change of board or pieces at once
+  let drawn = '';
+  new MutationObserver(() => {
+    if (!own) return; const p = getBoardPrefs(), k = p.board + ' ' + p.pieces; if (k === drawn) return; drawn = k;
+    document.querySelectorAll('#activityBox .af-board').forEach(a => { if (a.film) { const n = a.film.n; paint(a, p); a.film.was = null; show(a, n, n === a.film.f.length - 1); } });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
 
   // Tournaments: first place with at least 3 players, second and third with at least 8. Team battles don't count as one player's win
   async function cupsOf(id) {
@@ -150,8 +190,9 @@ const activityFeed = (() => {
     return (data || []).flatMap(g => { played[g.id] = g; return g.brilliant_moves.filter(n => g.moves[n - 1]).map(n => ({ id: g.id, ply: n, san: g.moves[n - 1] })); });
   }
   // games: null when they couldn't be loaded. mine: the profile of who is looking, if signed in. post, comment: what to open, from a notification
-  async function start(player, games, ic, mine, post, comment) {
-    who = player; icons = ic; own = !!mine && mine.id === player.id; const box = document.getElementById('activityBox'), write = document.getElementById('activityWrite');
+  // theme: a promise of this player's own board and pieces ({ board, pieces })
+  async function start(player, games, ic, mine, post, comment, theme) {
+    who = player; icons = ic; own = !!mine && mine.id === player.id; look = Promise.resolve(theme).catch(() => ({})); const box = document.getElementById('activityBox'), write = document.getElementById('activityWrite');
     const [posts, cups, best] = await Promise.all([Feed.start(player, mine, post), games ? cupsOf(player.id).catch(() => []) : [], games ? bestOf(player.id).catch(() => []) : []]);
     if (!games && !posts) { box.innerHTML = '<p class="af-none">Activity couldn\'t be loaded right now.</p>'; return; }
     list = [...(posts || []).map(postItem), ...(games ? milestones(games, cups, player.created_at, best) : [])]; sort(); shown = FIRST; draw();
