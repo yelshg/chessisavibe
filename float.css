@@ -38,11 +38,13 @@ main.cv:not([data-cv]){background-color:transparent}
 .site-nav .cv-fly{padding:8px;border-radius:var(--f2);background:#2a2e33;box-shadow:var(--rim),var(--lift3)} .site-nav .cv-fly :is(a,button){border-radius:var(--f1)} .site-nav .cv-fly.tip{padding:0 14px;border-radius:12px;background:#f4eee3;box-shadow:var(--lift1)}
 .ub-pop{border-radius:var(--f2);box-shadow:var(--rim),var(--lift3)}
 @media (max-width:860px) and (orientation:portrait),(max-width:860px) and (min-height:501px){
-  :root:not(.nav-focus){--cv-bar:66px;--barb:max(12px,calc(env(safe-area-inset-bottom) - 14px));--navb:calc(var(--cv-bar) + var(--barb) + 8px)}
+  :root:not(.nav-focus){--cv-bar:66px;--barb:max(22px,calc(env(safe-area-inset-bottom) - 8px));--navb:calc(var(--cv-bar) + var(--barb) + 8px)}
   /* The bar: a pill clear of the phone's edges, a dark round spot behind the chosen button */
-  :is(.site-nav,.cv-sheet) .cv-phone{inset:auto 24px var(--barb);height:var(--cv-bar);padding:0 2px;border:0;border-radius:99px;background:rgba(52,56,61,.97);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 12px 30px rgba(0,0,0,.42);color:#f4eee3}
+  :is(.site-nav,.cv-sheet) .cv-phone{inset:auto 24px var(--barb);height:var(--cv-bar);padding:0 2px;border:0;border-radius:99px;background:rgba(42,44,47,var(--solid,.57));-webkit-backdrop-filter:blur(6px) brightness(.78);backdrop-filter:blur(6px) brightness(.78);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 12px 30px rgba(0,0,0,.42);color:#f4eee3}
   .cv-phone :is(a,button){z-index:0;gap:6px;font-weight:500} .cv-phone .cv-ic{width:25px;height:25px}
-  .cv-phone [aria-current]::before{inset:2px 0;z-index:-1;height:auto;max-width:72px;margin-inline:auto;border-radius:99px;background:#17191c}
+  .cv-phone [aria-current]::before{inset:2px 0;z-index:-1;height:auto;max-width:72px;margin-inline:auto;border-radius:99px;background:rgba(12,13,15,.62)}
+  /* light pages are bright everywhere: a little more solid there, or the words would be hard to read */
+  html[data-theme="light"] .cv-phone{--solid:.64}
   .cv-phone.in{position:fixed;z-index:3;view-transition-name:none}
 }
 .cv-sheet{border:0;border-radius:var(--f3);box-shadow:var(--rim),var(--lift3)} .cv-sheet > header{border-radius:var(--f3) var(--f3) 0 0}
@@ -140,10 +142,6 @@ input[type="checkbox"]:not(.cv-switch *):not(.cv-tog *){border-radius:6px}
 @media (min-width:861px) and (min-height:501px){.st-pn{padding-top:8px}}
 .cv-seat .tick,.cv-seat .ok{border-radius:0 0 0 14px}
 .lu dialog,.cv-dialog{border-top:0} .ls-goal,.ls-say,.ls-coach{border-left:0} .ls-say{border-radius:var(--f1)} .ls-goal{padding:12px 16px;border-radius:var(--f1);background:color-mix(in srgb,var(--cv-teal) 14%,transparent)}
-@media (max-width:860px) and (min-height:501px){
-  /* the page fades out under the floating menu */
-  html:not(.nav-focus) body:not(.ph-rv)::after{content:"";position:fixed;z-index:30;left:0;right:0;bottom:0;height:var(--navb);background:linear-gradient(transparent,var(--bg) 55%);pointer-events:none}
-}
 /* ---------- Dashboard, pictures and small labels ---------- */
 .db-per{padding:4px;gap:3px;border:0;border-radius:18px;background:var(--well)} .db-per button{border-left:0;border-radius:var(--f1)} .db-per :is([aria-pressed="true"],[aria-selected="true"],.on){background:var(--chosen);color:var(--on-chosen);box-shadow:var(--lift1)}
 .db-kpi{border:0;border-radius:var(--f2);overflow:hidden;box-shadow:var(--rim),var(--shadow)} .db-ex{border:0;border-radius:var(--f1)} .db-st,.db-new li,.db-tip{border-radius:8px} .db-heat i{border-radius:4px}
@@ -164,12 +162,9 @@ html body .club-badge:not(.cl-card *){border-radius:20%} .cl-edit{border-radius:
   html.bar-home .site-nav .cv-phone{right:calc(100% - 24px - var(--cv-bar));grid-template-columns:1fr 0fr 0fr 0fr 0fr}
   html.bar-home .site-nav .cv-phone > :not(:first-child){opacity:0;visibility:hidden;transition:opacity .1s,visibility 0s .1s}
   html.bar-home .site-nav .cv-phone > :first-child{gap:0} html.bar-home .site-nav .cv-phone > :first-child .n{height:0;opacity:0;transition:height var(--ft),opacity .1s} html.bar-home .site-nav .cv-phone [aria-current]::before{opacity:0}
-  body:not(.ph-rv)::after{transition:opacity .25s} html.bar-home body:not(.ph-rv)::after{opacity:0}
 }
 @media (max-width:860px) and (orientation:portrait){
   .hm-play{transition:left .3s cubic-bezier(.3,.75,.25,1),right .3s cubic-bezier(.3,.75,.25,1),bottom .3s cubic-bezier(.3,.75,.25,1)}
   html.bar-home .hm-play{left:calc(24px + var(--cv-bar) + 10px);right:24px;bottom:calc(var(--barb) + 3px)}
 }
-@media (prefers-reduced-motion:reduce){.hm-play,body::after{transition:none !important}}
-/* Home has dark and light parts in the light theme: no fade under its menu */
-html[data-theme="light"]:not(.nav-focus) body:has(main.home):not(.ph-rv)::after{display:none}
+@media (prefers-reduced-motion:reduce){.hm-play{transition:none !important}}
