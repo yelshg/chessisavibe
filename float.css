@@ -61,7 +61,7 @@ main.cv:not([data-cv]){background-color:transparent}
 input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"]),select,textarea{border-radius:var(--f1)}
 .cv-pick{padding:4px;gap:3px;border:0;border-radius:18px;background:var(--well);overflow:visible}
 .cv-pick button{min-height:42px;border-left:0;border-radius:var(--f1)}
-.cv-pick [aria-pressed="true"]{background:var(--chosen);color:var(--on-chosen);box-shadow:var(--lift1)} .cv-pick [aria-pressed="true"] small{color:inherit}
+.cv-pick button[aria-pressed="true"],.cv-pick button[aria-pressed="true"]:hover{background:var(--chosen);color:var(--on-chosen);box-shadow:var(--lift1)} .cv-pick [aria-pressed="true"] small{color:inherit}
 .cv-switch input,.cv-switch input::after,.pl-switch i{border-radius:99px} .cv-switch input::after{box-shadow:0 2px 4px rgba(0,0,0,.35)}
 .tabs{border-radius:18px} .tabs button{border-radius:var(--f1)}
 .cv-tool,.ib,.choice,.pz-act{border-radius:var(--f1)}
@@ -99,7 +99,7 @@ dialog{border-radius:var(--f3) !important}
 .hm-pad.hm-puz{margin-bottom:14px}
 .hm-ask{right:18px;bottom:18px;min-height:60px;border-radius:99px;padding:8px 10px 8px 26px;box-shadow:var(--lift2)}
 .lu-row,.lu-var{border-radius:var(--f1)} .lu-row:hover{box-shadow:0 0 0 12px var(--cv-panel)}
-.lu-nav{gap:4px;border:0} .lu-nav button{border:0;border-radius:var(--f1)} .lu-nav [aria-selected="true"]{background:var(--chosen);color:var(--on-chosen);box-shadow:var(--lift1)} .lu-nav [aria-selected="true"] small{color:inherit}
+.lu-nav{gap:4px;border:0} .lu-nav button{border:0;border-radius:var(--f1)} .lu-nav button[aria-selected="true"],.lu-nav button[aria-selected="true"]:hover{background:var(--chosen);color:var(--on-chosen);box-shadow:var(--lift1)} .lu-nav [aria-selected="true"] small{color:inherit}
 .lu-bd .cv-board,.lu-row .cv-board{border-radius:10px;overflow:hidden} .cv-swatches .s{border-radius:10px;overflow:hidden}
 .lu-top .cv-board{border-radius:0 0 0 var(--f3)}
 .hc .hc-short{border:0;padding:18px 22px;border-radius:var(--f2);background:var(--cv-panel);box-shadow:var(--rim)}
