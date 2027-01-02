@@ -18,7 +18,7 @@ const ratingStats = (() => {
   const src = {
     club: { name: 'Club', games: null, now: {} }
   };
-  let player, icons, own, range = '90', friends = [], detail = null, color = 'all', more = false, onRange = () => {};
+  let failed = false, player, icons, own, range = '90', friends = [], detail = null, color = 'all', more = false, onRange = () => {};
 
   // ---------- Club games ----------
   const END = { checkmate: 'Checkmate', resignation: 'Resignation', resign: 'Resignation', timeout: 'Out of time', time: 'Out of time', abandoned: 'Left the game', abandonment: 'Left the game',
@@ -43,7 +43,7 @@ const ratingStats = (() => {
         const change = g.rating_change == null ? 0 : w ? g.rating_change : (g.black_rating_change ?? -g.rating_change);
         const oppPlayed = (w ? g.black_games : g.white_games) || 0;
         out.push({
-          t: +new Date(g.ended_at || g.created_at), c: g.time_class, w,
+          id: g.id, t: +new Date(g.ended_at || g.created_at), c: g.time_class, w,
           res: g.result === '1/2-1/2' ? 'draw' : (g.result === '1-0') === w ? 'win' : 'loss',
           // A rating counts only once the player has enough rated games in that time control
           r: before != null && played + 1 >= RATED_AFTER ? before + change : null, b: before != null && played >= RATED_AFTER ? before : null,
@@ -250,9 +250,10 @@ const ratingStats = (() => {
       player = p; icons = ic; own = isOwn;
       for (const c of ['bullet', 'blitz', 'rapid']) if ((p['games_' + c] || 0) >= RATED_AFTER) src.club.now[c] = p['rating_' + c];
       draw();
-      try { await loadClub(); } catch { src.club.games = []; }
+      try { await loadClub(); } catch { src.club.games = []; failed = true; }
       draw();
     },
+    games: () => failed ? null : src.club.games,   // for the Activity feed
     open, setFriends(list) { friends = list; if (detail) drawDetail(); }
   };
 })();

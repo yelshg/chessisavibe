@@ -1,0 +1,25 @@
+/* The Activity feed on a player's profile (activity.js) */
+.af{padding:18px 20px 22px;border-bottom:1px solid var(--line)} .af:last-child{border-bottom:0} .af:focus{outline:none}
+.af header{display:flex;align-items:center;gap:12px;min-width:0} .af header>div{min-width:0} .af header b{color:var(--text)}
+.af time{display:block;margin-top:1px;color:var(--muted);font-size:.82rem}
+.af-body{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:132px;margin-top:6px}
+.af-text{flex:1;min-width:0} .af-text>*{margin:0} .af-text>*+*{margin-top:10px}
+.af h3{font:800 clamp(1.25rem,4.600vw,1.650rem)/1.150 var(--cv-display,inherit);letter-spacing:-.015em;color:var(--text);overflow-wrap:anywhere}
+.af h3 em{font-style:normal;color:var(--good)} .af h3.hi{color:var(--accent-text)}
+.af-r,.af-n{display:flex;align-items:center;gap:8px;color:var(--text);font-variant-numeric:tabular-nums}
+.af-r{font-size:1.150rem} .af-n b{font-size:2rem;line-height:1;letter-spacing:-.02em} .af-r .up{font-weight:700}
+.af-ico{display:inline-flex;color:var(--rc)} .af-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.af-sub{color:var(--muted);font-size:.9rem} .af-name{font-weight:700}
+.af-tag{display:inline-block;padding:4px 9px;border-radius:5px;background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good);font-weight:700;font-size:.8rem}
+.af-link{color:var(--accent-text);font-weight:600}
+.af-strip{display:flex;flex-wrap:wrap;gap:4px} .af-strip i{width:14px;height:14px;border-radius:3px;background:var(--faint)}
+.af-strip .win{background:var(--good)} .af-strip .loss{background:color-mix(in srgb,var(--faint) 38%,transparent)} .af-strip .draw{background:var(--faint)}
+.af-pawns{display:flex;flex-wrap:wrap;gap:3px} .af-pawns svg{width:30px;height:34px}
+.af-art{flex:none;display:flex;justify-content:center;width:160px} .af-art:empty{display:none} .af-art>svg{width:160px;height:130px}
+.af-big svg{display:block;width:128px;height:128px;fill:none;stroke:var(--text);stroke-width:1.600;stroke-linecap:round;stroke-linejoin:round;opacity:.1}
+.af .p{fill:var(--accent)} .af .q{fill:#000;opacity:.13} .af .g{fill:#f2c94c} .af .h{fill:none;stroke:#f2c94c;stroke-width:6;stroke-linecap:round} .af .s{fill:var(--accent-text);opacity:.55}
+.af-board{display:grid;grid-template-columns:repeat(8,1fr);width:152px;height:152px;border-radius:5px;overflow:hidden;background:var(--soft2)}
+.af-board span{display:flex;min-width:0;min-height:0;aspect-ratio:1} .af-board .l{background:var(--sq-l,#d6d0c4)} .af-board .d{background:var(--sq-d,#8e8574)} .af-board img{width:100%;height:100%}
+.af-none{margin:0;padding:18px 20px;color:var(--muted)} .af-none a{color:var(--accent-text);font-weight:600}
+.af-more{display:block;width:100%;min-height:48px;border:0;background:none;color:var(--text);font:600 .95rem/1 inherit;font-family:inherit;cursor:pointer} .af-more:hover{background:var(--soft2)}
+@media (max-width:520px){.af{padding:16px 16px 18px}.af-body{gap:10px;min-height:112px;margin-top:12px}.af-art{width:104px}.af-art>svg{width:112px;height:91px}.af-big svg{width:92px;height:92px}.af-board{width:112px;height:112px}.af-pawns svg{width:25px;height:29px}}
