@@ -390,11 +390,12 @@ html[data-theme="light"],[data-cv="paper"],html:not([data-theme="light"]) [data-
     const part = (name, list) => { const rows = list.filter(s => s && !inBar(s[3])); return rows.length ? `<section><h3>${esc(name)}</h3><div class="cv-box">${rows.map(row).join('')}</div></section>` : ''; };
     const box = k => inbox && inbox.row.find(s => s[0] === k);
     const d = sheet('Menu', `${login ? `<a class="cv-btn main nav-join" href="account">${login.n}</a>` : ''}<div class="cv-all">` +
+      // the member's own lines first
+      (inbox ? part(acc.n, [my('me'), box('messages'), box('notifications'), my('settings'), who.admin && one(MENU.find(m => m.k === 'dashboard'))]) : '') +
       part('Play', [...(noBar ? of('home') : []), ...of('play'), ...of('watch'), ...of('puzzles')]) +
       part('Learn', of('learn')) +
       part('Tools', of('analysis')) +
       part('Community', [one(MENU.find(m => m.k === 'clubs')), box('friends'), one(FIND)]) +
-      (inbox ? part(acc.n, [my('me'), box('messages'), box('notifications'), my('settings'), who.admin && one(MENU.find(m => m.k === 'dashboard'))]) : '') +
       part('Look and sound', [one(LOOK), my('sounds'), my('theme'), ...(inbox ? [] : [my('settings')])]) +
       part('More', [my('install'), one(HELP), my('fairplay'), my('about'), my('logout')]) + '</div>', 'top');
     if (!noBar && !d.classList.contains('aside')) {   // the bar stays in reach below the open menu; More closes it again

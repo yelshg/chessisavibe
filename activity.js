@@ -140,7 +140,7 @@ const activityFeed = (() => {
     want.forEach(m => {
       const a = m.el.querySelector('[data-board]'), f = boards[m.key]; if (!a || a.firstChild) return;
       if (!f || !f.length || cells(f[0].fen).length !== 64) { if (m.kind === 'win1') a.outerHTML = ART.joined; return; }
-      a.innerHTML = '<span></span>'.repeat(64); a.film = { f: f.map(x => ({ c: cells(x.fen), lit: x.lit })), w: m.w, end: m.kind !== 'best' }; paint(a, p); show(a, f.length - 1, true); if (f.length > 1) seen.observe(a);
+      a.innerHTML = '<span></span>'.repeat(64); a.film = { f: f.map(x => ({ c: cells(x.fen), lit: x.lit })), w: m.w, end: m.kind !== 'best' }; paint(a, p); show(a, f.length - 1, true); if (f.length > 1) { seen.observe(a); hover(m.el, a); }
     });
   }
   const spot = (a, i) => a.children[a.film.w ? i : 63 - i];   // square 0 is a8
@@ -158,19 +158,27 @@ const activityFeed = (() => {
     });
     a.film.was = now.c.map(p => p + set); a.film.n = n;
     if (!last || !end) return;
-    const box = document.createElement('i'); box.className = 'af-end' + (calm.matches || !a.film.on ? ' still' : '');
+    const box = document.createElement('i'); box.className = 'af-end' + (calm.matches || !(a.film.on || a.film.hover) ? ' still' : '');
     box.innerHTML = ['K', 'k'].map(k => { const win = (k === 'K') === w, i = now.c.indexOf(k === 'K' ? 'wK' : 'bK'), j = w ? i : 63 - i; return `<svg class="${win ? 'won' : 'lost'}" viewBox="0 0 20 20" style="left:${Math.min(j % 8 + 1, 7.35) * 12.5}%;top:${Math.max(j >> 3, .65) * 12.5}%">${win ? END_ICONS.crown : END_ICONS.fallen}</svg>`; }).join('');
     a.append(box);
   }
   // Like a GIF: it runs while it is in sight, three times, and then rests at the end. Not for members who asked their device for less motion
   function run(a) {
-    const m = a.film; clearTimeout(m.timer); if (!m.on || calm.matches || !a.isConnected) return; const z = m.f.length - 1;
-    if (m.n === z) { if (m.times++ >= TIMES) return; m.was = null; show(a, 0); } else show(a, m.n + 1, m.n + 1 === z);
+    const m = a.film; clearTimeout(m.timer); if (!(m.on || m.hover) || calm.matches || !a.isConnected) return; const z = m.f.length - 1;
+    if (m.n === z) { if (!m.hover && m.times++ >= TIMES) return; m.was = null; show(a, 0); } else show(a, m.n + 1, m.n + 1 === z);
     m.timer = setTimeout(() => run(a), m.n === z ? END_MS : STEP_MS);
   }
   const seen = new IntersectionObserver(l => l.forEach(({ target: a, isIntersecting: y }) => {
     const m = a.film; clearTimeout(m.timer); m.on = y; if (y) { m.times = 0; m.timer = setTimeout(() => run(a), 900); } else if (m.n !== m.f.length - 1) { m.was = null; show(a, m.f.length - 1, true); }
   }), { threshold: .6 });
+  // With the mouse over the card it starts at once, and goes on until the mouse leaves; the moves being played are then finished
+  function hover(card, a) {
+    card.addEventListener('pointerenter', e => {
+      const m = a.film; if (e.pointerType !== 'mouse' || calm.matches) return; m.hover = true;
+      if (m.n === m.f.length - 1) { clearTimeout(m.timer); m.was = null; show(a, 0); m.timer = setTimeout(() => run(a), STEP_MS); }
+    });
+    card.addEventListener('pointerleave', () => { const m = a.film; if (!m.hover) return; m.hover = false; m.times = TIMES; if (!m.on && m.n !== m.f.length - 1) { clearTimeout(m.timer); m.was = null; show(a, m.f.length - 1, true); } });
+  }
   // On your own profile the boards follow a change of board or pieces at once
   let drawn = '';
   new MutationObserver(() => {

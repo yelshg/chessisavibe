@@ -119,6 +119,8 @@
   .ms-dots{pointer-events:none;width:0;overflow:hidden}
   .ms-items button{min-height:46px}
 }
+/* No menu bar while a message is being written (messages.js, fit) */
+@media (max-width:860px){.ms-open.ms-keys .site-nav .cv-phone{display:none}} @media (max-width:760px){.ms-open.ms-keys .ms.page{padding:0}}
 /* Phones: a conversation uses the whole screen above the menu */
 @media (max-width:760px){
   .ms .chat{display:block;height:auto;max-height:none;overflow:visible}
@@ -130,9 +132,8 @@
   .ms-open .ms .chat{display:flex;flex-direction:column;height:calc(100dvh - var(--navb));border:0}
   .ms-open .ms .thread{display:flex;flex:1}
   .ms .chat.has-thread .bubbles{height:auto;padding:14px 12px}
-  .ms-open.ms-keys .ms .chat{height:var(--ms-vh)}
+  .ms-open.ms-keys .ms .chat{position:relative;top:var(--ms-top,0px);height:var(--ms-vh)}
   .ms-open.ms-keys{--navb:0px}
-  .ms-open.ms-keys .cv-phone{display:none}
   .ms #back{display:inline-flex}
   .ms .thread-head{padding:7px 6px}
   .ms-tool.wide{padding:0 10px}

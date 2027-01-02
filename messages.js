@@ -163,13 +163,13 @@
   // ---------- One conversation ----------
   function closeThread() {
     closeMenu(); leaveTyping(); other = null; list = []; reply = editing = pending = null;
-    $('chat').classList.remove('has-thread'); document.documentElement.classList.remove('ms-open');
+    $('chat').classList.remove('has-thread'); document.documentElement.classList.remove('ms-open'); fit();
     $('thread').innerHTML = '<div class="empty ms-mid">Choose a conversation, or start one from a player\'s profile or your <a href="friends">friends list</a>.</div>';
     if (me) drawConvos();
   }
   function openThread(p) {
     closeMenu(); leaveTyping(); other = p; list = []; limit = PAGE; sig = ''; reply = editing = pending = null; missed = 0; quoted = {};
-    $('chat').classList.add('has-thread'); document.documentElement.classList.add('ms-open');
+    $('chat').classList.add('has-thread'); document.documentElement.classList.add('ms-open'); setTimeout(fit, 300);
     const name = esc(p.username);
     $('thread').innerHTML = `<div class="thread-head"><a href="messages" class="ms-tool" id="back" aria-label="All conversations">${IC.back}</a>
         <a class="ms-who" href="${playerURL(p.username)}"><span id="msAv"></span><span><b>${name}</b><small id="msOn"></small></span></a>
@@ -454,10 +454,18 @@
   thread.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - hx, e.clientY - hy) > 10) clearTimeout(holdT); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => thread.addEventListener(t, () => clearTimeout(holdT)));
 
-  // Phones: the conversation fills the part of the screen above the keyboard
-  if (window.visualViewport) {
-    const fit = () => { const end = $('bubbles') && atEnd(), v = visualViewport, up = touch.matches && innerHeight - v.height > 120 && v.scale < 1.1; document.documentElement.classList.toggle('ms-keys', up); if (up) document.documentElement.style.setProperty('--ms-vh', v.height + 'px'); if (end) $('bubbles').scrollTop = $('bubbles').scrollHeight; };
-    visualViewport.addEventListener('resize', fit);
+  // Phones: while the cursor is in the message field (or the keyboard is open) the menu bar is away and the conversation fills exactly
+  // the part of the screen that is in view. Some phones make the page itself smaller for the keyboard, others lay it over the page
+  function fit() {
+    const root = document.documentElement, v = window.visualViewport, end = $('bubbles') && atEnd(), plain = !v || v.scale < 1.1;
+    const on = touch.matches && root.classList.contains('ms-open') && (!!$('body') && document.activeElement === $('body') || !!v && plain && innerHeight - v.height > 120);
+    root.classList.toggle('ms-keys', on);
+    if (on) { if (scrollY) scrollTo(0, 0); root.style.setProperty('--ms-vh', (v && plain ? v.height : innerHeight) + 'px'); root.style.setProperty('--ms-top', (v && plain ? Math.max(0, v.offsetTop) : 0) + 'px'); }
+    if (end && $('bubbles')) $('bubbles').scrollTop = $('bubbles').scrollHeight;
   }
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', () => { if (document.documentElement.classList.contains('ms-keys')) fit(); }); }
+  let fitT = 0; const fitSoon = ms => { clearTimeout(fitT); fitT = setTimeout(fit, ms); };
+  $('chat').addEventListener('focusin', e => { if (e.target.id === 'body') { clearTimeout(fitT); fit(); } });
+  $('chat').addEventListener('focusout', e => { if (e.target.id === 'body') fitSoon(250); });   // a little later: a tap on Send must not find the button moved
   start();
 })();
