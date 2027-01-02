@@ -1,0 +1,66 @@
+/* The Analysis board on a phone held upright: one full screen, like an app. Loaded after float.css.
+   From top to bottom: back, depth and settings; the players; evaluation; engine lines; board; what the move did; moves or explorer; the bar.
+   Everything hangs on the media query, so the first picture is already the right one. Computers and phones on their side keep study.css and panel.css. */
+.an-top,.an-name,.an-lines,.an-say,.an-bar{display:none}
+.an-sheet{width:min(520px,100%);max-width:none;max-height:92dvh;margin:auto auto 0;padding:0;border:0;background:none;color:var(--cv-ivory);overflow:auto;overscroll-behavior:contain} .an-sheet:focus{outline:0} .an-sheet::backdrop{background:rgba(6,7,8,.6)}
+.an-sheet[open]{animation:an-up .24s cubic-bezier(.2,.8,.3,1)} .an-sheet[open]::backdrop{animation:an-dim .24s} @keyframes an-up{from{transform:translateY(100%)}} @keyframes an-dim{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.an-sheet[open],.an-sheet[open]::backdrop,.st-pane{animation:none !important}}
+
+/* Options: a list of things to do, and Cancel on its own */
+#anOpt{padding:0 10px calc(10px + env(safe-area-inset-bottom))}
+.an-do{display:grid;border-radius:var(--f2);background:var(--cv-panel);overflow:hidden} .an-do > *{display:flex;align-items:center;justify-content:center;min-height:54px;padding:0 16px;border:0;border-top:1px solid var(--cv-line);background:none;color:var(--cv-ivory);font:500 1.0625rem/1.2 var(--cv-text);text-decoration:none;cursor:pointer} .an-do > :first-child{border-top:0} .an-do > :active{background:var(--cv-raised)} .an-do > :is(:disabled,[aria-disabled=true]){opacity:.38;pointer-events:none}
+.an-do + .an-do{margin-top:8px} .an-do + .an-do > *{font-weight:700}
+
+/* Settings and the names of the players */
+#anSet,#anInfo{padding:14px 20px calc(18px + env(safe-area-inset-bottom));border-radius:var(--f3) var(--f3) 0 0;background:var(--cv-panel)}
+.an-sheet h2{padding:4px 0 8px;font:800 var(--cv-t5)/1.1 var(--cv-display)}
+.an-sheet .cv-switch,.an-step{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;margin:0;border-bottom:1px solid var(--cv-line);color:inherit;font-size:1rem;font-weight:500} .an-sheet .cv-switch input{flex:none;padding:0;border:0;box-shadow:none}
+.an-step > div{display:flex;flex:none;border-radius:var(--f1);background:var(--cv-raised);overflow:hidden} .an-step button{width:56px;height:44px;border:0;background:none;color:var(--cv-ivory);font:600 1.35rem/1 var(--cv-text);cursor:pointer} .an-step button + button{border-left:1px solid var(--cv-line)} .an-step button:disabled{opacity:.3} .an-step output{color:var(--cv-sand)}
+.an-sheet > .cv-btn,.an-sheet form > .cv-btn{width:100%;min-height:54px;margin-top:18px;font-size:1.0625rem} .an-sheet > .cv-link{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:6px;padding:0;border:0;background:none;color:var(--cv-sand);font:500 var(--cv-t2)/1 var(--cv-text);cursor:pointer}
+#anInfo label{display:grid;gap:6px;padding-top:12px;font-size:var(--cv-t2);font-weight:600} #anInfo :is(input,select){width:100%;min-height:48px;padding:0 14px;border:1px solid var(--cv-dust);border-radius:var(--f1);background:var(--cv-ink);color:var(--cv-ivory);font:400 1rem/1 var(--cv-text)}
+
+@media (max-width:860px) and (min-height:501px) and (orientation:portrait){
+  html:has(.an-top),html:has(.an-top) body{overflow:hidden}
+  body:has(.an-top){padding:0} body:has(.an-top) > :is(header,footer),.st-src{display:none}
+  html.fp-off body:has(.an-top) > header{display:block}
+  .st,.st.noev{--ev:24px;--ln:2;--an-b:calc(58px + max(4px,env(safe-area-inset-bottom) - 8px));--nm:28px;
+    --b:min(100vw,calc(100dvh - 46px - var(--nm) - var(--ev) - var(--ln)*33px - 36px - var(--an-b) - env(safe-area-inset-top) - 92px));
+    position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0;background:var(--cv-ink)} .st.noev{--ev:0px}
+  .st > *{flex:none} .st-hd,.st-who,.st-pn > .cv-tabs,.st-nav,#judge,#opening,.st-acts,.st-fold.deep{display:none !important}
+
+  .an-top{display:grid;grid-template-columns:96px 1fr 96px;align-items:center;height:46px;padding:0 4px} .an-top h1{overflow:hidden;font:700 1.125rem/1.2 var(--cv-text);text-align:center;text-overflow:ellipsis;white-space:nowrap} .an-top > div{display:flex;align-items:center;justify-content:flex-end}
+  .an-top .cv-tool{min-width:46px;min-height:44px;color:var(--cv-ivory)} .an-dep{min-width:30px;padding:5px 6px;border-radius:8px;background:var(--cv-raised);color:var(--cv-sand);font:700 .8125rem/1 var(--cv-text);font-variant-numeric:tabular-nums;text-align:center} .an-dep:empty{display:none}
+  #anBack{justify-self:start}
+  .an-name{display:flex;align-items:center;justify-content:space-between;height:var(--nm);padding:0 0 4px 12px;border:0;background:none;color:var(--cv-sand);font:500 var(--cv-t2)/1.2 var(--cv-text);text-align:left;cursor:pointer} .an-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .an-name .cv-ic{flex:none;width:18px;height:18px;margin-right:14px;color:var(--cv-sand)}
+  .st .cv-eval{width:calc(100% - 16px);height:22px;margin:0 8px 2px;border-radius:5px;outline:1px solid var(--cv-dust);outline-offset:0} .st .cv-eval span,.st .cv-eval.flipped span{inset:4px auto auto 8px} .st .cv-eval.neg span,.st .cv-eval.flipped.neg span{inset:4px 8px auto auto}
+
+  .an-lines{display:block;height:calc(var(--ln)*33px);overflow:hidden} .st.nolines .an-lines{display:none}
+  .an-lines .st-lines{min-height:0 !important} .an-lines .st-ln{grid-template-columns:54px minmax(0,1fr);align-items:center;gap:8px;height:33px;min-height:0;padding:0 0 0 8px;border:0} .an-lines .st-ev{height:24px;font-size:.8125rem} .an-lines .st-pv{padding:0 10px 0 0;overflow-x:auto;scrollbar-width:none;text-overflow:clip;overscroll-behavior-x:contain} .an-lines .st-pv::-webkit-scrollbar{display:none} .an-lines .st-ln.none{display:flex;padding:0 12px} .an-lines button.none{color:var(--cv-ivory);cursor:pointer}
+  .st-board{margin:0 auto} .st-board .cb{border-radius:0 !important;box-shadow:none !important}
+
+  .an-say{display:flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 12px;color:var(--cv-sand);font-size:var(--cv-t2)} .an-say > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .an-say .rv-ico{flex:none} .an-say b{color:var(--cv-ivory);font-weight:600} .an-say.rated{justify-content:flex-start}
+  .an-say button{flex:none;min-height:36px;margin-left:auto;padding:0;border:0;background:none;color:var(--cv-sand);font:500 var(--cv-t2)/1 var(--cv-text);cursor:pointer} .an-say button b{padding-bottom:2px;border-bottom:1.5px solid var(--cv-accent)}
+
+  .st > .st-pn{flex:1 1 0;height:auto;min-height:0;padding:0;overflow:hidden;border-radius:0;background:none;box-shadow:none}
+  .st-pane,.st-pane.fill{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;animation:an-in .2s} #xp{animation-name:an-in2} @keyframes an-in{from{opacity:0;transform:translateX(-28px)}} @keyframes an-in2{from{opacity:0;transform:translateX(28px)}}
+  .st-pane.fill{padding:0 14px 16px} #paneMoves{overflow:hidden} .st-warn{margin:0 12px 6px}
+  .st-fold.mv{flex:1 1 0 !important;min-height:0;border:0} .st-fold.mv > h2{display:none} .st-fold.mv > .b{display:flex !important;flex:1 1 0 !important} .st-fold.mv .st-scr{flex:1 1 0 !important;max-height:none;padding-bottom:10px}
+  .st .cv-moves{grid-template-columns:46px 1fr 1fr} .st .cv-moves > *{border:0} .st .cv-moves > i{padding-left:14px} .st .cv-moves > :is(p,div){padding-right:14px;padding-left:14px !important} .st .cv-moves > :nth-child(6n+1),.st .cv-moves > :nth-child(6n+2),.st .cv-moves > :nth-child(6n+3){background-color:transparent}
+  .st .cv-moves > button{justify-self:start;min-width:56px;min-height:40px !important;padding:0 10px;font-weight:600}
+  .st-scr > #graphF{margin:8px 14px 0} .st-gr{height:96px}
+  .st{--k1:#62cfc2;--k2:#9dbdf0;--k3:#e9c04a;--k4:#f09aab;--k5:#f3a058;--k6:#ff8279} html[data-theme="light"] .st{--k1:#0b665d;--k2:#2a59a6;--k3:#6f5300;--k4:#a02f49;--k5:#8a4600;--k6:#b3261e}
+  .cv-moves button:not(.cur):has(.k-brilliant){color:var(--k1)} .cv-moves button:not(.cur):has(.k-great){color:var(--k2)} .cv-moves button:not(.cur):has(.k-inaccuracy){color:var(--k3)} .cv-moves button:not(.cur):has(.k-miss){color:var(--k4)} .cv-moves button:not(.cur):has(.k-mistake){color:var(--k5)} .cv-moves button:not(.cur):has(.k-blunder){color:var(--k6)}
+
+  .an-bar{display:grid;grid-template-columns:1fr 1fr 1.15fr 1fr 1fr;align-items:center;height:var(--an-b);padding:0 6px max(4px,env(safe-area-inset-bottom) - 8px);background:var(--cv-panel);box-shadow:0 -1px 0 var(--cv-line);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .an-bar > *{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;height:54px;padding:0;border:0;background:none;color:var(--cv-sand);font:600 .75rem/1 var(--cv-text);text-decoration:none;cursor:pointer;touch-action:manipulation} .an-bar .cv-ic{width:24px;height:24px} .an-bar > :disabled{opacity:.35} .an-bar [aria-pressed=true]{color:var(--cv-ivory)}
+  .an-bar .go{height:48px;margin:0 4px;border-radius:16px;background:var(--main);color:var(--cv-on-orange);box-shadow:var(--main-lift)} .an-bar .go .cv-ic{width:22px;height:22px} .an-bar .go[aria-disabled=true]{opacity:.45;pointer-events:none}
+
+  /* Explorer: the moves people play come first; the opening's name, the engine and the long words are elsewhere on this screen */
+  #xp :is(.xp-srctext,.xp-head,.xp-eng,.xp-table caption,.xp-table thead){display:none} #xp .xp-top{padding:0 0 4px} #xp :is(.xp-seg button,.xp-fbtn){min-height:36px} #xp .xp-table :is(th,td){padding-top:2px;padding-bottom:2px} #xp .xp-table td:first-child{width:64px} #xp .xp-table td:nth-child(2){width:88px} #xp .xp-table td:nth-child(4){width:50px} #xp .xp-table td:last-child{width:44px} #xp .xp-mv{min-height:38px}
+
+  /* Opening a game and setting up a position: the same screen, without what they don't need */
+  .st:is([data-tab=file],[data-tab=setup]) :is(.an-name,.an-lines,.an-say,.an-bar,.an-dep,#setBtn2),.st:is([data-tab=file],[data-tab=setup]) > .cv-eval,.st[data-tab=file] > .st-board{display:none}
+  .st[data-tab=setup]{--b:min(100vw,calc(100dvh - 46px - env(safe-area-inset-top) - 290px))} .st:is([data-tab=file],[data-tab=setup]) .st-pane{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  .st > .coll-pop{position:fixed;z-index:30}
+}
+@media (max-width:860px) and (min-height:501px) and (max-height:620px) and (orientation:portrait){.st,.st.noev{--nm:0px} .an-name{display:none}}

@@ -577,18 +577,19 @@ Winning chances are calculated with the formula published by Lichess. The accura
 === analysis-board | learn
 T: How do I use the Analysis board?
 S: Open Analysis board, make moves or paste a game (PGN) or a position (FEN). Stockfish shows the evaluation and the best lines while you look around.
-K: analysis engine analyse pgn fen paste import upload game from chess.com lichess lines evaluation bar threat
+K: analysis engine analyse phone options explore settings names pgn fen paste import upload game from chess.com lichess lines evaluation bar threat
 R: game-review, opening-explorer, saved-games, board-editor
 Open the [Analysis board](analysis). You don't need an account.
 # Open a game from somewhere else
-Choose **Open & share**, paste the PGN or FEN, or choose a file. Then you can also get a **Full game review**.
+On a computer, choose **Open & share**. On a phone, press **Options**, then **Open a game, saved games and PGN**. Paste the PGN or FEN, or choose a file. Then you can also get a full review: **Full game review** on a computer, **Review** on a phone.
 # Look around
 - Another move from the same position becomes a side line.
 - On a computer, right-click a square to turn it red. Hold the right button and drag to draw an arrow. A left click clears them.
-- Switch the engine on or off with the switch, or press E.
-- In the settings you choose the number of lines, how long it thinks, and whether threats are shown.
+- On a computer, switch the engine on or off with the switch, or press E. On a phone, press the gear, then **Board, pieces and all settings**.
+- In the settings you choose the number of lines, how long it thinks, and whether threats are shown. On a phone, press **Save** to keep your choices.
+- On a phone, **Explore** shows what people play here. Hold **Back** or **Forward** to go to the start or the end. Press the pencil to change the names.
 # Keep it
-Press **Save this analysis**, next to the arrows for going through the moves. With an account you can open it on any device.
+On a computer, press **Save this analysis**, next to the arrows for going through the moves. On a phone, press **Options**, then **Save**. With an account you can open it on any device.
 The engine runs on your own device. It uses battery on a phone.
 
 === opening-explorer | learn

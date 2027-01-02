@@ -40,16 +40,23 @@
 <link rel="stylesheet" href="study.css?v=7">
 <link rel="stylesheet" href="panel.css?v=4">
 <link rel="stylesheet" href="float.css?v=7">
+<link rel="stylesheet" href="anphone.css?v=1">
+<script>if(matchMedia("(max-width:860px) and (min-height:501px) and (orientation:portrait)").matches)document.documentElement.classList.add("nav-focus")</script>
 </head>
 <body>
 <header class="site-nav"></header>
 <script src="nav.js?v=39"></script><span id="navUp" hidden></span>
 
 <main class="cv st-main">
-  <div class="st" id="st">
+  <div class="st" id="st" data-tab="moves">
+    <!-- Phones only (anphone.css): the top line, the players, and the place for the engine lines -->
+    <div class="an-top"><button class="cv-tool" type="button" id="anBack" data-ic="back" aria-label="Back"></button><h1 id="anTitle">Analysis</h1><div><span class="an-dep" id="anDepth" title="How deep the engine has looked"></span><button class="cv-tool" type="button" id="setBtn2" aria-label="Analysis settings" aria-haspopup="dialog"><svg class="cv-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.3"/><path stroke-linejoin="round" d="M10.22 5.13L10.48 2.42L13.52 2.42L13.78 5.13L15.60 5.88L17.70 4.15L19.85 6.30L18.12 8.40L18.87 10.22L21.58 10.48L21.58 13.52L18.87 13.78L18.12 15.60L19.85 17.70L17.70 19.85L15.60 18.12L13.78 18.87L13.52 21.58L10.48 21.58L10.22 18.87L8.40 18.12L6.30 19.85L4.15 17.70L5.88 15.60L5.13 13.78L2.42 13.52L2.42 10.48L5.13 10.22L5.88 8.40L4.15 6.30L6.30 4.15L8.40 5.88Z"/></svg></button></div></div>
+    <button class="an-name" type="button" id="anName" aria-haspopup="dialog" title="Change the names"><span></span></button>
     <div class="cv-eval" id="evalbar" role="img" aria-label="Evaluation"><i></i><span id="evaltext"></span></div>
+    <div class="an-lines" id="anLines"></div>
     <div class="st-board"><div id="board"></div><svg class="rv-arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="coll-pop" id="collPop" role="dialog" aria-label="Add to game collection" hidden></div></div>
     <button class="st-split" id="split"></button>
+    <div class="an-say" id="anSay"></div>
 
     <div class="st-pn" id="pn">
       <div class="st-hd">
@@ -125,7 +132,28 @@
         <button class="cv-tool" type="button" id="saveBtn" data-ic="save" title="Save this analysis" aria-label="Save this analysis"></button>
       </div>
     </div>
+    <div class="an-bar" role="group" aria-label="Analysis"><button type="button" id="anMenu" data-ic="list" aria-haspopup="dialog">Options</button><button type="button" id="anXp" data-ic="explore"><span>Explore</span></button><a class="go" id="anRev" href="review" data-ic="star" aria-disabled="true">Review</a><button type="button" id="anPrev" data-ic="prev">Back</button><button type="button" id="anNext" data-ic="next">Forward</button></div>
   </div>
+  <dialog class="an-sheet" id="anOpt" autofocus aria-label="Options">
+    <div class="an-do"><button type="button" data-do="flipBtn">Flip board</button><button type="button" data-do="newBtn">New analysis</button><button type="button" data-do="setup">Edit position</button><button type="button" data-do="pracBtn">Practice against the computer</button><button type="button" data-do="saveBtn">Save</button><button type="button" data-do="shareBtn">Share</button><button type="button" data-do="delBtn">Delete this move</button><button type="button" data-do="file">Open a game, saved games and PGN</button></div>
+    <div class="an-do"><button type="button" data-do="">Cancel</button></div>
+  </dialog>
+  <dialog class="an-sheet" id="anSet" autofocus aria-label="Analysis settings">
+    <label class="cv-switch"><span>Sounds</span><input type="checkbox" id="aSounds" role="switch"></label>
+    <label class="cv-switch"><span>Evaluation bar</span><input type="checkbox" id="aEval" role="switch"></label>
+    <label class="cv-switch"><span>Suggestion arrows</span><input type="checkbox" id="aArrow" role="switch"></label>
+    <label class="cv-switch"><span>Threat arrows</span><input type="checkbox" id="aThreat" role="switch"></label>
+    <label class="cv-switch"><span>Engine lines</span><input type="checkbox" id="aLines" role="switch"></label>
+    <label class="cv-switch"><span>Move feedback</span><input type="checkbox" id="aJudge" role="switch"></label>
+    <div class="an-step"><span>Number of lines: <output id="aNumV"></output></span><div><button type="button" data-step="num" data-by="-1" aria-label="Fewer lines">−</button><button type="button" data-step="num" data-by="1" aria-label="More lines">+</button></div></div>
+    <div class="an-step"><span>Engine time: <output id="aTimeV"></output></span><div><button type="button" data-step="time" data-by="-1" aria-label="Less time">−</button><button type="button" data-step="time" data-by="1" aria-label="More time">+</button></div></div>
+    <button class="cv-btn main" type="button" id="anSave">Save</button>
+    <button class="cv-link" type="button" id="anMore">Board, pieces and all settings</button>
+  </dialog>
+  <dialog class="an-sheet" id="anInfo" aria-labelledby="anInfoT"><form method="dialog" id="anForm"><h2 id="anInfoT">Players</h2>
+    <label>White<input id="anW" maxlength="60" autocomplete="off"></label><label>Black<input id="anB" maxlength="60" autocomplete="off"></label>
+    <label>Result<select id="anR"><option value="">Not finished</option><option value="1-0">1–0, White won</option><option value="0-1">0–1, Black won</option><option value="1/2-1/2">½–½, a draw</option></select></label>
+    <button class="cv-btn main" type="submit">Save</button></form></dialog>
   <p class="st-src">Analysis: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">source</a>), running in your browser. Opening names: <a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noopener">lichess-org/chess-openings</a> (CC0).</p>
   <div class="st-toast cv-toast" id="toast" role="status"></div>
 
@@ -187,10 +215,12 @@
   document.querySelectorAll('[data-ic]').forEach(b => b.insertAdjacentHTML('afterbegin', LearnUI.icon(b.dataset.ic)));
   // Analysis settings, kept in this browser
   const P = (() => {
-    const d = { time: 10, lines: 3, judge: true, badge: true, arrow: true, threat: false, evalbar: true, keys: true, notation: 'fig', anim: 'medium', view: 'detailed' };
+    const d = { time: 10, lines: 3, judge: true, badge: true, arrow: true, threat: false, evalbar: true, keys: true, notation: 'fig', anim: 'medium', view: 'detailed', plines: 2, pshow: true };   // plines, pshow: the engine lines on a phone
     try { return { ...d, ...(JSON.parse(localStorage.getItem('analysisPrefs') || '{}') || {}) }; } catch { return d; }
   })();
   const saveP = () => localStorage.setItem('analysisPrefs', JSON.stringify(P));
+  // A phone held upright has its own screen (anphone.css, and "The phone screen" below)
+  const PHONE = matchMedia('(max-width:860px) and (min-height:501px) and (orientation:portrait)'), nLines = () => PHONE.matches ? P.plines : P.lines;
   const ANIM_MS = { none: 0, fast: 130, medium: 260, slow: 450 };
   const animate = (from, to) => { if (ANIM_MS[P.anim]) board.anim = { from, to, ms: ANIM_MS[P.anim] }; };
   const animateMove = (m, back) => { if (ANIM_MS[P.anim]) board.anim = { ...moveGlide(m, back), ms: ANIM_MS[P.anim] }; };
@@ -211,7 +241,7 @@
   }
   // Moves, Explorer and Open & share look at the same analysis; Set up takes over the board
   function open(t) {
-    tab = t; const was = view; view = t === 'setup' ? 'setup' : 'analysis';
+    tab = $('st').dataset.tab = t; const was = view; view = t === 'setup' ? 'setup' : 'analysis';
     document.querySelectorAll('#tabs [data-go]').forEach(b => { const on = b.dataset.go === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
     $('paneMoves').hidden = t !== 'moves'; $('xp').hidden = t !== 'xp'; $('paneSetup').hidden = t !== 'setup'; $('paneFile').hidden = t !== 'file';
     $('nav').hidden = $('who').hidden = view === 'setup'; closeColl();
@@ -227,6 +257,7 @@
       $('arrows').innerHTML = ''; board.setEnd(null); updateThreat(); needJudge(); ed.setActive(true); ed.load(cur.fen); setEval(null);
     } else if (was === 'setup' && view !== 'setup') ed.setActive(false);
     if (view === 'analysis') render();
+    phoneTab();
   }
   $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && b.dataset.go !== tab) open(b.dataset.go); });
   $('tabs').addEventListener('keydown', e => {
@@ -319,7 +350,7 @@
     $('reviewBtn').href = canReview ? `review?moves=${main.map(encodeURIComponent).join('.')}${res ? '&r=' + encodeURIComponent(res) : ''}${why ? '&why=' + why : ''}${root.fen !== START ? '&f=' + encodeURIComponent(root.fen) : ''}${names.white !== 'White' ? '&w=' + encodeURIComponent(names.white) : ''}${names.black !== 'Black' ? '&b=' + encodeURIComponent(names.black) : ''}&o=${board.orientation[0]}&start=1` : 'review';
     $('pracBtn').href = 'practice?fen=' + encodeURIComponent(cur.fen); $('pracBtn').setAttribute('aria-disabled', is960(cur.fen) || new Chess(cur.fen).isGameOver());
     $('collBtn').disabled = !root.kids.length; $('shareBtn').disabled = !root.kids.length && root.fen === START;
-    updateLines();
+    phoneNow(); updateLines();
     needJudge(); drawJudge();   // the move comment; also redraws the arrows (after a flip, or to hide the old ones)
     drawOpening(); renderMoves(); drawGraph();
     updateExplorer();
@@ -432,14 +463,14 @@
     list.unshift({ id, title: titleNow(), date: new Date().toISOString(), moves: mainLen(), data: snapshot() });
     try { localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, 100))); } catch { return toast("Couldn't save: this browser's storage is full"); }
     savedId = id; if (tab === 'file') drawSaved();
-    toast(i >= 0 ? 'Saved analysis updated' : 'Saved. Find it under Open & share');
+    toast(i >= 0 ? 'Saved analysis updated' : PHONE.matches ? 'Saved. Find it under Options, Open a game' : 'Saved. Find it under Open & share');
   };
   function drawSaved() {
     const list = readSaved();
     $('savedList').innerHTML = list.length ? list.map(x => `<li><button type="button" data-open="${escapeHTML(x.id)}"><b>${escapeHTML(x.title || 'Analysis')}</b>
       <small>${LearnUI.many(Math.ceil((x.moves || 0) / 2), 'move')} · ${escapeHTML(timeAgo(x.date))}</small></button>
       <button type="button" class="cv-tool" data-del="${escapeHTML(x.id)}" title="Delete" aria-label="Delete ${escapeHTML(x.title || 'analysis')}">${LearnUI.icon('close')}</button></li>`).join('')
-      : '<li class="none">Nothing saved yet. Use the bookmark under the board panel to keep an analysis. Members can open theirs on any device.</li>';
+      : '<li class="none">Nothing saved yet. ' + (PHONE.matches ? 'Choose Options, then Save,' : 'Use the bookmark under the board panel') + ' to keep an analysis. Members can open theirs on any device.</li>';
   }
   $('savedList').addEventListener('click', e => {
     const d = e.target.closest('[data-del]');
@@ -590,9 +621,9 @@
   const live = () => $('engOn').checked && lineFen === cur.fen && !lineStale && lineData[0] && lineData[0].pv.length > 0;
   function updateLines() {
     const on = $('engOn').checked && view === 'analysis';
-    $('lines').style.minHeight = on ? P.lines * 36 + 'px' : '';
+    $('lines').style.minHeight = on ? nLines() * 36 + 'px' : '';
     updateThreat();
-    if (!on) { $('engDepth').textContent = 'Off'; $('lines').innerHTML = '<div class="st-ln none">Turn the engine on to see its best lines.</div>'; $('lines').classList.remove('stale'); needJudge(); drawJudge(); return setEval(null, true); }
+    if (!on) { $('engDepth').textContent = 'Off'; $('anDepth').textContent = ''; $('lines').innerHTML = PHONE.matches ? '<button type="button" class="st-ln none" data-on>The engine is off. Turn it on</button>' : '<div class="st-ln none">Turn the engine on to see its best lines.</div>'; $('lines').classList.remove('stale'); needJudge(); drawJudge(); return setEval(null, true); }
     const fen = cur.fen;
     if (fen === lineFen && !lineNext) return;
     lineStale = true; $('lines').classList.add('stale');
@@ -616,7 +647,7 @@
   function startLines() {
     if (!lineNext) return;
     lineFen = lineNext; lineNext = null; lineBusy = true;
-    if (lineCfg) { lineEng.postMessage('setoption name MultiPV value ' + P.lines); lineCfg = false; }   // only while the engine is idle
+    if (lineCfg) { lineEng.postMessage('setoption name MultiPV value ' + nLines()); lineCfg = false; }   // only while the engine is idle
     lineEng.postMessage('position fen ' + lineFen);
     lineEng.postMessage(P.time ? 'go movetime ' + P.time * 1000 : 'go infinite');
   }
@@ -636,13 +667,14 @@
   function drawLines(note) {
     if (view !== 'analysis' || !$('engOn').checked) return;
     $('engDepth').textContent = lineDepth ? `Depth ${lineDepth}, Stockfish 19` : 'Stockfish 19';
+    $('anDepth').textContent = lineDepth || '';
     if (live() && lineData[0].depth >= Math.max(10, Math.min(20, known(cur)?.depth || 0))) setEval(lineData[0]);   // the first, shallow looks jump about
     drawJudge();   // also redraws the arrows
     tellExplorer();
     if (note) return $('lines').innerHTML = `<div class="st-ln none">${note}</div>`;
     if (!lineData.length || lineFen !== cur.fen) return $('lines').innerHTML = '<div class="st-ln none">Stockfish is thinking…</div>';
     const at = document.activeElement && $('lines').contains(document.activeElement) ? document.activeElement.dataset.line : null;
-    $('lines').innerHTML = lineData.slice(0, P.lines).map((L, k) => !L ? '' :
+    $('lines').innerHTML = lineData.slice(0, nLines()).map((L, k) => !L ? '' :
       `<button type="button" class="st-ln" data-line="${k}" title="Play this move"><span class="st-ev${L.cp < 0 ? ' b' : ''}">${fmtEval(L)}</span><span class="st-pv">${pvWords(lineFen, L.pv)}</span></button>`).join('');
     if (at) { const b = $('lines').querySelector(`[data-line="${at}"]`); if (b) b.focus({ preventScroll: true }); }
   }
@@ -694,6 +726,7 @@
     render();
   }
   $('lines').addEventListener('click', e => {
+    if (e.target.closest('[data-on]')) { $('engOn').checked = true; return $('engOn').onchange(); }
     const b = e.target.closest('[data-line]'); if (!b) return;
     const L = lineData[+b.dataset.line]; if (!L || !L.pv.length || cur.fen !== lineFen) return;
     playUci(L.pv[0]);
@@ -844,10 +877,11 @@
     html = `<div class="st-vd${J ? '' : ' plain'}">${J ? S.icon(KINDS[J.kind], 34) : ''}<div><b>${title}</b><small>${small}</small></div><span class="sc">${e ? S.fmt(e) : on ? '…' : ''}</span></div>`;
     const best = J && !J.isBest && J.B.best ? sanOf(cur.parent.fen, J.B.best) : '', now = e && (e.pv && e.pv[0]), nowSan = now ? sanOf(cur.fen, now) : '';
     html += `<div class="st-try">${best ? `<button type="button" data-j="best" data-u="${J.B.best}" title="Go back and play it">Best was <b>${best}</b></button>` : ''}${nowSan ? `<button type="button" data-j="now" data-u="${now}" title="Play the engine's move">Best now <b>${nowSan}</b></button>` : ''}</div>`;
+    phoneSay(J, best, e);
     if (el._h !== html) { const a = el.contains(document.activeElement) && document.activeElement.dataset.j; el.innerHTML = el._h = html; if (a) { const b = el.querySelector(`[data-j="${a}"]`); if (b) b.focus({ preventScroll: true }); } }
     drawArrows();
   }
-  $('judge').addEventListener('click', e => {
+  for (const k of ['judge', 'anSay']) $(k).addEventListener('click', e => {
     const b = e.target.closest('[data-j]'); if (!b) return;
     if (b.dataset.j === 'best') { if (!cur.parent) return; cur = cur.parent; }
     playUci(b.dataset.u);
@@ -859,7 +893,7 @@
     if (!OPEN && Date.now() - openAsked > 10000) { openAsked = Date.now(); OpeningExplorer.names(Chess, true, () => { if (root) drawOpening(); }).then(m => { if (m.size) { OPEN = m; if (root) drawOpening(); } }); }
     let hit = null; for (let n = cur; n && OPEN && !hit; n = n.parent) hit = OPEN.get(n.fen.split(' ').slice(0, 4).join(' '));
     if (!OPEN && root.fen === START) { const sans = []; for (let n = cur; n.parent; n = n.parent) sans.unshift(n.san); hit = OpeningExplorer.nameOf(sans); }
-    $('openEco').textContent = hit ? hit.eco : ''; $('openName').textContent = hit ? hit.name : '';
+    $('openEco').textContent = hit ? hit.eco : ''; $('openName').textContent = hit ? hit.name : ''; phoneSay.again && phoneSay.again();
   }
 
   // ---------- Opening explorer (explorer.js), made the first time its tab is opened ----------
@@ -882,7 +916,7 @@
 
   // ---------- Simple or Detailed: the same engine and the same results, fewer panels ----------
   function applyP() {
-    $('st').classList.toggle('noev', !P.evalbar); $('pn').classList.toggle('simple', P.view === 'simple');
+    $('st').classList.toggle('noev', !P.evalbar); $('st').classList.toggle('nolines', !P.pshow); $('st').style.setProperty('--ln', P.pshow ? P.plines : 0); $('pn').classList.toggle('simple', P.view === 'simple');
     document.querySelectorAll('#how [data-how]').forEach(b => b.setAttribute('aria-pressed', b.dataset.how === (P.view === 'simple' ? 'simple' : 'detailed')));
   }
   $('how').addEventListener('click', e => { const b = e.target.closest('[data-how]'); if (b) { P.view = b.dataset.how; saveP(); applyP(); } });
@@ -946,6 +980,75 @@
     ed.refreshPieces();
     if (view === 'analysis') { $('moves')._h = ''; $('judge')._h = ''; bars(); updateCaptures(new Chess(cur.fen)); later(); drawJudge(); redrawLines(); } else ed.render();
   }
+
+  // ---------- The phone screen ----------
+  for (const [id, ic] of [['anName', 'edit']]) $(id).insertAdjacentHTML('beforeend', LearnUI.icon(ic));
+  // The engine lines and the graph have another place there; turning the phone puts them back
+  const home = [['lines', 'anLines'], ['graphF', 'movesBox'], ['collPop', 'st']].map(([id, to]) => { const mark = document.createComment(id); $(id).before(mark); return { el: $(id), to: $(to), mark }; });
+  function phoneFit() {
+    const on = PHONE.matches; document.documentElement.classList.toggle('nav-focus', on);
+    home.forEach(h => on ? h.to.append(h.el) : h.mark.after(h.el));
+    if (!on) for (const d of ['anOpt', 'anSet', 'anInfo']) $(d).close();
+    if (root) { lineCfg = true; lineFen = null; lineData = []; render(); }   // the number of lines may differ
+  }
+  PHONE.addEventListener('change', phoneFit);
+  // What the last move did, or the name of the opening
+  function phoneSay(J, best, e) {
+    phoneSay.again = () => phoneSay(J, best, e);
+    const name = $('openName').textContent, K = J && KINDS[J.kind], word = !cur.parent && root.fen === START ? 'Starting position' : name || (e ? S.words(e) : '');
+    const html = J ? `${S.icon(K, 22)}<span><b>${fig(cur.san, cur.parent.ply % 2)}</b> is ${J.forced ? 'the only move' : K.phrase}</span>${best ? `<button type="button" data-j="best" data-u="${J.B.best}" aria-label="Go back and play the best move">Best: <b>${best}</b></button>` : ''}` : `<span>${escapeHTML(word)}</span>`;
+    const el = $('anSay'); el.classList.toggle('rated', !!J); if (el._h !== html) el.innerHTML = el._h = html;
+  }
+  function phoneNow() {
+    $('anName').firstElementChild.textContent = [$('posTitle').textContent || 'Add the names', $('posResult').textContent].join(' ').trim();
+    $('anPrev').disabled = !cur.parent; $('anNext').disabled = !cur.kids[0];
+    $('anRev').href = $('reviewBtn').href; $('anRev').setAttribute('aria-disabled', $('reviewBtn').getAttribute('aria-disabled')); $('anRev').tabIndex = $('reviewBtn').tabIndex;
+  }
+  function phoneTab() {
+    $('anTitle').textContent = { setup: 'Edit position', file: 'Open and share' }[tab] || 'Analysis';
+    const x = tab === 'xp'; $('anXp').setAttribute('aria-pressed', x); $('anXp').innerHTML = LearnUI.icon(x ? 'list' : 'explore') + `<span>${x ? 'Moves' : 'Explore'}</span>`;
+  }
+  $('anBack').onclick = () => { if (tab === 'file' || tab === 'setup') return open('moves'); let here = false; try { here = new URL(document.referrer).origin === location.origin; } catch {} if (here && history.length > 1) history.back(); else location.href = '/'; };
+  $('anXp').onclick = () => open(tab === 'xp' ? 'moves' : 'xp');
+  // Back and Forward: a tap is one move, holding goes to the start or the end
+  for (const [id, one, all] of [['anPrev', 'prev', 'first'], ['anNext', 'next', 'last']]) {
+    let t = 0, held = false; const b = $(id), stop = () => clearTimeout(t);
+    b.addEventListener('pointerdown', () => { held = false; stop(); t = setTimeout(() => { held = true; $(all).click(); }, 480); });
+    for (const k of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(k, stop);
+    b.addEventListener('contextmenu', e => e.preventDefault()); b.onclick = () => { if (!held) $(one).click(); held = false; };
+  }
+  for (const d of ['anOpt', 'anSet', 'anInfo']) $(d).addEventListener('click', e => { if (e.target === $(d)) $(d).close(); });
+  $('anMenu').onclick = () => { $('anOpt').querySelectorAll('[data-do]').forEach(b => { const x = $(b.dataset.do); b.disabled = !!x && (x.disabled || x.getAttribute('aria-disabled') === 'true') || b.dataset.do === 'saveBtn' && !root.kids.length; }); $('anOpt').showModal(); };
+  $('anOpt').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; const k = b.dataset.do; $('anOpt').close(); if (k === 'setup' || k === 'file') open(k); else if (k) { e.stopPropagation(); $(k).click(); } });
+  // The settings sheet: nothing changes until Save
+  const TIMES = [2, 5, 10, 30, 60, 0], timeText = s => !s ? 'no limit' : s === 60 ? '1 min' : s + ' sec'; let draft = null;
+  function drawSteps() {
+    $('aTimeV').textContent = timeText(TIMES[draft.time]); $('aNumV').textContent = draft.num;
+    $('anSet').querySelectorAll('[data-step]').forEach(b => { const v = draft[b.dataset.step] + +b.dataset.by; b.disabled = b.dataset.step === 'time' ? !(v in TIMES) : v < 1 || v > 3; });
+  }
+  $('setBtn2').onclick = () => {
+    draft = { time: Math.max(0, TIMES.indexOf(P.time)), num: P.plines };
+    $('aSounds').checked = soundOn(); $('aEval').checked = P.evalbar; $('aArrow').checked = P.arrow; $('aThreat').checked = P.threat; $('aLines').checked = P.pshow; $('aJudge').checked = P.judge;
+    drawSteps(); $('anSet').showModal();
+  };
+  $('anSet').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) { draft[b.dataset.step] += +b.dataset.by; drawSteps(); } });
+  $('anSave').onclick = () => {
+    fillSettings(); const set = (to, v) => { if ($(to).checked !== v) { $(to).checked = v; $(to).onchange(); } };
+    const fresh = P.time !== TIMES[draft.time] || P.plines !== draft.num;
+    P.time = TIMES[draft.time]; P.plines = draft.num; P.pshow = $('aLines').checked; saveP(); applyP();
+    set('sSounds', $('aSounds').checked); set('sEval', $('aEval').checked); set('sArrow', $('aArrow').checked); set('sThreat', $('aThreat').checked);
+    set('sJudge', $('aJudge').checked); if ($('aJudge').checked) set('sBadge', true);
+    if (fresh) { lineData = []; restartEngine(); }
+    $('anSet').close();
+  };
+  $('anMore').onclick = () => { $('anSet').close(); $('setBtn').onclick(); };
+  // The names and the result; an opened game keeps them in its header lines too
+  $('anName').onclick = () => { $('anW').value = names.white === 'White' ? '' : names.white; $('anB').value = names.black === 'Black' ? '' : names.black; $('anR').value = result === '*' ? '' : result; $('anInfo').showModal(); };
+  $('anForm').onsubmit = () => {
+    names = { white: $('anW').value.trim() || 'White', black: $('anB').value.trim() || 'Black' }; result = $('anR').value;
+    tags = tags.map(([k, v]) => [k, k === 'White' ? names.white : k === 'Black' ? names.black : k === 'Result' ? result || '*' : v]); changed(); render();
+  };
+  phoneFit();
 
   // ---------- Start ----------
   const params = pageQuery();
