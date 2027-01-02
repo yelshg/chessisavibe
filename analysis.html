@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="study.css?v=7">
 <link rel="stylesheet" href="panel.css?v=4">
 <link rel="stylesheet" href="float.css?v=7">
-<link rel="stylesheet" href="anphone.css?v=1">
+<link rel="stylesheet" href="anphone.css?v=2">
 <script>if(matchMedia("(max-width:860px) and (min-height:501px) and (orientation:portrait)").matches)document.documentElement.classList.add("nav-focus")</script>
 </head>
 <body>
@@ -226,6 +226,7 @@
   const animateMove = (m, back) => { if (ANIM_MS[P.anim]) board.anim = { ...moveGlide(m, back), ms: ANIM_MS[P.anim] }; };
   const fig = san => P.notation === 'fig' ? moveFig(san) : san;   // board.js
 
+  let running = 0;   // Back or Forward is being held on a phone: the slow parts wait
   let view = 'analysis', tab = 'moves', names = { white: 'White', black: 'Black' };
   const board = new Board($('board'), {
     canMove: color => view === 'analysis' && new Chess(cur.fen).turn() === color,
@@ -383,7 +384,7 @@
   }
   $('chkBtn').onclick = () => { chk = !chk; needJudge(); drawGraph(); };
   // New results arrive many times a second: draw at most once a frame
-  const later = () => { if (!later.f) later.f = requestAnimationFrame(() => { later.f = 0; if (view === 'analysis' && root) { renderMoves(); drawGraph(); } }); };
+  const later = () => { if (!later.f) later.f = requestAnimationFrame(() => { later.f = 0; if (view === 'analysis' && root && !running) { renderMoves(); drawGraph(); } }); };
   // PGN with side lines in brackets, and the comments and symbols the moves came with
   const inBraces = t => t ? ['{' + String(t).replace(/[{}]/g, m => m === '{' ? '(' : ')') + '}'] : [];
   function pgnLine(n, needNum) {
@@ -665,7 +666,7 @@
     if (!lineFrame) lineFrame = requestAnimationFrame(() => { lineFrame = 0; drawLines(); if (!lineStale) $('lines').classList.remove('stale'); });
   }
   function drawLines(note) {
-    if (view !== 'analysis' || !$('engOn').checked) return;
+    if (view !== 'analysis' || !$('engOn').checked || running) return;
     $('engDepth').textContent = lineDepth ? `Depth ${lineDepth}, Stockfish 19` : 'Stockfish 19';
     $('anDepth').textContent = lineDepth || '';
     if (live() && lineData[0].depth >= Math.max(10, Math.min(20, known(cur)?.depth || 0))) setEval(lineData[0]);   // the first, shallow looks jump about
@@ -683,6 +684,7 @@
   // Same arrows as the ones you draw with right-click (a knight's jump bends into an L)
   const arrow = (uci, color) => board.shapeSVG({ from: uci.slice(0, 2), to: uci.slice(2, 4), color });
   function drawArrows() {
+    if (running) return;
     let svg = '';
     const on = view === 'analysis' && $('engOn').checked;
     if (on && P.threat && thrMove && thrFor === cur.fen) svg += arrow(thrMove, '#e0453a');
@@ -863,6 +865,7 @@
   let judged = null;   // { node, kind } for the badge on the board
   // What the last move did and how the game stands. Only what the two checked positions prove is said
   function drawJudge() {
+    if (running) return;
     const el = $('judge'), on = $('engOn').checked && view === 'analysis' && !!cur;
     const J = on && P.judge ? rate(cur) : null, e = on ? (live() ? lineData[0] : terminalEval(cur.fen) || known(cur)) : null;
     judged = J ? { node: cur, kind: J.kind } : null;
@@ -1010,13 +1013,48 @@
   }
   $('anBack').onclick = () => { if (tab === 'file' || tab === 'setup') return open('moves'); let here = false; try { here = new URL(document.referrer).origin === location.origin; } catch {} if (here && history.length > 1) history.back(); else location.href = '/'; };
   $('anXp').onclick = () => open(tab === 'xp' ? 'moves' : 'xp');
-  // Back and Forward: a tap is one move, holding goes to the start or the end
-  for (const [id, one, all] of [['anPrev', 'prev', 'first'], ['anNext', 'next', 'last']]) {
-    let t = 0, held = false; const b = $(id), stop = () => clearTimeout(t);
-    b.addEventListener('pointerdown', () => { held = false; stop(); t = setTimeout(() => { held = true; $(all).click(); }, 480); });
-    for (const k of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(k, stop);
-    b.addEventListener('contextmenu', e => e.preventDefault()); b.onclick = () => { if (!held) $(one).click(); held = false; };
+  // Back and Forward: one move at once; held, they run through the game until let go or its start or end.
+  // Meanwhile only the board, the move in the list, the opening and what is known already are drawn (see "running")
+  // Only the squares that change: the pieces themselves walk over, so a slow phone keeps up. render() draws the board anew at the end
+  let quick = null;
+  function quickBoard(c) {
+    if (!quick) { quick = {}; board.setEnd(null); $('board').classList.remove('brill'); for (const el of $('board').querySelectorAll('.cb-sq')) { const p = board.chess.get(el.dataset.sq); quick[el.dataset.sq] = { el, k: p ? p.color + p.type.toUpperCase() : '' }; } }
+    const m = cur.uci ? moveSquares(cur.mv) : {}, check = /[+#]/.test(cur.san || '') && cur.fen.split(' ')[1], pool = [], need = [];
+    for (const sq in quick) {
+      const q = quick[sq], p = c.get(sq), k = p ? p.color + p.type.toUpperCase() : ''; q.el.className = `cb-sq ${q.el.classList.contains('d') ? 'd' : 'l'}${sq === m.from || sq === m.to ? ' lm' : ''}${check && k === check + 'K' ? ' chk' : ''}`;
+      if (k === q.k) continue; const img = q.el.querySelector('.cb-pc'); if (img) { pool.push({ k: q.k, sq, img }); img.remove(); } q.k = k; if (k) need.push([sq, k]);
+    }
+    const x = sq => (sq.charCodeAt(0) - 97) * (board.orientation === 'black' ? -100 : 100), y = sq => -sq[1] * (board.orientation === 'black' ? -100 : 100);
+    for (const [sq, k] of need) {
+      const i = pool.findIndex(o => o.k === k), o = i < 0 ? null : pool.splice(i, 1)[0]; if (!o) { quick[sq].el.insertAdjacentHTML('afterbegin', pieceImg(k, 'cb-pc', board.opts.pieces)); continue; }
+      quick[sq].el.prepend(o.img); if (ANIM_MS[P.anim] && o.img.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) o.img.animate([{ transform: `translate(${x(o.sq) - x(sq)}%,${y(o.sq) - y(sq)}%)`, zIndex: 4 }, { transform: 'none', zIndex: 4 }], { duration: 60, easing: 'ease-out' });
+    }
   }
+  function runTo(n) {
+    cur = n; quickBoard(new Chess(cur.fen));
+    const el = $('moves'), was = el.querySelector('.cur'), now = cur.parent && el.querySelector(`[data-n="${listed.indexOf(cur)}"]`);
+    if (was) { was.classList.remove('cur'); was.removeAttribute('aria-current'); } if (now) { now.classList.add('cur'); now.setAttribute('aria-current', 'true'); }
+    el._h = ''; S.follow($('movesBox')); setEval(known(cur)); phoneNow(); phoneSay.again = null; drawOpening(); phoneSay(null, '', null);
+  }
+  let hold = 0;
+  const holdStop = () => { clearTimeout(hold); hold = 0; if (running) { cancelAnimationFrame(running); running = 0; quick = null; lineFen = null; changed(); render(); } };
+  for (const [id, one, next] of [['anPrev', 'prev', () => cur.parent], ['anNext', 'next', () => cur.kids[0]]]) {
+    let mine = false; const b = $(id);
+    b.addEventListener('pointerdown', e => {
+      if (e.button || b.disabled) return; holdStop(); mine = true; $(one).click();
+      hold = setTimeout(() => {
+        if (!next()) return; if (lineEng && lineBusy) { lineNext = null; lineEng.postMessage('stop'); }
+        $('arrows').innerHTML = ''; $('lines').classList.add('stale'); let due = performance.now();
+        const step = t => { const n = next(); if (!n || view !== 'analysis') return holdStop(); if (t >= due) { due = Math.max(due + 48, t + 20); runTo(n); } running = requestAnimationFrame(step); };
+        running = requestAnimationFrame(step);
+      }, 550);
+    });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    addEventListener('pointerup', () => setTimeout(() => { mine = false; }, 350));
+    b.onclick = () => { if (!mine) $(one).click(); mine = false; };   // a keyboard or a screen reader presses without a pointer
+  }
+  for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, holdStop);
+  document.addEventListener('visibilitychange', holdStop);
   for (const d of ['anOpt', 'anSet', 'anInfo']) $(d).addEventListener('click', e => { if (e.target === $(d)) $(d).close(); });
   $('anMenu').onclick = () => { $('anOpt').querySelectorAll('[data-do]').forEach(b => { const x = $(b.dataset.do); b.disabled = !!x && (x.disabled || x.getAttribute('aria-disabled') === 'true') || b.dataset.do === 'saveBtn' && !root.kids.length; }); $('anOpt').showModal(); };
   $('anOpt').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b) return; const k = b.dataset.do; $('anOpt').close(); if (k === 'setup' || k === 'file') open(k); else if (k) { e.stopPropagation(); $(k).click(); } });
