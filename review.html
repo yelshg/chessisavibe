@@ -1516,8 +1516,11 @@
     board.anim = moveGlide(mv);
     evalExplore(); render();
   }
+  // A step back: the piece is heard (a move, a capture or castling), without the check or the sparkle it had going forward
+  const soundBack = san => san && playMoveSound({ san: san.replace(/[+#=].*/, '') });
   function exploreBack() {
     if (!ex) return;
+    soundBack(ex.moves[ex.moves.length - 1]);
     const keep = ex.line ? 1 : 0;            // a best line starts with the best move already played
     if (ex.moves.length <= keep + 0 && !ex.line) return resume();
     if (ex.line && ex.line.idx <= 1) return resume();
@@ -1696,6 +1699,7 @@
     if (ex) { ex = null; exSeq++; }
     const next = Math.max(0, Math.min(fens.length - 1, p));
     if (next === ply + 1) playMoveSound({ san: sans[next - 1] }, { as: (results[ply] || {}).kind === 'brilliant' ? 'brilliant' : '' });   // sound when stepping forward one move
+    else if (next === ply - 1) soundBack(sans[next]);
     // Glide the piece when stepping one move forward or back
     if (next === ply + 1) board.anim = moveGlide(cas[ply]);
     else if (next === ply - 1) board.anim = moveGlide(cas[next], true);
