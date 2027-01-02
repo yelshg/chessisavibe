@@ -864,9 +864,10 @@
       // Had a forced mate and played something that isn't: win chances barely move when already
       // winning big, so the percentage alone calls this "excellent"
       kind = 'miss';
-    } else if (!missedMate && !isBest && prev && prev.loss >= 10 && loss >= 10 && prev.top != null && mine >= 100 - prev.top - 5) {
+    } else if (!missedMate && !isBest && prev && prev.loss >= 10 && loss >= 10 && prev.top != null && mine >= 100 - prev.top - 10) {
       // The opponent just made a mistake or blunder, and this move gave the gift back: the mover ends up
-      // about where they were before the opponent's error, so it is a missed chance rather than a blunder
+      // about where they were before the opponent's error, so it is a missed chance rather than a blunder. Within 10 points:
+      // checked against Chess.com's labels in 26 games, where 11 and more began to take in real mistakes
       kind = 'miss'; why = { punish: true };
     }
     const top = white ? wb : 100 - wb;                 // the mover's chances with Stockfish's move
