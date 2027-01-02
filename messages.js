@@ -237,9 +237,11 @@
     if (!other || other.id !== o.id || lineFor !== o.id || line) return;
     if (!h) { lineFor = null; return; }
     const name = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
-    line = sb.channel('typing-' + name).on('broadcast', { event: 'typing' }, ({ payload: p }) => { if (p && other && p.id === other.id) typing(!!p.on); }); line.subscribe();
+    line = sb.channel('typing-' + name).on('broadcast', { event: 'typing' }, ({ payload: p }) => { if (p && other && p.id === other.id) typing(!!p.on); });
+    // Closed by the server (a restart, an out-of-date login): that channel never comes back by itself, so join again
+    const mine = line; mine.subscribe(s => { if (s !== 'CLOSED' || line !== mine) return; line = lineFor = null; toldAt = 0; setTimeout(joinTyping, 3000); });
   }
-  function leaveTyping() { tell(false); if (line) sb.removeChannel(line); line = lineFor = null; toldAt = 0; clearTimeout(writesT); writes = false; }
+  function leaveTyping() { tell(false); const l = line; line = lineFor = null; if (l) sb.removeChannel(l); toldAt = 0; clearTimeout(writesT); writes = false; }
   // Tell the other page, at most every 2.5 seconds. Members who hide when they are online don't show this either
   function tell(on) {
     if (!line || line.state !== 'joined' || hideMe || (on ? Date.now() - toldAt < 2500 : !toldAt)) return;
@@ -454,7 +456,7 @@
 
   // Phones: the conversation fills the part of the screen above the keyboard
   if (window.visualViewport) {
-    const fit = () => { const v = visualViewport, up = touch.matches && innerHeight - v.height > 120 && v.scale < 1.1; document.documentElement.classList.toggle('ms-keys', up); const end = $('bubbles') && atEnd(); if (up) document.documentElement.style.setProperty('--ms-vh', v.height + 'px'); if (end) $('bubbles').scrollTop = $('bubbles').scrollHeight; };
+    const fit = () => { const end = $('bubbles') && atEnd(), v = visualViewport, up = touch.matches && innerHeight - v.height > 120 && v.scale < 1.1; document.documentElement.classList.toggle('ms-keys', up); if (up) document.documentElement.style.setProperty('--ms-vh', v.height + 'px'); if (end) $('bubbles').scrollTop = $('bubbles').scrollHeight; };
     visualViewport.addEventListener('resize', fit);
   }
   start();
