@@ -45,7 +45,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=39"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=40"></script><span id="navUp" hidden></span>
 
 <main class="cv lu-in st-main">
   <p class="st-src" id="loading">Loading game…</p>
@@ -149,13 +149,13 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=72"></script>
 <script src="guard.js?v=2"></script>
-<script src="sound.js?v=7"></script>
+<script src="sound.js?v=8"></script>
 <script src="board.js?v=48"></script>
 <script src="reviewmoves.js?v=1"></script>
-<script src="coach.js?v=21"></script>
+<script src="coach.js?v=22"></script>
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
-<script src="gamecheck.js?v=9"></script>
+<script src="gamecheck.js?v=10"></script>
 <script src="studyui.js?v=11"></script>
 <script type="module">
   import { Chess, is960 } from './chess960.js?v=1';
@@ -169,8 +169,8 @@
 
   // How each move is rated, by how much it lowered the mover's chances of winning (in percentage points)
   // Miss: a forced mate (or the chance to punish the opponent's mistake) was there and the move let it go
-  // Great: the only good move (every other move was much worse). Book: a known opening move (openings.js).
-  // Brilliant: gave up a piece, or broke through with a pawn, for a clear advantage that no other move gave.
+  // Great: the only good move (every other move was much worse), in a game that isn't lost. Book: a known opening move (openings.js).
+  // Brilliant: gave up a piece, or broke through with a pawn, and it works: nothing else came close (gamecheck.js).
   // The names, colours and symbols are shared with the analysis board (studyui.js)
   const S = StudyUI, { KINDS, icon, iconBody, disc } = S;
   document.querySelectorAll('[data-ic]').forEach(b => { b.innerHTML = LearnUI.icon(b.dataset.ic); });
@@ -630,7 +630,7 @@
   const DEEP_GO = 'go depth 21 nodes 100000';
   const SECOND_GO = 'go depth 18 nodes 20000';
   const RUN = 4;      // at most so many neighbouring moves are looked at closely by one engine in one go
-  const EVAL_V = 8;   // checks saved with an older engine (or older rules) are redone
+  const EVAL_V = 9;   // checks saved with an older engine (or older rules) are redone
   function savedCheck(key) {
     try { const c = JSON.parse(localStorage.getItem(key) || 'null'); return Array.isArray(c) && c.length > 1 && c.every(e => e && e.v === EVAL_V) ? c : null; } catch { return null; }
   }
@@ -794,25 +794,25 @@
       }));
       R = rate(E);
     }
-    // "Great" and "brilliant" moves: where the player found Stockfish's move at a sharp moment or gave something
-    // up, check the best of all the OTHER moves. Great: every other move was much worse.
+    // "Great" and "brilliant" moves: where the player found Stockfish's move, or gave something up, check the best
+    // of all the OTHER moves. Great: every other move was much worse. Sacrifices and sharp moments come first
     // Looking for sacrifices takes a while on a phone: in small steps, so the page can be used meanwhile
     for (let i = 0, t0 = performance.now(); i < R.length; i++) {
-      if (R[i] && !R[i].forced && R[i].kind === 'best') sacOf(i);
+      if (R[i] && !R[i].forced && R[i].near) sacOf(i);
       if (performance.now() - t0 > 24) { await new Promise(ok => setTimeout(ok)); t0 = performance.now(); }
     }
     const seconds = R.map((r, i) => {
-      if (!r || r.forced || r.kind !== 'best') return -1;
-      if (sacOf(i) && r.top >= 60) return i;
-      return sharp(i) && r.top >= 10 && r.top <= 92 ? i : -1;   // not when the game is already decided
-    }).filter(i => i >= 0).sort((a, b) => !!sacOf(b) - !!sacOf(a)).slice(0, 24);
+      if (!r || r.forced || !r.near || r.top < GameCheck.HOLDS) return -1;
+      if (sacOf(i)) return i;
+      return r.kind === 'best' && r.top <= 92 && !obvious(i) ? i : -1;   // not when the game is already decided
+    }).filter(i => i >= 0).sort((a, b) => !!sacOf(b) - !!sacOf(a) || sharp(b) - sharp(a) || a - b).slice(0, 40);
     total = checked + seconds.length;
     next = 0;
     if (seconds.length) { again = { step: 2, what: 'Looking for great moves', looks: 0, of: seconds.length }; show(); }
     await Promise.all(helpers.map(async eng => {
       while (next < seconds.length) {
         const i = seconds[next++];
-        const others = new Chess(fens[i]).moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).filter(u => u !== ucis[i]);
+        const others = new Chess(fens[i]).moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).filter(u => u !== ucis[i] && (R[i].kind === 'best' || u !== (E[i].deep || E[i]).best));
         if (others.length) { const s = await analyse(fens[i], SECOND_GO + ' searchmoves ' + others.join(' '), eng, true); E[i].second = { cp: s.cp, mate: s.mate }; }
         tick(i);
       }
@@ -823,25 +823,20 @@
   const sacs = [];
   const sacOf = i => sacs[i] !== undefined ? sacs[i] : (sacs[i] = GameCheck.sacrifice(Chess, fens[i], ucis[i]));
 
-  // A sharp moment, where a "great" move is possible: the move or the one before it was a capture or check
-  function sharp(i) {
-    if (i === 0) return false;
-    return sharpAfter(new Chess(fens[i - 1]).move(sans[i - 1]), new Chess(fens[i]).move(sans[i]));
-  }
-  function sharpAfter(prev, now) {
-    // Taking back a piece that was just taken, or getting out of check, is the obvious move: not "great"
-    if (prev.captured && now.captured && now.to === prev.to) return false;
-    if (/[+#]$/.test(prev.san)) return false;
-    return !!(prev.captured || now.captured || /[+#]$/.test(now.san));
-  }
+  // Taking back a piece that was just taken, or getting out of check, is the obvious move: not "great".
+  // A sharp moment: the move or the one before it was a capture or check. A quiet move can be great too, but not a known opening move
+  const before = i => i ? new Chess(fens[i - 1]).move(sans[i - 1]) : null;
+  const obvious = i => obviousAfter(before(i), new Chess(fens[i]).move(sans[i])), sharp = i => sharpAfter(before(i), new Chess(fens[i]).move(sans[i]));
+  const obviousAfter = (prev, now) => new Chess(now.before).inCheck() || !!(prev && prev.captured && now.captured && now.to === prev.to);
+  const sharpAfter = (prev, now) => !!(prev && prev.captured || now.captured || /[+#]$/.test(now.san));
 
   // ---------- Ratings for each move ----------
   let results = [];   // per move index i (0-based, the move that led to fens[i+1])
   const rateMoves = () => { results = rate(evals); };
   // One move. B: the check of the position before it (B.alt: after Stockfish's choice), A: after it, S: the best of all the other
-  // moves, prev: the grade of the move before. sharp and sac are only worked out when needed. The same rules for the game's
+  // moves, prev: the grade of the move before. obvious, sharp and sac are only worked out when needed. The same rules for the game's
   // own moves and for moves tried on the board
-  function gradeMove({ B, A, uci, white, S, prev, book, sharp, sac }) {
+  function gradeMove({ B, A, uci, white, S, prev, book, obvious, sharp, sac }) {
     const isBest = GameCheck.isBest(B, uci, A);
     // Compare with Stockfish's choice checked from the same side to move; fall back to the position before
     const wb = winPct(B.alt ? B.alt.cp : B.cp), wa = winPct(A.cp);
@@ -875,19 +870,17 @@
       kind = 'miss'; why = { punish: true };
     }
     const top = white ? wb : 100 - wb;                 // the mover's chances with Stockfish's move
-    // Great: found the only good move (the best of all the other moves gave away 10+ points of winning chances)
-    if (isBest && S && sharp()) {
-      const others = white ? winPct(S.cp) : 100 - winPct(S.cp), mineBest = white ? winPct(B.cp) : 100 - winPct(B.cp);
-      if (mineBest - others >= 10) kind = 'great';
-    }
-    // Brilliant: gave up a piece (or broke through with a pawn) for a clear advantage nothing else gave
-    if (isBest && S && !book && sac()) {
-      const others = white ? winPct(S.cp) : 100 - winPct(S.cp), mineBest = white ? winPct(B.cp) : 100 - winPct(B.cp);
-      if (GameCheck.isBrilliant(sac(), mineBest, others)) kind = 'brilliant';
+    const near = isBest || kind === 'excellent' && loss < GameCheck.NEAR;
+    if (near && S) {
+      const others = white ? winPct(S.cp) : 100 - winPct(S.cp), own = !isBest ? mine : white ? winPct(B.cp) : 100 - winPct(B.cp);
+      // Great: found the only good move (the best of all the other moves gave away 10+ points of winning chances), isn't losing after it, and the game wasn't decided yet
+      if (isBest && own >= GameCheck.HOLDS && top <= 92 && own - others >= 10 && !obvious() && (!book || sharp())) kind = 'great';
+      // Brilliant: gave up a piece (or broke through with a pawn), and it works
+      if (!book && sac() && GameCheck.isBrilliant(sac(), own, others, isBest ? 0 : top)) kind = 'brilliant';
     }
     // Book: a known opening position (openings.js), unless the move was an actual mistake
     if (kind !== 'great' && kind !== 'brilliant' && loss < 8 && !why && book) kind = 'book';
-    return { loss, kind, why, acc: moveAccuracy(loss), top, cpLoss };
+    return { loss, kind, why, acc: moveAccuracy(loss), top, cpLoss, near };
   }
   function rate(E) {
     const results = [];
@@ -899,7 +892,7 @@
       if (new Chess(fens[i]).moves().length === 1) { results[i] = { loss: 0, kind: 'best', why: null, acc: 100, forced: true }; continue; }
       const D = before.deep;
       const B = D || before, A = D && D.after ? D.after : after;
-      results[i] = gradeMove({ B, A, uci: ucis[i], white, S: before.second, prev: results[i - 1], book: i < 30 && !!openingAt(i), sharp: () => sharp(i), sac: () => sacOf(i) });
+      results[i] = gradeMove({ B, A, uci: ucis[i], white, S: before.second, prev: results[i - 1], book: i < 30 && !!openingAt(i), obvious: () => obvious(i), sharp: () => sharp(i), sac: () => sacOf(i) });
     }
     return results;
   }
@@ -1570,11 +1563,11 @@
       if (a) B = { ...B, alt: { cp: a.cp, mate: a.mate } };
     }
     const before = n > 1 ? M[n - 2] : base ? new Chess(fens[base - 1]).move(sans[base - 1]) : null;
-    const sharp = () => !!before && sharpAfter(before, m), sac = () => GameCheck.sacrifice(Chess, was, uci);
-    const o = { B, A, uci, white, prev: n > 1 ? tried.get(triedKey(base, list, n - 1)) : results[base - 1], book: base + n <= 30 && BOOK.has(posKey(F[n])), sharp, sac };
+    const obvious = () => obviousAfter(before, m), sharp = () => sharpAfter(before, m), sac = () => GameCheck.sacrifice(Chess, was, uci);
+    const o = { B, A, uci, white, prev: n > 1 ? tried.get(triedKey(base, list, n - 1)) : results[base - 1], book: base + n <= 30 && BOOK.has(posKey(F[n])), obvious, sharp, sac };
     let r = gradeMove(o);
-    if (r.kind === 'best' && (sac() && r.top >= 60 || sharp() && r.top >= 10 && r.top <= 92)) {   // great or brilliant? Compare with the other moves, as in the full check
-      const others = new Chess(was).moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).filter(u => u !== uci);
+    if (r.near && r.top >= GameCheck.HOLDS && (sac() || r.kind === 'best' && r.top <= 92 && !obvious())) {   // great or brilliant? Compare with the other moves, as in the full check
+      const others = new Chess(was).moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).filter(u => u !== uci && (r.kind === 'best' || u !== B.best));
       if (!live()) return false;
       if (others.length) r = gradeMove({ ...o, S: await analyse(was, SECOND_GO + ' searchmoves ' + others.join(' '), null, true) });
     }
@@ -1702,7 +1695,7 @@
     if (!auto && playing) setPlay(false);
     if (ex) { ex = null; exSeq++; }
     const next = Math.max(0, Math.min(fens.length - 1, p));
-    if (next === ply + 1) playMoveSound({ san: sans[next - 1] });   // sound when stepping forward one move
+    if (next === ply + 1) playMoveSound({ san: sans[next - 1] }, { as: (results[ply] || {}).kind === 'brilliant' ? 'brilliant' : '' });   // sound when stepping forward one move
     // Glide the piece when stepping one move forward or back
     if (next === ply + 1) board.anim = moveGlide(cas[ply]);
     else if (next === ply - 1) board.anim = moveGlide(cas[next], true);

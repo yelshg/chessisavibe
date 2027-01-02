@@ -562,8 +562,8 @@ T: What do accuracy, Brilliant and Blunder mean?
 S: Accuracy says from 0 to 100 how close your moves were to the engine's best. Each move also gets a name, by how much it changed your chances of winning.
 K: accuracy percent brilliant great best excellent good book inaccuracy miss mistake blunder classification symbols different from other sites
 R: game-review, profile-card
-- **Brilliant**: gives something up, and is the best move with a clear advantage
-- **Great**: the move that mattered most, hard to replace
+- **Brilliant**: gives something up and it works. It is the best move or as good, and no other move comes close. Saving a draw this way counts too
+- **Great**: the only good move, when you aren't losing after it. Quiet moves count too
 - **Best**, **Excellent**, **Good**: strong moves, from the engine's choice down
 - **Book**: a known opening move
 - **Inaccuracy**, **Mistake**, **Blunder**: moves that lowered your chances, from a little to a lot
@@ -749,7 +749,7 @@ Choose **Sounds** in the menu, under your name (or under Settings when you aren'
 - **Master volume** for everything
 - Separate volumes for the board, learning and notifications
 - Sound packs, from **Classic** to **Crystal**. New members start with **Crystal**
-- **Choose each sound yourself** to mix packs. **New game** is the deep sound when a game begins
+- **Choose each sound yourself** to mix packs. **New game** is the deep sound when a game begins. **Brilliant move** is the sparkle in Game Review
 **Restore defaults** puts everything back. You can listen to every pack on the [Sounds page](sounds).
 
 === privacy-settings | settings

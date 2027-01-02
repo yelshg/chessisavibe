@@ -139,10 +139,12 @@
     }
     return null;
   }
-  // Brilliant: gives something up, is the best move, leads to a clear advantage, and nothing else was nearly
-  // as good (or already winning anyway). mine and others are the mover's winning chances (0–100) after the
-  // move and after the best of all the other moves.
-  const isBrilliant = (sac, mine, others) => !!sac && mine >= 60 && others < 92 && mine - others >= (sac === 'piece' ? 5 : 10);
+  // Brilliant: gives something up, is the engine's choice or as good as that (less than NEAR points of winning chances behind),
+  // leaves the mover at least about equal (HOLDS), and nothing else was nearly as good or winning anyway. mine and others are
+  // the mover's winning chances (0–100) after the move and after the best of all the other moves. When the move wasn't the
+  // engine's choice, that choice isn't among the others: its chances are top. Limits checked against Chess.com's labels in 26 games
+  const HOLDS = 40, NEAR = 2;
+  const isBrilliant = (sac, mine, others, top = 0) => !!sac && mine >= HOLDS && Math.max(others, top) < 92 && mine - others >= (sac === 'piece' ? 5 : 10);
 
   // ---------- Checked positions waiting for the review ----------
   function loadPre() {
@@ -220,5 +222,5 @@
     reset() { this.engines.forEach(e => e.w.terminate()); this.engines = []; this.known.clear(); this.busy.clear(); this.fens = []; this.ucis = []; this.unsaved = 0; }
   }
 
-  window.GameCheck = { FULL_GO, GROUP, HASH, checkGroup, handheld, many, start, stop, winPct, makeEngine, evaluate, isBest, altFen, mayHaveLost, sacrifice, isBrilliant, loadPre, savePre, clearPre, Background };
+  window.GameCheck = { FULL_GO, GROUP, HASH, checkGroup, handheld, many, start, stop, winPct, makeEngine, evaluate, isBest, altFen, mayHaveLost, sacrifice, isBrilliant, HOLDS, NEAR, loadPre, savePre, clearPre, Background };
 })();

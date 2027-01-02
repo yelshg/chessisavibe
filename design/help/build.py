@@ -4,7 +4,7 @@
 # The top and bottom of every page are taken from terms.html, so run this again after raising a version number there.
 # It stops when a link leads nowhere or when a **bold name** is nowhere on the site.
 import re, os, json, html, glob, sys, unicodedata
-R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); V = '8'   # raise V when help.js, help.css or an article changes
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); V = '9'   # raise V when help.js, help.css or an article changes
 rd = lambda f: open(os.path.join(R, f), encoding='utf-8-sig').read().replace('\r\n', '\n'); bad = []
 GROUPS = [('start', 'Getting started', 'Your account, and your first game'), ('play', 'Playing', 'Games, clocks and ratings'), ('tournaments', 'Tournaments', 'Arenas, Swiss, club battles and knockouts'),
   ('clubs', 'Clubs', 'Join one, or run your own'), ('learn', 'Learning and analysis', 'Puzzles, courses and Game Review'), ('members', 'Friends and messages', 'Meeting other members'),

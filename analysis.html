@@ -45,7 +45,7 @@
 </head>
 <body>
 <header class="site-nav"></header>
-<script src="nav.js?v=39"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=40"></script><span id="navUp" hidden></span>
 
 <main class="cv st-main">
   <div class="st" id="st" data-tab="moves">
@@ -200,9 +200,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=72"></script>
 <script src="guard.js?v=2"></script>
-<script src="sound.js?v=7"></script>
+<script src="sound.js?v=8"></script>
 <script src="board.js?v=48"></script>
-<script src="gamecheck.js?v=9"></script>
+<script src="gamecheck.js?v=10"></script>
 <script src="explorer.js?v=6"></script>
 <script src="editor.js?v=3"></script>
 <script src="learnui.js?v=1"></script>
@@ -780,7 +780,7 @@
       if (t) { putEval(f, t); continue; }
       if (!jFail.has(f)) need.push(f);
     }
-    // The move gave something up and was the engine's choice: how good was the best of the other moves? (see rate)
+    // The move gave something up and was the engine's choice, or as good: how good was the best of the other moves? (see rate)
     if (want && !need.length && sacAt(cur) && !(EV.get(otherKey(cur)) || {}).depth && !jFail.has(otherKey(cur))) need.push(otherKey(cur));
     need = [...new Set([...need, ...lineNeeds()])];
     if (jBusy && !need.includes(jFen)) { jQueue = need; jStop = true; jEng.postMessage('stop'); return; }
@@ -792,9 +792,9 @@
   function startJudge() {
     const f = jQueue.shift(); if (!f) return;
     jFen = f; jLast = null; jBusy = true; jStop = false;
-    const [fen, not] = f.split('|');   // "position|move": the best move there other than this one
+    const [fen, ...not] = f.split('|');   // "position|move": the best move there other than this one (or these two)
     jEng.postMessage('position fen ' + fen);
-    jEng.postMessage('go depth ' + JUDGE_DEPTH + (not ? ' searchmoves ' + new Chess(fen).moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).filter(u => u !== not).join(' ') : ''));
+    jEng.postMessage('go depth ' + JUDGE_DEPTH + (not.length ? ' searchmoves ' + new Chess(fen).moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).filter(u => !not.includes(u)).join(' ') : ''));
   }
   function onJudge(line) {
     if (line.startsWith('bestmove')) {
@@ -817,11 +817,12 @@
     if (e.mate === 0) return white ? e.cp > 0 : e.cp < 0;
     return white ? e.mate > 0 : e.mate < 0;
   }
-  // Did the move that led to `node` give up a piece (or push a pawn through) while being the engine's choice?
-  const otherKey = node => node.parent.fen + '|' + node.uci;
+  // Did the move that led to `node` give up a piece (or push a pawn through) while being the engine's choice, or as good as that?
+  const otherKey = node => { const B = EV.get(node.parent.fen); return node.parent.fen + '|' + node.uci + (B && B.best && B.best !== node.uci ? '|' + B.best : ''); };
   function sacAt(node) {
-    const B = EV.get(node.parent.fen);
-    if (!B || B.best !== node.uci) return null;
+    const B = EV.get(node.parent.fen), A = EV.get(node.fen);
+    if (!B || B.best !== node.uci && (!A || (node.parent.fen.split(' ')[1] === 'w' ? 1 : -1) * (winPct(B.cp) - winPct(A.cp)) >= GameCheck.NEAR)) return null;
+    if (B.best !== node.uci && new Chess(node.parent.fen).moves().length < 3) return null;   // nothing left to compare with
     if (node.sac === undefined) node.sac = new Chess(node.parent.fen).moves().length === 1 ? null : GameCheck.sacrifice(Chess, node.parent.fen, node.uci);
     return node.sac;
   }
@@ -851,8 +852,8 @@
     const floor = !isBest && !missedMate && scoreFloor(white ? B.cp : -B.cp, white ? A.cp : -A.cp);
     if (floor && KIND_ORDER.indexOf(floor) > KIND_ORDER.indexOf(kind)) kind = floor;
     if (missedMate && kind !== 'blunder') kind = 'miss';
-    const S = isBest && EV.get(otherKey(node));   // the best of the other moves, checked only after a sacrifice
-    if (S && GameCheck.isBrilliant(sacAt(node), white ? wb : 100 - wb, white ? winPct(S.cp) : 100 - winPct(S.cp))) kind = 'brilliant';
+    const S = (isBest || kind === 'excellent') && EV.get(otherKey(node)), w = x => white ? x : 100 - x;   // the best of the other moves, checked only after a sacrifice
+    if (S && GameCheck.isBrilliant(sacAt(node), w(isBest ? wb : wa), w(winPct(S.cp)), isBest ? 0 : w(wb))) kind = 'brilliant';
     return { kind, B, A, isBest, why };
   }
   // A line of engine moves from a position, as "4… Nxe5 5. Qxd4"

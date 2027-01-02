@@ -41,7 +41,7 @@
 <body>
 
 <header class="site-nav"></header>
-<script src="nav.js?v=39"></script><span id="navUp" hidden></span>
+<script src="nav.js?v=40"></script><span id="navUp" hidden></span>
 
 <main class="cv pg-main">
   <!-- Choosing an opponent -->
@@ -97,11 +97,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=72"></script>
 <script src="guard.js?v=2"></script>
-<script src="sound.js?v=7"></script>
+<script src="sound.js?v=8"></script>
 <script src="board.js?v=48"></script>
 <script src="playview.js?v=9"></script>
-<script src="coach.js?v=21"></script>
-<script src="gamecheck.js?v=9"></script>
+<script src="coach.js?v=22"></script>
+<script src="gamecheck.js?v=10"></script>
 <script src="playui.js?v=3"></script>
 <script type="module">
   import { Chess, is960, start960 } from './chess960.js?v=1';
@@ -647,8 +647,9 @@
     const b = await analyse(before, latest), a = await analyse(after, latest);
     if (!a || !b || !latest()) return;
     const uci = last.from + last.to + (last.promotion || '');
-    // The best move, gave something up, and nothing else came close (see gamecheck.js)
-    const brilliant = b.best === uci && b.lines[1] && GameCheck.isBrilliant(GameCheck.sacrifice(Chess, before, uci), GameCheck.winPct(scoreOf(b.lines[0])), GameCheck.winPct(scoreOf(b.lines[1])));
+    // The best move or as good, gave something up, and nothing else came close (see gamecheck.js)
+    const w = k => GameCheck.winPct(scoreOf(b.lines[k])), k = b.best === uci ? 0 : b.lines[1] && b.lines[1].pv[0] === uci && w(0) - w(1) < GameCheck.NEAR ? 1 : -1;
+    const brilliant = k >= 0 && b.lines[k + 1] && GameCheck.isBrilliant(GameCheck.sacrifice(Chess, before, uci), w(k), w(k + 1), k ? w(0) : 0);
     const loss = b.best === uci ? 0 : Math.max(0, scoreOf(b.lines[0]) + scoreOf(a.lines[0]));
     const [, label, tone] = brilliant ? [0, 'a brilliant move!!', 'good'] : KINDS.find(k => loss <= k[0]);
     let tip = ''; if (loss > 40) try { tip = ` Better was <b>${moveNote(new Chess(before).move(mv(b.best)).san)}</b>.`; } catch {}

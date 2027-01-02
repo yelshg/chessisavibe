@@ -96,9 +96,12 @@
     wrong:     { name: 'Wrong move', group: 'learn', dB: -4, rank: 35, len: .35 },
     solved:    { name: 'Puzzle solved', group: 'learn', dB: -1, rank: 45, len: .9 },
     lesson:    { name: 'Lesson finished', group: 'learn', dB: -1, rank: 48, len: 1.2 },
+    brilliant: { name: 'Brilliant move', group: 'learn', dB: 1, rank: 46, len: 1.9, hint: 'In Game Review. The move and the sparkle in one sound' },
     practice:  { name: 'Exercise done', group: 'learn', dB: -1, rank: 45, same: 'solved', hint: 'Same sound as a solved puzzle' }
   };
   const chime = (b, at, f, v = 1) => strike(b, at, { modes: bar(f).map(([h, a, d]) => [h, a, d * 2.4]), touch: 1.3, rub: [.08, 1800, 1], v });   // a tuned wooden bar that rings on
+  // A cut stone catching the light: glass that rings on. long: how much longer than a plain glass rod
+  const gem = (b, at, n, v, long = 1) => strike(b, at, { modes: rod(659 * st(n)).map(([h, a, d], i) => [h, i > 1 ? a * .6 : a, d * long]), touch: 1.1, v });
   const SCORE = {
     move:      (b, t, r) => t.tap(b, 0, { r }),
     opponent:  (b, t, r) => t.tap(b, 0, { r, p: .9, h: .85 }),
@@ -119,6 +122,7 @@
     timeout:   (b, t, r) => { t.clack(b, 0, { r, v: .7 }); t.tap(b, .09, { r, p: .85, h: 1 }); t.note(b, .09, t.low, .5); },
     correct:   (b, t, r) => { t.tap(b, 0, { r, v: .8 }); t.note(b, .075, t.motif[1], .7); },
     wrong:     (b, t, r) => { t.tap(b, 0, { r, v: .8, p: .85, h: .7, dry: true }); t.tap(b, .1, { r, v: .6, p: .76, h: .7, ring: .7, dry: true }); },
+    brilliant: (b, t, r) => { t.tap(b, 0, { r, v: 1.1 }); [[.1, 0, .34], [.15, 4, .38], [.2, 7, .42], [.25, 11, .46]].forEach(([a, n, v]) => gem(b, a, n, v, .8)); gem(b, .32, 14, .62, 2.6); gem(b, .32, 7, .3, 2.4); chime(b, .32, 330, .34); gem(b, .5, 19, .16, 1.6); gem(b, .62, 23, .09, 1.4); },   // the piece lands, then a run of glass
     solved:    (b, t, r) => { t.tap(b, 0, { r, v: .55 }); t.note(b, .06, t.motif[0], .75); t.note(b, .17, t.motif[2], .85); },
     lesson:    (b, t) => { t.note(b, 0, t.motif[0], .7); t.note(b, .15, t.motif[1], .75); t.note(b, .3, t.motif[2], .8); t.note(b, .3, t.motif[0], .45); }
   };
@@ -193,7 +197,7 @@
   // The events the older sets have always had. Everything else follows one of these until it is chosen on its own
   const SIX = ['move', 'capture', 'castle', 'check', 'end', 'lowtime'];
   const FOLLOWS = { opponent: 'move', premove: 'move', promote: 'move', illegal: 'move', checkmate: 'check', start: 'end', nextgame: 'start', open: 'end', win: 'end', loss: 'end', draw: 'end', timeout: 'lowtime',
-    correct: 'move', wrong: 'move', solved: 'move', lesson: 'move', practice: 'move' };
+    correct: 'move', wrong: 'move', brilliant: 'move', solved: 'move', lesson: 'move', practice: 'move' };
   // What an older set plays for an event it has no sound for: a close sound of its own, or else the new Classic
   const OWN_STANDIN = { opponent: 'move', premove: 'move', checkmate: 'check', win: 'end', loss: 'end', draw: 'end' }, STANDIN_SET = 'wood';
   const BUS = { board: 'board', game: 'note', learn: 'learn' }, busOf = ev => BUS[EVENTS[ev].group];
@@ -390,7 +394,7 @@
   function audible(ev) { const v = prefs().vol; return soundOn() && !soundMuted(ev) && v.all > 0 && v[busOf(ev)] > 0 && setFor(ev) !== 'none'; }
   // Moves follow each other: a premove answers in the same instant, so its sound waits until the first tap is over.
   // Anything else gives way to something more important in the same moment, and is never said twice
-  const ONMOVE = new Set(['move', 'opponent', 'capture', 'castle', 'promote', 'check', 'premove', 'checkmate', 'correct', 'wrong', 'solved']), last = {};
+  const ONMOVE = new Set(['move', 'opponent', 'capture', 'castle', 'promote', 'check', 'premove', 'checkmate', 'correct', 'wrong', 'brilliant', 'solved']), last = {};
   let nextMove = 0, top = { t: -1e9, rank: 0 };
   function play(ev, onMove) {
     const now = performance.now(), rank = EVENTS[ev].rank; let delay = 0;
@@ -423,7 +427,7 @@
   let fetched = !(window.appOpening && audible('open')); playOpening.ready = () => fetched;   // here, or not coming
   if (!fetched) { const yes = () => { fetched = true; }; file(fileURL('', 'open')).p.then(yes, yes); }
   // A chess.js move makes one sound: the most important thing about it.
-  // about: { mine: false for the opponent's move, premove: it was one, as: 'correct', 'wrong' or 'solved' in learning }
+  // about: { mine: false for the opponent's move, premove: it was one, as: 'correct', 'wrong' or 'solved' in learning, 'brilliant' in Game Review }
   function playMoveSound(move, about = {}) {
     if (!move || window.fastMoves) return;
     if (about.as && ONMOVE.has(about.as) && audible(about.as)) return play(about.as, true);   // with learning sounds off the move is still heard
