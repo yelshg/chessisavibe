@@ -146,6 +146,9 @@
   const HOLDS = 40, NEAR = 2;
   const isBrilliant = (sac, mine, others, top = 0) => !!sac && mine >= HOLDS && Math.max(others, top) < 92 && mine - others >= (sac === 'piece' ? 5 : 10);
 
+  // A forced mate was there and the move let it go. Only a miss when the move did no harm of its own: no piece can be won
+  // after it, and the opponent can't force mate now (mated). Otherwise it is graded like any other move, down to a blunder
+  const onlyMissed = (Chess, fen, uci, mated) => !mated && sacrifice(Chess, fen, uci) !== 'piece';
   // ---------- Checked positions waiting for the review ----------
   function loadPre() {
     try { const p = JSON.parse(localStorage.getItem(PRE_KEY)); return p && p.v === PRE_V && p.e ? p.e : {}; } catch { return {}; }
@@ -222,5 +225,5 @@
     reset() { this.engines.forEach(e => e.w.terminate()); this.engines = []; this.known.clear(); this.busy.clear(); this.fens = []; this.ucis = []; this.unsaved = 0; }
   }
 
-  window.GameCheck = { FULL_GO, GROUP, HASH, checkGroup, handheld, many, start, stop, winPct, makeEngine, evaluate, isBest, altFen, mayHaveLost, sacrifice, isBrilliant, HOLDS, NEAR, loadPre, savePre, clearPre, Background };
+  window.GameCheck = { FULL_GO, GROUP, HASH, checkGroup, handheld, many, start, stop, winPct, makeEngine, evaluate, isBest, altFen, mayHaveLost, sacrifice, isBrilliant, onlyMissed, HOLDS, NEAR, loadPre, savePre, clearPre, Background };
 })();

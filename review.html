@@ -155,7 +155,7 @@
 <script src="coach.js?v=22"></script>
 <script src="learnui.js?v=1"></script>
 <script src="openings.js?v=2"></script>
-<script src="gamecheck.js?v=10"></script>
+<script src="gamecheck.js?v=11"></script>
 <script src="studyui.js?v=11"></script>
 <script type="module">
   import { Chess, is960 } from './chess960.js?v=1';
@@ -836,7 +836,7 @@
   // One move. B: the check of the position before it (B.alt: after Stockfish's choice), A: after it, S: the best of all the other
   // moves, prev: the grade of the move before. obvious, sharp and sac are only worked out when needed. The same rules for the game's
   // own moves and for moves tried on the board
-  function gradeMove({ B, A, uci, white, S, prev, book, obvious, sharp, sac }) {
+  function gradeMove({ B, A, fen, uci, white, S, prev, book, obvious, sharp, sac }) {
     const isBest = GameCheck.isBest(B, uci, A);
     // Compare with Stockfish's choice checked from the same side to move; fall back to the position before
     const wb = winPct(B.alt ? B.alt.cp : B.cp), wa = winPct(A.cp);
@@ -860,7 +860,7 @@
     const B0 = B.alt || B, cpLoss = isBest ? 0 : (white ? B0.cp - A.cp : A.cp - B0.cp);
     const floor = !isBest && !missedMate && !lostAnyway && scoreFloor(white ? B0.cp : -B0.cp, white ? A.cp : -A.cp);
     if (floor && KIND_ORDER.indexOf(floor) > KIND_ORDER.indexOf(kind)) kind = floor;
-    if (missedMate && kind !== 'blunder') {
+    if (missedMate && (kind !== 'blunder' || GameCheck.onlyMissed(Chess, fen, uci, hasMate(A, !white)))) {
       // Had a forced mate and played something that isn't: win chances barely move when already
       // winning big, so the percentage alone calls this "excellent"
       kind = 'miss';
@@ -892,7 +892,7 @@
       if (new Chess(fens[i]).moves().length === 1) { results[i] = { loss: 0, kind: 'best', why: null, acc: 100, forced: true }; continue; }
       const D = before.deep;
       const B = D || before, A = D && D.after ? D.after : after;
-      results[i] = gradeMove({ B, A, uci: ucis[i], white, S: before.second, prev: results[i - 1], book: i < 30 && !!openingAt(i), obvious: () => obvious(i), sharp: () => sharp(i), sac: () => sacOf(i) });
+      results[i] = gradeMove({ B, A, fen: fens[i], uci: ucis[i], white, S: before.second, prev: results[i - 1], book: i < 30 && !!openingAt(i), obvious: () => obvious(i), sharp: () => sharp(i), sac: () => sacOf(i) });
     }
     return results;
   }
@@ -1567,7 +1567,7 @@
     }
     const before = n > 1 ? M[n - 2] : base ? new Chess(fens[base - 1]).move(sans[base - 1]) : null;
     const obvious = () => obviousAfter(before, m), sharp = () => sharpAfter(before, m), sac = () => GameCheck.sacrifice(Chess, was, uci);
-    const o = { B, A, uci, white, prev: n > 1 ? tried.get(triedKey(base, list, n - 1)) : results[base - 1], book: base + n <= 30 && BOOK.has(posKey(F[n])), obvious, sharp, sac };
+    const o = { B, A, fen: was, uci, white, prev: n > 1 ? tried.get(triedKey(base, list, n - 1)) : results[base - 1], book: base + n <= 30 && BOOK.has(posKey(F[n])), obvious, sharp, sac };
     let r = gradeMove(o);
     if (r.near && r.top >= GameCheck.HOLDS && (sac() || r.kind === 'best' && r.top <= 92 && !obvious())) {   // great or brilliant? Compare with the other moves, as in the full check
       const others = new Chess(was).moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')).filter(u => u !== uci && (r.kind === 'best' || u !== B.best));

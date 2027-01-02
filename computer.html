@@ -101,7 +101,7 @@
 <script src="board.js?v=48"></script>
 <script src="playview.js?v=9"></script>
 <script src="coach.js?v=22"></script>
-<script src="gamecheck.js?v=10"></script>
+<script src="gamecheck.js?v=11"></script>
 <script src="playui.js?v=3"></script>
 <script type="module">
   import { Chess, is960, start960 } from './chess960.js?v=1';
@@ -651,7 +651,8 @@
     const w = k => GameCheck.winPct(scoreOf(b.lines[k])), k = b.best === uci ? 0 : b.lines[1] && b.lines[1].pv[0] === uci && w(0) - w(1) < GameCheck.NEAR ? 1 : -1;
     const brilliant = k >= 0 && b.lines[k + 1] && GameCheck.isBrilliant(GameCheck.sacrifice(Chess, before, uci), w(k), w(k + 1), k ? w(0) : 0);
     const loss = b.best === uci ? 0 : Math.max(0, scoreOf(b.lines[0]) + scoreOf(a.lines[0]));
-    const [, label, tone] = brilliant ? [0, 'a brilliant move!!', 'good'] : KINDS.find(k => loss <= k[0]);
+    const missed = b.best !== uci && b.lines[0].mate > 0 && a.lines[0] && !(a.lines[0].mate < 0) && GameCheck.onlyMissed(Chess, before, uci, a.lines[0].mate > 0);   // a checkmate let go, and nothing else wrong
+    const [, label, tone] = missed ? [0, 'a miss', 'warn'] : brilliant ? [0, 'a brilliant move!!', 'good'] : KINDS.find(k => loss <= k[0]);
     let tip = ''; if (loss > 40) try { tip = ` Better was <b>${moveNote(new Chess(before).move(mv(b.best)).san)}</b>.`; } catch {}
     $('feedback').className = 'pr-feedback' + (tone ? ' ' + tone : '');
     $('feedback').innerHTML = `<b>${moveNote(last.san)}</b> is <b>${label}</b>.${tip}`; $('feedback').hidden = false;

@@ -202,7 +202,7 @@
 <script src="guard.js?v=2"></script>
 <script src="sound.js?v=8"></script>
 <script src="board.js?v=48"></script>
-<script src="gamecheck.js?v=10"></script>
+<script src="gamecheck.js?v=11"></script>
 <script src="explorer.js?v=6"></script>
 <script src="editor.js?v=3"></script>
 <script src="learnui.js?v=1"></script>
@@ -851,7 +851,7 @@
     }
     const floor = !isBest && !missedMate && scoreFloor(white ? B.cp : -B.cp, white ? A.cp : -A.cp);
     if (floor && KIND_ORDER.indexOf(floor) > KIND_ORDER.indexOf(kind)) kind = floor;
-    if (missedMate && kind !== 'blunder') kind = 'miss';
+    if (missedMate && (kind !== 'blunder' || GameCheck.onlyMissed(Chess, pf, node.uci, hasMate(A, !white)))) kind = 'miss';
     const S = (isBest || kind === 'excellent') && EV.get(otherKey(node)), w = x => white ? x : 100 - x;   // the best of the other moves, checked only after a sacrifice
     if (S && GameCheck.isBrilliant(sacAt(node), w(isBest ? wb : wa), w(winPct(S.cp)), isBest ? 0 : w(wb))) kind = 'brilliant';
     return { kind, B, A, isBest, why };
