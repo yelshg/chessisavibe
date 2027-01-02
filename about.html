@@ -9,12 +9,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https://rbjpjizzgrranpmftskc.supabase.co wss://rbjpjizzgrranpmftskc.supabase.co https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='system')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t==='light'?'light':'dark';if(localStorage.getItem('navMini')==='1'||innerWidth<1161)document.documentElement.dataset.nav='mini'}catch(e){}})();</script>
-<title>About us — Chess Is A Vibe</title>
-<meta name="description" content="What Chess Is A Vibe is, and the people who lead it.">
+<title>Chess Is A Vibe</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="This page is not public.">
 <meta property="og:site_name" content="Chess Is A Vibe">
 <meta property="og:type" content="website">
-<meta property="og:title" content="About us — Chess Is A Vibe">
-<meta property="og:description" content="What Chess Is A Vibe is, and the people who lead it.">
+<meta property="og:title" content="Chess Is A Vibe">
+<meta property="og:description" content="This page is not public.">
 <meta property="og:image" content="https://chessisavibe.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -54,7 +55,8 @@
 <header class="site-nav"></header>
 <script src="nav.js?v=39"></script><span id="navUp" hidden></span>
 
-<main class="cv ab">
+<main class="cv ab" id="ab"></main>
+<template id="abPage">
 <header class="ab-top ab-in" data-cv="study"><h1 class="cv-h2">About Chess Is A Vibe</h1>
   <p class="cv-lead">A free online chess club. Play members and the computer, join tournaments and clubs, and learn from your own games.</p></header>
 
@@ -62,19 +64,32 @@
   <p class="cv-sub">Who runs the site.</p>
   <ul class="ab-who">
     <li><div class="ab-pic"><img src="pieces/boxwood/wK.webp" alt=""></div>
-      <div class="ab-txt"><h3 class="cv-h3">Yelsh Gebreselassie</h3><b>Founder</b><p>Started Chess Is A Vibe and runs it day to day: the website, the tournaments and the rules.</p></div></li>
+      <div class="ab-txt"><h3 class="cv-h3"><span id="abName"></span></h3><b>Founder</b><p>Started Chess Is A Vibe and runs it day to day: the website, the tournaments and the rules.</p></div></li>
   </ul>
 </section>
 
 <section class="ab-end ab-in"><div><h2 class="cv-h3">Get in touch</h2><p class="cv-sub">Questions, ideas, or a club that wants to join? Write to us.</p></div>
   <a class="cv-btn main" href="mailto:support@chessisavibe.com">support@chessisavibe.com</a></section>
-</main>
+</template>
 
-<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="about">About</a> · <a href="help/">Help</a> · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
+<footer><div class="wrap">© <span id="yr"></span> Chess Is A Vibe · chessisavibe.com · <a href="help/">Help</a> · <a href="fairplay">Fair play</a> · <a href="terms">Terms</a> · <a href="privacy">Privacy</a></div></footer>
 
 <script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="auth.js?v=72"></script>
 <script src="guard.js?v=2"></script>
+<script>
+// Only for the site admin for now. Everybody else gets the same words as for an address that doesn't exist
+(async () => {
+  const box = document.getElementById('ab'), none = (h, p) => { box.innerHTML = `<header class="ab-top ab-in"><h1 class="cv-h2">${h}</h1><p class="cv-lead">${p}</p></header>`; };
+  const gone = () => none("This page doesn't exist", 'The link may be old or mistyped. <a href="/">Go to the home page</a>');
+  try {
+    const { session, profile } = await getMyProfile(); if (!session) return gone();
+    const { data, error } = await sb.rpc('is_admin'); if (error) throw error; if (data !== true) return gone();
+    box.append(document.getElementById('abPage').content.cloneNode(true));
+    document.getElementById('abName').textContent = (profile && (profile.display_name || profile.username)) || ''; document.title = 'About us — Chess Is A Vibe';
+  } catch { none("This page couldn't be loaded", 'Check your connection and reload the page.'); }
+})();
+</script>
 </body>
 </html>
